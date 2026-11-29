@@ -32,6 +32,8 @@ export type FleetCommandPortsV1=Readonly<{readers?:FleetReadersV1;now?:()=>numbe
 
 /** ▶️ Runs `repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]`: reads the existing status readers in parallel, aggregates, validates the report against its closed schema and prints by default the summary (under 16 KB) as compact text in the chosen language or as one JSON document; the full report is behind `--detail`, a part of it behind `--origin` and `--section`. It takes no lease, loads no graph and writes nothing. */
 export async function runFleetCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:FleetCommandPortsV1={}):Promise<number>{
+  if(args[0]==="run"){const {runFleetRunCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetRunCliV1(root,args,environment,write);}
+  if(args[0]==="clean"){const {runFleetCleanCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetCleanCliV1(root,args,environment,write);}
   if(args[0]==="broken"){const {runBrokenCliV1}=await import("../../💥️broken/⌨️command/🟦️.ts");return runBrokenCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="hostname"){
   const language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.slice(1).filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang");
@@ -55,7 +57,11 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   const summary=summarizeFleetReportV1(report,parsed.limit),invalid=validateFleetSummaryV1(summary);
   if(invalid.length>0)throw Error(fleetTextV1(language,"error.invalid",{details:invalid.slice(0,3).join("; ")}));
   if(parsed.json)write(renderFleetJsonV1(summary));
-  else for(const line of formatFleetSummaryV1(language,summary))write(line);
+  else{
+   for(const line of formatFleetSummaryV1(language,summary))write(line);
+   const {readRemoteRunningV1,remoteRunningDirectoryV1,remoteRunningLineV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts"),running=readRemoteRunningV1(remoteRunningDirectoryV1(root),{now:now(),prune:true});
+   if(running.length>0){write(language==="en"?"Remote operations running:":"Laufende entfernte Operationen:");for(const row of running)write("  "+remoteRunningLineV1(language,row,now()));}
+  }
   return 0;
  }
  const view=parsed.origin===undefined?report:filterFleetReportV1(report,parsed.origin),sections=parsed.section===undefined?undefined:new Set([parsed.section]);

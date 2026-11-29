@@ -19,6 +19,10 @@ fn puzzle2d_internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: Ac
     ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
 }
 
+fn puzzle2d_internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> CommandDefinition {
+    CommandDefinition::bounded_catalog(id, label, category, kind).with_in_palette(false)
+}
+
 /// 📢️ The localized notice of every refusal code the puzzle2d guest names (design §20.12): a set-verb's missing flag value.
 pub(super) fn puzzle2d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| {
@@ -41,10 +45,11 @@ pub(super) fn puzzle2d_flag_value_argument(action: &str) -> Option<&'static str>
 
 /// 🙈️ A set-verb's definition: the explicit identity a row names (or, left empty, the live selection) and the REQUIRED
 /// boolean `flag` it sets — a missing value is refused, never defaulted.
-fn puzzle2d_flag_value_action(id: &str, category: &str, identity: ActionArgDef, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> ActionDefinition {
-    puzzle2d_internal_action(id, label, ActionKind::Mutation).with_category(category).with_args([identity, ActionArgDef::toggle(flag, value).required()])
+fn puzzle2d_flag_value_command(id: &str, category: &str, identity: ActionArgDef, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> CommandDefinition {
+    puzzle2d_internal_command(id, label, category, ActionKind::Mutation).with_args([identity, ActionArgDef::toggle(flag, value).required()])
 }
 
+/// 🧲️ `translateSelection`, `rotateSelection` and `scaleSelection` are declared as ACTIONS: each carries window data (streamed gumball `phase`, window gesture slot or window transient), unlike the one-shot numeric commands of lowpoly, cad, puzzle3d, puzzle5d and shooting. See `verb-scope-decisions.md`.
 /// 🎭️✏️ `.example_source(...)` (×2, concrete-forest + nakagin) and `.workflow("puzzle2d", …)` were
 /// dropped, not ported — `EditorBuilder` has neither method (contract §2.4: `.editor::<E>(def:
 /// AppDefinition)` only takes the definition, `App.examples` has no seam on this builder). Flagged to
@@ -70,37 +75,37 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(catalogue::definition())
             .panel_tab_def(inspection::definition())
             .panel_tab_def(settings::definition())
-            .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .action_with(ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection"))
+            .command(CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation))
             .action_destructive("deleteSelection")
             .keybinding("delete,backspace", "deleteSelection")
-            .action_with(ActionDefinition::bounded_catalog("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), ActionKind::Mutation).with_category("create"))
-            .mutation("forceLayout", LocalizedLabel::native("Force Layout", "Kraftbasiertes Layout"))
+            .command(CommandDefinition::bounded_catalog("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document", ActionKind::Mutation))
+            .app_command("forceLayout", LocalizedLabel::native("Force Layout", "Kraftbasiertes Layout"), "document", semio_plugin::ActionKind::Mutation)
             .action_with(ActionDefinition::bounded_catalog("focusSelection", LocalizedLabel::native("Focus Selection", "Auswahl fokussieren"), ActionKind::Mutation).with_category("view"))
             .action_with(ActionDefinition::bounded_catalog("translateSelection", puzzle2d_localized(|l| l.translate), ActionKind::Mutation).with_category("transform"))
             .action_with(ActionDefinition::bounded_catalog("rotateSelection", puzzle2d_localized(|l| l.rotate), ActionKind::Mutation).with_category("transform"))
             .action_with(ActionDefinition::bounded_catalog("scaleSelection", puzzle2d_localized(|l| l.scale), ActionKind::Mutation).with_category("transform"))
             .keybinding("mod+d", "duplicateSelection")
-            .action_with(ActionDefinition::bounded_catalog("exportSnapshot", puzzle2d_localized(|l| l.export), ActionKind::Shell).with_category("file"))
-            .action_with(ActionDefinition::bounded_catalog("openImportSnapshot", puzzle2d_localized(|l| l.import), ActionKind::Shell).with_category("file"))
-            .action_with(puzzle2d_internal_action("importSnapshot", LocalizedLabel::native("Import Fixture", "Fixture importieren"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("createEdge", puzzle2d_localized(|l| l.connect), ActionKind::Mutation).with_category("create"))
-            .action_with(ActionDefinition::bounded_catalog("deleteEdge", puzzle2d_localized(|l| l.disconnect), ActionKind::Mutation).with_category("selection"))
+            .command(CommandDefinition::bounded_catalog("exportSnapshot", puzzle2d_localized(|l| l.export), "transfer", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("openImportSnapshot", puzzle2d_localized(|l| l.import), "transfer", ActionKind::Shell))
+            .command(puzzle2d_internal_command("importSnapshot", LocalizedLabel::native("Import Fixture", "Fixture importieren"), "transfer", ActionKind::Mutation))
+            .command(CommandDefinition::bounded_catalog("createEdge", puzzle2d_localized(|l| l.connect), "document", ActionKind::Mutation))
+            .command(CommandDefinition::bounded_catalog("deleteEdge", puzzle2d_localized(|l| l.disconnect), "document", ActionKind::Mutation))
             .action_destructive("deleteEdge")
-            .action_with(ActionDefinition::bounded_catalog("proximityConnect", LocalizedLabel::native("Connect Nearby", "In der Nähe verbinden"), ActionKind::Mutation).with_category("create"))
+            .command(CommandDefinition::bounded_catalog("proximityConnect", LocalizedLabel::native("Connect Nearby", "In der Nähe verbinden"), "document", ActionKind::Mutation))
             .action_with(puzzle2d_internal_action("setProximityRadius", puzzle2d_localized(|l| l.proximity_radius), ActionKind::View).with_category("settings"))
             .action_with(ActionDefinition::bounded_catalog("selectSameKind", LocalizedLabel::native("Select Same Kind", "Gleiche Art auswählen"), ActionKind::View).with_category("selection"))
-            .action_with(puzzle2d_internal_action("setSelectionFlag", LocalizedLabel::native("Set Selection Flag", "Auswahlmarkierung festlegen"), ActionKind::Mutation).with_category("settings"))
-            .action_with(puzzle2d_flag_value_action("setSelectionHidden", "settings", ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs")), "hidden", LocalizedLabel::native("Set Hidden", "Verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
-            .action_with(puzzle2d_flag_value_action("setSelectionLocked", "settings", ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs")), "locked", LocalizedLabel::native("Set Locked", "Gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
-            .action_with(puzzle2d_internal_action("patchInspectorNodes", LocalizedLabel::native("Patch Inspector Nodes", "Inspektorknoten aktualisieren"), ActionKind::Mutation))
-            .action_with(puzzle2d_internal_action("redrawHandles", LocalizedLabel::native("Redraw Handles", "Anschlüsse neu zeichnen"), ActionKind::Mutation))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), ActionKind::Mutation, "rotate-cw") })
-            .action_with(puzzle2d_internal_action("applyBoardEvents", LocalizedLabel::native("Apply Board Events", "Board-Ereignisse anwenden"), ActionKind::Mutation))
+            .command(puzzle2d_internal_command("setSelectionFlag", LocalizedLabel::native("Set Selection Flag", "Auswahlmarkierung festlegen"), "document", ActionKind::Mutation))
+            .command(puzzle2d_flag_value_command("setSelectionHidden", "document", ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs")), "hidden", LocalizedLabel::native("Set Hidden", "Verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+            .command(puzzle2d_flag_value_command("setSelectionLocked", "document", ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs")), "locked", LocalizedLabel::native("Set Locked", "Gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+            .command(puzzle2d_internal_command("patchInspectorNodes", LocalizedLabel::native("Patch Inspector Nodes", "Inspektorknoten aktualisieren"), "document", ActionKind::Mutation))
+            .command(puzzle2d_internal_command("redrawHandles", LocalizedLabel::native("Redraw Handles", "Anschlüsse neu zeichnen"), "document", ActionKind::Mutation))
+            .command(CommandDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document", "rotate-cw", ActionKind::Mutation).with_in_palette(false))
+            .command(puzzle2d_internal_command("applyBoardEvents", LocalizedLabel::native("Apply Board Events", "Board-Ereignisse anwenden"), "document", ActionKind::Mutation))
             .action_with(puzzle2d_internal_action("setFillCount", LocalizedLabel::native("Set Fill Count", "Füllanzahl festlegen"), ActionKind::View))
-            .action_with(puzzle2d_internal_action("acceptSuggestion", puzzle2d_localized(|l| l.accept_suggestion), ActionKind::Mutation))
+            .command(puzzle2d_internal_command("acceptSuggestion", puzzle2d_localized(|l| l.accept_suggestion), "document", ActionKind::Mutation))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), ActionKind::View, "hand") })
             .action_audience("engagementInput", semio_plugin::CapabilityAudience::Input)
@@ -116,13 +121,13 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .action_with(puzzle2d_internal_action("setBrushNodeSize", LocalizedLabel::native("Set Brush Node Size", "Pinsel-Knotengröße festlegen"), ActionKind::View))
             .action_with(puzzle2d_internal_action("setSuggestionOffset", LocalizedLabel::native("Set Suggestion Offset", "Vorschlagsversatz festlegen"), ActionKind::View))
             .action_with(puzzle2d_internal_action("setTransformGumballFlag", LocalizedLabel::native("Set Transform Gumball Flag", "Transformationsgriff festlegen"), ActionKind::View))
-            .mutation("addTargetRegion", puzzle2d_localized_phrase(|l| l.target_region, |w| format!("Add {w}"), |w| format!("{w} hinzufügen")))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("deleteTargetRegion", LocalizedLabel::native("Delete Target Region", "Zielbereich löschen"), ActionKind::Mutation).with_category("targets") })
+            .app_command("addTargetRegion", puzzle2d_localized_phrase(|l| l.target_region, |w| format!("Add {w}"), |w| format!("{w} hinzufügen")), "document", semio_plugin::ActionKind::Mutation)
+            .command(CommandDefinition::bounded_catalog("deleteTargetRegion", LocalizedLabel::native("Delete Target Region", "Zielbereich löschen"), "document", ActionKind::Mutation).with_in_palette(false))
             .action_destructive("deleteTargetRegion")
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setTargetRegionFlag", LocalizedLabel::native("Set Target Region Flag", "Zielbereichsmarkierung festlegen"), ActionKind::Mutation).with_category("targets") })
-            .action_with(puzzle2d_flag_value_action("setTargetRegionHidden", "targets", ActionArgDef::text("id", puzzle2d_localized(|l| l.id)), "hidden", LocalizedLabel::native("Set Target Region Hidden", "Zielbereich verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
-            .action_with(puzzle2d_flag_value_action("setTargetRegionLocked", "targets", ActionArgDef::text("id", puzzle2d_localized(|l| l.id)), "locked", LocalizedLabel::native("Set Target Region Locked", "Zielbereich gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
-            .action_with(puzzle2d_internal_action("relocateTargetRegion", LocalizedLabel::native("Relocate Target Region", "Zielbereich verlagern"), ActionKind::Mutation))
+            .command(CommandDefinition::bounded_catalog("setTargetRegionFlag", LocalizedLabel::native("Set Target Region Flag", "Zielbereichsmarkierung festlegen"), "document", ActionKind::Mutation).with_in_palette(false))
+            .command(puzzle2d_flag_value_command("setTargetRegionHidden", "document", ActionArgDef::text("id", puzzle2d_localized(|l| l.id)), "hidden", LocalizedLabel::native("Set Target Region Hidden", "Zielbereich verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+            .command(puzzle2d_flag_value_command("setTargetRegionLocked", "document", ActionArgDef::text("id", puzzle2d_localized(|l| l.id)), "locked", LocalizedLabel::native("Set Target Region Locked", "Zielbereich gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+            .command(puzzle2d_internal_command("relocateTargetRegion", LocalizedLabel::native("Relocate Target Region", "Zielbereich verlagern"), "document", ActionKind::Mutation))
             .action_with(puzzle2d_internal_action("setAreaBrushSize", LocalizedLabel::native("Set Area Brush Size", "Flächenpinselgröße festlegen"), ActionKind::View))
             .action_with(puzzle2d_internal_action("cycleBrushCandidate", puzzle2d_localized(|l| l.cycle_candidate), ActionKind::View))
             .action_with(puzzle2d_internal_action("cycleBrushCandidateBack", puzzle2d_localized(|l| l.cycle_candidate_back), ActionKind::View))
@@ -139,21 +144,21 @@ pub fn create_puzzle2d_app() -> semio_plugin::AppDefinition {
             .action_with(puzzle2d_internal_action("setBrushPlacementContactTolerance", LocalizedLabel::native("Set Brush Placement Contact Tolerance", "Kontakttoleranz der Pinselplatzierung festlegen"), ActionKind::View))
             .action_with(puzzle2d_internal_action("setBrushPlacementOverlapBudget", LocalizedLabel::native("Set Brush Placement Overlap Budget", "Überlappungsbudget der Pinselplatzierung festlegen"), ActionKind::View))
             .action_with(puzzle2d_internal_action("engagementRepeatLast", LocalizedLabel::native("Engagement Repeat Last", "Letzte Eingabe wiederholen"), ActionKind::View))
-            .action_with(ActionDefinition::bounded_catalog("openAddNodeDialog", puzzle2d_localized_phrase(|l| l.node, |w| format!("Add {w}…"), |w| format!("{w} hinzufügen…")), ActionKind::Shell).with_category("create"))
-            .action_args("addNode", vec![puzzle2d_node_kind_arg()])
+            .command(CommandDefinition::bounded_catalog("openAddNodeDialog", puzzle2d_localized_phrase(|l| l.node, |w| format!("Add {w}…"), |w| format!("{w} hinzufügen…")), "document", ActionKind::Shell))
+            .command_args("addNode", vec![puzzle2d_node_kind_arg()])
             .action_args("translateSelection", vec![
                 ActionArgDef::number("dx", LocalizedLabel::native("Δx", "Δx")).default_value(&0.0),
                 ActionArgDef::number("dy", LocalizedLabel::native("Δy", "Δy")).default_value(&0.0),
             ])
             .action_args("rotateSelection", vec![ActionArgDef::number("angle", puzzle2d_localized(|l| l.angle)).required().default_value(&90.0)])
             .action_args("scaleSelection", vec![ActionArgDef::number("factor", LocalizedLabel::native("Factor", "Faktor")).required().default_value(&1.5)])
-            .action_args("createEdge", vec![
+            .command_args("createEdge", vec![
                 ActionArgDef::text("source", puzzle2d_localized(|l| l.source)).required(),
                 ActionArgDef::text("target", puzzle2d_localized(|l| l.target)).required(),
             ])
-            .action_args("deleteEdge", vec![ActionArgDef::text("id", puzzle2d_localized(|l| l.id)).required()])
+            .command_args("deleteEdge", vec![ActionArgDef::text("id", puzzle2d_localized(|l| l.id)).required()])
             .action_args("setProximityRadius", vec![ActionArgDef::number("value", puzzle2d_localized(|l| l.proximity_radius)).required().default_value(&crate::editor::puzzle2d::config::PUZZLE2D_DEFAULT_PROXIMITY_RADIUS)])
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new(PUZZLE2D_PLAY_EXAMPLE_CONCRETE_FOREST_ID, puzzle2d_localized(|l| l.example_concrete_forest)),
                     ActionArgOption::new(PUZZLE2D_PLAY_EXAMPLE_NAKAGIN_ID, LocalizedLabel::native("Nakagin Capsule Tower", "Nakagin Capsule Tower")),

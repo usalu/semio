@@ -9,7 +9,8 @@ import {createSealedFetchV1} from "../../../🌐️remote-cache/🔐️sealed/�
 import {fleetInterfaceAddressV1,fleetPeerAllowedV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetMachineV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {cacheAreaHomeV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
-import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
+import {RemoteCacheDirectoryBusyV1,startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
+import {sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
 import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {createActivityWakeV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
 import {readdirSync} from "node:fs";
@@ -18,6 +19,7 @@ import {readdirSync} from "node:fs";
 export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const all=readRemoteCachePolicyV1(),policy=all.server,environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,machine=readFleetMachineV1(context.root);
  if(machine===undefined||machine.storeRoot===undefined||machine.originId!==`${machine.group}-server`)throw Error("the cache sidecar runs on the group server only");
+ const fleetStore:string=machine.storeRoot;
  await syncFleetIdentityV1({root:context.root});
  const admin=loadFleetSignerV1(context.root,"admin");
  if(admin===undefined)throw Error("the admin signing key of the group server is missing");
@@ -37,7 +39,20 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
  const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!]));
  const home=cacheAreaHomeV1(context.root,policy.fleetArea),directory=home.directory,maximumBytes=Math.min(policy.maximumBytes,home.budgetBytes??policy.maximumBytes),{createCasStoreV1,casRootV1}=await import("../../../🗄️cas/🗃️store/🟦️.ts");
  const chosen=environment[policy.environment.toolchains]?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
- const server=await startRemoteCacheServerV1({report:say,reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:casRootV1(environment),refuseOverCap:true}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:machine.storeRoot,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
+ let scanSaidMs=0;
+ const open=()=>startRemoteCacheServerV1({report:say,reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",sliceMilliseconds:policy.responsiveness.sliceMilliseconds,closeMilliseconds:policy.responsiveness.closeSeconds*1000,stopGraceMilliseconds:policy.responsiveness.stopGraceSeconds*1000,onEvent:event=>{if(event.stage==="scan"&&Date.now()-scanSaidMs>=30_000){scanSaidMs=Date.now();say(sidecarRestartTextV1("scanning",{role:"cache",entries:event.entries}));}else if(event.stage==="ready"&&context.environment.SEMIO_SIDECAR_SUCCESSOR==="1")say(sidecarRestartTextV1("scanned",{role:"cache",entries:event.entries}));},onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:casRootV1(environment),refuseOverCap:true}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:fleetStore,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
+ const waits=sidecarRestartPolicyForV1("cache"),poll=waits.busyPollMilliseconds!,maximum=waits.busyWaitMilliseconds!,began=Date.now();
+ let told=false;
+ const server=await(async()=>{
+  for(;;){
+   try{return await open();}
+   catch(error){
+    if(!(error instanceof RemoteCacheDirectoryBusyV1)||context.signal.aborted||Date.now()-began>=maximum)throw error;
+    if(!told){told=true;say(sidecarRestartTextV1("waitingForOwner",{role:"cache",poll:poll/1000,maximum:maximum/1000}));}
+    await sleep(poll,context.signal);
+   }
+  }
+ })();
  const leaving=new AbortController(),exchange=servePeerExchangeV1({ownGroup:machine.group,ownStore:machine.storeRoot,peers:peerStores,pollMilliseconds:1000,signal:AbortSignal.any([context.signal,leaving.signal]),answer:async path=>{const response=await signedRead(server.url+path,{headers:{[FLEET_HOP_HEADER_V1]:"1"}});return response.status===200?{status:200,bytes:new Uint8Array(await response.arrayBuffer())}:(await response.body?.cancel(),{status:response.status});}});
  const profile=await createStallProfilerV1(),lag=createLoopLagWatchV1({intervalMilliseconds:1000,thresholdMilliseconds:1500,attributeMilliseconds:400,...profile===undefined?{}:{profile},openFiles:()=>{try{return readdirSync(process.platform==="win32"?".":"/dev/fd").length;}catch{return undefined;}},report:say}),lagTimer=setInterval(()=>{lag.tick();},1000);lagTimer.unref();
  say(`serving the cache on ${server.url}, index ${directory}`);

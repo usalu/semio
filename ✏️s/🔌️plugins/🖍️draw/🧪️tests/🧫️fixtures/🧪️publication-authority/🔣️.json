@@ -107,6 +107,12 @@
           ]
         },
         {
+          "id": "dropOnLayerTree",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
           "id": "deleteLayer",
           "lanes": [
             "artifact"

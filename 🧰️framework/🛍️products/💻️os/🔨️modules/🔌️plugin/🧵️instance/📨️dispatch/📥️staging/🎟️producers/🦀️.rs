@@ -183,7 +183,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         for slot in 0..occupied { self.tools.typed_operation_reservations[slot] = Some((slot + 128) as u64); }
         let original = self.tools.typed_operation_reservations;
         let mut result = Ok(None);for _ in 0..4096{next_turn(cx).expect("the admission turn is funded");result= self.admit_reserved_emit_producer("cut", meta,cx) ;if !matches!(result,Ok(None)){break}}
-        if matches!(result,Ok(None)){let pending=self.tools.pending_tool_lease_admission.as_ref();eprintln!("[DEBUG] admission stalled: occupied={occupied} pending={} source={} verb={} copied={} operation={} lease={} returning={} grant={:?} fuel={} yield={}",pending.is_some(),pending.is_some_and(|p|p.source.is_some()),pending.is_some_and(|p|p.verb.is_some()),pending.is_some_and(|p|p.copied),pending.is_some_and(|p|p.operation.is_some()),pending.is_some_and(|p|p.lease.is_some()),pending.is_some_and(|p|p.returning),cx.retained_grant(),cx.fuel_remaining(),cx.should_yield())}
         let admitted = match result {
             Ok(Some(permit)) => {
                 let id = permit.operation.operation.0;
@@ -225,6 +224,5 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let mut args=None;
         let mut finished=None;
         for _ in 0..turns{next_turn(cx)?;if self.advance_original_reserved_action("cut",&mut args,meta,contract,&mut finished,cx).await?{break}}
-        if finished.is_none(){eprintln!("[DEBUG] cut mount stalled: prepares={} phase={:?} grant={:?} fuel={} yield={} args={}",self.original_reserved_prepares(),self.media.reserved_mount.as_ref().map(|owner|owner.phase),cx.retained_grant(),cx.fuel_remaining(),cx.should_yield(),args.is_some())}
         Ok(finished)    }
 }

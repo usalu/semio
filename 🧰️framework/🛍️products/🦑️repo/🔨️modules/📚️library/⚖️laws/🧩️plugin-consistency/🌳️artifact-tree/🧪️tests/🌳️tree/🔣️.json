@@ -1,0 +1,172 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "artifact-folder-allows-entity-rows-only",
+   "rule": "policyArtifactPanelTreeBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs": [
+     "use semio_plugin::{tree_item, tree_item_desc, tree_item_with_action, activation_target};",
+     "fn rows() {",
+     "    let a = tree_item(label);",
+     "    let b = tree_item_desc(id, label, None)?;",
+     "    let c = tree_group(id, label)?;",
+     "    let d = row_target(\"ctl\", None, None)?;",
+     "    let e = item.try_row_action(action)?;",
+     "    let f = item.granularity(g);",
+     "    let g = tree_item_with_action(id, label, None, act)?;",
+     "    let h = tree_item_with_action_draggable(id, label, None, act, &json)?;",
+     "    let i = activation_target(act)?;",
+     "    let j = ui::button(label);",
+     "    let k = button(label);",
+     "    let l = ui::toggle(true);",
+     "    let m = ui::input(text);",
+     "    let n = ui::select(value);",
+     "    let o = ui::slider(0.5);",
+     "    let p = ui::number_stepper(1.0);",
+     "    let q = ui::vector_input(v);",
+     "    let r = ui::color_input(c);",
+     "    let s = ui::icon_select(i);",
+     "    let t = x.button(label);",
+     "    let u = \"button(\";",
+     "    // button(label)",
+     "}",
+     "fn button(label: Label) -> Node { todo() }",
+     "#[cfg(test)]",
+     "mod tests {",
+     "    fn t() { let a = ui::button(label); }",
+     "}"
+    ]
+   },
+   "expect": [
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-9-tree_item_with_action",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     9
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-10-tree_item_with_action_draggable",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     10
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-11-activation_target",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     11
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-12-button",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     12
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-13-button",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     13
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-14-toggle",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     14
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-15-input",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     15
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-16-select",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     16
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-17-slider",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     17
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-18-number_stepper",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     18
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-19-vector_input",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     19
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-20-color_input",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     20
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs-21-icon_select",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     21
+    ]
+   ]
+  },
+  {
+   "id": "tab-defining-folder-is-an-artifact-panel-and-covers-sibling-files",
+   "rule": "policyArtifactPanelTreeBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs": [
+     "PanelTabDefinition {",
+     "    kind: PanelTabKind::App(semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),",
+     "}",
+     "fn rows() { let a = ui::button(label); }"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧱️rows/🦀️.rs": [
+     "fn more() { let a = ui::toggle(false); }"
+    ]
+   },
+   "expect": [
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🦀️.rs-4-button",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     4
+    ],
+    [
+     "artifact-panel-tree-✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🌳️outliner/🧱️rows/🦀️.rs-1-toggle",
+     "app-plugin/artifact-panel-tree",
+     "high",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "other-panels-manifests-and-tests-are-out-of-scope",
+   "rule": "policyArtifactPanelTreeBreaches",
+   "files": {
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs": [
+     "use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;",
+     "fn rows() { let a = ui::button(label); let b = ui::toggle(true); }"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+     "PanelTabDefinition {",
+     "    kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),",
+     "}",
+     "fn m() { let a = ui::button(label); }"
+    ],
+    "✏️s/🔌️plugins/🔭️alpha/🗿️artifacts/🔭️a/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs": [
+     "fn t() { let a = ui::button(label); }"
+    ]
+   },
+   "expect": []
+  }
+ ]
+}

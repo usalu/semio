@@ -526,15 +526,15 @@ where
     Ok(semio_plugin::Emit { effects: vec![load_example_effect(&snapshot, E::DOCUMENT_SCHEMA)], ..Default::default() })
 }
 
-/// 📇️ The picker's own action declaration — one row per stdio editor, so the nine editors cannot
+/// 📇️ The picker's own command declaration (category `document`: it replaces the whole document, whichever window asked) — one row per stdio editor, so the nine editors cannot
 /// drift on label, kind or icon. Its label is the framework's own localized label of the load-example verb
 /// (`app::runtime_verb_label`, design §20.6 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING), so the history row a load
-/// records never reads a hand-written description. The caller still chains `.action_args(..)`, `.action_destructive(..)`
+/// records never reads a hand-written description. The caller still chains `.command_args(..)`, `.action_destructive(..)`
 /// and `.action_interactive_job(.., Migrated)`: only `Migrated` survives UI dispatch, and only a
 /// destructive row makes the MCP gateway ask before replacing a document.
-pub fn set_active_example_action() -> semio_plugin::ActionDefinition {
+pub fn set_active_example_command() -> semio_plugin::CommandDefinition {
     let label = semio_plugin::app::runtime_verb_label(SET_ACTIVE_EXAMPLE_ACTION_ID).expect("the framework labels its load-example verb");
-    semio_plugin::ActionDefinition::new(SET_ACTIVE_EXAMPLE_ACTION_ID, label, semio_plugin::ActionKind::Mutation, "file")
+    semio_plugin::CommandDefinition::new(SET_ACTIVE_EXAMPLE_ACTION_ID, label, "document", "file", semio_plugin::ActionKind::Mutation)
 }
 
 /// 💬️ The agent-facing description of every stdio editor's `setActiveExample` — one sentence for all formats,

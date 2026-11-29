@@ -1,9 +1,62 @@
 //! 🧪️ A same-owner accepted tree fixture feeds the actual nonempty paid roster producer without asserting GPU acceptance.
 use super::*;
 use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
-use semio_framework_value::{RetainedCloneGrant,RetireOwned};
+use semio_framework_value::RetainedCloneGrant;
+#[cfg(feature = "host-plumbing-law")]
+use semio_framework_value::RetireOwned;
+#[cfg(feature = "host-plumbing-law")]
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
 fn clock()->Option<u64>{Some(1000)}
+
+#[test]
+fn presenter_slice_spends_available_fuel_and_retires_donated_output_after_input_changes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/🎬️media-slots/🎟️collect/🔣️.json")).unwrap();
+    let law = &fixture["presenterSlice"];
+    let policy: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
+    let stock: RetainedCloneGrant = serde_json::from_value(policy["grant"].clone()).unwrap();
+    let (mut caller, _) = OriginalJobFixtureCaller::admit(
+        OperationId(policy["operation"].as_u64().unwrap()), Generation(policy["generation"].as_u64().unwrap()),
+        stock, clock, policy["deadlineUs"].as_u64().unwrap(), policy["fuel"].as_u64().unwrap(),
+    );
+    let mut engine = Ui::new(semio_ui_locale::Locale::En);
+    let mut roster = OriginalPresentedRoster::default();
+    let mut source = PresentedRosterSource { bodies: &[], surfaces: &[], owners: &[], panels: &[], docks: &[], blocked: false };
+    let mut output = Vec::new();
+    caller.turn(stock, |cx| {
+        let before = (cx.retained_progress(), cx.fuel_remaining());
+        let maximum_items = law["unfundedItems"].as_u64().unwrap() as usize;
+        assert!(!cx.with_retained_loan(RetainedCloneGrant { maximum_items, ..stock }, |cx| {
+            roster.advance_batch(&source, &mut engine, &mut output, cx)
+        })?);
+        assert_eq!(before, (cx.retained_progress(), cx.fuel_remaining()));
+
+        let slice_fuel = law["firstSliceFuel"].as_u64().unwrap();
+        cx.with_original_work_loan(slice_fuel, cx.deadline_us(), |cx| {
+            assert!(!roster.advance_batch(&source, &mut engine, &mut output, cx)?);
+            assert!(cx.fuel_exhausted());
+            Ok(())
+        })?;
+        assert_eq!(cx.retained_progress().copied_items - before.0.copied_items, law["firstSliceItems"].as_u64().unwrap() as usize);
+        assert_eq!(before.1 - cx.fuel_remaining(), slice_fuel);
+
+        while !roster.output_donated() {
+            assert!(!roster.advance(&source, &mut engine, &mut output, cx)?);
+            assert!(!cx.should_yield());
+        }
+        source.blocked = true;
+        while !roster.advance_batch(&source, &mut engine, &mut output, cx)? {
+            assert!(!cx.should_yield());
+        }
+        assert!(roster.terminal_is_empty());
+        let reference = serde_json::to_vec(&law["output"]).unwrap();
+        assert_eq!(roster.measure_length, reference.len());
+        assert_eq!(serde_json::to_vec(&output).unwrap(), reference);
+        Ok(())
+    }).unwrap();
+    caller.retire(stock);
+}
+
+#[cfg(feature = "host-plumbing-law")]
 fn delta(before:RetainedCloneProgress,after:RetainedCloneProgress)->RetainedCloneProgress{RetainedCloneProgress{copied_items:after.copied_items-before.copied_items,copied_bytes:after.copied_bytes-before.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-before.retained_capacity_bytes,released_bytes:after.released_bytes-before.released_bytes}}
 #[test]
 #[cfg(feature = "host-plumbing-law")]

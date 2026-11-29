@@ -156,7 +156,7 @@ fn a_load_without_compression_ends_in_a_shapeless_result_not_a_fault() {
 }
 
 
-/// 📐️ LAW: the mounted buckling child lands on the Euler load of the language-agnostic vector `🧫️fixtures/📐️euler-columns` (closed form `π²EI/(KL)²`, cross-checked by the stdlib bisection script beside it) for an eight element pinned-pinned and fixed-free column, on a pencil whose order exceeds the nine subspace columns, within the vector's tolerance.
+/// 📐️ LAW: the mounted buckling child lands on the Euler load of the language-agnostic vector `🧫️fixtures/📐️euler-columns` (closed form `π²EI/(KL)²`, pinned next to the `scipy.linalg.eigh` generalized eigen value of the same discretized pencil, script `🐍️scipy.py` beside it) for an eight element pinned-pinned and fixed-free column, on a pencil whose order exceeds the nine subspace columns, within the vector's tolerance.
 #[test]
 fn the_mounted_buckling_factors_match_the_euler_column_vector() {
     let vector: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📐️euler-columns/🔣️.json")).expect("euler vector");
@@ -175,7 +175,34 @@ fn the_mounted_buckling_factors_match_the_euler_column_vector() {
         let solved = solve_mounted(&doc, Fem3dResultRequest { buckling: Some(0), ..Default::default() }, 60_000_000);
         assert!(solved.failure.is_none() && solved.ready, "{name} settles: {:?}", solved.failure);
         let found = eigenvalue_of(&solved);
-        eprintln!("[DEBUG] {name}: factor {found} closed form {euler} ratio {} turns {}", found / euler, solved.turns);
         assert!((found - euler).abs() / euler < tolerance, "{name}: factor {found} against the closed form {euler}");
+        let scipy = column["scipyLowestFactor"].as_f64().expect("the SciPy generalized eigensolver value is pinned");
+        assert!((found - scipy).abs() / scipy < 1e-6, "{name}: factor {found} against scipy.linalg.eigh {scipy}");
     }
+}
+
+/// 🧭️ The typed outcome a solved child published: a positive eigenvalue is a mode, otherwise the lowest carrier of its nodes (an unsolved result publishes the same carrier on every node).
+fn outcome_of(solved: &Solved) -> EigenOutcome {
+    let highest = solved.scalars.iter().map(|scalar| scalar.eigen_estimate).fold(f64::MIN, f64::max);
+    let lowest = solved.scalars.iter().map(|scalar| scalar.eigen_estimate).fold(f64::MAX, f64::min);
+    EigenOutcome::from_carrier(if highest > 0.0 { highest } else { lowest })
+}
+
+/// 🧭️ LAW: the mounted child publishes the typed outcome of every unsolved case on a real frame: a compressed column solves, the same column in tension is tension dominated, an index past the column's positive modes names how many exist, and a frame carrying no axial load has no load.
+#[test]
+fn the_mounted_buckling_child_tells_its_outcomes_apart() {
+    let pinned = || vec![fixed("base", "n0", &[FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rz]), fixed("head", "n2", &[FemDof::Tx, FemDof::Ty])];
+    let column = |load: f64| line([0.0, 0.0, 1.0], 5.0, 2, SHS150, pinned(), tip_load("n2", FemDof::Tz, load));
+    let request = |index: usize| Fem3dResultRequest { buckling: Some(index), ..Default::default() };
+    let compressed = outcome_of(&solve_mounted(&column(-1.0), request(0), 60_000_000));
+    assert_eq!(compressed, EigenOutcome::Solved, "a compressed column has a first buckling factor");
+    let tension = outcome_of(&solve_mounted(&column(1.0), request(0), 60_000_000));
+    assert_eq!(tension, EigenOutcome::TensionDominated, "a column in tension has a geometric stiffness but no positive factor");
+    let beyond = outcome_of(&solve_mounted(&column(-1.0), request(11), 60_000_000));
+    assert!(matches!(beyond, EigenOutcome::BeyondAvailable { available } if (1..11).contains(&available)), "the last index is past the positive modes: {beyond:?}");
+    let transverse = line([1.0, 0.0, 0.0], 4.0, 1, HEA200, vec![fixed("fixity", "n0", &ALL)], tip_load("n1", FemDof::Ty, 1000.0));
+    assert_eq!(outcome_of(&solve_mounted(&transverse, request(0), 60_000_000)), EigenOutcome::NoLoad, "a transverse load carries no axial force");
+    let carriers: Vec<f64> = [compressed, tension, beyond].iter().filter(|outcome| **outcome != EigenOutcome::Solved).map(|outcome| outcome.carrier()).collect();
+    assert_eq!(carriers.len(), 2);
+    assert_ne!(carriers[0], carriers[1], "the carriers differ");
 }

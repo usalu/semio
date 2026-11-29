@@ -279,4 +279,3 @@ pub async fn contract_composed_app(mounted_policy: semio_plugin_mounted_owner::M
         app.bind_instance_id(meta().instance_id).await;
         ContractComposedApp(app, mounted_policy)
     }
-//#endregion 🗝️RegisteredKeyedDispatchFixture

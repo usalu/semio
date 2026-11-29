@@ -118,7 +118,7 @@
     ]
   },
   "pageInspectorBindings": {
-    "create-annotation": 6,
+    "create-annotation": 7,
     "merge-pick": 1,
     "replace-page-pick": 1,
     "replace-page": 1,

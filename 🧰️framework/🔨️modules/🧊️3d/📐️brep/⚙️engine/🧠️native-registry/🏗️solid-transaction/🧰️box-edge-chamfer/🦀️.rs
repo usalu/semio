@@ -1,6 +1,6 @@
 //! 🪚️ Exact one-edge chamfer boundary for a certified rectangular stock.
 
-use semio_framework_3d_brep_construction::{primitives::{BoxGeometry,SolidPrimitive}, prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary}};
+use semio_framework_3d_brep_construction::primitives::{BoxGeometry,SolidPrimitive}; use semio_framework_3d_brep_solid_boundaries::prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary};
 use semio_framework_3d_brep_tolerance::Tol;
 use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 

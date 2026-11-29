@@ -1,7 +1,7 @@
 //! 🎟️ Original erased child closure preserves its selected result, physical receipt and actual CPU.
 use crate::{ErasedSnapshotRetirement,OriginalRetirementPoll,RetirementDemand,RetainedWorkOutcome,RetainedWorkPoll,ValueError,ValueRefusalKind,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep};
 pub fn factory_ticket_demands<T:ErasedSnapshotRetirement+?Sized>(ticket:&Box<T>,copy:usize)->Result<RetirementDemand,ValueError>{
- if ticket.terminal_is_empty(){return ticket.native_header_release().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"terminal ticket has no explicit native header lifecycle"))?.demand(ticket.as_ref())}ticket.next_demand(copy)
+ if ticket.terminal_is_empty(){return ticket.native_header_release().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"terminal ticket has no explicit native header lifecycle"))?.demand(ticket.as_ref())}let mut demand=ticket.next_demand(copy)?;if copy!=0{demand.depth=demand.depth.max(ticket.next_depth_demand()?)}Ok(demand)
 }
 /// 🎟️ Quotes the original recipient's refill turn before its selected child.
 pub fn factory_ticket_controlled_demands<T:ErasedSnapshotRetirement+?Sized>(ticket:&Box<T>,copy:usize,control:&mut dyn crate::OriginalRetirementControl)->Result<RetirementDemand,ValueError>{match retirement_birth(Some(ticket.as_ref()),copy,control)?{Some(birth)=>Ok(birth.demand),None=>factory_ticket_demands(ticket,copy)}}

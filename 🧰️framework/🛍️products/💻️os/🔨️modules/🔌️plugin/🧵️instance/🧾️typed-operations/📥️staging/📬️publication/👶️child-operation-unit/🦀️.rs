@@ -38,7 +38,9 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
     pub(super) async fn publish_mounted_typed_child_operation_unit(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{
         if cx.should_yield(){return Ok(())}
         let mut pending=mounted.pending_child_publication.take().ok_or_else(||original_failure("mounted child receiving lost its original owner"))?;
+        let (before,fuel)=(cx.retained_progress(),cx.fuel_remaining());
         let result=self.advance_original_child_receiving(mounted,&mut pending,cx);
+        if result.is_ok()&&cx.retained_progress()==before&&cx.fuel_remaining()==fuel&&semio_plugin_retained_command_operation::typed_operation::last_publication_wait(mounted.operation.operation.0).is_none(){semio_plugin_retained_command_operation::typed_operation::note_publication_wait(mounted.operation.operation.0,"the child receiving unit ran no funded step (reserved, receiver held, child index)",[u64::from(pending.native_reserved),u64::from(pending.native_receiver.is_some())|u64::from(pending.native_batch.is_some())<<1|u64::from(pending.native_wires.is_some())<<2,pending.native_child_index as u64]);}
         if pending.terminal_is_empty(){drop(pending);}else{mounted.pending_child_publication=Some(pending);}
         result
     }
@@ -69,7 +71,7 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
                 let maximum_work=semio_framework_value::nested_work_ceiling(cx.fuel_remaining(),CHILD_RECEIVING_TURN_WORK);
                 let quote=child_receiving_quote(cx,d,maximum_work)?;
                 let mut out=None;let mut stepped=None;let mut committed=0;
-                if !cx.with_native_receiving_quoted(&mut out,quote,|control,grant|{
+                if !cx.with_native_receiving_exact(&mut out,quote,|control,grant|{
                     let before=control.actual_work();
                     stepped=Some(match receiver.advance(control,maximum_work,grant){
                         semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(RetainedCloneProgress::default()),

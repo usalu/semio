@@ -1,0 +1,30 @@
+/** 📦️ Publishes a verified geometry browser package for the registered activation commands. */
+import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { artifactFiles } from "@semio-tech/framework-plugin/browser-bundle/distribution/inventory";
+import { componentModuleOwnerV1 } from "@semio-tech/plugin-registry/deployment";
+import { stageArtifacts } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
+import { machinePathV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import { builtPluginModulesRootIn } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
+import { activationFilesDigest } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
+
+const root = process.cwd();
+const kind = process.argv[3] ?? "brep";
+if (kind !== "brep" && kind !== "math") throw Error("Expected a geometry extension name");
+const pluginId = `flow-extension-${kind}`;
+const folder = kind === "math" ? "🧮️math" : "📐️brep";
+const directory = kind === "math" ? "🧮️flow-extension-math" : "🧊️flow-extension-brep";
+const crate = `✏️s/🔌️plugins/🌊️flow/🧩️extensions/${folder}/🧩️component/📦️packages/🦀️rust`;
+const source = resolve(process.argv[2] ?? join(import.meta.dir, `🗑️generated/native-${kind}-module`));
+const destination = join(builtPluginModulesRootIn(root, "prototype"), directory);
+const files = new Map(artifactFiles(source));
+files.delete("🧾️native-compiler-evidence.json");
+const receipt = JSON.parse(readFileSync(join(source, "🧾️receipt.json"), "utf8"));
+if (receipt.pluginId !== pluginId || !files.has("🧾️sources.json") || !files.has(`semio_s_plugin_flow_${kind}_component.core.wasm`)) throw Error("Incomplete native geometry package");
+const controller = new AbortController();
+for (const event of ["SIGINT", "SIGTERM"] as const) process.once(event, () => controller.abort());
+const digest = await activationFilesDigest(files, controller.signal);
+await stageArtifacts(destination, componentModuleOwnerV1(crate), files, { leaseDirectory: machinePathV1(root, ".cache/b/l/m/data"), signal: controller.signal });
+const installed = new Map([...files.keys()].map(name => [name, join(destination, name)]));
+if (await activationFilesDigest(installed, controller.signal) !== digest) throw Error("Published geometry module differs from the verified build");
+console.log(JSON.stringify({ destination, digest, sourceTreeDigest: receipt.sourceTreeDigest }));

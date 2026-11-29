@@ -85,6 +85,8 @@ impl<T:RetireOwned+Sync> RetireOwned for SnapshotRead<T> {
     type RetirementCursor=SnapshotReadRetirement<T>;
     fn retirement_seed(self)->Self::RetirementCursor{SnapshotReadRetirement::new(self)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<SnapshotReadRetirement<T>>())}
+    fn retirement_cold_bytes(&self)->Option<usize>{super::retained_read_return_retirement::cold_return_ready(&self.owner,&self.lease).then_some(0)}
+    fn retirement_cold_release(mut self)->Result<usize,Self>{match super::retained_read_return_retirement::cold_return_release(&mut self.owner,&mut self.lease){Some(bytes)=>Ok(bytes),None=>Err(self)}}
     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
 }
 impl<T:RetireOwned+Sync> Drop for SnapshotReadRetirement<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"Store read custody requires full granted closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.read);ManuallyDrop::drop(&mut self.alias);ManuallyDrop::drop(&mut self.registry);ManuallyDrop::drop(&mut self.active_returned);}}}}

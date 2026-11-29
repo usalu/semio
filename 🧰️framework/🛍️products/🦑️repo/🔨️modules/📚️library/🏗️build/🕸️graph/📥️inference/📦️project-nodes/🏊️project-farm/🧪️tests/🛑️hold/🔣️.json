@@ -1,6 +1,97 @@
 {
   "selection": [
-    { "name": "guarded idle slot", "hold": true, "pools": [{ "idle": 1, "busy": 1 }, { "idle": 1, "busy": 0 }], "expected": 1 },
-    { "name": "available idle slot", "hold": false, "pools": [{ "idle": 1, "busy": 1 }, { "idle": 1, "busy": 0 }], "expected": 0 }
-  ]
+    {
+      "name": "guarded idle slot",
+      "hold": true,
+      "pools": [
+        {
+          "idle": 1,
+          "busy": 1
+        },
+        {
+          "idle": 1,
+          "busy": 0
+        }
+      ],
+      "expected": 1
+    },
+    {
+      "name": "available idle slot",
+      "hold": false,
+      "pools": [
+        {
+          "idle": 1,
+          "busy": 1
+        },
+        {
+          "idle": 1,
+          "busy": 0
+        }
+      ],
+      "expected": 0
+    }
+  ],
+  "funded": {
+    "hardPercent": 85,
+    "allowanceMegabytes": 1200,
+    "grantMegabytes": 3072,
+    "cases": [
+      {
+        "name": "wave 1 of the read: parent 2623 MB, no child yet",
+        "parentMegabytes": 2623,
+        "childrenMegabytes": 0,
+        "workers": 9,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "wave 2: parent 6122 MB, three children at 1100 MB",
+        "parentMegabytes": 6122,
+        "childrenMegabytes": 3300,
+        "workers": 9,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "wave 3: parent 6175 MB, eight children at 1100 MB of nine booked",
+        "parentMegabytes": 6175,
+        "childrenMegabytes": 8800,
+        "workers": 9,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "children at their cap of 1400 MB, nine booked: the booked share is used up",
+        "parentMegabytes": 6175,
+        "childrenMegabytes": 12600,
+        "workers": 9,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "two booked, one child at 1000 MB: room for one more",
+        "parentMegabytes": 6175,
+        "childrenMegabytes": 1000,
+        "workers": 2,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "two booked, one child at 1500 MB: the booked share is used up",
+        "parentMegabytes": 6175,
+        "childrenMegabytes": 1500,
+        "workers": 2,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "a small parent below the grant, no child",
+        "parentMegabytes": 1300,
+        "childrenMegabytes": 0,
+        "workers": 2,
+        "workerMegabytes": 1536
+      },
+      {
+        "name": "a small parent below the grant, children over their booking",
+        "parentMegabytes": 1300,
+        "childrenMegabytes": 3300,
+        "workers": 2,
+        "workerMegabytes": 1536
+      }
+    ]
+  }
 }

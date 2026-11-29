@@ -81,12 +81,12 @@ fn german() -> &'static Fem2dLabels {
 /// the demo's nodes/elements/supports sections then materialise zero rows. The React host caps its
 /// own report the same way (`Σ(1 + rows) ≤ TREE_WINDOW_BODY_NODE_BUDGET`), so a fixture asking for
 /// 128×3 is not a request a host can actually file. Eight is generous: these three sections hold
-/// three materials, four sections and one analysis row, so they still materialise whole.
+/// three materials and four sections, so they still materialise whole.
 /// (Mirrors the identical `wide_view` fixture in the 🧊️3d artifact's panel tests.)
 const OPENED_ROWS: u32 = 8;
 
 fn wide_view() -> ViewModel {
-    let opened = ["materials", "sections", "analysis"].into_iter().map(|suffix| request(&format!("{TREE_NAMESPACE}.{suffix}"), Some(true), 0, OPENED_ROWS)).collect();
+    let opened = ["materials", "sections"].into_iter().map(|suffix| request(&format!("{TREE_NAMESPACE}.{suffix}"), Some(true), 0, OPENED_ROWS)).collect();
     ViewModel { tree_windows: opened, tree_viewport_rows: Some(512), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }
 }
 
@@ -172,10 +172,10 @@ fn oversized() -> Fem2dSnapshotRetiring {
     Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(document).expect("60-node panel fixture"))
 }
 
-const SECTION_SUFFIXES: [&str; SECTIONS] = ["nodes", "elements", "regions", "supports", "load-cases", "combinations", "materials", "sections", "analysis"];
+const SECTION_SUFFIXES: [&str; SECTIONS] = ["nodes", "elements", "regions", "supports", "load-cases", "combinations", "materials", "sections"];
 
 fn section_totals(document: &Fem2dSnapshot) -> [usize; SECTIONS] {
-    [document.nodes.len(), document.elements.len(), document.regions.len(), document.supports.len(), document.load_cases.len(), document.combinations.len(), document.materials.len(), document.sections.len(), 1]
+    [document.nodes.len(), document.elements.len(), document.regions.len(), document.supports.len(), document.load_cases.len(), document.combinations.len(), document.materials.len(), document.sections.len()]
 }
 //#endregion 🔖️Fixtures
 
@@ -197,7 +197,7 @@ async fn demo_document_lists_every_section_with_its_own_count() {
         ("materials", "Materials", document.materials.len()),
         ("sections", "Sections", document.sections.len()),
     ];
-    assert_eq!(tree.children.len(), SECTIONS, "nine sections, analysis included");
+    assert_eq!(tree.children.len(), SECTIONS, "eight sections, no settings among them");
     let json = projection(build(&document, english()));
     for (suffix, noun, count) in expected {
         let node = section_node(&tree, suffix);
@@ -205,7 +205,7 @@ async fn demo_document_lists_every_section_with_its_own_count() {
         assert_eq!(extent_of(node), count, "section {suffix} stamps the extent of its own list");
         assert_eq!(node.children.len(), count.max(1), "a viewport this tall materialises section {suffix} whole");
     }
-    assert!(json.contains("Modal Count 3 · Buckling Count 3 · Deformation Scale 300"), "the analysis row carries the three settings");
+    assert!(!json.contains("Modal Count") && !json.contains("settings") && !json.contains("Analysis"), "the tree holds no analysis settings row: {json}");
     assert_eq!(document.nodes.len(), 12, "the bundled demo is the portal frame");
     assert_eq!(document.elements.len(), 9);
 }

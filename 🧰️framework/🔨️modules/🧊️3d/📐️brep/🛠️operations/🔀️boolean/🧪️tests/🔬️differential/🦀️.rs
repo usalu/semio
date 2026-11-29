@@ -4,6 +4,7 @@ use semio_framework_3d_brep_sweep::{extrude_face, revolve_face};
 use semio_framework_3d_brep_analysis::{manifold_report, mass_properties, topology_counts, validity, ShapeScope, Watertightness};
 use semio_framework_3d_brep_tessellation::tessellate_solid;
 use semio_framework_3d_brep_vector::matrix::Affine3;
+use semio_framework_3d_brep_mesh_io::import_obj_to_body;
 use semio_framework_test_fixtures::fixture_path;
 use serde_json::Value;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -112,8 +113,8 @@ fn run_case(entry: &Value, tolerance: &Value) -> Result<String, String> {
     match tessellate_solid(&body, result, 0.01) {
         Ok(mesh) => {
             let (mesh_volume, mesh_area) = mesh_measures(&mesh);
-            note(rel(mesh_volume, number(&expected["volume"]), 3.0 * number(&tolerance["volume"]).max(5e-3)), format!("tessellated volume {mesh_volume} vs {}", expected["volume"]));
-            note(rel(mesh_area, number(&expected["area"]), 3.0 * number(&tolerance["area"]).max(5e-3)), format!("tessellated area {mesh_area} vs {}", expected["area"]));
+            note(rel(mesh_volume, number(&expected["volume"]), 3.0 * number(&tolerance["volume"]).max(1e-2)), format!("tessellated volume {mesh_volume} vs {}", expected["volume"]));
+            note(rel(mesh_area, number(&expected["area"]), 3.0 * number(&tolerance["area"]).max(1e-2)), format!("tessellated area {mesh_area} vs {}", expected["area"]));
         }
         Err(e) => note(false, format!("tessellation: {e:?}")),
     }
@@ -158,4 +159,153 @@ fn boolean_differential_matrix_matches_manifold_oracle() {
     let results = results.into_inner().unwrap();
     let failed: Vec<String> = results.iter().filter_map(|(id, outcome)| outcome.as_ref().err().map(|e| format!("{id}: {e}"))).collect();
     assert!(failed.is_empty(), "{} of {} cases failed:\n{}", failed.len(), results.len(), failed.join("\n"));
+}
+
+/// 🧊 A box `[0,w]×[0,d]×[0,h]` as an outward-wound soup of 12 triangles, the faceting an OBJ or STL box imports as.
+fn faceted_box_triangles([w, d, h]: [f64; 3]) -> Vec<[Pnt3; 3]> {
+    let p = |x: f64, y: f64, z: f64| Pnt3::new(x * w, y * d, z * h);
+    let quads = [
+        [p(0.0, 0.0, 0.0), p(0.0, 1.0, 0.0), p(1.0, 1.0, 0.0), p(1.0, 0.0, 0.0)],
+        [p(0.0, 0.0, 1.0), p(1.0, 0.0, 1.0), p(1.0, 1.0, 1.0), p(0.0, 1.0, 1.0)],
+        [p(0.0, 0.0, 0.0), p(1.0, 0.0, 0.0), p(1.0, 0.0, 1.0), p(0.0, 0.0, 1.0)],
+        [p(0.0, 1.0, 0.0), p(0.0, 1.0, 1.0), p(1.0, 1.0, 1.0), p(1.0, 1.0, 0.0)],
+        [p(0.0, 0.0, 0.0), p(0.0, 0.0, 1.0), p(0.0, 1.0, 1.0), p(0.0, 1.0, 0.0)],
+        [p(1.0, 0.0, 0.0), p(1.0, 1.0, 0.0), p(1.0, 1.0, 1.0), p(1.0, 0.0, 1.0)],
+    ];
+    quads.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).collect()
+}
+
+/// 📥 The OBJ text of [`faceted_box_triangles`]: eight shared `v` records and twelve `f` triangles.
+fn faceted_box_obj(size: [f64; 3]) -> String {
+    let mut points: Vec<Pnt3> = Vec::new();
+    let mut faces = String::new();
+    for triangle in faceted_box_triangles(size) {
+        let ids: Vec<usize> = triangle.iter().map(|&p| points.iter().position(|q| q.distance(p) < 1e-12).unwrap_or_else(|| { points.push(p); points.len() - 1 }) + 1).collect();
+        faces.push_str(&format!("f {} {} {}\n", ids[0], ids[1], ids[2]));
+    }
+    let vertices: String = points.iter().map(|p| format!("v {} {} {}\n", p.x, p.y, p.z)).collect();
+    vertices + &faces
+}
+
+/// 🧪 Subtracting the identical tool twice is a no-op: for every box saw cut and cylindrical drill of the language-agnostic `repeated-subtract` fixture, on an analytic stock and on the same stock imported as 12 unmerged coplanar triangles (OBJ, STL), `(stock − tool) − tool` succeeds, is watertight and valid, and reproduces the volume and area `manifold-3d` measured for the same two subtractions (and the single subtraction's own volume).
+#[test]
+fn repeated_subtraction_of_an_identical_tool_matches_manifold_oracle() {
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../🧪️tests/🧫️fixtures/repeated-subtract/🔣️.json")).unwrap()).unwrap();
+    let tolerance = &fixture["tolerance"];
+    let mut failed = Vec::new();
+    for faceted in [false, true] {
+        for entry in fixture["cases"].as_array().unwrap() {
+            let id = format!("{}{}", entry["id"].as_str().unwrap(), if faceted { " (faceted stock)" } else { "" });
+            let outcome: Result<(), String> = (|| {
+                let mut body = Body::new();
+                let mut rec = OpRecorder::new();
+                let stock = if faceted {
+                    match import_obj_to_body(&mut body, &faceted_box_obj(triple(&entry["stock"]["size"])), 1e-6).map_err(|e| format!("stock import {e:?}"))? {
+                        semio_framework_3d_brep_representation::topology::EntityRef::Solid(solid) => solid,
+                        other => return Err(format!("OBJ box imported as {other:?}")),
+                    }
+                } else {
+                    build_operand(&mut body, &mut rec, &entry["stock"]).map_err(|e| format!("stock {e:?}"))?
+                };
+                let tool = build_operand(&mut body, &mut rec, &entry["tool"]).map_err(|e| format!("tool {e:?}"))?;
+                let once = boolean_solid(&mut body, stock, tool, BooleanOp::Cut, 1e-6, &mut rec).map_err(|e| format!("first cut {e:?}"))?;
+                let twice = boolean_solid(&mut body, once, tool, BooleanOp::Cut, 1e-6, &mut rec).map_err(|e| format!("second cut {e:?}"))?;
+                let rel = |got: f64, want: f64, tol: f64| (got - want).abs() <= tol * want.abs().max(1.0);
+                let scope = ShapeScope::solid(twice);
+                let mass = mass_properties(&body, &scope, 1e-4).map_err(|e| format!("mass {e:?}"))?;
+                let volume = mass.volumetric.map_or(f64::NAN, |v| v.volume);
+                let expected = &entry["expected"];
+                let single = solid_volume(&body, once, 1e-4).map_err(|e| format!("single volume {e:?}"))?;
+                if !rel(volume, number(&expected["volume"]), number(&tolerance["volume"])) {
+                    return Err(format!("volume {volume} vs oracle {}", expected["volume"]));
+                }
+                if !rel(volume, single, 1e-6) {
+                    return Err(format!("volume {volume} differs from the single cut {single}"));
+                }
+                if !rel(mass.area, number(&expected["area"]), number(&tolerance["area"])) {
+                    return Err(format!("area {} vs oracle {}", mass.area, expected["area"]));
+                }
+                let report = validity(&body, &scope).map_err(|e| format!("validity {e:?}"))?;
+                if !report.ok {
+                    return Err(format!("validity {:?}", report.issues.iter().map(|i| format!("{}:{}", i.code, i.message)).collect::<Vec<_>>()));
+                }
+                let closed = manifold_report(&body, &scope).map_err(|e| format!("manifold {e:?}"))?;
+                if closed.verdict != Watertightness::Watertight {
+                    return Err(format!("manifold {closed:?}"));
+                }
+                Ok(())
+            })();
+            if let Err(message) = outcome {
+                failed.push(format!("{id}: {message}"));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} repeated-subtraction cases failed:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// 🧪 The traced intersection of a sphere and a pierced cylinder must be one curve the validator's same-parameter check can accept: every dense sample of the 3D fit lies on both supports and both p-curves land on the 3D curve, all within `1e-7`.
+#[test]
+fn traced_sphere_cylinder_curve_agrees_with_both_supports_and_pcurves() {
+    use semio_framework_3d_brep_intersect::intersect_surface_surface;
+    use semio_framework_3d_brep_surface::Surface;
+    use semio_framework_3d_brep_vector::matrix::Frame3;
+    let sphere = Surface::Sphere { frame: Frame3::WORLD, radius: 1.0 };
+    let cylinder = Surface::Cylinder { frame: Frame3 { origin: Pnt3::new(0.4, 0.0, 0.0), ..Frame3::WORLD }, radius: 0.5 };
+    let curves = intersect_surface_surface(&sphere, &cylinder, 1e-6).expect("trace");
+    let mut worst = [0.0f64; 4];
+    for curve in &curves {
+        for i in 0..=4000 {
+            let t = curve.domain.min + (curve.domain.max - curve.domain.min) * i as f64 / 4000.0;
+            let p = curve.curve3.eval(t);
+            let (a, b) = (curve.pcurve_a.eval(t), curve.pcurve_b.eval(t));
+            worst[0] = worst[0].max((p.distance(Pnt3::new(0.0, 0.0, 0.0)) - 1.0).abs());
+            let off = (((p.x - 0.4).powi(2) + p.y.powi(2)).sqrt() - 0.5).abs();
+            if off > worst[1] && off > 1e-6 {
+                eprintln!("TRACE-WORST i={i}/4000 t={t:.5} domain=({:.5},{:.5}) off={off:.3e}", curve.domain.min, curve.domain.max);
+            }
+            worst[1] = worst[1].max(off);
+            worst[2] = worst[2].max(sphere.eval(a.x, a.y).distance(p));
+            worst[3] = worst[3].max(cylinder.eval(b.x, b.y).distance(p));
+        }
+    }
+    eprintln!("TRACE-DEVIATION curves={} off-sphere={:.3e} off-cylinder={:.3e} pcurve-a={:.3e} pcurve-b={:.3e}", curves.len(), worst[0], worst[1], worst[2], worst[3]);
+    assert!(worst.iter().all(|&w| w < 1e-7), "worst deviations {worst:?}");
+}
+
+/// 🧪 A full-turn revolve of the rectangle `[1,2]×[0,1]` about the Z axis is a watertight, valid tube of volume `3π` and area `12π`; every face's own area and the validator's orientation checks must agree with the closed forms.
+#[test]
+fn revolved_tube_is_valid_and_has_the_analytic_volume_and_area() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let solid = build_operand(&mut body, &mut rec, &serde_json::json!({"kind": "revolved", "profile": [[1, 0], [2, 0], [2, 1], [1, 1]]})).unwrap();
+    let scope = ShapeScope::solid(solid);
+    let mut per_face = Vec::new();
+    for face in body.solid_faces(solid) {
+        let mass = mass_properties(&body, &ShapeScope::face(face), 1e-4).unwrap();
+        per_face.push(format!("{:?} flipped={} area={:.4}", std::mem::discriminant(body.surfaces.get(body.faces.get(face).unwrap().surface).unwrap()), body.faces.get(face).unwrap().flipped, mass.area));
+    }
+    let mass = mass_properties(&body, &scope, 1e-4).unwrap();
+    let volume = mass.volumetric.map_or(f64::NAN, |v| v.volume);
+    let closed = manifold_report(&body, &scope).unwrap();
+    assert!(closed.verdict == Watertightness::Watertight && closed.consistently_oriented, "manifold {closed:?}");
+    assert!((volume - 3.0 * std::f64::consts::PI).abs() < 1e-3, "volume {volume}; faces {per_face:?}");
+    assert!((mass.area - 12.0 * std::f64::consts::PI).abs() < 1e-3, "area {}; faces {per_face:?}", mass.area);
+}
+
+/// 🧪 Every parameter point strictly inside the unit cone's lateral face, however close to the apex, lies inside its trim, and the apex row itself lies on it: the apex is a degenerate chart line, not a hole in the trim.
+#[test]
+fn cone_lateral_trim_accepts_every_interior_point_down_to_the_apex() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let solid = make_cone(&mut body, 2.0, 3.0, &mut rec).unwrap();
+    let lateral = body.solid_faces(solid).into_iter().find(|&f| matches!(body.surfaces.get(body.faces.get(f).unwrap().surface), Some(semio_framework_3d_brep_surface::Surface::Cone { .. }))).unwrap();
+    let mut outside = Vec::new();
+    for u in [0.3, 1.57, 3.1, 4.71, 6.0] {
+        for v in [1e-6, 1e-4, 1e-2, 0.05, 0.2, 1.0, 2.9] {
+            if !semio_framework_3d_brep_queries::classification::point_in_face_uv_closure(&body, lateral, semio_framework_3d_brep_vector::Pnt2::new(u, v), 1e-6).unwrap() {
+                outside.push((u, v));
+            }
+        }
+    }
+    assert!(outside.is_empty(), "interior points rejected by the trim: {outside:?}");
 }

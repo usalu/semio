@@ -33,6 +33,18 @@
           "held": {
             "en": "Image {image} is in use; it grows at the next quiet moment.",
             "de": "Image {image} wird benutzt; es wächst im nächsten ruhigen Moment."
+          },
+          "small": {
+            "en": "Image {image} holds {from} MiB but its writers need {needed} MiB, and the host volume has {free} MiB free, too little to raise it: a directory image grows by itself between stages once the host has room (never beyond its declared capacity). The machine is unfit for this role until then.",
+            "de": "Image {image} fasst {from} MiB, seine Schreiber brauchen aber {needed} MiB, und das Host-Volume hat nur {free} MiB frei, zu wenig, um es zu vergrößern: ein Verzeichnis-Image wächst zwischen den Stufen von selbst, sobald der Host Platz hat (nie über seine deklarierte Kapazität hinaus). Bis dahin ist die Maschine für diese Rolle ungeeignet."
+          },
+          "recoveredForward": {
+            "en": "Image {image}: an interrupted growth was found and finished; the image now holds {to} MiB.",
+            "de": "Image {image}: ein unterbrochenes Wachsen wurde gefunden und abgeschlossen; das Image fasst jetzt {to} MiB."
+          },
+          "recoveredBack": {
+            "en": "Image {image}: an interrupted growth was found and undone; the image still holds {from} MiB.",
+            "de": "Image {image}: ein unterbrochenes Wachsen wurde gefunden und zurückgenommen; das Image fasst weiterhin {from} MiB."
           }
         }
       }

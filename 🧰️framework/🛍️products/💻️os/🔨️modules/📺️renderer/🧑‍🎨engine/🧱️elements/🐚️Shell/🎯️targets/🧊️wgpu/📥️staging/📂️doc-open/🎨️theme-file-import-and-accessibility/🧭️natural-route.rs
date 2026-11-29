@@ -35,8 +35,9 @@ impl BrowserOpenRouting {
 type NaturalRow = (String, String, String, bool);
 
 fn natural_row(app: &AppDefinition, id: &str) -> Option<NaturalRow> {
-    let action = app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == id)?;
-    let default = |name: &str| action.args.iter().find(|arg| arg.id == name)?.default.as_ref();
+    let args = app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == id).map(|action| action.args.as_slice())
+        .or_else(|| app.commands.iter().chain(app.modes.iter().flat_map(|mode| mode.commands.iter())).find(|command| command.id == id).map(|command| command.args.as_slice()))?;
+    let default = |name: &str| args.iter().find(|arg| arg.id == name)?.default.as_ref();
     let extension = default("extension")?.as_str()?.to_owned();
     (extension.len() > 1 && extension.starts_with('.') && extension[1..].bytes().all(|byte| byte.is_ascii_alphanumeric())).then_some(())?;
     Some((default("formatKind")?.as_str()?.to_owned(), extension, default("mediaType")?.as_str()?.to_owned(), default("binary")?.as_bool()?))

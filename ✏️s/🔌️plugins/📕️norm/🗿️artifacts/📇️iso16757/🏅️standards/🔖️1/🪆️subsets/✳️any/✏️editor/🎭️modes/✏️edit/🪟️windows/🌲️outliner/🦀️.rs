@@ -41,12 +41,22 @@ pub fn tree_of(document: &Iso16757Snapshot) -> DslValue {
     ])
 }
 
+/// 🌲️ The outlined entity collections in registry order, shared by the outliner window and the artifact panel.
+pub fn collections() -> Vec<OutlinedCollection> {
+    ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect()
+}
+
+/// 🌲️ The catalogue tree of the host's document.
+pub fn tree(host: &crate::Host) -> DslValue {
+    tree_of(host.document())
+}
+
 /// 🌲️ The catalogue tree: groups, classes, series, products, indexes, property definitions and geometry objects in registry order, then the dictionary subjects, each row with status glyph and a select action that the checks, properties, model and diagrams windows follow.
 pub fn render(host: &crate::Host, selection: &NormSelection, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let collections: Vec<OutlinedCollection> = ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect();
+    let collections = collections();
     let state = selection.outliner_state_in(super::checks::INTERACTION_DOMAIN);
     let report: &CheckReport = host.report();
-    render_outliner_document(&tree_of(host.document()), &collections, Some(crate::field_meta::iso16757_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
+    render_outliner_document(&tree(host), &collections, Some(crate::field_meta::iso16757_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
 }
 //#endregion 🔖️Render
 

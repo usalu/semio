@@ -73,8 +73,15 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         out.push(spec, &points);
         let xc = 0.5 * l;
         for (tag, u, value) in [("top", 1.0, prof.phi[0]), ("mid", 0.5, prof.phi[1]), ("bottom", 0.0, prof.phi[2])] {
+            let id = format!("{}:phi-{tag}", wall.id);
             let from = pose.at(xc, 0.0, u * h);
-            out.annotate(Annotation::Dimension { id: format!("{}:phi-{tag}", wall.id), from: from.clone(), to: pose.at(xc, -value * t, u * h), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Dimensionless, value), binding: None }, &from);
+            let to = pose.at(xc, -value * t, u * h);
+            let annotation = if from.distance(&to) > 0.0 {
+                Annotation::Dimension { id, from: from.clone(), to, offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Dimensionless, value), binding: None }
+            } else {
+                Annotation::Label { id, anchor: from.clone(), text: loc("Φ = 0", "Φ = 0"), tone: Tone::Warning }
+            };
+            out.annotate(annotation, &from);
         }
     }
 }

@@ -1,0 +1,7 @@
+[
+  { "platform": "darwin", "setting": null, "expected": { "watch": { "useFsEvents": false, "usePolling": false } } },
+  { "platform": "linux", "setting": null, "expected": {} },
+  { "platform": "win32", "setting": null, "expected": {} },
+  { "platform": "darwin", "setting": "off", "expected": { "hmr": false, "watch": null } },
+  { "platform": "linux", "setting": "off", "expected": { "hmr": false, "watch": null } }
+]

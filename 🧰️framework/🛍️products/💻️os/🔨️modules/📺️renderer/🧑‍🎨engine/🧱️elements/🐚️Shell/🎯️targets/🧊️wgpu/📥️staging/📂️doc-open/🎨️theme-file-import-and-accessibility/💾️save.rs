@@ -1,6 +1,7 @@
 //! 💾 Owns one detached native Save, its progress and local cancellation.
 use super::*;
 use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, NativeSaveOutcome};
+use semio_renderer_wgpu_shell_prefs::ActiveSession;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 
 pub struct NativeMediaSaveTask {
@@ -11,6 +12,7 @@ pub struct NativeMediaSaveTask {
     instance: u32,
     package: Option<String>,
     component: Option<String>,
+    natural_save: bool,
     pub cancel: CancelToken,
     progress: Arc<AtomicU64>,
     observed: u64,
@@ -25,9 +27,16 @@ impl NativeMediaSaveTask {
     pub fn completed(&self) -> u64 { self.progress.load(Ordering::Acquire) }
 }
 
+async fn ensure_save_history_inactive(program: &ProgramBridgeEntry, instance: u32, natural_save: bool) -> Result<(), String> {
+    if natural_save && program.read_history(instance).await.map_err(|error| error.to_string())?.time_travel.is_some() {
+        return Err("timeTravel.frozen".into());
+    }
+    Ok(())
+}
+
 impl OpeningState {
     pub fn start_media_save(
-        &mut self, program: ProgramBridgeEntry, app: String, instance: u32, declaration: NativeMediaDeclaration,
+        &mut self, program: ProgramBridgeEntry, app: String, instance: u32, declaration: NativeMediaDeclaration, natural_save: bool,
     ) -> bool {
         if self.native_media_save.is_some() { return false; }
         let id = self.import_transfer_next;
@@ -40,6 +49,7 @@ impl OpeningState {
         let worker_progress = Arc::clone(&progress);
         let answer = ShellDetached::spawn(async move {
             if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+            ensure_save_history_inactive(&program, instance, natural_save).await?;
             let owner = program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
             if owner.parent_document_id.is_none() { return Err("save.requires-attached-document".into()); }
             if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
@@ -48,24 +58,27 @@ impl OpeningState {
             let Some(path) = ui_host::select_native_paths(request).await.into_iter().next() else {
                 return Ok(NativeSaveOutcome::Cancelled);
             };
+            if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+            ensure_save_history_inactive(&program, instance, natural_save).await?;
             program.save_native_media(&owner, &declaration, &path, || worker_cancel.is_cancelled_now(),
                 |done| worker_progress.store(done, Ordering::Release)).await
         });
-        self.native_media_save = Some(NativeMediaSaveTask { id, file, plugin_id, app, instance, package, component,
+        self.native_media_save = Some(NativeMediaSaveTask { id, file, plugin_id, app, instance, package, component, natural_save,
             cancel, progress, observed: 0, answer });
         true
     }
 
     /// ⏱️ Keeps progress and cancellation with the original mounted session until settlement.
     pub fn poll_media_save(
-        &mut self, docs: &DocumentState, plugins: &PluginState,
+        &mut self, docs: &DocumentState, plugins: &PluginState, primary_history_active: bool,
     ) -> (bool, Option<(String, Result<NativeSaveOutcome, String>)>) {
         let Some(task) = self.native_media_save.as_mut() else { return (false, None); };
-        let mounted = docs.session.iter().chain(docs.spawned_session.iter()).any(|session|
-            session.plugin_id == task.plugin_id && session.app.id == task.app && session.instance_id == task.instance);
+        let owns = |session: &ActiveSession| session.plugin_id == task.plugin_id && session.app.id == task.app && session.instance_id == task.instance;
+        let mounted = docs.session.iter().chain(docs.spawned_session.iter()).any(owns);
         let unchanged = plugins.plugins.iter().any(|plugin| plugin.plugin_id == task.plugin_id &&
             plugin.package_id == task.package && plugin.component_sha256 == task.component);
-        if !mounted || !unchanged { task.cancel.cancel_now(); }
+        let history_active = task.natural_save && primary_history_active && docs.session.as_ref().is_some_and(owns);
+        if !mounted || !unchanged || history_active { task.cancel.cancel_now(); }
         if let Some(answer) = task.answer.take() {
             let task = self.native_media_save.take().expect("settled native Save");
             return (true, Some((task.file.clone(), answer)));

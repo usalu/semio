@@ -102,3 +102,26 @@ fn a_display_setting_edit_keeps_the_previous_generation_drawn_until_the_new_one_
     assert_ne!(before, bound, "the new scale redraws the lent fields without a new solve");
     assert!(!bound.contains("Updating results…") && bound.contains("Case:"), "the bound generation is unmarked: {bound}");
 }
+
+/// 🧭️ LAW: every unsolved eigen outcome of the language-agnostic vector `🧭️eigen-outcome` (no load, tension dominated, not converged, index beyond the available modes) reaches the results caption in English and German with its analysis name, its available count and its typed code, and no two outcomes share a caption.
+#[test]
+fn every_unsolved_eigen_outcome_has_its_own_localized_caption_and_code() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/🧫️fixtures/🧭️eigen-outcome/🔣️.json")).unwrap();
+    let doc = demo();
+    let mut seen = Vec::new();
+    for case in corpus["carriers"].as_array().unwrap() {
+        let mode = if case["analysis"] == "modal" { semio_s_fem_app_surface::ResultMode::Modal } else { semio_s_fem_app_surface::ResultMode::Buckling };
+        let carrier = case["carrier"].as_f64().unwrap();
+        for (language, labels, locale) in [("en", &Fem3dLabels::NATIVE_EN, semio_plugin::Locale::En), ("de", &Fem3dLabels::NATIVE_DE, semio_plugin::Locale::De)] {
+            let json = frame(&doc, mode, case["index"].as_u64().unwrap() as u32, Some(carrier), true, labels, locale);
+            for needle in case["captionContains"][language].as_array().unwrap() {
+                assert!(json.contains(needle.as_str().unwrap()), "{} ({language}) lacks {needle}: {json}", case["name"]);
+            }
+            seen.push((language, json));
+        }
+    }
+    let mut unique = seen.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), seen.len(), "every outcome and language draws its own caption");
+}

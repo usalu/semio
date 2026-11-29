@@ -230,7 +230,12 @@ impl ArtifactDeclaration {
     /// see [`semio_framework::HostedArtifactKind`].
     pub fn hosted_kinds(&self) -> Result<Vec<semio_framework::HostedArtifactKind>, PluginAssemblyError> {
         let kind = ArtifactKindId::parse(self.kind.as_str()).map_err(|_| PluginAssemblyError::new("plugin-assembly.artifact-kind", "artifact identity must use canonical <domain>.<plugin>.<artifact> grammar"))?;
-        Ok(self.document_codecs.iter().map(|codec| semio_framework::HostedArtifactKind { id: self.definition.identity().as_str().to_string(), schema: codec.schema.clone(), owner: kind.plugin().to_string() }).collect())
+        let mut schemas = std::collections::BTreeSet::new();
+        Ok(self.document_codecs.iter().filter(|codec| schemas.insert(codec.schema.as_str())).map(|codec| semio_framework::HostedArtifactKind {
+            id: self.definition.identity().as_str().to_string(),
+            schema: codec.schema.clone(),
+            owner: kind.plugin().to_string(),
+        }).collect())
     }
 
     /// 🧾️ Reads each exact declared dialect and its first-party document codec without publishing it.

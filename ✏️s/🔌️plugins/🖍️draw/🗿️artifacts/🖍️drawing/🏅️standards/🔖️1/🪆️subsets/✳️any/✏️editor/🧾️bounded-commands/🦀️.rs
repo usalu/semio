@@ -2,6 +2,7 @@
 
 use super::*;
 use semio_s_artifact_draw_drawing_editor_store_preparation::DRAWING_BOUNDED_WORK_ITEMS;
+pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_EXPORT_PUBLICATION_CONTRACTS, DRAWING_EXPORT_TOOL_IDS, DRAWING_SVG_PUBLICATION_CONTRACTS, DRAWING_SVG_RAW_BYTES, DRAWING_SVG_TOOL_IDS};
 
 //#region 🧵️BoundedCommands
 /// 🧵️ Every non-gesture `DrawingCommand` row, each reducing in one bounded first step through
@@ -29,6 +30,7 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "addLayer",
     "dropLayerKind",
     "moveLayer",
+    "dropOnLayerTree",
     "deleteLayer",
     "duplicateLayer",
     "toggleLayerVisible",
@@ -42,13 +44,7 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "editFill",
 ];
 
-pub(super) const DRAWING_EXPORT_TOOL_IDS: &[&str] = &["exportDocument"];
-
 pub(super) const DRAWING_CLIPBOARD_RESERVED_IDS: &[&str] = &["copy","cut","paste"];
-
-pub(super) const DRAWING_EXPORT_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
-];
 
 pub const DRAWING_IMAGE_RAW_BYTES:usize=89_481_584;
 
@@ -58,21 +54,11 @@ pub const DRAWING_IMAGE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubli
     semio_plugin::ArtifactToolPublicationContract { tool_id: "importImage", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] },
 ];
 
-pub const DRAWING_SVG_RAW_BYTES:usize=16_777_216+4096;
-
-pub const DRAWING_SVG_TOOL_IDS: &[&str] = &["importSvg"];
-
-pub const DRAWING_SVG_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "importSvg", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
-];
-
 pub const DRAWING_PATH_TOOL_IDS: &[&str] = &["editPath"];
 
 pub const DRAWING_PATH_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
 ];
-
-pub const DRAWING_BOUNDED_PAYLOAD_SCHEMA: &str = "drawing.tool-command.v1";
 
 const DRAWING_BOUNDED_RAW_BYTES: usize = 65_536;
 
@@ -98,6 +84,7 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "dropLayerKind", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "dropOnLayerTree", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "deleteLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "duplicateLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
@@ -170,6 +157,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         let active_utility = input.context.and_then(|context| context.view_state.as_deref()).map_or(DRAWING_DEFAULT_UTILITY, drawing_active_utility);
         let mut session = DrawingSession::new(active_utility, &input.operation.authoring_seed);
         session.identity_cancel=Some(cx.cancel_token());
+        if let Some(view) = input.context.and_then(|context| context.view_state.as_deref()) { session.labels = semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view); }
         session.interaction.ids = input.interaction.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
         session.interaction.points = input.interaction.selection.get(DRAWING_POINT_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
         session.window_config = canvas_window::config::from_snapshot(input.context.and_then(|context| context.window_config.as_ref()));

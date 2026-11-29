@@ -1,0 +1,68 @@
+[
+  {
+    "name": "desktop Drawing",
+    "mobile": false,
+    "multipleModes": false,
+    "roleSwitcher": true,
+    "role": "editor",
+    "mode": "edit",
+    "selectors": [
+      "[data-slot='app-name']",
+      "[id='playground.navbar.fixture']",
+      "[id='playground.navbar.roles']"
+    ]
+  },
+  {
+    "name": "mobile Drawing",
+    "mobile": true,
+    "multipleModes": false,
+    "roleSwitcher": true,
+    "role": "viewer",
+    "mode": "view",
+    "selectors": [
+      "[data-slot='app-name']",
+      "[id='playground.navbar.roles']"
+    ]
+  },
+  {
+    "name": "desktop multi-mode",
+    "mobile": false,
+    "multipleModes": true,
+    "roleSwitcher": true,
+    "role": "editor",
+    "mode": "edit",
+    "selectors": [
+      "[data-slot='app-name']",
+      "[id='playground.navbar.fixture']",
+      "[id='playground.navbar.modes']",
+      "[id='playground.navbar.roles']"
+    ]
+  },
+  {
+    "name": "desktop single distinct mode",
+    "mobile": false,
+    "multipleModes": false,
+    "roleSwitcher": true,
+    "role": "editor",
+    "mode": "curate",
+    "selectors": [
+      "[data-slot='app-name']",
+      "[data-slot='surface-mode-chip'][data-mode='curate']",
+      "[id='playground.navbar.fixture']",
+      "[id='playground.navbar.roles']"
+    ]
+  },
+  {
+    "name": "desktop viewer without a role switch",
+    "mobile": false,
+    "multipleModes": false,
+    "roleSwitcher": false,
+    "role": "viewer",
+    "mode": "view",
+    "selectors": [
+      "[data-slot='app-name']",
+      "[data-slot='surface-role-chip'][data-role='viewer']",
+      "[id='playground.navbar.fixture']"
+    ]
+  }
+]

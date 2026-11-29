@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 pack = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-framework-dsl-record = { workspace = true }

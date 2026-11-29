@@ -213,3 +213,47 @@ fn original_actor_fixed_native_receipt_preserves_raw_spend_and_all_u64_axes_with
  let maximum=OriginalActorFixedCall{input:RetainedTurnInput{operation:u64::MAX,generation:u64::MAX,epoch:u64::MAX,work:semio_framework_actor::OriginalActorTurnWork{clock_binding:u64::MAX,absolute_deadline_us:u64::MAX,fuel:u64::MAX},grant:RetainedCloneGrant{maximum_items:usize::MAX,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX}},spent:RetainedCloneProgress{copied_items:usize::MAX,copied_bytes:usize::MAX,retained_capacity_bytes:usize::MAX,released_bytes:usize::MAX},work_units_spent:u64::MAX,..original};let(decoded,heap)=observe(||{wire.write(maximum,escrow()).unwrap();OriginalActorFixedReceipt::read(wire.bytes())});assert_eq!(heap,(0,0));assert_eq!(decoded.unwrap(),(maximum,escrow()));assert_eq!(&wire.bytes()[8..32],&[255;24]);
  for(index,value)in[(0,0),(4,5),(5,3),(6,9),(7,1)]{let mut invalid=*wire.bytes();invalid[index]=value;let(result,heap)=observe(||OriginalActorFixedReceipt::read(&invalid));assert_eq!(heap,(0,0));assert!(result.is_err());}let(result,heap)=observe(||OriginalActorFixedReceipt::read(&wire.bytes()[..103]));assert_eq!(heap,(0,0));assert!(result.is_err());assert_eq!(observe(||drop(wire)).1,(0,0));
 }
+
+/// 🤝️ Attaches the failed call's origin to the retained admission fault and accepts it through the genuine acknowledgement steps.
+pub(in super::super) fn accept_value_fault(entry:&mut super::super::OriginalActorGuestEntry,input:&mut RetainedTurnInput,kind:semio_framework_actor::ActorFailureCallKind,clock:fn()->Option<u64>){
+    let budget=|input:RetainedTurnInput|super::super::StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant);
+    let settle=|input:&mut RetainedTurnInput,spent,work|{let returned=input.return_original(spent,work).unwrap();input.epoch+=1;input.grant=returned.remaining;input.work.fuel=returned.remaining_fuel};
+    entry.context.begin_pending_context(*input).unwrap();
+    let address=&*entry as *const _ as usize;
+    let cause=&*entry.value_fault as *const _ as usize;
+    let mut debit=RetainedCloneProgress::default();
+    let mut origin=None;
+    let call=entry.context.dispatch_core_wire_step(*input,budget(*input),&mut debit,clock,true,|cx|{
+        cx.admit_original_escrow_publisher()?;
+        origin=Some(OriginalActorFailureOrigin::borrow(*input,kind,address,cause,cx)?);
+        Ok::<(),OriginalTurnFailure>(())
+    });
+    call.result.unwrap();
+    settle(input,call.receipt_spent,call.work_units_spent);
+    entry.failure_origin=origin;
+    acknowledge_value_fault(entry,input,clock);
+}
+
+/// 🙆️ Accepts the retained admission fault through the genuine acknowledgement steps of the origin its own failed call captured.
+pub(in super::super) fn acknowledge_value_fault(entry:&mut super::super::OriginalActorGuestEntry,input:&mut RetainedTurnInput,clock:fn()->Option<u64>){
+    let budget=|input:RetainedTurnInput|super::super::StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant);
+    let settle=|input:&mut RetainedTurnInput,spent,work|{let returned=input.return_original(spent,work).unwrap();input.epoch+=1;input.grant=returned.remaining;input.work.fuel=returned.remaining_fuel};
+    let address=&*entry as *const _ as usize;
+    let cause=&*entry.value_fault as *const _ as usize;
+    let reference=entry.failure_origin.unwrap().reference();
+    for _ in 0..4096{
+        if entry.failure_origin.is_some_and(|origin|origin.is_accepted()){break}
+        let mut debit=RetainedCloneProgress::default();
+        let call=entry.context.dispatch_core_wire_step(*input,budget(*input),&mut debit,clock,false,|cx|{
+            let mut body=OriginalHeaderFailureBody{
+                value_fault:entry.value_fault.as_ref(),cleanup_fault:None,origin:&mut entry.failure_origin,
+                cleanup_origin:&mut entry.cleanup_origin,input_identity:None,entry:address,
+                value_address:cause,cleanup_address:0,value_publication:&mut entry.value_publication,
+            };
+            cx.with_original_retirement(|cx|body.acknowledge_publication_step(reference,cx))
+        });
+        call.result.unwrap();
+        settle(input,call.receipt_spent,call.work_units_spent);
+    }
+    assert!(entry.failure_origin.is_some_and(|origin|origin.is_accepted()),"the acknowledgement steps never accepted the retained fault: publication_empty={} grant={:?} fuel={}",entry.value_publication.terminal_is_empty(),input.grant,input.work.fuel);
+}

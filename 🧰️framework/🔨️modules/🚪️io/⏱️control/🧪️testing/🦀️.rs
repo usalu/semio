@@ -29,7 +29,7 @@ impl Scope<'_>{
     let grant=self.grant;
     let poll=if birth{control.close_original_birth_step(grant)}else{let turn=drive(grant,units,|effect|control.close_retirement_recipient(body,effect));RetainedWorkPoll::Complete(turn)};
     let RetainedWorkPoll::Complete(turn)=poll else{panic!("original decoder closure stayed pending")};
-    turn.result.map_err(|failure|failure.into_value_error())
+    turn.result.map_err(|failure|failure.to_value_error())
    })).expect("original decoder closure work loan").expect("funded original decoder closure");
    assert!(!authority.has_live_actions());
    let complete=matches!(step,semio_framework_value::RetainedCloneStep::Complete(_));

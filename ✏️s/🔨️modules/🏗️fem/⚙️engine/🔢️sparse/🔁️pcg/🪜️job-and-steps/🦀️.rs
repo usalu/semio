@@ -556,7 +556,7 @@ impl PcgCheckpoint {
                 self.row_sum = 0.0;
                 self.cursor += 1;
                 self.entry_cursor = self.a.indptr(self.cursor.min(n)).expect("PCG forward next row") as usize;
-                *units += 1;
+                if *units < maximum_units { *units += 1; }
             }
         }
         if self.cursor == n {

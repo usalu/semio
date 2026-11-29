@@ -40,3 +40,24 @@ pub use semio_s_artifact_norm_en1998_mut_bridges_piers::{change_pier_bridge_id, 
 pub use semio_s_artifact_norm_en1998_mut_bridges_bearings::{change_bearing_bridge_id, change_bearing_pier_id, change_bearing_device, change_bearing_x_m, change_bearing_stiffness_n_per_m, change_bearing_d_rd_m, change_bearing_seat_length_m, change_bearing_min_support_m, insert_bearing, remove_bearing};
 
 pub use semio_s_artifact_norm_en1998_mut_towers_foundation::{change_tower_base_rot_stiff_nm};
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the bridges towers mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum BridgesTowersMutation {
+    InsertBridge(insert_bridge::InsertBridge),
+    ChangeBridgeVRdN(change_bridge_v_rd_n::ChangeBridgeVRdN),
+    RemoveBridge(remove_bridge::RemoveBridge),
+    ChangeBridgePeriodRatio(change_bridge_period_ratio::ChangeBridgePeriodRatio),
+    ChangeBridgeFundamentalPeriodS(change_bridge_fundamental_period_s::ChangeBridgeFundamentalPeriodS),
+    ChangeBridgeBearingDRdM(change_bridge_bearing_d_rd_m::ChangeBridgeBearingDRdM),
+    ChangeBridgePermanentGkN(change_bridge_permanent_gk_n::ChangeBridgePermanentGkN),
+}

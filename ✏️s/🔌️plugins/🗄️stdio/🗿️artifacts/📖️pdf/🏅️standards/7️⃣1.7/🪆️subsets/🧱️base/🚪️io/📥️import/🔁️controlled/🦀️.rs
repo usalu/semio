@@ -16,6 +16,8 @@ use store::os_store::snapshot_read::{artifact_retirement_box_close_step, artifac
 const COPY_PER_WORK: usize = 128;
 /// 📏️ Stream body bytes one decode work unit covers: a body unit inflates, filters or moves one byte, which costs a small fraction of a token unit, so one contract unit is a run of this many bytes.
 const BODY_BYTES_PER_UNIT: usize = 64;
+/// ⏱️ Maximum cursor work between cancellation and deadline checks during stream decoding.
+const BODY_WORK_PER_POLL: usize = 4096;
 /// 📏️ Copy one body byte costs: one byte into the filter's staging or history, one into the reserved output page; a lift run unit stands for the same two bytes.
 const BODY_COPY_PER_BYTE: usize = ControlledDocumentLiftCursor::RUN_UNIT_COPY;
 
@@ -416,9 +418,16 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
         use PdfByteGraphEvent as Event;
         let start = self.progress.completed_work_units;
         let max_work = self.contract.max_work_units_per_step;
+        let stage = match self.phase {
+            Phase::PrepareFile => self.preparing.as_ref().map(|cursor| cursor.stage_name()),
+            Phase::Lift => self.lifting.as_ref().map(|cursor| cursor.stage_name()),
+            _ => None,
+        };
+        context.set_stage(stage.unwrap_or_else(|| phase_name(self.phase)));
+        let slice_end = context.now_us().map(|now| now.saturating_add(u64::from(self.contract.max_step_micros) / 2).min(context.deadline_us()));
         let mut admitted = false;
         while !context.is_cancelled() && self.progress.completed_work_units - start < max_work {
-            if admitted && context.should_yield() { break; }
+            if admitted && (context.fuel_exhausted() || context.now_us().zip(slice_end).is_none_or(|(now, end)| now >= end)) { break; }
             admitted = true;
             let grant = context.retained_grant();
             let inline_body = self.lifting.as_ref().map_or(0, |owner| owner.next_inline_body_bytes());
@@ -430,7 +439,7 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
             let remaining = max_work - (self.progress.completed_work_units - start);
             let running = body || written.is_some() && self.blocked.is_none();
             let demanded = take(&mut self.demanded);
-            let work = if running { run_work(remaining, context.fuel_remaining(), grant.maximum_copy_bytes, demanded, copy_body) } else { 1 };
+            let work = if running { run_work(remaining, context.fuel_remaining(), grant.maximum_copy_bytes, demanded, copy_body).min(BODY_WORK_PER_POLL.max(self.body_floor())) } else { 1 };
             if work < self.body_floor() && body { break; }
             let allocation_boundary = if empty_output { grant.maximum_release_bytes } else { grant.maximum_copy_bytes - copy_body * work };
             let grant = CosGrant { work, allocation_bytes: grant.maximum_capacity_bytes.min(allocation_boundary), release_bytes: grant.maximum_release_bytes };
@@ -675,7 +684,7 @@ mod tests {
         loop {
             let body = decoder.decodes_body_bytes();
             let written = if body { None } else { decoder.writing_bytes() };
-            grant.work = if body { 4096.max(decoder.body_floor()) } else if written.is_some() { 4096 } else { 1 };
+            grant.work = if body { BODY_WORK_PER_POLL.max(decoder.body_floor()) } else if written.is_some() { BODY_WORK_PER_POLL } else { 1 };
             steps += 1;
             let step = decoder.next(grant, body).map_err(|error| error.to_string())?;
             live = (live + step.allocated_bytes).checked_sub(step.released_bytes).ok_or("a step released backing it does not own")?;

@@ -134,6 +134,14 @@ pub mod editor {
             pub use semio_s_artifact_sourcing_curation_inferences::editor::sourcing::commands::set_grid_instance_display;
         }
         #[path = "."]
+        pub mod panels {
+            #[path = "../../../../../../../✏️editor/📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+            #[cfg(test)]
+            #[path = "../../../../../../../✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
+            mod artifact_tests;
+        }
+        #[path = "."]
         pub mod modes {
             #[path = "."]
             pub mod edit {

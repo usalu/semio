@@ -257,10 +257,9 @@ async fn import_solid_action_reports_error_when_no_data_given() {
 async fn export_solid_declares_only_format_arg_and_materializes_default() {
     use semio_plugin::app::AppActionRegistry;
     let definition = create_module_app().await.expect("MODULE_APP_ID must be a canonical surface id").definition;
-    let declared = || definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()));
-    let import = declared().find(|action| action.id == ACTION_IMPORT_SOLID).expect("import declared");
+    let import = definition.commands.iter().find(|command| command.id == ACTION_IMPORT_SOLID).expect("import declared as a command");
     assert!(import.args.iter().all(|arg| arg.id == "format"), "only `format` is a user-facing arg; `data` is file-callback populated");
-    let export = declared().find(|action| action.id == ACTION_EXPORT_SOLID).expect("export declared");
+    let export = definition.commands.iter().find(|command| command.id == ACTION_EXPORT_SOLID).expect("export declared as a command");
     assert_eq!(export.args.len(), 1, "export exposes exactly the format choice");
     let registry = AppActionRegistry::from_definition(&definition);
     let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();

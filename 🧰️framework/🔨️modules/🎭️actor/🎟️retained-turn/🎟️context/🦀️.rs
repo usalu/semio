@@ -119,10 +119,10 @@ impl<T> OriginalActorContext<T>{
   self.validate(retained).map_err(OriginalActorContextError::Refused)?;
   let demand=self.retirement_demands(policy.maximum_copy_bytes).map_err(OriginalActorContextError::Refused)?;
   let grant=RetainedCloneGrant{maximum_items:policy.maximum_items.min(1),..policy};let required=self.retirement_work_demand(policy.maximum_copy_bytes).map_err(OriginalActorContextError::Refused)?;
-  if budget.fuel==0||required>budget.fuel||!Self::permits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
+  if budget.fuel==0||required>budget.fuel||!Self::permits(grant,demand){eprintln!("[DEBUG] close_inner denied fuel={} required={required} demand={demand:?} grant={grant:?}",budget.fuel);return Ok(RetainedCloneStep::Progress(Default::default()))}
   self.begin(retained).map_err(OriginalActorContextError::Refused)?;
   if let Some(source)=self.source.as_mut(){
-   if !source.terminal_is_empty(){let clock=self.clock.ok_or_else(||OriginalActorContextError::Refused(refusal("original Source close requires its admitted clock")))?;let Some((poll,work))=OriginalRetirementPump::new().turn(budget.fuel,budget.deadline_us,clock,grant).and_then(|mut turn|turn.with_effect(|effect|source.close_step(effect))).map_err(OriginalActorContextError::Refused)? else{return Ok(RetainedCloneStep::Progress(Default::default()))};self.record_close_work(work);return match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(|failure|OriginalActorContextError::Original(failure.into())),semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(RetainedCloneStep::Progress(Default::default()))}}
+   if !source.terminal_is_empty(){let clock=self.clock.ok_or_else(||OriginalActorContextError::Refused(refusal("original Source close requires its admitted clock")))?;let Some((poll,work))=OriginalRetirementPump::new().turn(budget.fuel,budget.deadline_us,clock,grant).and_then(|mut turn|turn.with_effect(|effect|source.close_step(effect))).map_err(OriginalActorContextError::Refused)? else{eprintln!("[DEBUG] close_inner source turn none");return Ok(RetainedCloneStep::Progress(Default::default()))};self.record_close_work(work);return match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(|failure|OriginalActorContextError::Original(failure.into())),semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(RetainedCloneStep::Progress(Default::default()))}}
    self.record_close_work(1);self.dispatch=None;drop(self.source.take());return Ok(metadata(false))
   }
   if let Some(payload)=self.payload.as_mut(){
@@ -261,12 +261,21 @@ impl<I:Copy> OriginalActorFailureCall<I>{
  pub fn reference_for(&self,producer:semio_framework_job::OriginalNativeRecipientIdentity,cx:&StepContext<'_>)->Result<semio_framework_actor_failure::ActorFailureCallReference,OriginalTurnFailure>{producer.validate_context(cx)?;if self.producer!=producer||!self.binding.matches(cx){return Err(ValueError::invariant("actor failure reference changed its actual native producer").into())}Ok(self.reference)}
 }
 
-/// ♻️ Closes an actual retained slot through its genuine actor Source and full work receipt.
+/// 🧾️ Quotes exactly what the next step of `close_retained_source_slot` charges: its items, its demand and its work; the capture is one indivisible step of two work units.
+pub fn close_retained_source_slot_quote<T:semio_framework_value::RetireOwned>(source:&Option<T>,retirement:&Option<semio_framework_value::retirement::controlled::ControlledRetirement<T>>,copy:usize)->Result<(usize,RetirementDemand,u64),ValueError>{
+ match retirement{
+  Some(owner) if !owner.terminal_is_empty()=>Ok((0,owner.next_demand(copy)?,owner.next_computational_work(copy)?)),
+  None if source.is_none()=>Ok((0,Default::default(),0)),
+  _=>{let capture=retirement.is_none();Ok((1,RetirementDemand{copy_bytes:std::mem::size_of_val(retirement)+if capture{std::mem::size_of_val(source)}else{0},depth:1,..Default::default()},if capture{2}else{1}))}
+ }
+}
+/// ♻️ Closes an actual retained slot through its genuine actor Source and full work receipt, charging exactly its quote.
 pub fn close_retained_source_slot<T:semio_framework_value::RetireOwned>(source:&mut Option<T>,retirement:&mut Option<semio_framework_value::retirement::controlled::ControlledRetirement<T>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
  cx.original_source_parent()?.validate_borrowed_context(cx)?;
  if source.is_none()&&retirement.is_none(){return Ok(true)}
- if let Some(owner)=retirement.as_mut(){if !owner.terminal_is_empty(){let bytes=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(bytes)?;let work=owner.next_computational_work(bytes)?;if work>cx.fuel_remaining(){return Ok(false)}semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(bytes,effect))?;return Ok(false)}}
- let capture=retirement.is_none();let items=1;let work=if capture{2}else{1};let bytes=std::mem::size_of_val(retirement)+if capture{std::mem::size_of_val(source)}else{0};let progress=RetainedCloneProgress{copied_items:items,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()<work||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}cx.retained_progress().checked_add(progress)?;
+ let bytes=cx.retained_grant().maximum_copy_bytes;let(items,demand,work)=close_retained_source_slot_quote(source,retirement,bytes)?;
+ if let Some(owner)=retirement.as_mut(){if !owner.terminal_is_empty(){if work>cx.fuel_remaining(){return Ok(false)}semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(bytes,effect))?;return Ok(false)}}
+ let capture=retirement.is_none();let progress=RetainedCloneProgress{copied_items:items,copied_bytes:demand.copy_bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()<work||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}cx.retained_progress().checked_add(progress)?;
  if capture{*retirement=Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(source.take().ok_or_else(||refusal("Source close keeps its original owner"))?))}else{retirement.take();}let posted=cx.consume_retained(progress);cx.consume_fuel(work);posted?;Ok(source.is_none()&&retirement.is_none())
 }
 

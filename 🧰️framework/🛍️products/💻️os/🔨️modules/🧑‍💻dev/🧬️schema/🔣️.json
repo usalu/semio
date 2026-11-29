@@ -574,7 +574,11 @@
           "type": "string",
           "minLength": 1
         },
-        "compositionConfigPath": {
+        "activated": {
+      "description": "True when the caller already ran the activation of this variant, renderer and profile, so the serve starts as its own root run without its prerequisites.",
+      "type": "boolean"
+    },
+    "compositionConfigPath": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4096,
@@ -620,7 +624,7 @@
       }
     },
     "ProgramMatrixPinsV1": {
-      "description": "The program matrix's pins (`🧫️fixtures/🧮️program-matrix.json`): the verb each plugin / kind (`<plugin>/<kind>[/<subset>]`) is driven with, its staged rail arguments or its rendered edit (keyed `<plugin|kind>.<verb>`), pre-verbs (`!` = staged and submitted), the origin plugin of re-hosted kinds, and the hub sweep's kind verbs.",
+      "description": "The program matrix's pins (`🧫️fixtures/🧮️program-matrix.json`): the verb each plugin / kind (`<plugin>/<kind>[/<subset>]`) is driven with, its staged rail arguments or its rendered edit (keyed `<plugin|kind>.<verb>`), the verbs that are commands rather than window actions, pre-verbs (`!` = staged and submitted), the origin plugin of re-hosted kinds, and the hub sweep's kind verbs.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -629,6 +633,7 @@
         "excludedKinds",
         "pluginVerbs",
         "pluginArgs",
+        "commandVerbs",
         "kindVerbs",
         "kindPre",
         "kindArgs",
@@ -636,6 +641,7 @@
         "kindEdits",
         "kindOrigin",
         "hubKindVerbs",
+        "hubKindCommands",
         "hubKindPre"
       ],
       "properties": {
@@ -666,6 +672,16 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)*\\.[A-Za-z][A-Za-z0-9-]*$"
+          }
+        },
+        "commandVerbs": {
+          "description": "The pinned verbs dispatched as whole-artifact commands (a row of the footer Command panel, staged in its category form) rather than as window actions (a row of the window's Actions pane); keyed `<plugin|kind>.<verb>` like the staged arguments.",
+          "type": "object",
+          "additionalProperties": {
+            "const": true
           },
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)*\\.[A-Za-z][A-Za-z0-9-]*$"
@@ -724,6 +740,16 @@
           "type": "object",
           "additionalProperties": {
             "type": "string"
+          }
+        },
+        "hubKindCommands": {
+          "description": "The hub kinds whose pinned `hubKindVerbs` verb is a whole-artifact command rather than a window action.",
+          "type": "object",
+          "additionalProperties": {
+            "const": true
+          },
+          "propertyNames": {
+            "pattern": "^[a-z0-9.]+$"
           }
         },
         "hubKindPre": {

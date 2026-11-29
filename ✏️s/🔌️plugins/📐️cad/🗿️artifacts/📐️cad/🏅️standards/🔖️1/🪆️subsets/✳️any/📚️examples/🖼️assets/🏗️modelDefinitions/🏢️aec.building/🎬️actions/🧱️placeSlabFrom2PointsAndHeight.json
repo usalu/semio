@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.building.placeSlabFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Place Slab From 2 Points And Height",
+  "label": {
+    "native": { "en": "Place Slab From 2 Points And Height", "de": "Platte aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Slab From 2 Points And Height", "de": "Platte aus 2 Punkten und Höhe platzieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

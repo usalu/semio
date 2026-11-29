@@ -479,8 +479,8 @@ fn retained_factories_publish_only_their_exact_declared_lanes() {
 #[test]
 fn one_item_store_preparation_rejects_non_document_lanes() {
     use store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory;
-    let artifact = VcsOneItemPreparationFactory::<VcsSnapshot, VcsDemoMutation>::new(store::os_store::store_schema::HistoryLane::Document);
-    let config = VcsOneItemPreparationFactory::<VcsDemoConfig, VcsDemoConfigMutation>::new(store::os_store::store_schema::HistoryLane::Document);
+    let artifact = store::cold_mutation_apply_preparation_factory::<VcsSnapshot, VcsDemoMutation>();
+    let config = store::cold_mutation_apply_preparation_factory::<VcsDemoConfig, VcsDemoConfigMutation>();
     assert!(artifact.preflight(&semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Document).is_ok());
     assert!(artifact.preflight(&semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Interaction).is_err());
     let mutation = VcsDemoConfigMutation::Noop;
@@ -716,8 +716,7 @@ async fn history_interaction_domain_is_declared_flat_and_scoped_to_the_history_w
     let history_domain = definition.interactions.iter().find(|interaction| interaction.id == VCS_INTERACTION_HISTORY).expect("history interaction domain declared");
     assert!(matches!(history_domain.hierarchy, HierarchyProvider::Flat));
     assert!(!history_domain.selection.transitive, "checkpoints have no selectable-entity nesting");
-    assert_eq!(history_domain.granularities.len(), 1);
-    assert_eq!(history_domain.granularities[0].id, "commit");
+    assert_eq!(history_domain.granularities.iter().map(|granularity| granularity.id.as_str()).collect::<Vec<_>>(), ["commit", "alternative"]);
     let history_window = definition.window_kinds.iter().find(|window| window.id == history::VCS_PLAY_WINDOW_HISTORY).expect("history window kind declared");
     assert!(history_window.interactions.iter().any(|interaction_ref| interaction_ref.as_str() == VCS_INTERACTION_HISTORY), "history window must reference the history interaction domain");
     let editor_window = definition.window_kinds.iter().find(|window| window.id == editor::VCS_PLAY_WINDOW_EDITOR).expect("editor window kind declared");
@@ -763,6 +762,31 @@ async fn checkout_then_commit_forks_across_actions() {
     assert_eq!(children_of_root_after, children_of_root_before + 1, "checking out the root then committing through actions must add a new fork of the root, not extend the trunk");
 }
 
+/// 🕹️ The per-row command actions of the artifact panel dispatch the framework-owned history ids: the first checkpoint
+/// row's verb and entity argument, taken from the rendered row itself, move this viewer's head through the framework
+/// action (`checkoutCheckpoint`) without emitting any document mutation.
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_row_actions_dispatch_the_framework_history_ids() {
+    let mut instance = app().await;
+    let envelope = seeded_envelope(&instance).await;
+    let columns = store::build_history_columns(&envelope).await;
+    let history = semio_plugin::HistoryView { columns, ..semio_plugin::HistoryView::empty() };
+    let tree = panels::document::render(&history, vcs_play_labels_en(), &semio_plugin::TreeWindows::unhosted()).expect("document tree");
+    let section = tree.children.iter().find(|child| child.key.as_str() == "vcs-play-document.checkpoints").expect("checkpoints");
+    let row = section.children.iter().next().expect("a checkpoint row");
+    let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("tree item") };
+    let verb = props.row_actions.iter().next().expect("row action").verb.as_str().to_string();
+    assert_eq!(verb, "checkoutCheckpoint");
+    let target = props.target.as_ref().expect("row target");
+    let (_, semio_plugin::UiValue::Text(checkpoint_id)) = target.args.as_ref().expect("args").iter().find(|(key, _)| key.as_str() == "checkpointId").expect("checkpointId") else { panic!("checkpoint id text") };
+    let checkout = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance.0, &verb, Some(action_args([("checkpointId", checkpoint_id.as_str().to_string())])), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the framework owns the verb");
+    assert!(checkout.mutations.is_empty());
+}
+
+fn vcs_play_labels_en() -> &'static terminology::VcsPlayLabels {
+    terminology::vcs_play_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))
+}
+
 #[semio_framework_async_macros::async_test]
 async fn undo_redo_round_trips_through_the_wrapper() {
     let mut instance = app().await;
@@ -800,13 +824,13 @@ async fn create_and_switch_alternative_round_trip_through_the_wrapper() {
 /// (ticket 26/09/18, slice F1).
 #[semio_framework_async_macros::async_test]
 async fn the_one_item_preflight_declares_room_for_a_point_inverse() {
-    let factory = VcsOneItemPreparationFactory::<VcsSnapshot, VcsDemoMutation>::new(store::os_store::store_schema::HistoryLane::Document);
-    let footprint = store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&factory, &semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Document)
+    let factory = store::cold_mutation_apply_preparation_factory::<VcsSnapshot, VcsDemoMutation>();
+    let footprint = store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&*factory, &semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Document)
         .expect("the document lane admits its own counter mutation");
     assert_eq!(footprint.work_items, store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS);
     assert!(footprint.is_admissible());
     assert!(
-        store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&factory, &semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Interaction).is_err(),
+        store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory::preflight(&*factory, &semio_s_artifact_vcs_vcs_editor::mutations::change_counter(1), store::os_store::store_schema::HistoryLane::Interaction).is_err(),
         "the declared lane is part of the envelope the factory admits"
     );
 }

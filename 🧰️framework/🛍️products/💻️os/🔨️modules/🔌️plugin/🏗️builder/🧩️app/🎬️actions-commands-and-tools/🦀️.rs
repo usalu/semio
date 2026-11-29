@@ -166,6 +166,21 @@ impl AppBuilder {
         self.command(CommandDefinition::bounded_catalog(id, label, category, kind)).await
     }
 
+    /// ✏️ Declares a whole-artifact document-mutating command — the command twin of [`Self::mutation`]; it affects every window of the artifact.
+    pub async fn mutation_command(self, id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>) -> Self {
+        self.app_command(id, label, category, ActionKind::Mutation).await
+    }
+
+    /// 👁️ Declares a whole-artifact ephemeral view command (example switch, artifact-wide appearance) — the command twin of [`Self::view_action`].
+    pub async fn view_command(self, id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>) -> Self {
+        self.app_command(id, label, category, ActionKind::View).await
+    }
+
+    /// 🐚️ Declares a whole-artifact shell-only command (import, export, navigate) — the command twin of [`Self::shell_action`].
+    pub async fn shell_command(self, id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>) -> Self {
+        self.app_command(id, label, category, ActionKind::Shell).await
+    }
+
     /// 📝️ Attaches typed argument declarations to an already-declared command (post-hoc,
     /// mirroring `action_args`).
     pub async fn command_args(mut self, command_id: impl AsRef<str>, args: Vec<ActionArgDef>) -> Self {

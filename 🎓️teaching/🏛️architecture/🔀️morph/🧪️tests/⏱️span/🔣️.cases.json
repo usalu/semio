@@ -1,0 +1,152 @@
+{
+  "fps": 10,
+  "cases": [
+    {
+      "name": "parts one-to-one",
+      "relation": "one-to-one",
+      "recipe": "parts",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "source": 4,
+      "target": 4,
+      "lag": 0.0
+    },
+    {
+      "name": "hull one-to-one",
+      "relation": "one-to-one",
+      "recipe": "hull",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "source": 4,
+      "target": 1,
+      "lag": 0.0
+    },
+    {
+      "name": "scatter order",
+      "relation": "many-to-many",
+      "recipe": "scatter",
+      "correspondence": {
+        "kind": "order"
+      },
+      "source": 6,
+      "target": 6,
+      "lag": 0.04,
+      "limit": 4.0
+    },
+    {
+      "name": "scatter pairs with leftovers",
+      "relation": "many-to-many",
+      "recipe": "scatter",
+      "correspondence": {
+        "kind": "pairs",
+        "pairs": [
+          [
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ]
+      },
+      "source": 5,
+      "target": 4,
+      "lag": 0.04,
+      "limit": 4.0
+    },
+    {
+      "name": "scatter recipe auto, unequal",
+      "relation": "many-to-many",
+      "recipe": "scatter",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "source": 5,
+      "target": 3,
+      "lag": 0.04,
+      "limit": 4.0
+    },
+    {
+      "name": "gather fan-in",
+      "relation": "many-to-one",
+      "recipe": "gather",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "fan-in"
+      },
+      "source": 6,
+      "target": 1,
+      "lag": 0.02,
+      "limit": 3.0
+    },
+    {
+      "name": "gather fan-in, single part source",
+      "relation": "many-to-one",
+      "recipe": "gather",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "fan-in"
+      },
+      "source": 1,
+      "target": 1,
+      "lag": 0.02,
+      "limit": 3.0
+    },
+    {
+      "name": "split fan-out",
+      "relation": "one-to-many",
+      "recipe": "split",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "fan-out"
+      },
+      "source": 1,
+      "target": 5,
+      "lag": 0.06,
+      "limit": 3.0
+    },
+    {
+      "name": "unfold fan-out",
+      "relation": "one-to-many",
+      "recipe": "unfold",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "fan-out"
+      },
+      "source": 1,
+      "target": 4,
+      "lag": 0.08,
+      "limit": 3.0
+    },
+    {
+      "name": "fade order staggered",
+      "relation": "many-to-many",
+      "recipe": "fade",
+      "correspondence": {
+        "kind": "order"
+      },
+      "source": 4,
+      "target": 4,
+      "lag": 0.1,
+      "limit": 4.0
+    },
+    {
+      "name": "retext",
+      "relation": "one-to-one",
+      "recipe": "retext",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "source": 3,
+      "target": 3,
+      "lag": 0.0
+    }
+  ]
+}

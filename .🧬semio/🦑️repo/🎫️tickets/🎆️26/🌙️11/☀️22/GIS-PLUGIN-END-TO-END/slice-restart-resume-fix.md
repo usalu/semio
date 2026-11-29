@@ -1,0 +1,24 @@
+# Slice read restarts from zero: cause, fix, tests
+
+Evidence: `a10-gis3d.log` (pid 57758, not touched). One worker life reached 609 completed owner checks at 2681 s; the next line is "the slice worker grew to 4277 MB, more than the 3155 MB a plan may take ... the work is cut smaller (step 2 of 6)" after "has reported nothing for 163 s (held by the host, waiting for host capacity)", then a new worker at "0 of 600", and 1309 s to get back to 609 checks. The `(N s)` lines with "waiting for a host capacity decision on the 4281 MB request" are the growth-wait counter of the same life, not restarts.
+
+## Causes
+1. A held worker was cut instead of resumed. `👷️slice-pool/🟨️.mjs` `judge` (line 111) ended every settled over-limit tree on a short host in `plan-cut` (line 126): `finish(reject,plan-cut)` kills the worker and the next life starts at owner 0. A worker that waits at the gate for a growth is stopped; when the gate does not answer, the growth wait expires, the worker is resumed, and the very next sample cut it. A short host is a condition that passes, a restart is not.
+2. Completed owner checks were durable only in a time window. `📥️load/🪪️owner-vouch/🟦️.ts` `record` flushed the ledger once per 15 s and never on a cut; the owner checkpoint flushed only on success (`📥️load/🟦️.ts:283`). A worker cut or aborted in between lost up to 15 s of checks (hundreds at the measured 20/min to 280/min rates).
+3. A running graph-plan grant queued behind its own process. `orderHostWaitersV1` (`🌡️host-capacity/📏️decision/🟦️.ts:190`) ordered a retained growth by the arrival of the growth request, which is new on every ask (after each 90 s wait and 120 s cooldown), so the growth sat behind the new requests its own process had filed meanwhile.
+
+## Fix
+1. Pause, do not restart (`slice-pool/🟨️.mjs` 108-126, `🏡️resident/🧬️schema/🔣️.json` `slicePlanGuard.holdMilliseconds` 300000, texts `host-graph-plan-held` / `host-graph-plan-resumed` en and de): a refusal for `memory` (never `ceiling`, `pressure`, `unknown`) stops the worker with SIGSTOP and a `stopped` claim (so the warden neither resumes nor cancels it), reports once, and the guard tick resumes it as soon as the free memory is back at the reserve and the pressure is not critical. The total pause per worker is bounded by `holdMilliseconds`; after it the worker is resumed and judged as before (cut). `finish` resumes a paused worker so it can be ended.
+2. Durable checks (`owner-vouch/🟦️.ts`, `🧬️schema/🔣️.json` Limits `flushOwners` 64; `📥️load/🟦️.ts:238`): the ledger flushes every 64 recorded owners as well as every 15 s, on the abort signal of the read, and the load flushes the ledger and the owner checkpoint on the abort of the invocation. A restarted read finds every owner that completed before the cut.
+3. Own-pid priority (`orderHostWaitersV1`): a retained growth takes the best class and the earliest time of its first queue (`queuedSinceMs`) and of the new requests of its own `pid`, one millisecond ahead of them. Growth of other grants and other processes keep their rules (the previous test now names distinct pids).
+
+## Tests (all through `repo test-file`, bun run locally)
+- `🏡️resident/🧪️tests/🛡️plan-guard/🟦️.ts` 16 pass: three new (pause then resume when memory returns with both-language lines and `overBudget` 0; a pause beyond its bound ends as `plan-memory` after one pause; one pause only). The harness got fake `suspend`/`resume`, a function for the available memory and `hold` (0 by default so the refusal tests stay as they were); the schema equality test lists `holdMilliseconds`.
+- `📥️load/🪪️owner-vouch/🧪️tests/🟦️.ts` 5 pass: abort flushes the unflushed owners; 63 recorded owners write nothing, the 64th writes.
+- `🌡️host-capacity/🧪️tests/🪢️own-pid-growth/` (new: `🟦️.ts`, CPython oracle `🐍️.py`, case JSON `🧫️fixtures/🔣️.json`) 7 pass: six order cases equal the oracle, three fixed in words.
+- Regression: host-capacity framework 30 pass (one test updated for the new rule), products 20, starvation 7, priority 10, upgrade 10, grow 9, overcommit 4; resident cut-load, plan-refusal, plan-limit, leaf-ceiling, reservation, exit-log, cancel, grant-growth, claim-refresh pass; load laws repair-rounds 31, stale-facts 3, seal-under-churn 3, owner-checkpoint 8, inventory 10 pass.
+- Known failure not from this change: `🏡️resident/🧪️tests/🧷️history/🟦️.ts` "a load never learns from a cancelled run" (written `[3000,3000,3000]` instead of two); it fails identically with `holdMilliseconds` 0.
+
+## Not done / needs
+- A resident service restart (the pool and the gate live in the service); no launch was started and no cargo run. Live resume time was not measured.
+- The ledger cursor stays at the first cursor of the read, so on a very busy replica more rows are touched with every restart; advancing it needs re-vouching and was not attempted.

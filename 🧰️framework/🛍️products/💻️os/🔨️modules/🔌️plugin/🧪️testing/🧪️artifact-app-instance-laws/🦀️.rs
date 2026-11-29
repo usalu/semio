@@ -116,5 +116,12 @@ mod declared_verb_probing;
 pub use declared_verb_probing::{
     agent_preview, assert_declared_verbs_honour_their_declarations,
     dispatch_addressed_fixture_on_original, probe_agent_lane, probe_declared_verbs,
-    observe_registered_fixture_app, render_registered_fixture_app, render_registered_fixture_app_over, DeclaredVerbBoot,
+    observe_registered_fixture_app, render_registered_fixture_app, render_registered_fixture_app_over, DeclaredVerbBoot, DeclaredVerbOwner,
+};
+
+#[path = "🌳️artifact-panel-tree-law/🦀️.rs"]
+mod artifact_panel_tree_law;
+pub use artifact_panel_tree_law::{
+    artifact_panel_body_keys, artifact_panel_tree_findings, artifact_panel_verbs,
+    assert_artifact_panel_tree, assert_artifact_panel_tree_over, gate_artifact_panel_render,
 };

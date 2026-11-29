@@ -8509,6 +8509,7 @@ dependencies = [
  "semio-s-artifact-fem-2d-boundary",
  "semio-s-artifact-fem-2d-diff",
  "semio-s-artifact-fem-2d-editor-interaction",
+ "semio-s-artifact-fem-2d-guards",
  "semio-s-artifact-fem-2d-io",
  "semio-s-artifact-fem-2d-load",
  "semio-s-artifact-fem-2d-material",

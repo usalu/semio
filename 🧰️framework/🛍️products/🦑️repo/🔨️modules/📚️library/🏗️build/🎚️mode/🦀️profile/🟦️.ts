@@ -44,7 +44,7 @@ export function planCargoProfilePolicyV1(value:unknown,input:unknown):CargoProfi
  if(overrides.size>protocol.maximumPackageRows)throw Error("Combined package constraint capacity exceeded");
  const targetRole=role==="component"&&request.mode==="prototype"?"component":role==="descriptor"?"descriptor":wasm?"wasm":"native";
  const compositions=request.compositions,leanPackages:readonly string[]=protocol.leanCompositions[request.mode];
- const lean=role==="component"&&compositions!==undefined&&(request.mode==="release"||compositions.length===1)&&compositions.every(name=>leanPackages.includes(name));
+ const lean=role==="component"&&compositions!==undefined&&compositions.every(name=>leanPackages.includes(name));
  const targetKey=lean?"component-lean":(request.mode+"-"+targetRole)as keyof typeof protocol.settings,hostKey=(request.mode+"-host")as keyof typeof protocol.settings,target=protocol.settings[targetKey],host=protocol.settings[hostKey];
  if(validateJsonSchemaSubset(schema.definitions.Settings,target,schema).length||validateJsonSchemaSubset(schema.definitions.HostSettings,host,schema).length)throw Error("Closed authored target and host settings required");
  const sources:Readonly<{owner:string;path:string;digest:string}>[]=[Object.freeze({owner:workspaceOwner,...CARGO_PROFILE_CONSTRAINT_SOURCE_V1}),Object.freeze({owner:"profile-schema",path:CARGO_PROFILE_POLICY_SOURCE_PATHS_V1[1],digest:hash(JSON.stringify(schema))})];if(request.producer==="browser-canvas")sources.push(Object.freeze({owner:"browser-canvas",path:"🧰️framework/🔨️modules/🖱️ui/🖌️render/🏗️build/🕸️browser/🔣️.json",digest:hash(JSON.stringify({version:1,hotPackages:browser}))}));

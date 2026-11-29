@@ -8,6 +8,11 @@
   "invalidCryptFilterLength": -1,
   "invalidWrappedKeyLength": 24,
   "encrypted": true,
+  "attachment": {
+    "id": "attached.txt",
+    "mimeType": "text/plain",
+    "text": "embedded file body"
+  },
   "profiles": [
     {
       "id": "a",

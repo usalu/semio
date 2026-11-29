@@ -1,0 +1,63 @@
+{
+  "labels": {
+    "error": {"en": "error", "de": "Fehler"},
+    "warning": {"en": "warning", "de": "Warnung"},
+    "fix": {"en": "Fix", "de": "Abhilfe"},
+    "declared": {"en": "declared at", "de": "deklariert in"},
+    "clean": {"en": "Build graph laws hold: no task cycle, narrow outputs, complete preparation steps.", "de": "Die Build-Graph-Gesetze gelten: kein Task-Zyklus, schmale Outputs, vollständige Vorbereitungsschritte."},
+    "summary": {"en": "Build graph laws: <errors> error(s), <warnings> warning(s), <blocking> blocking, <millis> ms.", "de": "Build-Graph-Gesetze: <errors> Fehler, <warnings> Warnung(en), <blocking> blockierend, <millis> ms."},
+    "unavailable": {"en": "Build graph laws skipped: this checkout is no git work tree, so the declared tables cannot be listed.", "de": "Build-Graph-Gesetze übersprungen: Dieser Checkout ist kein Git-Arbeitsverzeichnis, die deklarierten Tabellen lassen sich nicht auflisten."},
+    "outside": {"en": "Known findings in manifests you did not change (not blocking):", "de": "Bekannte Befunde in Manifesten, die du nicht geändert hast (nicht blockierend):"}
+  },
+  "edges": {
+    "dependsOn": {"en": "depends on", "de": "hängt ab von"},
+    "output-feeds-input": {"en": "reads output of", "de": "liest Output von"},
+    "preparation": {"en": "needs preparation", "de": "braucht Vorbereitung"}
+  },
+  "codes": {
+    "cycle": {
+      "detail": {"en": "Task dependency cycle: <subject>.", "de": "Zyklus in den Task-Abhängigkeiten: <subject>."},
+      "fix": {"en": "Break the weakest edge of the cycle: narrow the output glob or the input glob that creates it, or drop the dependsOn entry.", "de": "Die schwächste Kante des Zyklus auflösen: den Output- oder Input-Glob, der sie erzeugt, verengen oder den dependsOn-Eintrag entfernen."}
+    },
+    "output-overlaps-output": {
+      "detail": {"en": "Target <subject> and target <other> declare overlapping outputs (<path>).", "de": "Target <subject> und Target <other> deklarieren sich überlappende Outputs (<path>)."},
+      "fix": {"en": "Give every target its own output path, or let one target publish and the other depend on it.", "de": "Jedem Target einen eigenen Output-Pfad geben oder ein Target publizieren lassen und das andere davon abhängig machen."}
+    },
+    "output-wraps-inputs": {
+      "detail": {"en": "Output <path> of target <subject> contains the inputs of target <other> wholesale.", "de": "Der Output <path> von Target <subject> enthält die Inputs von Target <other> vollständig."},
+      "fix": {"en": "Narrow the output glob to the files the target writes.", "de": "Den Output-Glob auf die Dateien verengen, die das Target schreibt."}
+    },
+    "output-parent-of-source": {
+      "detail": {"en": "Output <path> of target <subject> is a parent of tracked source files.", "de": "Der Output <path> von Target <subject> ist Elternpfad von versionierten Quelldateien."},
+      "fix": {"en": "Narrow the output glob to the generated files, or move the generated files to their own folder.", "de": "Den Output-Glob auf die erzeugten Dateien verengen oder die erzeugten Dateien in einen eigenen Ordner legen."}
+    },
+    "output-feeds-own-input": {
+      "detail": {"en": "Target <subject> writes <path>, which its own inputs match.", "de": "Target <subject> schreibt <path>, das seine eigenen Inputs treffen."},
+      "fix": {"en": "Exclude the output from the inputs with a negated input pattern.", "de": "Den Output mit einem negierten Input-Muster aus den Inputs ausnehmen."}
+    },
+    "preparation-script-missing": {
+      "detail": {"en": "Preparation step <subject> names the script <path>, which does not exist.", "de": "Der Vorbereitungsschritt <subject> nennt das Skript <path>, das nicht existiert."},
+      "fix": {"en": "Add the script or remove the recipe from the Cargo manifest.", "de": "Das Skript anlegen oder das Rezept aus dem Cargo-Manifest entfernen."}
+    },
+    "preparation-command-unregistered": {
+      "detail": {"en": "Preparation step <subject>: the script <path> registers no command of that name.", "de": "Vorbereitungsschritt <subject>: Das Skript <path> registriert keinen Befehl dieses Namens."},
+      "fix": {"en": "Register the command in the script router or remove the recipe.", "de": "Den Befehl im Skript-Router registrieren oder das Rezept entfernen."}
+    },
+    "preparation-target-missing": {
+      "detail": {"en": "Preparation step <subject> has no target in <path> that runs its command.", "de": "Der Vorbereitungsschritt <subject> hat in <path> kein Target, das seinen Befehl ausführt."},
+      "fix": {"en": "Declare the target with the command and its outputs, or remove the recipe.", "de": "Das Target mit dem Befehl und seinen Outputs deklarieren oder das Rezept entfernen."}
+    },
+    "preparation-result-undeclared": {
+      "detail": {"en": "Preparation step <subject> publishes no declared result: target <path> declares no outputs.", "de": "Der Vorbereitungsschritt <subject> deklariert kein Ergebnis: Target <path> deklariert keine Outputs."},
+      "fix": {"en": "Declare the files the step publishes as the outputs of its target.", "de": "Die Dateien, die der Schritt publiziert, als Outputs seines Targets deklarieren."}
+    },
+    "preparation-result-mismatch": {
+      "detail": {"en": "Preparation step <subject> publishes <path> instead of its declared result.", "de": "Der Vorbereitungsschritt <subject> publiziert <path> statt seines deklarierten Ergebnisses."},
+      "fix": {"en": "Make the step publish exactly the declared outputs, or correct the declaration.", "de": "Den Schritt genau die deklarierten Outputs publizieren lassen oder die Deklaration korrigieren."}
+    },
+    "manifest-unreadable": {
+      "detail": {"en": "The project manifest <subject> cannot be read as JSON.", "de": "Das Projekt-Manifest <subject> lässt sich nicht als JSON lesen."},
+      "fix": {"en": "Repair the JSON syntax of the manifest.", "de": "Die JSON-Syntax des Manifests reparieren."}
+    }
+  }
+}

@@ -2,7 +2,7 @@ import{randomBytes}from"node:crypto";
 import{join}from"node:path";
 import{canonicalJsonV1,compareCodePointsV1}from"../🧮️fact-codec/🟨️.mjs";
 import{waitAnyLeaseV1}from"../🧩️claims/🟨️.mjs";
-import{advanceProgressV1,askReasonV1,idleMillisecondsV1,isDeposedV1,holderSuffixV1,readAskV1,readHolderV1,readProgressV1,rememberDoorV1}from"../🪧️door-board/🟨️.mjs";
+import{advanceProgressV1,askReasonV1,finishedEnoughV1,idleMillisecondsV1,isDeposedV1,holderSuffixV1,readAskV1,readHolderV1,readProgressV1,rememberDoorV1}from"../🪧️door-board/🟨️.mjs";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🔐️ The declared constants of the slice custody; the schema file is the single source and a law keeps both equal. */
@@ -102,10 +102,10 @@ export function createSliceCustodyV1({root,fs,lease,now=()=>Date.now(),token=()=
  /** 🎫️ The handle of a held claim: `owners`/`structural` say what it may write, `extend` widens it at once when no other held claim conflicts (answering the request to queue again otherwise), `alone` makes it structural when no other live claim exists, `release` gives it back. */
  function handle(name,lock,settings){
   const current=()=>{const claim=own.get(name);if(!claim)throw fail("Released custody claim","CUSTODY_RELEASED");return claim;};
-  let side={phase:"start",done:0,total:0,advancedMs:now()},wrote=side.advancedMs;
+  let side=advanceProgressV1(undefined,{},now()),wrote=side.advancedMs;
   const digestNow=()=>settings.digest();
   const handoverError=(reason,{done=side.done,total=side.total}={})=>{
-   const fields={seconds:Math.round((idleMillisecondsV1({progress:side},now())??0)/1000),done,total,digest:(own.get(name)?.holder?.digest??"").slice(0,12),current:(reason.current??"").slice(0,12)||"?"},key=reason.reason==="stale-code"?"handoverStale":"handoverStalled";
+   const fields={seconds:Math.round((idleMillisecondsV1({progress:side},now())??0)/1000),beats:side.beats,done,total,digest:(own.get(name)?.holder?.digest??"").slice(0,12),current:(reason.current??"").slice(0,12)||"?"},key=reason.reason==="stale-code"?"handoverStale":"handoverStalled";
    return Object.assign(Error(renderCustodyMessageV1(key,fields,"en")+"\n"+renderCustodyMessageV1(key,fields,"de")),{code:"SEMIO_STALE_IMPLEMENTATION",handover:{reason:reason.reason,done,total}});
   };
   return Object.freeze({
@@ -134,7 +134,7 @@ export function createSliceCustodyV1({root,fs,lease,now=()=>Date.now(),token=()=
    },
    async progress(event){
     if(!own.has(name))return;
-    const at=now(),next=advanceProgressV1(side,event,at),phaseChanged=next.phase!==side.phase,moved=phaseChanged||next.done>side.done;
+    const at=now(),next=advanceProgressV1(side,event,at),phaseChanged=next.phase!==side.phase,moved=phaseChanged||next.done>side.done||next.beats>side.beats;
     side=next;
     if(!moved||!phaseChanged&&at-wrote<P.progressWriteMilliseconds)return;
     wrote=at;await writeSide(name,"progress",side).catch(()=>{});
@@ -144,7 +144,7 @@ export function createSliceCustodyV1({root,fs,lease,now=()=>Date.now(),token=()=
     if(ask)return{reason:ask.reason,ask};
     if(requestedOnly)return undefined;
     const mine=own.get(name)?.holder?.digest,found=await digestNow();
-    if(!mine||!found||mine===found)return undefined;
+    if(!mine||!found||mine===found||finishedEnoughV1(side))return undefined;
     const claim=current();
     return(await live()).some(row=>row.token!==name&&row.state==="waiting"&&claimsConflictV1(claim,row))?{reason:"stale-code",current:found}:undefined;
    },
@@ -192,7 +192,7 @@ export function createSliceCustodyV1({root,fs,lease,now=()=>Date.now(),token=()=
     return asked;
    });
    for(const {row,reason,at} of written){
-    if(reason==="stalled")say("askedStalled",{pid:row.holder?.pid??0,seconds:Math.round((idleMillisecondsV1(row,at)??0)/1000)});else say("askedStale",{pid:row.holder?.pid??0,digest:(row.holder?.digest??"").slice(0,12),current:(current??"").slice(0,12)});
+    if(reason==="stalled")say("askedStalled",{pid:row.holder?.pid??0,seconds:Math.round((idleMillisecondsV1(row,at)??0)/1000),beats:row.progress?.beats??0});else say("askedStale",{pid:row.holder?.pid??0,digest:(row.holder?.digest??"").slice(0,12),current:(current??"").slice(0,12)});
    }
   };
   try{
@@ -207,7 +207,7 @@ export function createSliceCustodyV1({root,fs,lease,now=()=>Date.now(),token=()=
      return found;
     });
     peerWait?.(!decision.admit);
-    if(decision.admit){await writeSide(name,"progress",{phase:"start",done:0,total:0,advancedMs:now()}).catch(()=>{});return handle(name,lock,{digest:digestNow});}
+    if(decision.admit){await writeSide(name,"progress",advanceProgressV1(undefined,{},now())).catch(()=>{});return handle(name,lock,{digest:digestNow});}
     await asking(decision.blockers);
     if(now()-noticed>=P.noticeMilliseconds){
      noticed=now();const first=decision.blockers[0],sample=ownersOf(first.owners.filter(owner=>claim.owners.includes(owner))).slice(0,P.sampleOwners);

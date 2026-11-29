@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "policy": {"retainMilliseconds": 21600000, "pressureRetainMilliseconds": 3600000, "highBasisPoints": 8500, "lowBasisPoints": 7000},
+ "nowMs": 360000000,
+ "cases": [
+  {"id": "age-only-keeps-the-key", "keepKey": "k", "groups": [
+    {"key": "a", "files": ["a.json"], "newestMs": 334800000, "bytes": 10},
+    {"key": "b", "files": ["b.json"], "newestMs": 342000000, "bytes": 10},
+    {"key": "c", "files": ["c.0.rows.br"], "newestMs": 252000000, "bytes": 10},
+    {"key": "k", "files": ["k.json"], "newestMs": 216000000, "bytes": 10}], "expected": ["c", "a"]},
+  {"id": "the-running-key-alone-is-never-picked", "keepKey": "k", "groups": [{"key": "k", "files": ["k.json", "k.0.rows.br"], "newestMs": 0, "bytes": 99}], "expected": []},
+  {"id": "no-key-spares-the-newest-journal-with-its-header", "groups": [
+    {"key": "x", "files": ["x.json", "x.0.rows.br"], "newestMs": 331200000, "bytes": 10},
+    {"key": "y", "files": ["y.0.rows.br"], "newestMs": 327600000, "bytes": 10}], "expected": ["y"]},
+  {"id": "no-key-the-newest-without-header-is-dead-after-the-age", "groups": [
+    {"key": "w", "files": ["w.json"], "newestMs": 288000000, "bytes": 10},
+    {"key": "z", "files": ["z.0.rows.br"], "newestMs": 334800000, "bytes": 10}], "expected": ["w", "z"]},
+  {"id": "the-age-boundary-itself-is-not-dead", "keepKey": "k", "groups": [
+    {"key": "e", "files": ["e.json"], "newestMs": 338400000, "bytes": 10},
+    {"key": "f", "files": ["f.json"], "newestMs": 338399999, "bytes": 10}], "expected": ["f"]},
+  {"id": "equal-ages-pick-by-key", "keepKey": "k", "groups": [
+    {"key": "b", "files": ["b.json"], "newestMs": 300000000, "bytes": 10},
+    {"key": "a", "files": ["a.json"], "newestMs": 300000000, "bytes": 10}], "expected": ["a", "b"]},
+  {"id": "pressure-takes-the-oldest-until-the-low-mark", "keepKey": "k", "volume": {"totalBytes": 100, "freeBytes": 10}, "groups": [
+    {"key": "t", "files": ["t.json"], "newestMs": 331200000, "bytes": 5},
+    {"key": "p", "files": ["p.json"], "newestMs": 342000000, "bytes": 12},
+    {"key": "q", "files": ["q.json"], "newestMs": 349200000, "bytes": 12},
+    {"key": "r", "files": ["r.json"], "newestMs": 352800000, "bytes": 12},
+    {"key": "s", "files": ["s.json"], "newestMs": 358200000, "bytes": 50}], "expected": ["t", "p", "q"], "reason": "pressure", "usedBasisPoints": 9000},
+  {"id": "pressure-needs-nothing-when-the-aged-journals-free-enough", "keepKey": "k", "volume": {"totalBytes": 100, "freeBytes": 10}, "groups": [
+    {"key": "t", "files": ["t.json"], "newestMs": 331200000, "bytes": 30},
+    {"key": "p", "files": ["p.json"], "newestMs": 342000000, "bytes": 12}], "expected": ["t"], "reason": "age", "usedBasisPoints": 9000},
+  {"id": "below-the-high-mark-only-the-aged-go", "keepKey": "k", "volume": {"totalBytes": 100, "freeBytes": 16}, "groups": [
+    {"key": "t", "files": ["t.json"], "newestMs": 331200000, "bytes": 5},
+    {"key": "p", "files": ["p.json"], "newestMs": 342000000, "bytes": 12}], "expected": ["t"], "reason": "age", "usedBasisPoints": 8400},
+  {"id": "at-the-high-mark-pressure-starts", "keepKey": "k", "volume": {"totalBytes": 100, "freeBytes": 15}, "groups": [
+    {"key": "p", "files": ["p.json"], "newestMs": 342000000, "bytes": 12},
+    {"key": "q", "files": ["q.json"], "newestMs": 349200000, "bytes": 12}], "expected": ["p", "q"], "reason": "pressure", "usedBasisPoints": 8500},
+  {"id": "pressure-never-takes-a-journal-written-within-the-pressure-age", "keepKey": "k", "volume": {"totalBytes": 100, "freeBytes": 0}, "groups": [
+    {"key": "s", "files": ["s.json"], "newestMs": 357000000, "bytes": 90},
+    {"key": "u", "files": ["u.json"], "newestMs": 356399999, "bytes": 90}], "expected": ["u"], "reason": "pressure", "usedBasisPoints": 10000},
+  {"id": "no-volume-reading-means-no-pressure", "keepKey": "k", "groups": [
+    {"key": "p", "files": ["p.json"], "newestMs": 342000000, "bytes": 12}], "expected": []}
+ ]
+}

@@ -527,8 +527,8 @@
       "de": "Git-Zustand: wartet auf die Basis-Stage des Gruppenservers; Stage und Commits werden auf dieser Maschine noch nicht geteilt."
     },
     "status.git.objects-missing": {
-      "en": "Git state: waiting for objects of the shared stage that have not arrived; the stage on this machine is not changed meanwhile.",
-      "de": "Git-Zustand: wartet auf Objekte der geteilten Stage, die noch nicht angekommen sind; die Stage dieser Maschine bleibt solange unverändert."
+      "en": "Git state: waiting for objects of the shared stage that have not arrived ({objects}); they are fetched with the stage inputs first, the retry backs off to 30 seconds, and the stage on this machine is not changed meanwhile.",
+      "de": "Git-Zustand: wartet auf Objekte der geteilten Stage, die noch nicht angekommen sind ({objects}); sie werden mit den Stage-Eingaben zuerst geholt, der Wiederholabstand wächst bis auf 30 Sekunden, und die Stage dieser Maschine bleibt solange unverändert."
     },
     "status.git.unmerged": {
       "en": "Git state: not shared, because the stage has unmerged entries. Finish or abort the merge; the stage is not touched meanwhile.",

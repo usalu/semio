@@ -108,8 +108,8 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
   );
   return (
     <Column as="form" role="search" aria-label={t("filters.label")} onSubmit={(event) => event.preventDefault()} inert={disabled} data-staffage-filters={phone ? "" : undefined}>
-      <Bar below="tablet">
-        <TextField type="search" className={cn("flex-1", !phone && "min-w-48")} label={t("filters.search")} placeholder={t("filters.searchPlaceholder")} value={filters.q} onChange={(q) => patch({ q })} />
+      <Bar below="never" wrap>
+        <TextField type="search" className="min-w-[min(100%,12rem)] flex-1" label={t("filters.search")} placeholder={t("filters.searchPlaceholder")} value={filters.q} onChange={(q) => patch({ q })} />
         {phone ? null : sort}
         {phone ? null : <PreviewViewpointSelector inline />}
         {phone ? null : direction}
@@ -212,13 +212,12 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
         }
         return next;
       });
-    }, { root: grid.closest("[data-page]") });
+    }, { root: grid.closest("[data-staffage-results]") });
     for (const cell of grid.children) if ((cell as HTMLElement).dataset.previewAsset) observer.observe(cell);
     return () => observer.disconnect();
   }, [view.opened, grid, shown]);
   return (
-    <PageFrame page="all" wide eyebrow={t("all.eyebrow")} title={t("all.title")} lede={t("all.lede")}>
-      {view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}
+    <PageFrame page="all" wide eyebrow={t("all.eyebrow")} title={t("all.title")} lede={t("all.lede")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
       <LoadingNotice loading={loading} />
       {manifestIssues !== null && manifestIssues.length > 0 ? (
         <Notice kind="info" compact title={t("state.manifestIssues.title", { count: manifestIssues.length })}>
@@ -273,9 +272,9 @@ export function PhoneBrowsePage({ category }: { readonly category?: CategoryId }
   const loading = useAssetLoading(catalog, needsAssets(filters), scope);
   const own = useMemo(() => category === undefined ? rows : rows.filter((row) => row.entry.category === category), [rows, category]);
   const shown = useMemo(() => filterAndSort(own, filters, language), [own, filters, language]);
+  const title = entry?.title[language] ?? (category ?? t("all.title"));
   return (
-    <PageFrame page={category === undefined ? "all" : `category:${category}`} title={entry?.title[language] ?? (category ?? t("all.title"))} lede={entry?.description[language]}>
-      <FilterToolbar filters={filters} onChange={set} {...(category === undefined ? {} : { fixedCategory: category })} shown={shown.length} total={own.length} phone />
+    <PageFrame page={category === undefined ? "all" : `category:${category}`} title={title} lede={entry?.description[language]} resultsLabel={title} tools={<FilterToolbar filters={filters} onChange={set} {...(category === undefined ? {} : { fixedCategory: category })} shown={shown.length} total={own.length} phone />}>
       <LoadingNotice loading={loading} />
       {manifest === null ? <CatalogProblem><Notice kind="loading" title={t("state.loading.title")} /></CatalogProblem>
         : shown.length > 0 ? <PhoneAssetList rows={shown} />
@@ -321,10 +320,10 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
   const pages: readonly LevelPage[] = useMemo(() => withOpened.map((row): LevelPage => ({ id: row.entry.id, label: row.entry.title[language], render: (pane) => <AssetPage row={row} view={pane} /> })), [withOpened, language]);
   const cells = useMemo(() => rowMajorCells(pages.map((page) => page.id), columns), [pages, columns]);
   const byId = useMemo(() => new Map(withOpened.map((row) => [row.entry.id, row])), [withOpened]);
-  const index = (id: string): number => pages.findIndex((page) => page.id === id);
+  const positions = useMemo(() => new Map(pages.map((page, index) => [page.id, index])), [pages]);
   return (
     <div data-page={`category:${category}`} className="relative flex h-full min-h-0 w-full flex-col text-foreground">
-      <Column edges={["bottom"]} className={cn("shrink-0", opened !== null && "hidden")}>
+      <Column edges={["bottom"]} className={cn("staffage-results-tools", opened !== null && "hidden")}>
         <SharedBorderRowCell className="flex-wrap items-baseline justify-between gap-double p-double sm:px-4">
           <h1 tabIndex={-1} className="m-0 font-serif text-3xl leading-tight outline-none">
             {entry?.title[language] ?? category}
@@ -355,7 +354,7 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
             onEscape={() => go({ page: "overview" })}
             renderCard={(page, card) => {
               const row = byId.get(page.id)!;
-              const place = index(page.id);
+              const place = positions.get(page.id)!;
               const body = <AssetCard row={row} card={card} />;
               return (
                 <div className="staffage-cell" data-card-grid-cell="" style={{ gridColumn: (place % columns) + 1, gridRow: Math.floor(place / columns) + 1 }}>

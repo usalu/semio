@@ -11,6 +11,7 @@ export const INTERFACE_POLICY_V1=schema.definitions.Policy.const;
 const policy=INTERFACE_POLICY_V1,source=policy.source;
 const sha=(value:string|Uint8Array):string=>createHash("sha256").update(value).digest("hex");
 const set=(list:readonly string[])=>new Set(list);
+const DEFINITION_WORDS=set(source.definitionKeywords),DEFINITION_PUNCTUATION=set(source.definitionPunctuation);
 const ATTRIBUTES=set(source.attributesAllowed),MODIFIERS=set(source.modifiersAllowed),FORBIDDEN=set(source.bodyKeywordsForbidden),FORBIDDEN_ATTRIBUTES=set(source.bodyAttributesForbidden),MACROS=set(source.bodyMacrosAllowed),FEATURES=set(source.featuresVoiding);
 const ITEM_MODIFIERS=set(["unsafe","async","const","extern","default","safe","auto","gen"]);
 
@@ -58,7 +59,7 @@ export type MaskedSourceV1=Readonly<{masked:string;bodies:number;void:boolean;sp
 
 const OPEN:Readonly<Record<string,string>>={"(":")","[":"]","{":"}"};
 
-/** 🧄️ Replaces the body of every function that no dependant can observe by a fixed placeholder, and nothing else. A body is unobservable when the function is a plain, non-generic, non-const, non-async, non-inline function with no attribute but the allowed ones, no `impl Trait` in its signature, in a module or a non-generic `impl` block, and the body declares no item and calls only known expression macros. Whatever the scanner does not recognise stays in the text, so a misreading can only keep bytes, never hide them; a file that cannot be read (unbalanced brackets, an unfinished literal) or that enables a language feature through which a body can leak into a signature is `void`, and a file that splices another with `include!` is `splice`. */
+/** 🧄️ Replaces the body of every function that no dependant can observe by a fixed placeholder, and nothing else. The compiler numbers every definition of a crate (item, closure, nested item, array length, inline constant, constant argument) in source order and a dependant's metadata names a dependency's items by that number, so a body that may hold a definition (a `|`, `fn`, `const`, `use`, an array length `[x; n]`, a constant generic argument) is never masked: adding or removing one would renumber every later item (measured: a closure added to a private body made a rebased dependant call the wrong function). A body is unobservable when the function is a plain, non-generic, non-const, non-async, non-inline function with no attribute but the allowed ones, no `impl Trait` in its signature, in a module or a non-generic `impl` block, and the body declares no item and calls only known expression macros. Whatever the scanner does not recognise stays in the text, so a misreading can only keep bytes, never hide them; a file that cannot be read (unbalanced brackets, an unfinished literal) or that enables a language feature through which a body can leak into a signature is `void`, and a file that splices another with `include!` is `splice`. */
 export function maskRustSourceV1(text:string):MaskedSourceV1{
  const unmasked:MaskedSourceV1={masked:text,bodies:0,void:true,splice:false},tokens=lexRustV1(text);
  if(tokens===undefined)return unmasked;
@@ -115,9 +116,34 @@ export function maskRustSourceV1(text:string):MaskedSourceV1{
   const end=headerEnd(from,to);
   return end.kind==="{"?partner[end.at]!+1:end.kind===";"?end.at+1:to;
  };
+ const groupHasSemicolon=(open:number):boolean=>{
+  const end=partner[open]!;
+  for(let k=open+1;k<end;k++){
+   if(tokens[k]!.kind==="p"&&OPEN[tokens[k]!.text]!==undefined){k=partner[k]!;continue;}
+   if(is(k,";"))return true;
+  }
+  return false;
+ };
+ const angleHasConstant=(open:number,to:number):boolean=>{
+  let depth=0;
+  for(let k=open;k<to;k++){
+   const t=tokens[k]!;
+   if(t.kind==="p"){
+    if(t.text==="<")depth++;
+    else if(t.text===">"&&!is(k-1,"-")&&!is(k-1,"=")){depth--;if(depth<=0)return false;}
+    else if(t.text==="{")return true;
+    else if(t.text==="}"||t.text===";")return false;
+   }else if(t.kind==="num"||(t.kind==="id"&&(t.text==="true"||t.text==="false")))return true;
+  }
+  return false;
+ };
  const bodyObservable=(open:number,close:number):boolean=>{
   for(let k=open+1;k<close;k++){
    const t=tokens[k]!;
+   if(t.kind==="id"&&DEFINITION_WORDS.has(t.text))return true;
+   if(t.kind==="p"&&DEFINITION_PUNCTUATION.has(t.text))return true;
+   if(t.kind==="p"&&t.text==="["&&groupHasSemicolon(k))return true;
+   if(t.kind==="p"&&t.text==="<"&&angleHasConstant(k,close))return true;
    if(t.kind==="id"){
     if(FORBIDDEN.has(t.text))return true;
     if(is(k+1,"!")&&(is(k+2,"(")||is(k+2,"[")||is(k+2,"{"))&&!MACROS.has(t.text))return true;
@@ -204,14 +230,14 @@ export function interfaceDigestV1(files:readonly Readonly<{name:string;bytes:Uin
  return Object.freeze({digest:sha(JSON.stringify([policy.namespace,whole,listed])),bodies,masked:!whole});
 }
 
-/** 🧇️ Whether a command line may be identified by its interface: `undefined` when it may, else the reason. Only a library that emits metadata and no code qualifies (Cargo's `check` and `clippy` units): its dependants read nothing but metadata, whereas a unit that emits code is linked to by its dependants, and rebasing code onto a rebuilt dependency is unsound (a dependant may call an instance of a standard generic over the dependency's own types that the old object defined, see the compiler law of the tests). It must build no test harness, must not be optimised (an optimised build may inline small functions across crates, so their bodies become observable) and may use only unstable flags that do not change what is encoded. */
+/** 🧇️ Whether a command line may be identified by its interface: `undefined` when it may, else the reason. Only a plain library qualifies (Cargo's `check`, `clippy` and `build` units of a `lib`): its dependants read metadata and, for code, link to the symbols it defines. It must build no test harness, must not be optimised (an optimised build encodes the bodies of small functions for cross-crate inlining, measured: a private body edit of an opt-level 3 or `s` library changed its dependants' output), must not keep bitcode or run LTO, and may use only unstable flags that do not change what is encoded. A code unit is identified by its interface together with the digest of the symbols its archive defines (see {@link exportsDigestV1}): shared generic instances, `#[inline(never)]` generic instances and dropped glue of the library's own types are defined by whichever crate instantiated them first, so a dependant compiled against one set cannot link against another, with or without `-Zshare-generics`. */
 export function interfaceEligibilityV1(unit:RustcUnitV1,args:readonly string[]):string|undefined{
  const rules=policy.unit,types=unit.crateTypes.length?unit.crateTypes:["bin"];
  if(types.some(type=>!(rules.crateTypes as readonly string[]).includes(type)))return"crate-type";
  if(args.includes("--test"))return"test-harness";
  const emits=new Set(unit.emit);
  if(!emits.has("metadata"))return"no-metadata";
- if([...emits].some(kind=>kind!=="metadata"&&kind!=="dep-info"))return"emits-code";
+ if([...emits].some(kind=>!(rules.emitAllowed as readonly string[]).includes(kind)))return"emits-other";
  const flags=args.flatMap((argument,index)=>{
   if(argument==="-C"||argument==="--codegen")return[args[index+1]??""];
   if(argument.startsWith("-C"))return[argument.slice(2)];
@@ -222,6 +248,9 @@ export function interfaceEligibilityV1(unit:RustcUnitV1,args:readonly string[]):
  });
  for(const flag of flags){
   if(flag.startsWith("opt-level=")&&flag.slice("opt-level=".length)!=="0")return"optimised";
+  const [codegen,value=""]=flag.split("=");
+  if((rules.codegenRefused as readonly string[]).includes(codegen!))return"codegen:"+codegen;
+  if(codegen==="embed-bitcode"&&(rules.bitcodeRefused as readonly string[]).includes(value))return"embed-bitcode";
   if(flag.startsWith("Z:")){const name=flag.slice(2).split("=")[0]!;if(!(rules.allowedUnstable as readonly string[]).includes(name))return"unstable:"+name;}
  }
  return undefined;
@@ -294,10 +323,10 @@ export function writeIdentitiesV1(input:Readonly<{outputs:readonly string[];dige
 }
 
 /** 🧛️ Settles the sidecars of a unit that was just produced or restored (`entry` is what the cache recorded for it): the local identity sidecars, with the identity of a producer computed from the interface digest of the files the entry recorded. The wrapper supplies how a digest becomes an identity (`identityOf`, the portable key of the unit), how a recorded path is named (`neutralName`) and read (`readFile`). */
-export function settleUnitInterfaceV1(input:Readonly<{outputs:readonly string[];entry:Readonly<{dependencies:readonly Readonly<{path:string;sha256:string|null}>[];environment:readonly Readonly<{name:string;value:string|null}>[]}>;producer:boolean;identityScope?:readonly string[];identityOf:(interfaceDigest:string)=>string;neutralName:(path:string)=>string;readFile:(path:string)=>Buffer|null;digest:(path:string)=>string|null;inner:readonly string[];environment:Readonly<Record<string,string|undefined>>}>):void{
+export function settleUnitInterfaceV1(input:Readonly<{outputs:readonly string[];exports?:string|null;entry:Readonly<{dependencies:readonly Readonly<{path:string;sha256:string|null}>[];environment:readonly Readonly<{name:string;value:string|null}>[]}>;producer:boolean;identityScope?:readonly string[];identityOf:(interfaceDigest:string)=>string;neutralName:(path:string)=>string;readFile:(path:string)=>Buffer|null;digest:(path:string)=>string|null;inner:readonly string[];environment:Readonly<Record<string,string|undefined>>}>):void{
  const rmetas=input.outputs.filter(path=>path.endsWith(".rmeta"));if(rmetas.length===0)return;
- const basis=sha(JSON.stringify([input.entry.dependencies.map(row=>[row.path,row.sha256]),input.entry.environment.map(row=>[row.name,row.value]),...input.identityScope===undefined?[]:[input.identityScope]]));
- writeIdentitiesV1({outputs:rmetas,digest:input.digest,basis,inner:input.inner,environment:input.environment,identity:input.producer?()=>input.identityOf(interfaceDigestV1(input.entry.dependencies.map(row=>({name:input.neutralName(row.path),bytes:row.sha256===null?null:input.readFile(row.path)}))).digest):undefined});
+ const basis=sha(JSON.stringify([input.entry.dependencies.map(row=>[row.path,row.sha256]),input.entry.environment.map(row=>[row.name,row.value]),input.exports??null,...input.identityScope===undefined?[]:[input.identityScope]]));
+ writeIdentitiesV1({outputs:rmetas,digest:input.digest,basis,inner:input.inner,environment:input.environment,identity:input.producer&&input.exports!==null?()=>input.identityOf(interfaceDigestV1(input.entry.dependencies.map(row=>({name:input.neutralName(row.path),bytes:row.sha256===null?null:input.readFile(row.path)}))).digest+(input.exports===undefined?"":":"+input.exports)):undefined});
 }
 
 /** 🧝️ The crate hash a dependency's `.rmeta` file has now: the local sidecar when it still names the file's digest, else the compiler's answer (the sidecar is then renewed). */
@@ -407,4 +436,73 @@ export function dependencyDirectoriesV1(args:readonly string[],unit:RustcUnitV1,
  }
  for(const row of unit.externs)if(row.path!=="")found.add(dirname(resolve(cwd,row.path)));
  return[...found];
+}
+
+const readU32=(bytes:Uint8Array,at:number,little:boolean)=>new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(at,little),readU64=(bytes:Uint8Array,at:number,little:boolean)=>Number(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(at,little));
+const cString=(bytes:Uint8Array,from:number,to:number):string=>{let end=from;while(end<to&&bytes[end]!==0)end++;return Buffer.from(bytes.subarray(from,end)).toString("latin1");};
+
+/** 📚️ The names of the symbols an archive (an `.rlib`) defines, read from its own symbol table, sorted and without duplicates: the GNU table (`/`, `/SYM64/`) of Linux, Windows and WebAssembly archives or the BSD table (`__.SYMDEF…`) of Apple archives. `undefined` when the archive has no readable table. */
+export function archiveSymbolsV1(archive:Uint8Array):readonly string[]|undefined{
+ const table=policy.exports;
+ if(archive.length<8||Buffer.from(archive.subarray(0,8)).toString("latin1")!=="!<arch>\n")return undefined;
+ let at=8;
+ while(at+60<=archive.length){
+  const field=(from:number,length:number)=>Buffer.from(archive.subarray(at+from,at+from+length)).toString("latin1").trim();
+  let name=field(0,16);const size=Number(field(48,10));if(!Number.isFinite(size))return undefined;
+  let data=at+60,length=size;
+  if(/^#1\/\d+$/u.test(name)){const prefix=Number(name.slice(3));name=cString(archive,data,data+prefix);data+=prefix;length-=prefix;}
+  const end=data+length;if(end>archive.length)return undefined;
+  if(name===table.gnuTable||name===table.gnuTable64){
+   const wide=name===table.gnuTable64,step=wide?8:4,count=wide?readU64(archive,data,false):readU32(archive,data,false);
+   let cursor=data+step+count*step;const names:string[]=[];
+   for(let index=0;index<count&&cursor<end;index++){const text=cString(archive,cursor,end);names.push(text);cursor+=text.length+1;}
+   return[...new Set(names)].sort();
+  }
+  if((table.bsdTables as readonly string[]).includes(name)){
+   const wide=name.includes("_64"),step=wide?8:4,bytes=wide?readU64(archive,data,true):readU32(archive,data,true),entries=bytes/(2*step),strings=data+step+bytes+step,names:string[]=[];
+   for(let index=0;index<entries;index++){const offset=wide?readU64(archive,data+step+index*2*step,true):readU32(archive,data+step+index*2*step,true);names.push(cString(archive,strings+offset,end));}
+   return[...new Set(names)].sort();
+  }
+  at=end+(end%2);
+ }
+ return undefined;
+}
+
+/** 🗝️ The digest of the symbols an `.rlib` defines, or `undefined` when its symbol table cannot be read. Two builds of one library whose digests agree define the same instances, so a dependant compiled against either links against both. */
+export function exportsDigestV1(archive:Uint8Array):string|undefined{
+ const names=archiveSymbolsV1(archive);
+ return names===undefined?undefined:sha(JSON.stringify([policy.exports.namespace,names]));
+}
+
+/** 🗃️ The exports of a produced or restored code unit: the digest for the unit's `.rlib`, `undefined` for a unit without one (metadata only), `null` when the archive's table is unreadable (the unit then has no interface identity). */
+export function unitExportsV1(outputs:readonly string[],read:(path:string)=>Buffer|null):string|null|undefined{
+ const archive=outputs.find(path=>path.endsWith(".rlib"));
+ if(archive===undefined)return undefined;
+ const bytes=read(archive);
+ return bytes===null?null:exportsDigestV1(bytes)??null;
+}
+
+/** 🐤️ Whether the canary recompiles this restore: one interface-keyed restore in {@link INTERFACE_POLICY_V1} `canary.sampleOneIn`, chosen by the key itself so every machine samples the same keys and no clock or random state is involved. */
+export function canaryDueV1(key:string):boolean{return parseInt(sha(key).slice(0,8),16)%policy.canary.sampleOneIn===0;}
+
+/** 🧽️ The digest of a unit's output files as a fresh compilation would write them, with every crate hash the compiler recorded (the unit's own and those of its dependencies) cleared: the only bytes an interface-keyed restore changes are those hashes, so a restore and a recompilation of one key must agree here. Names are the caller's neutral spellings. Pass the `.rmeta` files and the exports digest of the `.rlib`, not the `.rlib` bytes: with `-C debuginfo` a dependant's object carries the declaration lines of its dependency's items, so a body edit that shifts lines changes the rlib bytes (measured) and not the metadata. */
+export function normalizedOutputDigestV1(files:readonly Readonly<{name:string;bytes:Uint8Array}>[],hashes:readonly string[]):string{
+ const rows=files.map(file=>{const bytes=Buffer.from(file.bytes);for(const hash of hashes){const needle=svhBytesV1(hash);let at=0;while((at=bytes.indexOf(needle,at))>=0){bytes.fill(0,at,at+needle.length);at+=needle.length;}}return[file.name,sha(bytes)];}).sort((a,b)=>a[0]!<b[0]!?-1:a[0]!>b[0]!?1:0);
+ return sha(JSON.stringify([policy.namespace,"output",rows]));
+}
+
+/** 🚨️ The typed fault of a canary whose recompilation disagrees with the restored unit, `undefined` when they agree. */
+export function canaryFaultV1(restored:string,recompiled:string):Readonly<{fault:string;restored:string;recompiled:string}>|undefined{
+ return restored===recompiled?undefined:Object.freeze({fault:policy.canary.fault,restored,recompiled});
+}
+
+/** 🛑️ Turns the interface identity off for this cache root: written by a canary fault, read before every unit; atomic. */
+export function disableInterfaceV1(root:string,fault:Readonly<{fault:string;restored:string;recompiled:string}>,crate:string):void{
+ try{atomicWrite(join(root,policy.canary.marker),JSON.stringify({version:1,crate,...fault}));}catch{}
+}
+
+/** 🛑️ The recorded fault that turned the interface identity off for this cache root, `undefined` while it is on. */
+export function interfaceDisabledV1(root:string):string|undefined{
+ const row=readJson<{fault?:string;crate?:string}>(join(root,policy.canary.marker));
+ return row===undefined?undefined:String(row.fault??policy.canary.fault)+":"+String(row.crate??"");
 }

@@ -13,13 +13,19 @@
       }
     },
     "Messages": {
-      "description": "The sentences of the CPU refusal, English and German: `load` is the one-minute load average of the machine, `cores` its core count and `ceiling` the declared load per core (`Policy.loadPerCoreCeilingPermille`) as a decimal.",
+      "description": "The sentences of the refusals that carry measured numbers, English and German: `load` is the one-minute load average of the machine, `cores` its core count and `ceiling` the declared load per core (`Policy.loadPerCoreCeilingPermille`) as a decimal; `memory` the megabytes still free above the floor (`spare`), the floor (`floor`) and the unit (`megabytes`); `queueOrder` the number of local requests that wait (`waiting`), the first one (`operation`, `blocker` megabytes, `blockerReason`) and the unit (`megabytes`); `pressure` the pressure level of the host.",
       "const": {
         "en": {
-          "load": "load {load} on {cores} cores is at or above the ceiling of {ceiling} per core: the machine is busy with its own work"
+          "load": "load {load} on {cores} cores is at or above the ceiling of {ceiling} per core: the machine is busy with its own work",
+          "memory": "{spare} MB are free above the floor of {floor} MB, the unit needs {megabytes} MB",
+          "queueOrder": "{waiting} local request(s) wait; the first, {operation}, needs {blocker} MB ({blockerReason}) and a lent unit of {megabytes} MB would delay it",
+          "pressure": "memory pressure is {pressure}: a raised level lends only small units"
         },
         "de": {
-          "load": "Last {load} auf {cores} Kernen liegt auf oder über der Obergrenze von {ceiling} pro Kern: die Maschine ist mit eigener Arbeit ausgelastet"
+          "load": "Last {load} auf {cores} Kernen liegt auf oder über der Obergrenze von {ceiling} pro Kern: die Maschine ist mit eigener Arbeit ausgelastet",
+          "memory": "{spare} MB sind über der Untergrenze von {floor} MB frei, die Einheit braucht {megabytes} MB",
+          "queueOrder": "{waiting} lokale Anfrage(n) warten; die erste, {operation}, braucht {blocker} MB ({blockerReason}) und eine geliehene Einheit von {megabytes} MB würde sie verzögern",
+          "pressure": "der Speicherdruck ist {pressure}: bei erhöhtem Druck werden nur kleine Einheiten verliehen"
         }
       }
     }

@@ -264,10 +264,14 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dFlowEva
                 let overlay = generation3d_provisional_snapshot(input.snapshot, context.provisional(), &owner.gumball);
                 let evaluated = {
                     let doc = ArtifactView::with_operation(overlay.as_ref().unwrap_or(input.snapshot), input.history, input.operation.clone());
-                    owner.with_session_waking(|session| flow_eval_tick::evaluate(window.window_id(), window.window_kind_id(), &doc, &cfg, session, retained_eval, turn_started_us, effect, Some(&mut self.tick)))
+                    owner.with_session_waking_when(|session| flow_eval_tick::evaluate(window.window_id(), window.window_kind_id(), &doc, &cfg, session, retained_eval, turn_started_us, effect, Some(&mut self.tick)), |step| !matches!(step, Ok((None, _))))
                 };
                 if let Some(overlay) = overlay {
                     overlay.retire_cold();
+                }
+                use preview_eval::PreviewEvalRunOwner as _;
+                if let (Ok(Ok((Some((emit, _)), _))), Some((_, link))) = (&evaluated, owner.preview_eval_parts()) {
+                    link.note_evaluation_invocations(&emit.extension_invocations);
                 }
                 evaluated
             })

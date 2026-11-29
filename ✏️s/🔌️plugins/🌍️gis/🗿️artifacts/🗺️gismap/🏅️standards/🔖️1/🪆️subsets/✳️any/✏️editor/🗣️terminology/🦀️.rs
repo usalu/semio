@@ -18,6 +18,8 @@ semio_ui_locale::app_labels! {
         layer_position_labels: native_en "Position Labels", native_de "Positionsbeschriftungen", reuse_en "Position Labels", reuse_de "Positionsbeschriftungen";
         layer_routes: native_en "Routes", native_de "Routen", reuse_en "Routes", reuse_de "Routen";
         layer_regions: native_en "Regions", native_de "Regionen", reuse_en "Regions", reuse_de "Regionen";
+        show: native_en "Show", native_de "Anzeigen", reuse_en "Show", reuse_de "Anzeigen";
+        hide: native_en "Hide", native_de "Ausblenden", reuse_en "Hide", reuse_de "Ausblenden";
         map_view: native_en "Map View", native_de "Kartenansicht", reuse_en "Map View", reuse_de "Kartenansicht";
         render_mode: native_en "Render Mode", native_de "Darstellungsmodus", reuse_en "Render Mode", reuse_de "Darstellungsmodus";
         render_mode_image: native_en "Image", native_de "Bild", reuse_en "Image", reuse_de "Bild";

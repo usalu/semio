@@ -15,7 +15,7 @@ fn typed_original_duplicate_preserves_root_and_registry_without_heap_birth() {
         let before = Arc::strong_count(&root);
         let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| read.duplicate_original(&mut output, grant));
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
-        assert_eq!(turn.work, case["work"].as_u64().unwrap());
+        assert_eq!(turn.work, u128::from(case["work"].as_u64().unwrap()));
         let progress = turn.result.unwrap();
         assert_eq!(output.is_some(), case["issued"].as_bool().unwrap());
         assert_eq!(read.lease_identity(), Some(identity));

@@ -305,6 +305,151 @@ pub fn solid_from_triangle_soup(body: &mut Body, triangles: &[[Pnt3; 3]], rec: &
     Ok(finish_solid(body, faces, rec))
 }
 
+/// 🧱 Rebuilds a solid bounded only by planar, straight-edged, hole-free faces with every group of edge-adjacent coplanar faces
+/// merged into one polygon face — an OBJ or STL box imports as 12 triangles and comes back as its 6 quads, so a boolean never
+/// has to imprint a diagonal that is not part of the shape. A group whose boundary is not one simple loop keeps its faces
+/// unmerged. `None` when the solid is not of that kind or nothing merges; the input solid is never touched.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn merge_coplanar_planar_faces(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+    if body.solids.get(solid).is_none_or(|data| !data.inners.is_empty()) {
+        return Ok(None);
+    }
+    let faces = body.solid_faces(solid);
+    let mut polygons: Vec<Vec<VertexId>> = Vec::with_capacity(faces.len());
+    let mut frames: Vec<Frame3> = Vec::with_capacity(faces.len());
+    for &face in &faces {
+        let Some(data) = body.faces.get(face) else { return Ok(None) };
+        let (Some(outer), true, false) = (data.outer, data.inners.is_empty(), data.flipped) else { return Ok(None) };
+        let Some(Surface::Plane { frame }) = body.surfaces.get(data.surface).cloned() else { return Ok(None) };
+        let mut polygon = Vec::new();
+        for coedge in body.loop_coedges(outer) {
+            let Some(edge) = body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)) else { return Ok(None) };
+            if !matches!(body.curves3.get(edge.curve), Some(Curve3::Line { .. })) {
+                return Ok(None);
+            }
+            let Some((start, _)) = body.coedge_endpoints(coedge) else { return Ok(None) };
+            polygon.push(start);
+        }
+        let points: Option<Vec<Pnt3>> = polygon.iter().map(|&v| body.vertices.get(v).map(|vertex| vertex.position)).collect();
+        let Some(normal) = points.and_then(|points| newell_normal(&points)) else { return Ok(None) };
+        if normal.dot(frame.z) <= 0.0 {
+            return Ok(None);
+        }
+        polygons.push(polygon);
+        frames.push(frame);
+    }
+    let extent = polygons.iter().flatten().filter_map(|&v| body.vertices.get(v)).map(|vertex| vertex.position.to_vec().norm()).fold(1.0_f64, f64::max);
+    let offset_tol = tol.max(1e-7 * extent);
+    let mut owner: HashMap<(VertexId, VertexId), usize> = HashMap::new();
+    for (index, polygon) in polygons.iter().enumerate() {
+        for i in 0..polygon.len() {
+            owner.insert((polygon[i], polygon[(i + 1) % polygon.len()]), index);
+        }
+    }
+    let mut group: Vec<usize> = (0..polygons.len()).collect();
+    fn find(group: &mut [usize], mut i: usize) -> usize {
+        while group[i] != i {
+            group[i] = group[group[i]];
+            i = group[i];
+        }
+        i
+    }
+    for (index, polygon) in polygons.iter().enumerate() {
+        for i in 0..polygon.len() {
+            let Some(&other) = owner.get(&(polygon[(i + 1) % polygon.len()], polygon[i])) else { continue };
+            if other != index && frames[index].z.dot(frames[other].z) > 1.0 - 1e-9 && (frames[other].origin - frames[index].origin).dot(frames[index].z).abs() <= offset_tol {
+                let (a, b) = (find(&mut group, index), find(&mut group, other));
+                group[a.max(b)] = a.min(b);
+            }
+        }
+    }
+    let roots: Vec<usize> = (0..polygons.len()).map(|i| find(&mut group, i)).collect();
+    let mut merged_any = false;
+    let mut outlines: Vec<(Vec<VertexId>, Vec<usize>)> = Vec::new();
+    for root in (0..polygons.len()).filter(|&i| roots[i] == i) {
+        let members: Vec<usize> = (0..polygons.len()).filter(|&i| roots[i] == root).collect();
+        if members.len() > 1 {
+            let mut next: HashMap<VertexId, VertexId> = HashMap::new();
+            let mut boundary_edges = 0usize;
+            for &member in &members {
+                let polygon = &polygons[member];
+                for i in 0..polygon.len() {
+                    let (a, b) = (polygon[i], polygon[(i + 1) % polygon.len()]);
+                    if owner.get(&(b, a)).is_some_and(|other| roots[*other] == root) {
+                        continue;
+                    }
+                    boundary_edges += 1;
+                    next.insert(a, b);
+                }
+            }
+            let start = next.keys().copied().min_by_key(|v| v.raw_index());
+            let mut outline = Vec::new();
+            if let (Some(start), true) = (start, next.len() == boundary_edges) {
+                let mut current = start;
+                loop {
+                    outline.push(current);
+                    let Some(&following) = next.get(&current) else {
+                        outline.clear();
+                        break;
+                    };
+                    current = following;
+                    if current == start || outline.len() > next.len() {
+                        break;
+                    }
+                }
+            }
+            if outline.len() >= 3 && outline.len() == boundary_edges && current_is_closed(&outline, &next) {
+                merged_any = true;
+                outlines.push((outline, vec![members[0]]));
+                continue;
+            }
+        }
+        outlines.extend(members.into_iter().map(|member| (polygons[member].clone(), vec![member])));
+    }
+    if !merged_any {
+        return Ok(None);
+    }
+    let tolerance = Tol::DEFAULT;
+    let mut vertex_ids: HashMap<VertexId, VertexId> = HashMap::new();
+    let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
+    let mut built = Vec::with_capacity(outlines.len());
+    for (outline, representative) in &outlines {
+        let position = |v: VertexId| body.vertices.get(v).map(|vertex| vertex.position);
+        let mut points = Vec::with_capacity(outline.len());
+        for &v in outline {
+            points.push(position(v).ok_or_else(|| KernelError::MissingEntity(format!("vertex {v}")))?);
+        }
+        let mut news = Vec::with_capacity(outline.len());
+        for (&old, &point) in outline.iter().zip(&points) {
+            news.push(*vertex_ids.entry(old).or_insert_with(|| make_vertex(body, point, tolerance, rec)));
+        }
+        let mut members = Vec::with_capacity(outline.len());
+        for i in 0..outline.len() {
+            let j = (i + 1) % outline.len();
+            let key = (outline[i].min(outline[j]), outline[i].max(outline[j]));
+            members.push(match edge_map.get(&key) {
+                Some(&existing) => (existing, body.edges.get(existing).is_some_and(|edge| edge.v0 == news[i])),
+                None => {
+                    let edge = line_edge(body, points[i], points[j], news[i], news[j], tolerance, rec);
+                    edge_map.insert(key, edge);
+                    (edge, true)
+                }
+            });
+        }
+        let frame = Frame3::from_normal(points[0], frames[representative[0]].z).ok_or_else(|| KernelError::InvalidInput("merged face has no plane frame".into()))?;
+        let surface = body.surfaces.insert(Surface::Plane { frame });
+        let face = attach_face(body, surface, &members, false, tolerance, rec);
+        attach_planar_face_pcurves(body, face, frame, &members);
+        built.push(face);
+    }
+    Ok(Some(finish_solid(body, built, rec)))
+}
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn current_is_closed(outline: &[VertexId], next: &HashMap<VertexId, VertexId>) -> bool {
+    outline.last().and_then(|last| next.get(last)) == outline.first()
+}
+
 /// 🧱 Convex hull of a point cloud as a closed solid whose faces are the coplanar-MERGED polygons
 /// of the underlying Quickhull triangulation (e.g. 8 box corners → 6 quad faces, not 12
 /// triangles) — see [`merge_coplanar_triangles`].

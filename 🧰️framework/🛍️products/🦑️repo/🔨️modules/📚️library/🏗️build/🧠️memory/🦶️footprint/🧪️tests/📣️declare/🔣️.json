@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "stepMegabytes": 256,
+ "cases": [
+  {
+   "name": "a read that grows declares every step of its peak",
+   "readings": [
+    100,
+    255,
+    256,
+    300,
+    511,
+    512,
+    900,
+    800,
+    1300,
+    1000,
+    12544
+   ],
+   "declared": [
+    256,
+    512,
+    900,
+    1300,
+    12544
+   ]
+  },
+  {
+   "name": "a footprint that falls declares nothing and a flat one declares once",
+   "readings": [
+    400,
+    400,
+    400,
+    100,
+    50,
+    400
+   ],
+   "declared": [
+    400
+   ]
+  },
+  {
+   "name": "a small read never declares",
+   "readings": [
+    10,
+    50,
+    200,
+    255
+   ],
+   "declared": []
+  }
+ ]
+}

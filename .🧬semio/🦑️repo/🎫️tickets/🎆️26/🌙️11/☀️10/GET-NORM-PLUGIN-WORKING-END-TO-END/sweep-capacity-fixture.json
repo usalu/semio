@@ -42,5 +42,6 @@
         ["probe-norm-routes.mjs", ["en1990"], false, false]
       ]
     }
-  ]
+  ],
+  "standardsBrowserEnvironment": {"PLAY_TEST_OBSERVE_ARCHIVES": "1", "PLAY_TEST_PICKER_ROUNDTRIP": "1", "PLAY_TEST_REQUIRE_DRAW": "1"}
 }

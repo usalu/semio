@@ -9,7 +9,7 @@ import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { buildActiveExampleAction, appOffersRegisteredExamples } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { commandAddressKey, commandCategories, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
-import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
@@ -20,7 +20,7 @@ import type { ShellCoreAfterCheckInAndSync } from "../../✅️check-in-sync/�
 /** 🔷 Builds scope, hostMode, mobile, locks of useCommandBar. */
 export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAndSync }) {
   const {
-    scope, hostMode, mobile, locks, dispatch, historyStore, exampleOptionsRef, loadedPlugins,
+    resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, scope, hostMode, mobile, locks, dispatch, historyStore, exampleOptionsRef, loadedPlugins,
     session, localPrograms, uiLocale, uiTerminology, applyHistoryPatch, applyLeftoverInteractionView, landingAppId,
     appLabelsOverlay, actionPaneStagedArgsByKey, commandStagedArgsByCommandId, activeExampleId, extraWindowInstances,
     surfaceSwitchBusy, uiTerminologyRef, replayShellOwnedCommandRef, openDocumentSessionsRef, captureDialogOrigin,
@@ -33,7 +33,6 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     isMutationRejectedFault, showMutationRejectedNotice, controlKeybindings, osCommands, commitUiPreference,
     selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, activateOnDemand
   } = core;
-  const activePluginManifest = useMemo(() => loadedPlugins.find((entry) => entry.handle.pluginId === session?.pluginId)?.manifest, [loadedPlugins, session?.pluginId]);
   const activeModeId = session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "";
 
   const focusedPluginManifest = useMemo(() => loadedPlugins.find((entry) => entry.handle.pluginId === focusedProgram?.pluginId)?.manifest, [loadedPlugins, focusedProgram?.pluginId]);
@@ -134,42 +133,50 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   /** 🔸️ Navbar role group — the in-shell control that makes `…#viewer` reachable without a
    * reload (`📓️audit-window-inventory-2026-09-12.md` §4 P0 item 2). Labels come from each target
    * `AppDefinition`'s OWN localized label, so en/de follow the plugin rather than a shell dictionary.
-   * Shares the mode switcher's placement in both the desktop navbar cluster and the mobile "App" tab. */
+   * Uses a compact icon pair in the mobile navbar, with the same labels and switch actions. */
   const roleSwitcherElement = useMemo(() => {
     if (focusedProgram === null || focusedApp === null || sessionRoleApps === null || (focusedProgram.spawnedId !== null && roleDocument === undefined)) return null;
     const scope = roleDocument?.scope;
     const access = scope === undefined ? null : (sharedSpaceAccessRef.current.get(scope.spaceId) ?? null);
     const refused = (role: AppRole, isActive: boolean): boolean => !isActive && sharedDocumentRoleSwitchRefusedV1(access, role);
     return (
-      <ButtonGroup key="roles" id="playground.navbar.roles" role="group" aria-label={surfaceRoleGroupText(uiLocale)} aria-busy={surfaceSwitchBusy || undefined}>
+      <ButtonGroup key="roles" id="playground.navbar.roles" role="group" className="shrink-0" aria-label={surfaceRoleGroupText(uiLocale)} aria-busy={surfaceSwitchBusy || undefined}>
         {SURFACE_ROLE_ORDER.map((role) => {
           const app = sessionRoleApps[role];
           const isActive = focusedApp.role === role;
+          const label = resolveManifestLabel(app.label as LocalizedLabel | string, uiTerminology, uiLocale);
+          const readOnlyNotice = isActive && role === "viewer" ? viewerReadOnlyNoticeText(uiLocale) : undefined;
+          const roleRefused = refused(role, isActive);
+          const title = readOnlyNotice ?? (mobile ? label : undefined);
           return (
             <ButtonGroupItem
               key={role}
               id={SURFACE_ROLE_CONTROL_IDS[role]}
-              className={cn(isActive && interactiveActiveFillClass)}
+              className={cn(isActive && interactiveActiveFillClass, mobile && "px-0 [&_[data-slot=inline-label]]:hidden")}
+              style={mobile ? { minInlineSize: 32 } : undefined}
               data-state={isActive ? "on" : undefined}
               data-role={role}
+              data-app-id={isActive ? focusedApp.id : undefined}
+              aria-label={label}
               aria-pressed={isActive}
-              disabled={roleButtonDisabledV1(isActive, surfaceSwitchBusy, refused(role, isActive))}
-              aria-description={refused(role, isActive) ? replayRefusalNoticeTextV1("view-only-access", uiLocale) : undefined}
+              disabled={roleButtonDisabledV1(isActive, surfaceSwitchBusy, roleRefused)}
+              aria-description={roleRefused ? replayRefusalNoticeTextV1("view-only-access", uiLocale) : readOnlyNotice}
               aria-keyshortcuts={ariaKeyshortcutsText(controlKeybindings.get(SURFACE_ROLE_CONTROL_IDS[role]))}
+              {...(title ? { title } : {})}
               onClick={() => void switchToSessionRole(role).catch((switchError) => console.error(`role switch to ${role} failed`, switchError))}
               icon={SURFACE_ROLE_ICON_IDS[role]}
-              text={resolveManifestLabel(app.label as LocalizedLabel | string, uiTerminology, uiLocale)}
+              text={mobile ? undefined : label}
             />
           );
         })}
       </ButtonGroup>
     );
-  }, [focusedProgram, focusedApp, roleDocument, sessionRoleApps, surfaceSwitchBusy, switchToSessionRole, controlKeybindings, uiTerminology, uiLocale, sharedSpaceAccessVersion]);
+  }, [focusedProgram, focusedApp, roleDocument, sessionRoleApps, surfaceSwitchBusy, switchToSessionRole, controlKeybindings, uiTerminology, uiLocale, sharedSpaceAccessVersion, mobile]);
 
   const resolvedCommands = useMemo(() => {
-    const resolved = resolveCommands(osCommands, activePluginManifest, session?.app, activeModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
-    return session?.app.role === "viewer" ? resolved.filter((entry) => !isMutationKindDefinition(entry.definition)) : resolved;
-  }, [osCommands, activePluginManifest, session?.app, activeModeId, appLabelsOverlay, uiTerminology, uiLocale, loadedPlugins, selectedSpaceArtifactKinds]);
+    const resolved = resolveCommands(osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds);
+    return focusedApp?.role === "viewer" ? resolved.filter((entry) => !isMutationKindDefinition(entry.definition)) : resolved;
+  }, [osCommands, focusedPluginManifest, focusedApp, focusedModeId, appLabelsOverlay, uiTerminology, uiLocale, loadedPlugins, selectedSpaceArtifactKinds]);
 
   useLayoutEffect(() => {
     const revision = selectedSpaceArtifactCreationCatalog?.choiceRevision;
@@ -206,5 +213,5 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   }, [actionPaneStagedArgsByKey, commandStagedArgsByCommandId, extraWindowInstances, loadedPlugins, panel?.spawnedApps, resolvedCommands, selectedSpaceArtifactCreationCatalog?.choiceRevision, session]);
 
   const commandCategoryList = useMemo(() => commandCategories(resolvedCommands), [resolvedCommands, uiLocale]);
-  return { resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, roleSwitcherElement };
+  return { resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable, focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, roleSwitcherElement };
 }

@@ -27,3 +27,9 @@ Feature: Every asset of the catalog is one body in its views and its volume
     Given an asset in its presentation pose
     When its volume is tessellated, carried by the bone frames and projected into the three views
     Then the bounding box is within 8 % of the dimensions, the IoU of each view is at least 0.80 and the sharp rasterisation agrees within 0.06
+
+  Scenario: An asset drawn from its body agrees in every pose
+    Given an asset whose drawing holds a `body` shape, a part drawn from its body solids, as the fixture lists it under `everyPose`
+    When it is measured in every pose that is no key pose at every authored scale
+    Then the IoU of each view is at least the gate and the largest boundary distance at most two smallest features, as in its presentation pose
+    And an asset is listed exactly when it draws such a shape

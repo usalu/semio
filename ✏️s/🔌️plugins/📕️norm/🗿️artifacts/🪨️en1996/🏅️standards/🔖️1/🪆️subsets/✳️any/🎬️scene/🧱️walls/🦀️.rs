@@ -1,6 +1,6 @@
 //! 🧱️ Walls: the wall as three utilisation zones (top, middle, bottom) cut by its openings, window and door plates, concrete lintels, the floor bearing on the top, the base and side supports, dimensions and failure glyphs.
 
-use super::scene::projection_kit::{self, loc, clause_of, tone_of, binding_of_subjects as binding};
+use super::scene::projection_kit::{self, loc, clause_of, tone_of, governing_where, binding_of_check};
 use super::kit::*;
 use super::layout::{openings, solid_rects, Layout, WallPose, EPS};
 use super::model::MasonryWall;
@@ -132,7 +132,7 @@ fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &
     }
     slab(input, layout, wall, pose, prof.as_ref(), &mut members, out);
     supports(wall, pose, out);
-    let binding = binding(input.report, &[&wall.id]);
+    let binding = governing_where(input.report, |check| check.subject.entity_id == wall.id).map(binding_of_check);
     let mut group = Spec::new(EntityKind::Group, wall.id.clone(), Geometry::Group { members }, MaterialRole::Masonry, LAYER_MASONRY, loc(&wall.label_en, &wall.label_de));
     let slender = |e: f64| format!("h_ef = {:.2} m, t_ef = {:.3} m, h_ef/t_ef = {:.1}, e_mk = {:.1} mm", super::masonry::h_ef_m(wall), super::masonry::t_ef_m(wall), super::masonry::h_ef_m(wall) / super::masonry::t_ef_m(wall).max(1e-9), e * 1000.0);
     let e_mk = prof.as_ref().map_or(0.0, |p| p.e_mk);

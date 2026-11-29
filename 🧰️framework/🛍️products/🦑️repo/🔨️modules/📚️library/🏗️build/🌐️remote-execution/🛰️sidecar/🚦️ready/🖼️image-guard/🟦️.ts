@@ -170,3 +170,13 @@ export function readyImageWritersV1<W extends Readonly<{root:string;row:Readonly
  const inside=(root:string)=>root===mount||root.startsWith(mount.endsWith(separator)?mount:mount+separator);
  return writers.filter(writer=>inside(writer.root)).map(writer=>({...writer,row:{...writer.row,relief:"host"}}));
 }
+
+/** 📉️ What a heal pass found of an image that was born below its declared need and that the host has no room to raise now (a heal pass raises it by itself as soon as it has), as the numbers a refusal names (megabytes); `freeMegabytes` is `null` when the host volume could not be measured. */
+export type ReadyImageSmallFindingV1=Readonly<{image:string;partition:string;sizeMegabytes:number;neededMegabytes:number;freeMegabytes:number|null}>;
+/** 📉️ The first image born too small among the partitions a stage writes into (the stage table names partitions by their letter, the grow rows by their declared name, so `letterOf` maps the name to the last folder of its directory); an image another stage writes into never blocks this one, `null` when there is none. Pure and language-agnostic.
+ * @see ../🧪️tests/🖼️image-guard/🟦️.ts */
+export function readyImageSmallFindingV1(stage:string,rows:readonly Readonly<{id:string;state:string;kind?:string;values?:Readonly<Record<string,number|string>>}>[],letterOf:(image:string)=>string,policy=READY_IMAGE_POLICY_V1):ReadyImageSmallFindingV1|null{
+ const written=(policy.stages as Readonly<Record<string,readonly string[]>>)[stage]??[],row=rows.find(candidate=>candidate.state==="skipped"&&candidate.kind==="small"&&written.includes(letterOf(candidate.id)));
+ if(row?.values===undefined)return null;
+ return Object.freeze({image:row.id,partition:letterOf(row.id),sizeMegabytes:Number(row.values.from),neededMegabytes:Number(row.values.needed),freeMegabytes:typeof row.values.free==="number"?row.values.free:null});
+}

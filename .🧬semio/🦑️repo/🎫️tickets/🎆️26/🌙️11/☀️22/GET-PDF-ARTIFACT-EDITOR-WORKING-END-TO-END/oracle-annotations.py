@@ -45,10 +45,17 @@ elif mode == "optional":
 elif mode == "pane":
     kinds = [a["/Subtype"] for a in annots()]
     for need in ["/Text", "/Highlight", "/Underline", "/StrikeOut", "/Squiggly", "/Ink", "/Link"]: ok(need in kinds, f"Object pane authored {need}")
+    ink = [annotation for annotation in annots() if annotation["/Subtype"] == "/Ink"]
+    ok(any(close(annotation.get("/C", []), [0, 0, 0]) for annotation in ink), "authored freehand stroke has the default black color")
+    rendered_page = doc[0]
+    ok(any(a.type[1] == "Ink" and close(a.colors.get("stroke") or [], [0, 0, 0]) for a in rendered_page.annots()), "MuPDF reads the same black ink")
     ok(sum(k == "/Text" for k in kinds) >= 2 and sum(k == "/Link" for k in kinds) >= 2, "button and link field each added one")
     if present: 
         texts = [a for a in annots() if a["/Subtype"] == "/Text" and a.get("/Contents") == "Pane note"]
         ok(len(texts) == 1 and close(texts[0]["/Rect"], [120, 620, 144, 644]), "Object pane Text and X/Y/W/H fields committed")
+        page = doc[0]
+        ok(any(a.info.get("content") == "Pane note" for a in page.annots()), "MuPDF reads the edited note")
+        ok(any(link.get("uri") == "https://example.test/pane" for link in page.get_links()), "MuPDF resolves the authored link")
 elif mode == "annot":
     a = annots()
     sub = lambda t: [x for x in a if x["/Subtype"] == t]
@@ -73,7 +80,11 @@ elif mode == "annot":
 elif mode == "font-reference":
     from hashlib import sha256
     fonts = res()["/Font"]
-    source = fonts["/SourceTT"]["/FontDescriptor"]["/FontFile2"].get_data()
+    declared = reader.trailer["/Root"]["/Pages"].get("/Resources")
+    document_fonts = declared.get_object()["/Font"] if declared and "/Font" in declared.get_object() else {}
+    source_font = fonts.get("/SourceTT") or document_fonts.get("/SourceTT")
+    ok(source_font is not None, "original font remains declared")
+    source = source_font.get_object()["/FontDescriptor"]["/FontFile2"].get_data()
     ok(sha256(source).hexdigest() == "13ef0dcca753a00ae345d1ae3aae7dba3f533b38b1632710737fd8956f643f4c", "original TrueType program retained")
     target = fonts["/helv"]
     if present:

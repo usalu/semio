@@ -6,15 +6,15 @@ use crate::editor::sourcing::editor_vocabulary::{DEMO_STOCK_EXAMPLE_ID, EMPTY_EX
 //#region 🔖️Manifest
 /// 🙈️ An internal document operation kept out of the command palette — the curation/DnD arms that mutate
 /// the persisted `CurationSnapshot` but are only ever dispatched from window chrome.
-fn hidden_operation(id: &str, label: impl Into<LocalizedLabel>) -> ActionDefinition {
-    ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::Mutation) }
+fn hidden_operation(id: &str, label: impl Into<LocalizedLabel>) -> CommandDefinition {
+    CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(id, label, "document", ActionKind::Mutation) }
 }
 
-/// 🙈️👁️ The filter/sort/selection/world-pick arms emit ONLY `config_mutations`, so (unlike
-/// `hidden_operation` above) they're declared `ActionKind::View`, letting `VcsArtifactApp`'s
+/// 🙈️👁️ The filter and sort arms emit ONLY `config_mutations` that the pool and the curated window both read, so (unlike
+/// `hidden_operation` above) they're declared `ActionKind::View` app commands, letting `VcsArtifactApp`'s
 /// kind-discipline check actually enforce "must not emit document operations".
-fn hidden_view_action(id: &str, label: impl Into<LocalizedLabel>) -> ActionDefinition {
-    ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::View) }
+fn hidden_view_command(id: &str, label: impl Into<LocalizedLabel>) -> CommandDefinition {
+    CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(id, label, "appearance", ActionKind::View) }
 }
 
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
@@ -74,6 +74,7 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
             .window_kind_def(preview::definition())
             .window_kind_def(grid::definition())
             .default_layout(edit::layout())
+            .panel_tab_def(artifact_panel::definition())
             .interaction(InteractionDefinition {
                 id: SOURCING_ROWS_DOMAIN.into(),
                 label: LocalizedLabel::native("Rows", "Zeilen"),
@@ -95,26 +96,26 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
             .utility(semio_plugin::UtilityDefinition::new(crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT, LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer"))
             .utility(semio_plugin::UtilityDefinition::new(crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT_LASSO, LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso"))
             .window_kind_utilities(grid::SOURCING_CURATION_WINDOW_GRID, vec![crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT.into(), crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT_LASSO.into()])
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .mutation("stockFromCatalogue", LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"))
-            .action_with(hidden_operation("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden")))
+            .app_command("stockFromCatalogue", LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"), "document", ActionKind::Mutation)
+            .command(hidden_operation("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden")))
             .action_destructive("loadDocumentJson")
-            .action_with(hidden_operation("curationAdd", LocalizedLabel::native("Curation Add", "Kuratierung hinzufügen")))
-            .action_with(ActionDefinition::bounded_catalog("curationSetCount", LocalizedLabel::native("Curation Set Count", "Kuratierte Anzahl festlegen"), ActionKind::Mutation))
-            .action_with(hidden_operation("curationRemove", LocalizedLabel::native("Curation Remove", "Kuratierung entfernen")))
+            .command(hidden_operation("curationAdd", LocalizedLabel::native("Curation Add", "Kuratierung hinzufügen")))
+            .command(CommandDefinition::bounded_catalog("curationSetCount", LocalizedLabel::native("Curation Set Count", "Kuratierte Anzahl festlegen"), "document", ActionKind::Mutation))
+            .command(hidden_operation("curationRemove", LocalizedLabel::native("Curation Remove", "Kuratierung entfernen")))
             .action_destructive("curationRemove")
-            .action_with(hidden_operation("dropOnPool", LocalizedLabel::native("Drop On Pool", "Auf Pool ablegen")))
+            .command(hidden_operation("dropOnPool", LocalizedLabel::native("Drop On Pool", "Auf Pool ablegen")))
             .action_audience("dropOnPool", semio_plugin::CapabilityAudience::Input)
-            .action_with(hidden_operation("dropOnCurated", LocalizedLabel::native("Drop On Curated", "Auf Kuratiert ablegen")))
+            .command(hidden_operation("dropOnCurated", LocalizedLabel::native("Drop On Curated", "Auf Kuratiert ablegen")))
             .action_audience("dropOnCurated", semio_plugin::CapabilityAudience::Input)
-            .action_with(hidden_view_action("setFilterQuery", LocalizedLabel::native("Set Filter Query", "Filterabfrage festlegen")))
-            .action_with(hidden_view_action("setFilterModule", LocalizedLabel::native("Set Filter Module", "Filtermodul festlegen")))
-            .action_with(hidden_view_action("setFilterTypology", LocalizedLabel::native("Set Filter Typology", "Filtertypologie festlegen")))
-            .action_with(hidden_view_action("setFilterMinAvailability", LocalizedLabel::native("Set Filter Min Availability", "Mindestverfügbarkeit festlegen")))
-            .action_with(hidden_view_action("sortTable", LocalizedLabel::native("Sort Table", "Tabelle sortieren")))
+            .command(hidden_view_command("setFilterQuery", LocalizedLabel::native("Set Filter Query", "Filterabfrage festlegen")))
+            .command(hidden_view_command("setFilterModule", LocalizedLabel::native("Set Filter Module", "Filtermodul festlegen")))
+            .command(hidden_view_command("setFilterTypology", LocalizedLabel::native("Set Filter Typology", "Filtertypologie festlegen")))
+            .command(hidden_view_command("setFilterMinAvailability", LocalizedLabel::native("Set Filter Min Availability", "Mindestverfügbarkeit festlegen")))
+            .command(hidden_view_command("sortTable", LocalizedLabel::native("Sort Table", "Tabelle sortieren")))
             .view_action("setGridInstanceDisplay", LocalizedLabel::native("Set Grid Instance Display", "Raster-Instanzdarstellung festlegen"))
-            .action_args(
+            .command_args(
                 "setActiveExample",
                 vec![ActionArgDef::select(
                     "exampleId",
@@ -123,7 +124,7 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
                 )
                 .default_value(&DEMO_STOCK_EXAMPLE_ID)],
             )
-            .action_args(
+            .command_args(
                 "curationSetCount",
                 vec![
                     ActionArgDef::text("objectId", LocalizedLabel::native("Object", "Objekt")).required(),

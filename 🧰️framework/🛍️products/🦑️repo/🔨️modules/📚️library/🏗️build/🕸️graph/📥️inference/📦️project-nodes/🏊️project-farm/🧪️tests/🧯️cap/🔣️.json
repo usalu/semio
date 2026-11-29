@@ -1,11 +1,254 @@
 {
-  "capMegabytes": 300,
-  "aloneCapMegabytes": 600,
-  "cases": [
-    { "name": "every job stays under the cap", "jobs": [{ "n": 0, "megabytes": [100] }, { "n": 1, "megabytes": [200] }, { "n": 2, "megabytes": [300] }] },
-    { "name": "one job over the cap is stopped, runs alone and fits", "jobs": [{ "n": 0, "megabytes": [100] }, { "n": 1, "megabytes": [450, 450] }, { "n": 2, "megabytes": [100] }, { "n": 3, "megabytes": [150] }] },
-    { "name": "a job over the cap even alone fails and the others finish", "jobs": [{ "n": 0, "megabytes": [100] }, { "n": 1, "megabytes": [450, 700] }, { "n": 2, "megabytes": [250] }] },
-    { "name": "the cap itself is allowed, one more megabyte is not", "jobs": [{ "n": 0, "megabytes": [300] }, { "n": 1, "megabytes": [301, 600] }, { "n": 2, "megabytes": [301, 601] }] },
-    { "name": "two heavy jobs run alone one after the other", "jobs": [{ "n": 0, "megabytes": [400, 400] }, { "n": 1, "megabytes": [500, 500] }, { "n": 2, "megabytes": [50] }] }
-  ]
+ "capMegabytes": 300,
+ "aloneCapMegabytes": 600,
+ "policy": {
+  "capClassPercents": [
+   100,
+   130,
+   170
+  ],
+  "capHeadroomPercent": 20
+ },
+ "cases": [
+  {
+   "name": "every job stays under the cap",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      200
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      300
+     ]
+    }
+   ]
+  },
+  {
+   "name": "one job over the cap is stopped and retried in the next class beside the others",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      310,
+      310
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 3,
+     "megabytes": [
+      150
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a job that passes its class too is retried in the last class",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      310,
+      400,
+      400
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      250
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a job that passes every class runs alone and fits",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      310,
+      400,
+      520,
+      520
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 3,
+     "megabytes": [
+      150
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a job over the alone cap fails and the others finish",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      100
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      450,
+      700
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      250
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the cap itself is allowed, one more megabyte is not",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      300
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      301,
+      301
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      301,
+      601
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an overrun by a few percent costs one retry, not an alone run",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      310
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      315,
+      315
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      318,
+      318
+     ]
+    },
+    {
+     "n": 3,
+     "megabytes": [
+      100
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a recorded peak names the class from the start",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      350
+     ],
+     "known": 280
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      450
+     ],
+     "known": 420
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      100
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a heavy job that fits a class is retried beside the others, one above every class runs alone",
+   "jobs": [
+    {
+     "n": 0,
+     "megabytes": [
+      400,
+      400
+     ]
+    },
+    {
+     "n": 1,
+     "megabytes": [
+      500,
+      500
+     ]
+    },
+    {
+     "n": 2,
+     "megabytes": [
+      50
+     ]
+    }
+   ]
+  }
+ ]
 }

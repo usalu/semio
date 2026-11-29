@@ -36,9 +36,9 @@ fn line(start: (f64, f64), end: (f64, f64)) -> Axis {
 
 #[semio_framework_async_macros::async_test]
 async fn the_reflection_of_a_point_is_the_point_on_the_other_side_of_the_line() {
-    assert_eq!(reflect([3.0, 2.0], [5.0, 0.0], [5.0, 1.0]), [7.0, 2.0]);
-    assert_eq!(reflect([1.0, 4.0], [0.0, 0.0], [1.0, 1.0]), [4.0, 1.0]);
-    assert_eq!(reflect([2.0, 2.0], [1.0, 1.0], [1.0, 1.0]), [2.0, 2.0], "a line without length reflects nothing");
+    assert!(same(reflect([3.0, 2.0], [5.0, 0.0], [5.0, 1.0]), [7.0, 2.0]));
+    assert!(same(reflect([1.0, 4.0], [0.0, 0.0], [1.0, 1.0]), [4.0, 1.0]));
+    assert!(same(reflect([2.0, 2.0], [1.0, 1.0], [1.0, 1.0]), [2.0, 2.0]), "a line without length reflects nothing");
 }
 
 #[semio_framework_async_macros::async_test]

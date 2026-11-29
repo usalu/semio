@@ -10,14 +10,14 @@ fn turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOw
 }
 fn retire<T:RetireOwned+Send+'static>(value:T,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){
  let mut owner=ControlledRetirement::retain(value);
- for step in 0..1000000{if owner.terminal_is_empty(){return}let d=owner.next_demand(32768).unwrap();turn(caller,decoder,grant(),|cx|cx.with_original_retirement(|cx|{close_original_retained_step(cx,d,|g|owner.step(g))?;Ok(())}));assert!(step<999999)}
+ for step in 0..1000000{if owner.terminal_is_empty(){return}let d=owner.next_demand(32768).unwrap();turn(caller,decoder,grant(),|cx|cx.with_original_retirement(|cx|{close_original_effect_step(cx,d,|effect|owner.step(32768,effect))?;Ok(())}));assert!(step<999999)}
 }
 fn close(producer:&mut Option<Box<dyn ArtifactOriginalTypingFoldProducer<WriterMutation>>>,caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){
  for step in 0..1000000{
   if producer.is_none(){return}
   if !producer.as_ref().unwrap().terminal_is_empty(){turn(caller,decoder,RetainedCloneGrant{maximum_items:0,..grant()},|cx|cx.with_original_retirement(|cx|{assert!(!producer.as_mut().unwrap().close_step(cx)?);Ok(())}));assert_eq!(caller.receipt(),Default::default());}
   turn(caller,decoder,grant(),|cx|cx.with_original_retirement(|cx|{
-   if producer.as_ref().unwrap().terminal_is_empty(){let d=RetirementDemand{copy_bytes:2*size_of::<Option<Box<dyn ArtifactOriginalTypingFoldProducer<WriterMutation>>>>(),release_bytes:std::mem::size_of_val(&**producer.as_ref().unwrap()),depth:1,..Default::default()};close_original_retained_step(cx,d,|_|{drop(producer.take());Ok(RetainedCloneStep::Complete(receipt(d)))})?;}else{producer.as_mut().unwrap().close_step(cx)?;}Ok(())
+   if producer.as_ref().unwrap().terminal_is_empty(){let d=RetirementDemand{copy_bytes:2*size_of::<Option<Box<dyn ArtifactOriginalTypingFoldProducer<WriterMutation>>>>(),release_bytes:std::mem::size_of_val(&**producer.as_ref().unwrap()),depth:1,..Default::default()};close_original_retained_step(cx,d,|_|{drop(producer.take());stepped(Ok(RetainedCloneStep::Complete(receipt(d))))})?;}else{producer.as_mut().unwrap().close_step(cx)?;}Ok(())
   }));assert!(step<999999)
  }
 }

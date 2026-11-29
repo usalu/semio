@@ -33,6 +33,7 @@ export type MatrixPins = Readonly<{
   excludedKinds: readonly string[];
   pluginVerbs: Readonly<Record<string, string>>;
   pluginArgs: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  commandVerbs: Readonly<Record<string, true>>;
   kindVerbs: Readonly<Record<string, string>>;
   kindPre: Readonly<Record<string, string>>;
   kindArgs: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -40,6 +41,7 @@ export type MatrixPins = Readonly<{
   kindEdits: Readonly<Record<string, MatrixRenderedEdit>>;
   kindOrigin: Readonly<Record<string, string>>;
   hubKindVerbs: Readonly<Record<string, string>>;
+  hubKindCommands: Readonly<Record<string, true>>;
   hubKindPre: Readonly<Record<string, string>>;
 }>;
 
@@ -96,10 +98,11 @@ function foldVerbPins<T>(into: Record<string, T>, key: string, base: string, ori
 /** 🗺️ Resolves every selected program's verb, staged arguments and rendered edits, keyed by the row key
  * `<plugin>/<kind>[/<subset>]`: a kind pin beats the plugin pin of the kind's ORIGIN plugin (📽️demonstrator re-hosts
  * other plugins' kinds). */
-export function resolvePins(repoRoot: string, pins: MatrixPins, programs: readonly MatrixProgram[]): { verbs: Record<string, string>; args: Record<string, Readonly<Record<string, string>>>; edits: Record<string, MatrixRenderedEdit> } {
+export function resolvePins(repoRoot: string, pins: MatrixPins, programs: readonly MatrixProgram[]): { verbs: Record<string, string>; args: Record<string, Readonly<Record<string, string>>>; edits: Record<string, MatrixRenderedEdit>; commands: Record<string, true> } {
   const verbs: Record<string, string> = { ...pins.pluginVerbs };
   const args: Record<string, Readonly<Record<string, string>>> = { ...pins.pluginArgs };
   const edits: Record<string, MatrixRenderedEdit> = { ...pins.pluginEdits };
+  const commands: Record<string, true> = { ...pins.commandVerbs };
   for (const program of programs) {
     const key = keyOf(program);
     const base = baseKeyOf(program);
@@ -108,13 +111,17 @@ export function resolvePins(repoRoot: string, pins: MatrixPins, programs: readon
     if (verb) verbs[key] = verb;
     foldVerbPins(args, key, base, origin, pins.pluginArgs, pins.kindArgs);
     foldVerbPins(edits, key, base, origin, pins.pluginEdits, pins.kindEdits);
+    foldVerbPins(commands, key, base, origin, pins.commandVerbs, pins.commandVerbs);
     if (NORM_PLUGIN_IDS.has(program.pluginId)) {
       const snapshot = normSnapshot(repoRoot, kindOf(program.appId));
       if (snapshot !== null) args[`${key}.setSnapshot`] = { snapshot };
     }
   }
-  return { verbs, args, edits };
+  return { verbs, args, edits, commands };
 }
+
+/** 🎛️ Whether the pinned `verb` of the row `key` is a whole-artifact command (a footer command row) rather than a window action (an Actions rail row). */
+export const isCommandVerb = (commands: Readonly<Record<string, true>>, key: string, verb: string): boolean => commands[`${key}.${verb}`] === true;
 //#endregion 🔖️Pins
 
 //#region 🔖️Witness
@@ -358,9 +365,28 @@ export async function fillStagedArgument(page: Page, key: string, value: string,
   return `${key}:absent`;
 }
 
+/** 🎛️ Opens the footer Command panel's category tab that lists `verbId` and presses its row: a command row is addressed `command.<owner key>.<verb>` and lives in its category tab, not in a window's Actions pane; the tabs are tried in order until the row is present. */
+export async function clickCommandRow(page: Page, verbId: string): Promise<string> {
+  const row = `[id^="command."][id$=".${verbId}"]:not([id^="command.category."])`;
+  if ((await page.locator(row).count()) === 0) {
+    if ((await page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').count()) === 0) await click(page, '[id="framework.category.command"]');
+    await page.waitForTimeout(400);
+    const tabs = await page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').evaluateAll((elements) => elements.map((element) => element.id));
+    for (const tab of tabs) {
+      if ((await page.locator(row).count()) > 0) break;
+      await click(page, `[id="${tab}"]`);
+      await page.waitForTimeout(300);
+    }
+  }
+  return clickUncovered(page, row);
+}
+
+/** 🎯️ Presses the row of `verbId`: the footer command row for a command, the window's Actions pane row for an action. */
+export const clickVerbRow = (page: Page, verbId: string, asCommand: boolean): Promise<string> => (asCommand ? clickCommandRow(page, verbId) : clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${verbId}"]`));
+
 /** 🚀️ Presses a staged verb's execute control, falling back from the exact pane-scoped id to any execute control. */
 export async function submitStagedVerb(page: Page, verbId: string): Promise<string> {
-  for (const selector of [`[data-slot="window-action-pane"] [id$=".action.${verbId}.execute"]`, `[id$=".action.${verbId}.execute"]`, `[id$="${verbId}.execute"]`, `[id*="${verbId}"][id$=".execute"]`, `[data-slot="window-action-pane"] [id$=".execute"]:visible`]) {
+  for (const selector of [`[id^="command-"][id$=".${verbId}-execute"]`, `[data-slot="window-action-pane"] [id$=".action.${verbId}.execute"]`, `[id$=".action.${verbId}.execute"]`, `[id$="${verbId}.execute"]`, `[id*="${verbId}"][id$=".execute"]`, `[data-slot="window-action-pane"] [id$=".execute"]:visible`]) {
     const outcome = await click(page, selector);
     if (outcome !== "absent") return outcome;
   }
@@ -395,14 +421,14 @@ type VerbAttempt = Readonly<{ verbId: string; filled: string[]; mutated: boolean
 /** ✏️ One verb (staged on the Actions rail, or through its rendered editor when pinned) → undo → redo, each read two
  * neutral dispatches later; undo/redo through the rail row first, the chord second, and the lane that answered is
  * recorded. */
-async function runVerb(page: Page, verbId: string, args: Readonly<Record<string, string>> | undefined, edit: MatrixRenderedEdit | undefined, refusals: readonly string[], liveId: string): Promise<VerbAttempt> {
+async function runVerb(page: Page, verbId: string, asCommand: boolean, args: Readonly<Record<string, string>> | undefined, edit: MatrixRenderedEdit | undefined, refusals: readonly string[], liveId: string): Promise<VerbAttempt> {
   const cursor = refusals.length;
   await raiseHistory(page);
   let before = witness(await readShell(page));
   const filled: string[] = [];
   if (edit !== undefined) filled.push(await driveRenderedEdit(page, edit));
   else {
-    await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${verbId}"]`);
+    await clickVerbRow(page, verbId, asCommand);
     await page.waitForTimeout(1_200);
     for (const [key, value] of Object.entries(args ?? {})) filled.push(await fillStagedArgument(page, key, value, liveId));
     if (filled.length > 0) {
@@ -450,21 +476,23 @@ async function runVerb(page: Page, verbId: string, args: Readonly<Record<string,
 }
 
 /** 🎯️ Drives the kind's pinned verb first, then scanned document verbs, until one round-trips. */
-export async function mutateUndoRedo(page: Page, refusals: readonly string[], key: string, verbs: Readonly<Record<string, string>>, args: Readonly<Record<string, Readonly<Record<string, string>>>>, edits: Readonly<Record<string, MatrixRenderedEdit>>, liveId: string, maxRows: number) {
+export async function mutateUndoRedo(page: Page, refusals: readonly string[], key: string, verbs: Readonly<Record<string, string>>, args: Readonly<Record<string, Readonly<Record<string, string>>>>, edits: Readonly<Record<string, MatrixRenderedEdit>>, commands: Readonly<Record<string, true>>, liveId: string, maxRows: number) {
   const railToggles = await unfoldActionsRail(page);
   const ids = (await readShell(page)).actions.map((id) => id.replace(/^action\./u, ""));
-  if (ids.length === 0) return { railToggles, railRows: 0, railRowIds: [] as string[], mutation: null, mutationDetail: "no Actions rail row after unfolding", attempts: [] as VerbAttempt[], known: verbs[key] ?? null };
+  const pinned = verbs[key];
+  const pinnedCommand = pinned !== undefined && isCommandVerb(commands, key, pinned);
+  if (ids.length === 0 && !pinnedCommand) return { railToggles, railRows: 0, railRowIds: [] as string[], mutation: null, mutationDetail: "no Actions rail row after unfolding", attempts: [] as VerbAttempt[], known: verbs[key] ?? null };
   const known = verbs[key];
   const scanned = ids.filter((id) => {
     if (id === "set-cell" || id === "replace-text" || id === "set-node") return false;
     if (/close|quit|delete|remove|reset|export|checkpoint|alternative|^undo$|^redo$|^commit$|^checkout/iu.test(id)) return false;
     return !/^set[A-Z]|selection|selectall|reorganize|viewport|zoom|^pan|^fit|^focus|^hover|granularity|^open|^toggle|^copy|^cut/iu.test(id);
   });
-  const order = known && ids.includes(known) ? [known, ...scanned.filter((id) => id !== known)] : scanned;
+  const order = known && (ids.includes(known) || pinnedCommand) ? [known, ...scanned.filter((id) => id !== known)] : scanned;
   const attempts: VerbAttempt[] = [];
   let best: VerbAttempt | null = null;
   for (const verbId of order.slice(0, maxRows)) {
-    const attempt = await runVerb(page, verbId, args[`${key}.${verbId}`] ?? args[verbId], edits[`${key}.${verbId}`] ?? edits[verbId], refusals, liveId);
+    const attempt = await runVerb(page, verbId, isCommandVerb(commands, key, verbId), args[`${key}.${verbId}`] ?? args[verbId], edits[`${key}.${verbId}`] ?? edits[verbId], refusals, liveId);
     attempts.push(attempt);
     if (best === null && attempt.mutated) best = attempt;
     if (attempt.mutated && attempt.redoDiffersFromUndo) return { railToggles, railRows: ids.length, railRowIds: ids, mutation: verbId, mutationDetail: null, attempts, known: known ?? null, ...attempt };
@@ -645,6 +673,7 @@ export async function runProgramMatrix(repoRoot: string, options: ProgramMatrixO
   let verbs: Record<string, string> = {};
   let args: Record<string, Readonly<Record<string, string>>> = {};
   let renderedEdits: Record<string, MatrixRenderedEdit> = {};
+  let commands: Record<string, true> = {};
 
   const openProgram = async (program: MatrixProgram): Promise<{ windowIds: string[]; item: string | null; detail: string | null }> => {
     const before = await windowIds(page);
@@ -727,7 +756,7 @@ export async function runProgramMatrix(repoRoot: string, options: ProgramMatrixO
         if (pre) {
           await unfoldActionsRail(page);
           const preVerb = pre.replace(/!$/u, "");
-          let preOutcome = `${preVerb}:${await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${preVerb}"]`)}`;
+          let preOutcome = `${preVerb}:${await clickVerbRow(page, preVerb, isCommandVerb(commands, row.key, preVerb))}`;
           if (pre.endsWith("!")) {
             await page.waitForTimeout(800);
             for (const [argKey, value] of Object.entries(args[`${row.key}.${preVerb}`] ?? {})) preOutcome += `:${await fillStagedArgument(page, argKey, value, pins.liveId)}`;
@@ -736,12 +765,12 @@ export async function runProgramMatrix(repoRoot: string, options: ProgramMatrixO
           row.pre = preOutcome;
           await page.waitForTimeout(1_500);
         }
-        const verb = await mutateUndoRedo(page, refusals, row.key, verbs, args, renderedEdits, pins.liveId, options.maxVerbRows);
+        const verb = await mutateUndoRedo(page, refusals, row.key, verbs, args, renderedEdits, commands, pins.liveId, options.maxVerbRows);
         Object.assign(row, {
           railRowIds: verb.railRowIds,
           railRows: verb.railRows,
           knownVerb: verb.known,
-          knownVerbOffered: verb.known !== null && verb.railRowIds.includes(verb.known),
+          knownVerbOffered: verb.known !== null && (verb.railRowIds.includes(verb.known) || isCommandVerb(commands, row.key, verb.known)),
           verb: verb.mutation,
           verbDetail: verb.mutationDetail,
           filled: "filled" in verb ? verb.filled : [],
@@ -807,7 +836,7 @@ export async function runProgramMatrix(repoRoot: string, options: ProgramMatrixO
     const { probe, settled, waitedMs } = await settledProbe(options.installBudgetMs);
     if (probe === null) throw new Error("the shell exposed no window.__semioOsCatalogProbe");
     programs = probe.programs.map((entry) => ({ pluginId: entry.pluginId, appId: entry.appId })).filter((program) => options.roles.includes(roleOf(program.appId)) && !pins.excludedKinds.includes(baseKeyOf(program)));
-    ({ verbs, args, edits: renderedEdits } = resolvePins(repoRoot, pins, programs));
+    ({ verbs, args, edits: renderedEdits, commands } = resolvePins(repoRoot, pins, programs));
     const selected = programs.filter((program) => {
       const key = keyOf(program);
       if (options.only.length > 0 && !options.only.some((entry) => entry === program.pluginId || entry === key)) return false;

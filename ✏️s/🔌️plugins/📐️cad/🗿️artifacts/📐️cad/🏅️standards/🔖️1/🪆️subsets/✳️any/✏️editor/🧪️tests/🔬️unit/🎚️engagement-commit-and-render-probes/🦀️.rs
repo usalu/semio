@@ -19,15 +19,15 @@ async fn empty_submit_during_a_session_fires_the_state_confirm_and_commits() {
         assert_eq!(session.state, "first_corner_height");
     }
     runtime.engagement_input = "2".into();
-    assert!(engagement_submit_entries(&models, &mut runtime, CadPaneId::Shape).is_empty(), "the typed height is a scalar entry, not a commit");
+    assert!(engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape).is_empty(), "the typed height is a scalar entry, not a commit");
     assert_eq!(runtime.engagement_session.as_ref().map(|session| session.state.as_str()), Some("first_corner_height"));
     assert!(runtime.engagement_input.is_empty(), "a consumed scalar entry clears the published line");
-    let entries = engagement_submit_entries(&models, &mut runtime, CadPaneId::Shape);
+    let entries = engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape);
     assert_eq!(entries.len(), 1, "accepting the height reaches `ready` and commits exactly one box: {entries:?}");
     assert!(matches!(entries[0], CadToolEntry::Create { pane: CadPaneId::Shape, .. }));
     assert!(runtime.engagement_session.is_none(), "the committed session is closed");
     assert_eq!(runtime.engagement_step, "Committed 1 object(s)");
-    assert!(engagement_submit_entries(&models, &mut runtime, CadPaneId::Shape).is_empty());
+    assert!(engagement_submit_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape).is_empty());
     assert_eq!(runtime.engagement_step, "Idle");
 }
 //#endregion 🔖️EngagementSubmit
@@ -46,7 +46,7 @@ async fn engagement_steps_are_window_state_until_the_one_committing_edit() {
     let shape_child = semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(&scene, CadPaneId::Shape).expect("the demo document composes a shape child").child_id.clone();
     let config = CadConfig::default();
     let history = empty_history();
-    let operation = semio_plugin::AppOperationContext { app_instance_id: TEST_INSTANCE, parent_document_id: "cad-test-document".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], authoring_seed: "seed-engagement".into() };
+    let operation = semio_plugin::AppOperationContext { app_instance_id: TEST_INSTANCE, parent_document_id: "cad-test-document".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], retained: UNBOUNDED_STEP_GRANT, authoring_seed: "seed-engagement".into() };
     let mut transient = CadWorldWindowTransient::default();
     let mut step = |action: &str, args: Value, what: &str| {
         let doc = ArtifactView::with_children(&scene, &history, children.clone()).bound_to_operation(operation.clone());
@@ -78,13 +78,13 @@ async fn engagement_steps_are_window_state_until_the_one_committing_edit() {
     assert!(emit.config_mutations.is_empty() && emit.artifact_mutations.is_empty(), "the commit edits neither the config nor the parent document");
     let mut ready = false;
     for _ in 0..4096 {
-        match emit.prepare_child_one(1, 65_536).expect("bounded child preparation") {
-            semio_plugin::app::ChildEmitPreparationStep::Ready => {
+        match semio_plugin::artifact_app_laws::run_fixture_effect(UNBOUNDED_STEP_GRANT, |effect| emit.prepare_child_one(effect)).expect("funded fixture effect").expect("bounded child preparation") {
+            semio_plugin::app::ChildEmitPreparationStep::Ready(_) => {
                 ready = true;
                 break;
             }
-            semio_plugin::app::ChildEmitPreparationStep::Pending => {}
-            semio_plugin::app::ChildEmitPreparationStep::Refused(fault) => panic!("child preparation refused: {}", fault.message),
+            semio_plugin::app::ChildEmitPreparationStep::Pending(_) => {}
+            semio_plugin::app::ChildEmitPreparationStep::Refused(fault, _) => panic!("child preparation refused: {}", fault.message),
         }
     }
     assert!(ready, "the commit's child edit prepares within its bound");

@@ -4,6 +4,11 @@ import type { RustModuleNode } from "../🌳️module-tree/🟦️.ts";
 import { GlobV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
+/** 🪜️ Reads the decimal recursion limit from a Rust crate-level attribute. */
+export function rustRecursionLimit(attribute: string): string | undefined {
+  return /^#!\s*\[\s*recursion_limit\s*=\s*"(\d+)"\s*\]$/u.exec(attribute.trim())?.[1];
+}
+
 /** 🧭️ Repo-relative path between two absolute paths, always with forward slashes. */
 export function relativePosix(from: string, to: string): string {
   const value = relative(from, to).replaceAll("\\", "/");

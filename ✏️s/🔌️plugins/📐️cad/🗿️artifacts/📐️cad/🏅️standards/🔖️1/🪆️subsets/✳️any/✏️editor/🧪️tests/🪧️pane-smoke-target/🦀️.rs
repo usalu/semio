@@ -7,6 +7,7 @@ use semio_s_artifact_cad_cad_commands::node::add_node;
 use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
 use semio_s_artifact_cad_cad_editor::*;
 use semio_s_artifact_cad_cad_kit::editor::cad::terminology::cad_labels;
+use semio_s_artifact_cad_cad_panels::document;
 
 #[path = "../🧰️support/🦀️.rs"]
 mod context;

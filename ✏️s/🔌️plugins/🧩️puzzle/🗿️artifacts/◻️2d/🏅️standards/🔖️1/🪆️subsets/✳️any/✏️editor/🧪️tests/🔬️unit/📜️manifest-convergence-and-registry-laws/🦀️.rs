@@ -55,9 +55,9 @@ fn every_declared_action_resolves_to_a_command() {
     let definition = create_puzzle2d_app();
     let mut unresolved = Vec::new();
     let mut declared = Vec::new();
-    for window in &definition.window_kinds {
-        for action in dispatchable_actions(&definition, window) {
-            let id = action.id.as_str();
+    let ids: Vec<&str> = definition.window_kinds.iter().flat_map(|window| dispatchable_actions(&definition, window)).map(|action| action.id.as_str()).chain(definition.commands.iter().map(|command| command.id.as_str())).collect();
+    {
+        for id in ids {
             declared.push(id.to_string());
             let reserved = matches!(
                 id,
@@ -74,7 +74,7 @@ fn every_declared_action_resolves_to_a_command() {
         }
     }
     for expected in ["exportSnapshot", "openImportSnapshot", "importSnapshot", "translateSelection", "rotateSelection", "scaleSelection"] {
-        assert!(declared.iter().any(|id| id == expected), "the window action roster must carry the app-level action '{expected}' (declared: {declared:?})");
+        assert!(declared.iter().any(|id| id == expected), "the dispatchable roster must carry the verb '{expected}' (declared: {declared:?})");
     }
     assert!(unresolved.is_empty(), "declared actions without a Puzzle2dCommand variant: {unresolved:?}");
 }

@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.concrete",
   "version": "1.0.0",
-  "label": "Building Concrete",
-  "description": "Concrete construction model definition assets.",
+  "label": {
+    "native": { "en": "Building Concrete", "de": "Betongebäude" },
+    "reuse": { "en": "Building Concrete", "de": "Betongebäude" }
+  },
+  "description": {
+    "native": { "en": "Concrete construction model definition assets.", "de": "Assets der Modelldefinition für den Betonbau." },
+    "reuse": { "en": "Concrete construction model definition assets.", "de": "Assets der Modelldefinition für den Betonbau." }
+  },
   "kinds": ["action"]
 }

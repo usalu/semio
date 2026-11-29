@@ -44,7 +44,7 @@ use std::collections::{HashMap, HashSet};
 
 use semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_edge, make_vertex, splice_boundary_vertex};
 use semio_framework_3d_brep_intersect::{intersect_curve_surface, intersect_surface_surface, IntCurve};
-use semio_framework_3d_brep_construction::primitives::{make_box, make_convex_hull, solid_from_triangle_soup};
+use semio_framework_3d_brep_construction::primitives::{make_box, make_convex_hull, merge_coplanar_planar_faces, solid_from_triangle_soup};
 use semio_framework_3d_brep_construction::staged::{drive, drive_solid, StageOutput, StageProgress, StageStep, StagedOperation};
 use semio_framework_3d_brep_construction::transform::{copy_solid, transform_solid};
 use semio_framework_3d_brep_vector::matrix::Affine3;
@@ -69,16 +69,8 @@ use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
 
 // #region 🔖️Api
 
-/// 🔀 Boolean combination kind for [`boolean_solid`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum BooleanOp {
-    Unite,
-    Cut,
-    Intersect,
-}
-
-#[path = "🧱️certified-boundaries/🦀️.rs"]
-pub mod certified_boundaries;
+pub use semio_framework_3d_brep_boolean_certified as certified_boundaries;
+pub use semio_framework_3d_brep_boolean_certified::BooleanOp;
 
 /// 🔀 Combines solids `a` and `b` under `op`: a trivial disjoint/contained check, then a
 /// box-specific exact-analytic shortcut when both operands genuinely are axis boxes, then the
@@ -136,7 +128,7 @@ use fast_paths::{box_fast_path, solid_wholly_inside, trivial_topology_fast_path}
 
 #[path = "🖇️imprint-face-pairs/🦀️.rs"]
 mod imprint_face_pairs;
-use imprint_face_pairs::{Pending, imprint_face_pair};
+use imprint_face_pairs::{Pending, imprint_face_pair, split_crossing_pieces};
 
 #[path = "⏳️resumable-boolean-job/🦀️.rs"]
 mod resumable_boolean_job;
@@ -152,7 +144,7 @@ use clip_endpoint_snapping::{boundary_touch_parameters, pcurve_for_clip, snap_cl
 
 #[path = "🔗️imprint-vertices-and-edges/🦀️.rs"]
 mod imprint_vertices_and_edges;
-use imprint_vertices_and_edges::{boundary_subedge, build_imprint_edge, coincident_boundary_edge, oriented_prange, unify_boundary_edges, unify_closed_boundary_vertices};
+use imprint_vertices_and_edges::{welded_imprint_vertex, boundary_subedge, build_imprint_edge, coincident_boundary_edge, oriented_prange, unify_boundary_edges, unify_closed_boundary_vertices};
 
 #[path = "🏷️classification-and-coincidence/🦀️.rs"]
 mod classification_and_coincidence;
@@ -160,7 +152,7 @@ use classification_and_coincidence::{classify_face_against_solid, find_coinciden
 
 #[path = "🧵️stitch-and-cleanup/🦀️.rs"]
 mod stitch_and_cleanup;
-use stitch_and_cleanup::{gc_orphan_edges_and_vertices, remove_solid_and_orphans, stitch_selected_faces};
+use stitch_and_cleanup::{gc_orphan_edges_and_vertices, remove_solid_and_orphans, separate_contact_lumps, stitch_selected_faces};
 
 #[path = "👁️mesh-preview-and-shell-helpers/🦀️.rs"]
 mod mesh_preview_and_shell_helpers;

@@ -2,47 +2,74 @@
   "schema": "spatial.stat",
   "id": "spatial.shape.geometry",
   "version": "1.0.0",
-  "label": "Geometry KPIs",
-  "description": "Live geometry key performance indicators for shape model objects.",
+  "label": {
+    "native": { "en": "Geometry KPIs", "de": "Geometriekennzahlen" },
+    "reuse": { "en": "Geometry KPIs", "de": "Geometriekennzahlen" }
+  },
+  "description": {
+    "native": { "en": "Live geometry key performance indicators for shape model objects.", "de": "Live-Kennzahlen zur Geometrie der Objekte des Formmodells." },
+    "reuse": { "en": "Live geometry key performance indicators for shape model objects.", "de": "Live-Kennzahlen zur Geometrie der Objekte des Formmodells." }
+  },
   "scopes": ["model", "selection"],
   "outputs": [
     {
       "key": "objectCount",
-      "label": "Objects",
+      "label": {
+        "native": { "en": "Objects", "de": "Objekte" },
+        "reuse": { "en": "Objects", "de": "Objekte" }
+      },
       "format": "integer"
     },
     {
       "key": "solidCount",
-      "label": "Solids",
+      "label": {
+        "native": { "en": "Solids", "de": "Volumenkörper" },
+        "reuse": { "en": "Solids", "de": "Volumenkörper" }
+      },
       "format": "integer"
     },
     {
       "key": "totalVolume",
-      "label": "Total volume",
+      "label": {
+        "native": { "en": "Total volume", "de": "Gesamtvolumen" },
+        "reuse": { "en": "Total volume", "de": "Gesamtvolumen" }
+      },
       "unit": "m³",
       "format": "decimal"
     },
     {
       "key": "totalSurfaceArea",
-      "label": "Total surface area",
+      "label": {
+        "native": { "en": "Total surface area", "de": "Gesamtoberfläche" },
+        "reuse": { "en": "Total surface area", "de": "Gesamtoberfläche" }
+      },
       "unit": "m²",
       "format": "decimal"
     },
     {
       "key": "sizeX",
-      "label": "BBox width",
+      "label": {
+        "native": { "en": "BBox width", "de": "Begrenzungsbox Breite" },
+        "reuse": { "en": "BBox width", "de": "Begrenzungsbox Breite" }
+      },
       "unit": "m",
       "format": "decimal"
     },
     {
       "key": "sizeY",
-      "label": "BBox depth",
+      "label": {
+        "native": { "en": "BBox depth", "de": "Begrenzungsbox Tiefe" },
+        "reuse": { "en": "BBox depth", "de": "Begrenzungsbox Tiefe" }
+      },
       "unit": "m",
       "format": "decimal"
     },
     {
       "key": "sizeZ",
-      "label": "BBox height",
+      "label": {
+        "native": { "en": "BBox height", "de": "Begrenzungsbox Höhe" },
+        "reuse": { "en": "BBox height", "de": "Begrenzungsbox Höhe" }
+      },
       "unit": "m",
       "format": "decimal"
     }

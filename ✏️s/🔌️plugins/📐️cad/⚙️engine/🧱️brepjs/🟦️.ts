@@ -256,4 +256,19 @@ export function vertex(...args: readonly unknown[]): OwnedBrepVertex {
 export function wireLoop(...args: readonly unknown[]): OwnedBrepResult<OwnedBrepWire> {
   return invoke("wireLoop", args);
 }
+export function chamfer(...args: readonly unknown[]): OwnedBrepResult<OwnedBrepSolid> {
+  return invoke("chamfer", args);
+}
+
+export function fillet(...args: readonly unknown[]): OwnedBrepResult<OwnedBrepSolid> {
+  return invoke("fillet", args);
+}
+
+export function guidedSweep(...args: readonly unknown[]): OwnedBrepResult<OwnedBrepShape> {
+  return invoke("guidedSweep", args);
+}
+
+export function section(...args: readonly unknown[]): OwnedBrepResult<OwnedBrepShape> {
+  return invoke("section", args);
+}
 //#endregion 🧱️Implementation

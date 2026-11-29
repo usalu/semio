@@ -454,7 +454,9 @@ members = [
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
     "🔨️modules/🧊️3d/🥽️mesh/📝️journal/📦️packages/🦀️rust",
@@ -1016,6 +1018,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥑️tests-18/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥝️tests-16/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥥️tests-15/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥦️tests-05-5/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥬️tests-05-4/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥭️tests-13/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧯️test-support/📦️packages/🦀️rust",
@@ -1291,6 +1294,12 @@ semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬
 
     [workspace.dependencies.semio-framework-3d-brep-construction]
     path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-boundaries]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-certified]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust"
 
     [workspace.dependencies.semio-framework-3d-brep-boolean]
     path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust"

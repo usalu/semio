@@ -1,10 +1,10 @@
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs"
 import{randomBytes}from"node:crypto";
-import{lstat,mkdir,open,readdir,readFile,rename,rm}from"node:fs/promises";
+import{lstat,mkdir,open,readdir,readFile,rename,rm,statfs}from"node:fs/promises";
 import{dirname,join}from"node:path";
 import{P,aborted,fail,sha256}from"../🧱️guards/🟨️.mjs";
 
-/** 🗂️ The filesystem port on real files: a missing file reads undefined, writes are atomic by rename, a content addressed write that finds its file does nothing. */
+/** 🗂️ The filesystem port on real files: a missing file reads undefined, writes are atomic by rename, a content addressed write that finds its file does nothing; `list` also answers the bytes of every file and `volume` the size and free bytes of the volume of a directory (undefined where the platform cannot tell). */
 export function createNodeFilePortV1(){
  return Object.freeze({
   async read(path){try{return await readFile(path);}catch(error){if(error?.code==="ENOENT"||error?.code==="ENOTDIR")return undefined;throw error;}},
@@ -18,9 +18,10 @@ export function createNodeFilePortV1(){
   async names(directory){try{return await readdir(directory);}catch(error){if(error?.code==="ENOENT")return[];throw error;}},
   async list(directory){
    let names;try{names=await readdir(directory);}catch(error){if(error?.code==="ENOENT")return[];throw error;}
-   const rows=await Promise.all(names.map(async name=>{try{const status=await lstat(join(directory,name));return status.isFile()?{name,modifiedMs:status.mtimeMs}:undefined;}catch(error){if(error?.code==="ENOENT")return undefined;throw error;}}));
+   const rows=await Promise.all(names.map(async name=>{try{const status=await lstat(join(directory,name));return status.isFile()?{name,modifiedMs:status.mtimeMs,bytes:status.size}:undefined;}catch(error){if(error?.code==="ENOENT")return undefined;throw error;}}));
    return rows.filter(Boolean);
   },
+  async volume(directory){try{const row=await statfs(directory,{bigint:false});return{totalBytes:row.blocks*row.bsize,freeBytes:row.bavail*row.bsize};}catch(error){if(error?.code==="ENOENT"||error?.code==="ENOSYS"||error?.code==="ERR_FEATURE_UNAVAILABLE_ON_PLATFORM")return undefined;throw error;}},
   async remove(path,{singleLink=false,signal}={}){
    if(singleLink){
     let status;try{status=await lstat(path);}catch(error){if(error?.code==="ENOENT")return;throw error;}

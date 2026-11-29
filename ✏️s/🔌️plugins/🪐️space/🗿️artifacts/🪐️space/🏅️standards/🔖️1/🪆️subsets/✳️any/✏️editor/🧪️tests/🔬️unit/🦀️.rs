@@ -184,7 +184,7 @@ async fn every_declared_mutation_action_is_registered() {
         "foldDirectoryEvents",
         "presenceHeartbeat",
     ] {
-        assert!(definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == command), "registry declares {command}");
+        assert!(definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == command) || definition.commands.iter().any(|declared| declared.id == command), "registry declares {command}");
     }
 }
 
@@ -200,6 +200,14 @@ async fn the_three_dialogs_are_registered_with_the_right_submit_actions() {
     assert_eq!(by_id("deleteArtifact").submit_action, ActionRef::new("deleteArtifact"));
     assert_eq!(by_id("inviteMember").submit_action, ActionRef::new("inviteMember"));
     assert_eq!(by_id("inviteMember").args.len(), 2);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let (mut app, _id) = context::new_app_with_artifact().await;
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, "s.space.artifact", &view, app.1.cx()).await.expect("the artifact body renders");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -285,4 +293,30 @@ async fn command_from_action_bridges_an_empty_create_artifact_click() {
     let SpaceIndexCommand::CreateArtifact(payload) = SpaceIndexEditor::command_from_action("createArtifact", &mut None, &mut None).expect("no-args click must bridge") else { panic!("expected CreateArtifact") };
     assert_eq!(payload.name, "");
     assert_eq!(payload.kind_choice, "");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_body_renders_through_the_editor_dispatch() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use semio_plugin::{ArtifactView, ConfigView, HistoryView};
+    let snapshot = SSpaceSnapshot::default();
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let cfg_snapshot = SpaceIndexConfig::default();
+    let cfg = ConfigView { snapshot: &cfg_snapshot, window: None };
+    let tree = <SpaceIndexEditor as ArtifactEditor>::render(artifact_panel::SPACE_INDEX_BODY_ARTIFACT, &doc, &cfg, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).expect("artifact body");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("artifact body wire");
+    assert!(json.contains("No artifacts yet"));
+    assert!(!json.contains("Unknown body"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifacts_topology_registers_every_indexed_artifact_as_a_flat_pick_target() {
+    let (app, id) = context::new_app_with_indexed_artifact().await;
+    let config = app.config_pack().await.expect("config pack");
+    let config = store::os_store::text_format::parse_document_pack::<SpaceIndexConfig, SpaceIndexConfigMutation>(&config.pack, &config.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("config");
+    let topology = space_index_interaction_topology(&config);
+    let domain = topology.domains.get(SPACE_INDEX_INTERACTION_ARTIFACTS).expect("artifacts domain");
+    assert_eq!(domain.ordered.iter().map(|node| (node.id.as_str(), node.granularity.as_str(), node.parent.is_none())).collect::<Vec<_>>(), vec![(id.as_str(), "artifact", true)]);
+    assert!(create_space_index_editor().interactions.iter().any(|interaction| interaction.id == SPACE_INDEX_INTERACTION_ARTIFACTS));
 }

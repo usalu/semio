@@ -35,7 +35,7 @@ use semio_s_artifact_process_process3d_modes as edit;
 use semio_s_artifact_process_process3d_modes::windows::workpiece;
 use semio_s_artifact_process_process3d_panels::{catalogue, document as document_panel, inspection, workshop as workshop_panel};
 use semio_s_artifact_process_process3d_presence::{Process3dPresence, Process3dPresenceMutation};
-use semio_s_artifact_process_process3d_kit::{editor::process3d::terminology::process3d_labels, internal_action, process3d_action_fault, process3d_interaction_definition, installable_contributions, reset_process3d_document_effect, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS3D_EXAMPLE_CONCRETE_FOREST, PROCESS3D_EXAMPLE_PLATE, PROCESS3D_EXAMPLE_DEMO, PROCESS3D_INTERACTION_DOMAIN};
+use semio_s_artifact_process_process3d_kit::{editor::process3d::terminology::process3d_labels, internal_action, internal_command, process3d_action_fault, process3d_interaction_definition, installable_contributions, reset_process3d_document_effect, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS3D_EXAMPLE_CONCRETE_FOREST, PROCESS3D_EXAMPLE_PLATE, PROCESS3D_EXAMPLE_DEMO, PROCESS3D_INTERACTION_DOMAIN};
 use semio_s_artifact_process_process3d_kit::Process3dDispatchCtx;
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
@@ -305,7 +305,7 @@ pub fn create_process3d_app() -> AppDefinition {
                 export_formats: vec![],
                 import_formats: vec![],
                 export_stdio_kinds: vec!["stdio.step".into(), "stdio.obj".into(), "stdio.stl".into(), "stdio.gltf".into()],
-                import_stdio_kinds: vec!["stdio.step".into(), "stdio.obj".into(), "stdio.stl".into()],
+                import_stdio_kinds: semio_s_artifact_process_process3d_io::process3d_model_import_stdio_kinds(),
             })
             .icon_id("hammer")
             .mode_def(edit::definition())
@@ -316,34 +316,34 @@ pub fn create_process3d_app() -> AppDefinition {
             .panel_tab_def(catalogue::definition())
             .panel_tab_def(workshop_panel::definition())
             .panel_tab_def(inspection::definition())
-            .mutation("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"))
+            .mutation_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document")
             .action_with(internal_action("placeCapability", LocalizedLabel::native("Place capability", "Fähigkeit platzieren"), ActionKind::View))
             .action_args("placeCapability", vec![
                 ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
                 ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
             ])
-            .mutation("setStock", LocalizedLabel::native("Set Stock", "Rohteil festlegen"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .mutation_command("setStock", LocalizedLabel::native("Set Stock", "Rohteil festlegen"), "document")
+            .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
             .action_destructive("setActiveExample")
-            .mutation("removeSelectedStep", LocalizedLabel::native("Remove Selected Step", "Ausgewählten Schritt entfernen"))
+            .mutation_command("removeSelectedStep", LocalizedLabel::native("Remove Selected Step", "Ausgewählten Schritt entfernen"), "document")
             .action_destructive("removeSelectedStep")
-            .shell_action("exportModel", LocalizedLabel::native("Export Model", "Modell exportieren"))
+            .shell_command("exportModel", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer")
             .action_destructive("exportModel")
-            .shell_action("loadModelRequest", LocalizedLabel::native("Load Model…", "Modell laden…"))
-            .action_with(internal_action("setSnapshot", LocalizedLabel::native("Set Document", "Dokument festlegen"), ActionKind::Mutation))
+            .shell_command("loadModelRequest", LocalizedLabel::native("Load Model…", "Modell laden…"), "transfer")
+            .command(internal_command("setSnapshot", LocalizedLabel::native("Set Document", "Dokument festlegen"), "document", ActionKind::Mutation))
             .action_destructive("setSnapshot")
-            .action_with(internal_action("addWorkshopMachine", LocalizedLabel::native("Add Machine", "Maschine hinzufügen"), ActionKind::Mutation))
-            .action_with(internal_action("removeWorkshopMachine", LocalizedLabel::native("Remove Machine", "Maschine entfernen"), ActionKind::Mutation))
+            .command(internal_command("addWorkshopMachine", LocalizedLabel::native("Add Machine", "Maschine hinzufügen"), "document", ActionKind::Mutation))
+            .command(internal_command("removeWorkshopMachine", LocalizedLabel::native("Remove Machine", "Maschine entfernen"), "document", ActionKind::Mutation))
             .action_destructive("removeWorkshopMachine")
-            .action_with(internal_action("updateWorkshopMachine", LocalizedLabel::native("Update Machine", "Maschine aktualisieren"), ActionKind::Mutation))
-            .action_with(internal_action("importModelFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), ActionKind::Mutation))
-            .action_with(internal_action("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), ActionKind::Mutation))
+            .command(internal_command("updateWorkshopMachine", LocalizedLabel::native("Update Machine", "Maschine aktualisieren"), "document", ActionKind::Mutation))
+            .command(internal_command("importModelFile", LocalizedLabel::native("Import Model File", "Modelldatei importieren"), "transfer", ActionKind::Mutation))
+            .command(internal_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document", ActionKind::Mutation))
             .action_destructive("removeStep")
-            .action_with(internal_action("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), ActionKind::Mutation))
+            .command(internal_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document", ActionKind::Mutation))
             .action_with(internal_action("dropStep", LocalizedLabel::native("Drop Step", "Schritt ablegen"), ActionKind::Mutation))
-            .action_with(internal_action("updateStep", LocalizedLabel::native("Update Step", "Schritt aktualisieren"), ActionKind::Mutation))
-            .action_with(internal_action("setStepEnabled", LocalizedLabel::native("Set Step Enabled", "Schrittaktivierung festlegen"), ActionKind::Mutation))
-            .action_with(internal_action("patchInspector", LocalizedLabel::native("Patch Inspector", "Inspektor aktualisieren"), ActionKind::Mutation))
+            .command(internal_command("updateStep", LocalizedLabel::native("Update Step", "Schritt aktualisieren"), "document", ActionKind::Mutation))
+            .command(internal_command("setStepEnabled", LocalizedLabel::native("Set Step Enabled", "Schrittaktivierung festlegen"), "document", ActionKind::Mutation))
+            .command(internal_command("patchInspector", LocalizedLabel::native("Patch Inspector", "Inspektor aktualisieren"), "document", ActionKind::Mutation))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("worldPointerDown", LocalizedLabel::native("World Pointer Down", "Welt-Zeiger gedrückt"), ActionKind::Mutation, "mouse-pointer") })
             .action_audience("worldPointerDown", semio_plugin::CapabilityAudience::Input)
             .action_args("worldPointerDown", vec![ActionArgDef::vector("position", LocalizedLabel::native("Position", "Position"), 3).required()])
@@ -370,49 +370,49 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setSunAzimuth", LocalizedLabel::native("Set Sun Azimuth", "Sonnenazimut festlegen"), ActionKind::View, "sun") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun") })
-            .action_args("addStep", vec![
+            .command_args("addStep", vec![
                 ActionArgDef::select("measure", LocalizedLabel::native("Measure", "Maßnahme"), vec![
                     ActionArgOption::new("cut", LocalizedLabel::native("Cut", "Schnitt")),
                     ActionArgOption::new("drill", LocalizedLabel::native("Drill", "Bohrung")),
                     ActionArgOption::new("attach", LocalizedLabel::native("Attach", "Anbau")),
                 ]).default_value(&"cut"),
             ])
-            .action_args("setStepEnabled", vec![
+            .command_args("setStepEnabled", vec![
                 ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required(),
                 ActionArgDef::toggle("enabled", LocalizedLabel::native("Enabled", "Aktiviert")).required(),
             ])
-            .action_args("setStock", vec![
+            .command_args("setStock", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")),
                     ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
                     ActionArgOption::new("sphere", LocalizedLabel::native("Sphere", "Kugel")),
                 ]).default_value(&"box"),
             ])
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new(PROCESS3D_EXAMPLE_DEMO, LocalizedLabel::native("Timber Beam Joinery", "Holzbalkenverbindung")),
                     ActionArgOption::new(PROCESS3D_EXAMPLE_PLATE, LocalizedLabel::native("Drilled Plate", "Gebohrte Platte")),
                     ActionArgOption::new(PROCESS3D_EXAMPLE_CONCRETE_FOREST, LocalizedLabel::native("Concrete Forest", "Betonwald")),
                 ]).required().default_value(&PROCESS3D_EXAMPLE_DEMO),
             ])
-            .action_args("setSnapshot", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Document", "Dokument")).required()])
-            .action_args("addWorkshopMachine", vec![ActionArgDef::text("catalogId", LocalizedLabel::native("Catalogue Entry", "Katalogeintrag")).required(), ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required()])
-            .action_args("removeWorkshopMachine", vec![ActionArgDef::text("id", LocalizedLabel::native("Machine", "Maschine")).required()])
-            .action_args("updateWorkshopMachine", vec![ActionArgDef::object("machine", LocalizedLabel::native("Machine", "Maschine"), vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(), ActionArgDef::text("label", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::text("iconId", LocalizedLabel::native("Icon", "Symbol")).required()]).required()])
-            .action_args("removeStep", vec![ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required()])
-            .action_args("moveStep", vec![ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required(), ActionArgDef::index("index", LocalizedLabel::native("Index", "Index")).required()])
+            .command_args("setSnapshot", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Document", "Dokument")).required()])
+            .command_args("addWorkshopMachine", vec![ActionArgDef::text("catalogId", LocalizedLabel::native("Catalogue Entry", "Katalogeintrag")).required(), ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required()])
+            .command_args("removeWorkshopMachine", vec![ActionArgDef::text("id", LocalizedLabel::native("Machine", "Maschine")).required()])
+            .command_args("updateWorkshopMachine", vec![ActionArgDef::object("machine", LocalizedLabel::native("Machine", "Maschine"), vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(), ActionArgDef::text("label", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::text("iconId", LocalizedLabel::native("Icon", "Symbol")).required()]).required()])
+            .command_args("removeStep", vec![ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required()])
+            .command_args("moveStep", vec![ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required(), ActionArgDef::index("index", LocalizedLabel::native("Index", "Index")).required()])
             .action_args("dropStep", vec![ActionArgDef::text("documentId", LocalizedLabel::native("Document", "Dokument")).required(), ActionArgDef::text("stepId", LocalizedLabel::native("Step", "Schritt")).required(), ActionArgDef::text("targetId", LocalizedLabel::native("Target", "Ziel")).required(), ActionArgDef::text("dropPosition", LocalizedLabel::native("Drop Position", "Ablageposition")).required()])
-            .action_args("updateStep", vec![ActionArgDef::json_text("stepJson", LocalizedLabel::native("Step", "Schritt")).required()])
-            .action_args("patchInspector", vec![ActionArgDef::text("target", LocalizedLabel::native("Target", "Ziel")).required(), ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
+            .command_args("updateStep", vec![ActionArgDef::json_text("stepJson", LocalizedLabel::native("Step", "Schritt")).required()])
+            .command_args("patchInspector", vec![ActionArgDef::text("target", LocalizedLabel::native("Target", "Ziel")).required(), ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
             .action_args("stepCursor", vec![ActionArgDef::number("delta", LocalizedLabel::native("Delta", "Differenz")).required()])
             .action_args("worldFaceDragEnd", vec![ActionArgDef::vector("normal", LocalizedLabel::native("Normal", "Normale"), 3).required(), ActionArgDef::vector("startPoint", LocalizedLabel::native("Start Point", "Startpunkt"), 3).required(), ActionArgDef::number("distance", LocalizedLabel::native("Distance", "Distanz")).required()])
-            .action_args("importModelFile", vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::text("payload", LocalizedLabel::native("Payload", "Inhalt")).required()])
+            .command_args("importModelFile", vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::text("payload", LocalizedLabel::native("Payload", "Inhalt")).required()])
             .action_args("engagementInput", vec![ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
             .action_args("setSunAzimuth", vec![ActionArgDef::number("value", LocalizedLabel::native("Azimuth", "Azimut")).required()])
             .action_args("setSunElevation", vec![ActionArgDef::number("value", LocalizedLabel::native("Elevation", "Höhe")).required()])
             .action_args("setSunIntensity", vec![ActionArgDef::number("value", LocalizedLabel::native("Intensity", "Intensität")).required()])
-            .action_args("setContributions", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Contributions", "Beiträge")).required()])
-            .action_args("exportModel", vec![
+            .command_args("setContributions", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Contributions", "Beiträge")).required()])
+            .command_args("exportModel", vec![
                 ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
                     ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
                     ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),

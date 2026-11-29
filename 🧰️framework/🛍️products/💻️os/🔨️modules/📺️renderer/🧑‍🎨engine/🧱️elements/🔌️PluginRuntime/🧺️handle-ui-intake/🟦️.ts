@@ -14,6 +14,7 @@ import type { RetainedUiNodeRecord } from "@semio-tech/ui-contract/retained/wire
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { retainedSurfaceId, wirePatchSurfaceId, type WireTurnResult, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+import { markPluginInstanceRetiredV1 } from "../🪦️instance-retirement/🟦️.ts";
 import { ownedUiComponentToBuilt } from "../🪟️retained-ui-patch/🟦️.ts";
 import { serializePerActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
 import { createRetainedUiCloseLadderV1, PLUGIN_UI_CONTINUATION_LIMIT, PLUGIN_UI_INTAKE_STEP_CEILING, type PluginPatchAcceptance, uiIntakeOwesYieldV1, uiPatchAdmissionRoundsV1 } from "../🔁️turn-settle/🟦️.ts";
@@ -205,13 +206,14 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
     const visited = new Set<number>();
     const budget = { steps: 0 };
     const build = async (id: number, depth: number): Promise<BuiltNode> => {
-      if (!current()) throw new Error("plugin-ui.read-stale");
+      if (!current()) throw markPluginInstanceRetiredV1(new Error("plugin-ui.read-stale"));
       if (depth > DEFAULT_UI_DOCUMENT_LIMITS.maxDepth || visited.size >= DEFAULT_UI_DOCUMENT_LIMITS.maxNodes || visited.has(id)) throw new Error("plugin-ui.read-graph-invalid");
       visited.add(id);
       const subscription = surface.subscribeNode(id, () => {});
       let record: RetainedUiNodeRecord | null = null;
       try {
         await advanceUiMaintenance(owner, budget, "read");
+        if (!current()) throw markPluginInstanceRetiredV1(new Error("plugin-ui.read-stale"));
         const snapshot = subscription.snapshot;
         if (!snapshot || snapshot.version !== view.revision || !snapshot.record) throw new Error("plugin-ui.read-snapshot-missing");
         record = snapshot.record;
@@ -226,7 +228,8 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
       return { key: record.key, component: ownedUiComponentToBuilt(record.component), layout: record.layout, style: record.style, activity: record.activity, disabled: record.disabled, accessibility: record.accessibility, bindings: record.bindings, menu: record.menu, children };
     };
     const value = await build(view.root, 1);
-    if (!current() || surface.view !== view) throw new Error("plugin-ui.read-stale");
+    if (!current()) throw markPluginInstanceRetiredV1(new Error("plugin-ui.read-stale"));
+    if (surface.view !== view) throw new Error("plugin-ui.read-stale");
     return { hash: view.hash, value };
   };
   const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[]): Promise<PluginUiRefreshResponse> => {

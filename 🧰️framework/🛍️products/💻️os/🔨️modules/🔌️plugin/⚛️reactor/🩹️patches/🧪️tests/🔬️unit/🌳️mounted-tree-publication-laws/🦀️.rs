@@ -56,6 +56,7 @@ fn mounted_document_tree_publishes_nested_interactive_rows() {
                     placement: ui_contract::RowActionPlacement::Row,
                     disabled: false,
                     reason: None,
+                    pressed: None,
                 })
                 .ok()
                 .unwrap();

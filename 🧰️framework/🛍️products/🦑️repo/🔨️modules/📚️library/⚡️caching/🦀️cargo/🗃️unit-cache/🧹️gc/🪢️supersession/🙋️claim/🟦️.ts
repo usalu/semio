@@ -1,4 +1,5 @@
-import {readdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {placeRecordV1} from "../../../💾️store/📌️place/🟦️.ts";
+import {readdirSync,readFileSync,rmSync} from "node:fs";
 import {join} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
 
@@ -13,8 +14,6 @@ export function claimUnitV1(root:string,key:string,options:Readonly<{nowMs?:numb
   if(typeof entry.slot!=="string")return false;
   if(nowMs-(entry.createdMs??0)<(options.minimumAgeMilliseconds??300000))return false;
   entry.createdMs=nowMs;
-  const work=join(root,layout.temporary);try{readdirSync(work);}catch{return false;}
-  const temporary=join(work,`claim-${process.pid}-${Math.random().toString(36).slice(2)}`),name=String(nowMs).padStart(15,"0")+`-${Math.random().toString(16).slice(2,8)}.json`;
-  writeFileSync(temporary,JSON.stringify(entry));renameSync(temporary,join(directory,name));rmSync(join(directory,newest),{force:true});return true;
+  placeRecordV1(directory,nowMs,JSON.stringify(entry));rmSync(join(directory,newest),{force:true});return true;
  }catch{return false;}
 }

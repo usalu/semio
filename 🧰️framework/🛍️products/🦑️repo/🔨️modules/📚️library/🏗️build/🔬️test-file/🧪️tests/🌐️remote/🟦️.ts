@@ -4,7 +4,8 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import type {offloadCheckoutTestV1} from "../../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
-import {renderTestFileResultV1,validateTestFileDocumentV1,type TestFileResultV1,type TestFileRouteV1} from "../../🟦️.ts";
+import {renderTestFileResultV1,validateTestFileDocumentV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1} from "../../🟦️.ts";
+import policy from "../../🔣️.json" with {type:"json"};
 import {runTestFileCliV1} from "../../⌨️command/🟦️.ts";
 import {runTestFileRoutesV1} from "../../🏃️run/🟦️.ts";
 import {createTestFileRemoteV1,type TestFileRemoteV1} from "../../🌐️remote/🟦️.ts";
@@ -181,4 +182,27 @@ test("H44: a remote row that failed on an envelope deadline refusal is no verdic
  const port=async(result:TestFileResultV1)=>(await createTestFileRemoteV1(root,{},{memoRoot:sharedMemo,host:async()=>"wait",idle:async()=>1,offload:(async()=>({kind:"done",origin:"g1-m13",result,exitCode:1,stderr:"",streamed:false,seconds:1})) as unknown as Offload}))!;
  expect(await (await port(refusing))("a.ts",1000,input())).toMatchObject({kind:"local",reason:"remote-failed-local-redo",detail:expect.stringContaining("deadline refused")});
  expect(await (await port(failed("a.ts")))("a.ts",1000,input())).toMatchObject({kind:"ran",origin:"g1-m13"});
+});
+
+test("H159: a file with declared needs sends them with its request, a fleet without them is the typed reason no-capable-worker (attempted), and a file without needs sends none",async()=>{
+ const declared=policy.needs.files.find(row=>row.managed?.length===1&&row.managed[0]==="cargo-nextest")!,seen:unknown[]=[],offload=(async(call:Parameters<Offload>[0])=>{seen.push(call.needs);return call.file===declared.file?{kind:"unmet",origin:"g1-m06",unmet:[{kind:"managed",id:"cargo-nextest"}],detail:"nobody has it"}:{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;
+ const remote=(await createTestFileRemoteV1(root,{},{host:async()=>"wait",idle:async()=>3,offload,memoRoot:sharedMemo}))!;
+ expect(await remote(declared.file,1000,input())).toEqual({kind:"local",reason:"no-capable-worker",detail:"nobody has it",attempted:true});
+ expect(await remote("plain.ts",1000,input())).toMatchObject({kind:"local",reason:"no-idle-machine"});
+ expect(seen).toEqual([{managed:["cargo-nextest"]},undefined]);
+});
+
+test("H159: a file whose declared needs no machine meets is not verified: nothing runs, the row is skipped with the typed unmet needs, and the notice and the error name them in the language asked for",async()=>{
+ const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["hdiutil"]}]}} as unknown as TestFilePolicyV1,notices:string[]=[],provisions:string[]=[];
+ const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"nobody has it",attempted:true});
+ const needs={platform:"darwin" as const,present:async()=>[],provision:async(ids:readonly string[])=>{provisions.push(ids.join(","));},system:async()=>false,condition:async()=>false};
+ const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:false,language:"de"},{policy:rules,remote,needs,notice:line=>{notices.push(line);},tables:new Map()});
+ expect(result.files).toEqual([{file:"n.ts",mode:"plain",table:null,suite:"plain",status:"skipped",seconds:0,error:"Systemwerkzeug hdiutil, verwaltetes Werkzeug cargo-nextest",unverified:[{kind:"system",id:"hdiutil"},{kind:"managed",id:"cargo-nextest"}]}]);
+ expect(notices.some(line=>line.includes("n.ts ist nicht verifiziert: keine Maschine hat Systemwerkzeug hdiutil")),notices.join("\n")).toBe(true);
+ expect(provisions,"the managed tool was provisioned once before it was declared unmet; the system tool never").toEqual(["cargo-nextest"]);
+ expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
+ expect(renderTestFileResultV1(result,"en")).toContain("NOT VERIFIED (no capable worker)  n.ts (plain): system tool hdiutil, managed tool cargo-nextest");
+ const again=await runTestFileRoutesV1(root,[route("n.ts","one"),route("n.ts","two")],{bail:false,json:false,language:"en"},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});
+ expect(again.files.map(row=>row.status)).toEqual(["skipped","skipped"]);
+ expect(provisions,"one check per file per run").toEqual(["cargo-nextest","cargo-nextest"]);
 });

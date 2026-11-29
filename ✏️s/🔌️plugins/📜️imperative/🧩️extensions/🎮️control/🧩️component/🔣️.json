@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "imperative-extension-control",
-    "label": "Imperative Control",
+    "label": {
+      "native": {
+        "en": "Imperative Control",
+        "de": "Imperativ Steuerung"
+      },
+      "reuse": {
+        "en": "Imperative Control",
+        "de": "Imperativ Steuerung"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

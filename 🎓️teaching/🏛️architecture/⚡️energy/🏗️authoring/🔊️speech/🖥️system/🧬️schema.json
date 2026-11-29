@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline speech of the host computer",
+  "description": "Which system speech tool speaks each language on each platform, the variables that choose it and the bilingual reports for a missing backend. No default language.",
+  "type": "object",
+  "required": [
+    "backendVariable",
+    "platforms",
+    "voiceVariables",
+    "unavailable",
+    "toolMissing",
+    "silentRender"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "bilingual": {
+      "type": "object",
+      "required": [
+        "de",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "backendVariable": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platforms": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "tool",
+          "voices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {
+            "type": "string",
+            "minLength": 1
+          },
+          "voices": {
+            "$ref": "#/$defs/bilingual"
+          }
+        }
+      }
+    },
+    "voiceVariables": {
+      "$ref": "#/$defs/bilingual"
+    },
+    "unavailable": {
+      "$ref": "#/$defs/bilingual"
+    },
+    "toolMissing": {
+      "$ref": "#/$defs/bilingual"
+    },
+    "silentRender": {
+      "$ref": "#/$defs/bilingual"
+    }
+  }
+}

@@ -204,7 +204,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 return Ok(removed(final_progress))
         }
         if stage==8{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.ingest.advance_snapshot_read_returns_one(&mut *self.stores,&mut *self.interaction,effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
-        if stage==MAINTENANCE_CHILD_ROOT_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_root_retirement_step(effect).map(RetainedCloneStep::Progress).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
+        if stage==MAINTENANCE_CHILD_ROOT_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_root_retirement_step(effect).map(RetainedCloneStep::Progress).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(|step|if step.progress()==RetainedCloneProgress::default(){PluginLifecycleStep::AwaitingInput{reason:"child content retirement awaits the original holders of its snapshot leases"}}else{progressed(step)})}
         if stage==MAINTENANCE_CHILD_MEMBER_STAGE{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.child_member_retirement_step(effect).map(RetainedCloneStep::Progress).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
         if stage==MAINTENANCE_DOCUMENT_DISPLACED_STAGE {
             if !self.stores.store.has_pending_maintenance_retirements() { return Ok(idle()); }

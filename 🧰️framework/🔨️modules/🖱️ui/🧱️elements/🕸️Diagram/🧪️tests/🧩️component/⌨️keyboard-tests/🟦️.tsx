@@ -1,9 +1,9 @@
+import { flowCapture } from "../🧰️harness/🟦️.ts";
 import { describe, it, expect } from "vitest";
 import { act, render } from "@testing-library/react";
 import { Diagram, type Node } from "../../../🟦️.tsx";
 import { DIAGRAM_KEYBOARD_FOCUS_ATTRIBUTES, type DiagramNavigableNode, type DiagramKeyboardStep, diagramKeyboardStep, diagramReadingOrderPosition, diagramKeyboardAnnouncement, diagramArrowNavigationTarget, DIAGRAM_ARROW_KEYS, diagramActivateSelection } from "../../../⌨️keyboard/🟦️.tsx";
 import keyboardFixture from "../../🧫️fixtures/⌨️keyboard.json";
-import { flowCapture } from "../🧰️harness/🟦️.ts";
 
 describe("♿️ diagram keyboard and ARIA affordances", () => {
   const grid = [

@@ -1,0 +1,99 @@
+{
+  "lofts": {
+    "50": [
+      "forearm-l",
+      "forearm-r",
+      "shoe-rear-l",
+      "shoe-rear-r",
+      "shirt-cuff-l",
+      "shirt-cuff-r",
+      "wrist-l",
+      "wrist-r",
+      "shank-l",
+      "shank-r",
+      "shoe-toe-l",
+      "shoe-toe-r",
+      "bag-strap"
+    ]
+  },
+  "adds": {
+    "50": [
+      [
+        "sock-l",
+        "shank-l",
+        {
+          "tone": 0.22,
+          "region": "shoes",
+          "material": "cotton-sock"
+        }
+      ],
+      [
+        "sock-r",
+        "shank-r",
+        {
+          "tone": 0.22,
+          "region": "shoes",
+          "material": "cotton-sock"
+        }
+      ]
+    ]
+  },
+  "sets": {
+    "50": [
+      [
+        "elevation",
+        "bag-strap",
+        {
+          "filled": true
+        }
+      ],
+      [
+        "front",
+        "bag-strap",
+        {
+          "filled": true
+        }
+      ],
+      [
+        "plan",
+        "bag-strap",
+        {
+          "filled": true
+        }
+      ]
+    ]
+  },
+  "removes": {
+    "50": {
+      "front": [
+        "bag-strap-sil"
+      ]
+    }
+  },
+  "bodies": {
+    "50": [
+      [
+        "hand-l",
+        "hand-l"
+      ],
+      [
+        "hand-l-thenar",
+        "hand-l-thenar",
+        "hand-l"
+      ],
+      [
+        "hand-l-hypothenar",
+        "hand-l-hypothenar",
+        "hand-l"
+      ],
+      [
+        "shoe-toe-sole-l",
+        "shoe-toe-sole-l"
+      ],
+      [
+        "shoe-toe-sole-r",
+        "shoe-toe-sole-r"
+      ]
+    ]
+  }
+}

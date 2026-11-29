@@ -44,41 +44,41 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
             .panel_tab_def(layers_panel::definition())
-            .mutation("addPrimitive", LocalizedLabel::native("Add Primitive", "Primitive hinzufügen"))
-            .mutation("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"))
-            .mutation("extrude", LocalizedLabel::native("Extrude", "Extrudieren"))
-            .mutation("inset", LocalizedLabel::native("Inset", "Einziehen"))
-            .mutation("bevel", LocalizedLabel::native("Bevel", "Fasen"))
-            .mutation("loopCut", LocalizedLabel::native("Loop Cut", "Schleifenschnitt"))
-            .mutation("subdivide", LocalizedLabel::native("Subdivide", "Unterteilen"))
-            .mutation("triangulate", LocalizedLabel::native("Triangulate", "Triangulieren"))
-            .mutation("mirror", LocalizedLabel::native("Mirror", "Spiegeln"))
-            .mutation("decimate", LocalizedLabel::native("Decimate", "Dezimieren"))
-            .mutation("flipFaces", LocalizedLabel::native("Flip Faces", "Flächen umkehren"))
-            .mutation("merge", LocalizedLabel::native("Merge", "Zusammenführen"))
-            .mutation("dissolve", LocalizedLabel::native("Dissolve", "Auflösen"))
-            .mutation("snap", LocalizedLabel::native("Snap", "Einrasten"))
-            .mutation("toggleSmooth", LocalizedLabel::native("Toggle Smooth", "Glättung umschalten"))
-            .mutation("unwrapActive", LocalizedLabel::native("Unwrap", "Abwickeln"))
-            .mutation("markUvSeam", LocalizedLabel::native("Mark Seam", "Naht markieren"))
-            .mutation("clearSeam", LocalizedLabel::native("Clear Seam", "Naht entfernen"))
+            .app_command("addPrimitive", LocalizedLabel::native("Add Primitive", "Primitive hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("extrude", LocalizedLabel::native("Extrude", "Extrudieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("inset", LocalizedLabel::native("Inset", "Einziehen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("bevel", LocalizedLabel::native("Bevel", "Fasen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("loopCut", LocalizedLabel::native("Loop Cut", "Schleifenschnitt"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("subdivide", LocalizedLabel::native("Subdivide", "Unterteilen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("triangulate", LocalizedLabel::native("Triangulate", "Triangulieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("mirror", LocalizedLabel::native("Mirror", "Spiegeln"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("decimate", LocalizedLabel::native("Decimate", "Dezimieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("flipFaces", LocalizedLabel::native("Flip Faces", "Flächen umkehren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("merge", LocalizedLabel::native("Merge", "Zusammenführen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("dissolve", LocalizedLabel::native("Dissolve", "Auflösen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("snap", LocalizedLabel::native("Snap", "Einrasten"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("toggleSmooth", LocalizedLabel::native("Toggle Smooth", "Glättung umschalten"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("unwrapActive", LocalizedLabel::native("Unwrap", "Abwickeln"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("markUvSeam", LocalizedLabel::native("Mark Seam", "Naht markieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("clearSeam", LocalizedLabel::native("Clear Seam", "Naht entfernen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("clearSeam")
-            .mutation("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"))
-            .mutation("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"))
-            .mutation("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"))
-            .mutation("addPaintLayer", LocalizedLabel::native("Add Paint Layer", "Malebene hinzufügen"))
+            .app_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("addPaintLayer", LocalizedLabel::native("Add Paint Layer", "Malebene hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
             .mutation("paintFill", LocalizedLabel::native("Paint Fill", "Füllen malen"))
             .mutation("fillBucket", LocalizedLabel::native("Fill Bucket", "Fülleimer"))
-            .mutation("importSnapshotJson", LocalizedLabel::native("Import Snapshot JSON", "Snapshot-JSON importieren"))
-            .action_args("importSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
-            .mutation("replaceSnapshotJson", LocalizedLabel::native("Replace Snapshot JSON", "Snapshot-JSON ersetzen"))
-            .action_args("replaceSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
-            .mutation("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"))
+            .app_command("importSnapshotJson", LocalizedLabel::native("Import Snapshot JSON", "Snapshot-JSON importieren"), "transfer", semio_plugin::ActionKind::Mutation)
+            .command_args("importSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
+            .app_command("replaceSnapshotJson", LocalizedLabel::native("Replace Snapshot JSON", "Snapshot-JSON ersetzen"), "transfer", semio_plugin::ActionKind::Mutation)
+            .command_args("replaceSnapshotJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Snapshot JSON", "Snapshot-JSON")).required()])
+            .app_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("deleteSelection")
-            .mutation("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"))
-            .shell_action("exportMesh", LocalizedLabel::native("Export Mesh", "Mesh exportieren"))
-            .shell_action("loadMeshRequest", LocalizedLabel::native("Load Mesh…", "Mesh laden…"))
-            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("importMeshFile", LocalizedLabel::native("Import Mesh File", "Mesh-Datei importieren"), semio_plugin::ActionKind::Mutation) })
+            .app_command("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("exportMesh", LocalizedLabel::native("Export Mesh", "Mesh exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("loadMeshRequest", LocalizedLabel::native("Load Mesh…", "Mesh laden…"), "transfer", semio_plugin::ActionKind::Shell)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importMeshFile", LocalizedLabel::native("Import Mesh File", "Mesh-Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .mutation("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"))
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
             .view_action("setActiveObject", LocalizedLabel::native("Set Active Object", "Aktives Objekt festlegen"))
@@ -101,48 +101,48 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger losgelassen"), semio_plugin::ActionKind::Mutation, "mouse-pointer"))
             .action_audience("canvasPointerUp", semio_plugin::CapabilityAudience::Input)
             .action_with(semio_plugin::ActionDefinition::new("paintSample", LocalizedLabel::native("Paint Sample", "Farbe aufnehmen"), semio_plugin::ActionKind::View, "paintbrush"))
-            .action_args("extrude", vec![ActionArgDef::slider("extrudeDistance", LocalizedLabel::native("Extrude Distance", "Extrusionsabstand"), 0.01, 2.0).default_value(&0.25)])
-            .action_args("inset", vec![ActionArgDef::number("insetAmount", LocalizedLabel::native("Inset Amount", "Einzugsbetrag")).default_value(&0.1)])
-            .action_args("translateSelection", vec![
+            .command_args("extrude", vec![ActionArgDef::slider("extrudeDistance", LocalizedLabel::native("Extrude Distance", "Extrusionsabstand"), 0.01, 2.0).default_value(&0.25)])
+            .command_args("inset", vec![ActionArgDef::number("insetAmount", LocalizedLabel::native("Inset Amount", "Einzugsbetrag")).default_value(&0.1)])
+            .command_args("translateSelection", vec![
                 ActionArgDef::number("dx", LocalizedLabel::native("Move X", "Verschieben X")).default_value(&0.0),
                 ActionArgDef::number("dy", LocalizedLabel::native("Move Y", "Verschieben Y")).default_value(&0.0),
                 ActionArgDef::number("dz", LocalizedLabel::native("Move Z", "Verschieben Z")).default_value(&0.0),
             ])
-            .action_args("rotateSelection", vec![
+            .command_args("rotateSelection", vec![
                 ActionArgDef::number("angle", LocalizedLabel::native("Angle", "Winkel")).default_value(&0.0),
                 ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).default_value(&0.0),
                 ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).default_value(&1.0),
                 ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).default_value(&0.0),
             ])
-            .action_args("scaleSelection", vec![
+            .command_args("scaleSelection", vec![
                 ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalieren X")).default_value(&1.0),
                 ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalieren Y")).default_value(&1.0),
                 ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalieren Z")).default_value(&1.0),
             ])
-            .action_args("exportMesh", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+            .command_args("exportMesh", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
                 ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
                 ActionArgOption::new("ply", LocalizedLabel::native("PLY", "PLY")),
                 ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL")),
             ]).required().default_value(&"obj")])
-            .action_args("bevel", vec![
+            .command_args("bevel", vec![
                 ActionArgDef::number("bevelAmount", LocalizedLabel::native("Bevel Amount", "Fasenbetrag")).default_value(&0.05),
                 ActionArgDef::number("bevelSegments", LocalizedLabel::native("Bevel Segments", "Fasensegmente")).default_value(&1),
             ])
-            .action_args("loopCut", vec![ActionArgDef::number("loopCuts", LocalizedLabel::native("Loop Cuts", "Schleifenschnitte")).default_value(&1)])
-            .action_args("decimate", vec![ActionArgDef::slider("decimateRatio", LocalizedLabel::native("Decimate Ratio", "Dezimierungsverhältnis"), 0.05, 1.0).default_value(&0.5)])
-            .action_args("mirror", vec![ActionArgDef::select("axis", LocalizedLabel::native("Axis", "Achse"), vec![
+            .command_args("loopCut", vec![ActionArgDef::number("loopCuts", LocalizedLabel::native("Loop Cuts", "Schleifenschnitte")).default_value(&1)])
+            .command_args("decimate", vec![ActionArgDef::slider("decimateRatio", LocalizedLabel::native("Decimate Ratio", "Dezimierungsverhältnis"), 0.05, 1.0).default_value(&0.5)])
+            .command_args("mirror", vec![ActionArgDef::select("axis", LocalizedLabel::native("Axis", "Achse"), vec![
                 ActionArgOption::new("x", LocalizedLabel::native("X", "X")),
                 ActionArgOption::new("y", LocalizedLabel::native("Y", "Y")),
                 ActionArgOption::new("z", LocalizedLabel::native("Z", "Z")),
             ]).default_value(&"x")])
-            .action_args("addPrimitive", vec![ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
+            .command_args("addPrimitive", vec![ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                 ActionArgOption::new("box", LocalizedLabel::native("Cube", "Würfel")),
                 ActionArgOption::new("plane", LocalizedLabel::native("Plane", "Ebene")),
                 ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
                 ActionArgOption::new("cone", LocalizedLabel::native("Cone", "Kegel")),
                 ActionArgOption::new("ico_sphere", LocalizedLabel::native("Ico Sphere", "Ikokugel")),
             ]).default_value(&"box")])
-            .action_args("markUvSeam", vec![ActionArgDef::toggle("seam", LocalizedLabel::native("Seam", "Naht")).default_value(&true)])
+            .command_args("markUvSeam", vec![ActionArgDef::toggle("seam", LocalizedLabel::native("Seam", "Naht")).default_value(&true)])
             .utility(lowpoly_utility("move", LocalizedLabel::native("Move", "Verschieben"), "move", "transform"))
             .utility(lowpoly_utility("rotate", LocalizedLabel::native("Rotate", "Drehen"), "rotate-cw", "transform"))
             .utility(lowpoly_utility("scale", LocalizedLabel::native("Scale", "Skalieren"), "maximize-2", "transform"))

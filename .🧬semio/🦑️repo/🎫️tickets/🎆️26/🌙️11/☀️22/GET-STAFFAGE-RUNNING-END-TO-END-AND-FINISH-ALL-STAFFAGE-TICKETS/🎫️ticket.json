@@ -1,8 +1,9 @@
 {
   "title": "Get Staffage Running End to End and Finish All Staffage Tickets",
   "emoji": "🧍",
-  "status": "open",
+  "status": "closed",
   "description": "Get staffage running end to end. Many assets were interrupted while modeling, etc. Finish all existing tickets. Use Fable subagents.",
+  "summary": "Staffage runs end to end on the final code:\n- Full multiview matrix: 0 fail (94,038 cells, 375 assets).\n- `🧊️model-catalog`: 36 of 36 shards green.\n- Staffage suites: all 128 green, 4,798 tests passed and 0 failed.\n\nClosing round 2 cured every model-catalog issue without weakening a test, budget or rule:\n- Shared code:\n  - node ids, FBX assimp reads, 8-bit normals;\n  - a monotone tessellation chord;\n  - kernel `repeat` frame;\n  - bounds and watertight oracles;\n  - portable `hypot`;\n  - instanced flow geometry and shared GLB topology/views;\n  - per-asset memory release.\n- Assets: about 75 remodelled by Fable lanes (trees, figures, objects).\n\nThe machine-level incidents found along the way were fixed in their own tickets:\n- `26/11/27/PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES`\n- `26/11/28/KEEP-GENERATED-FOLDERS-LOCAL-AND-CACHE-CLEANUP-WORKER-OWNED`\n- `26/11/28/KEEP-THE-BUILD-AGENT-READY-WORKER-ALIVE-WITHOUT-WATCHDOG-KILLS`\n\nThe summary, trade-offs and open points for the dev are in `🏁️closing-final.md`. Lane reports are `closing-*.md`; asset rewrites are logged in `requests.md`. `🗑️generated` is deleted.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2796"
   },
@@ -20,6 +21,20 @@
       "checkpoint": "",
       "prompt": "Get staffage running end to end. Many assets were interrupted while modeling, etc. Finish all existing tickets. Use Fable subagents.",
       "llm": "fable-5-2"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 00:25:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Staffage runs end to end on the final code:\n- Full multiview matrix: 0 fail (94,038 cells, 375 assets).\n- `🧊️model-catalog`: 36 of 36 shards green.\n- Staffage suites: all 128 green, 4,798 tests passed and 0 failed.\n\nClosing round 2 cured every model-catalog issue without weakening a test, budget or rule:\n- Shared code:\n  - node ids, FBX assimp reads, 8-bit normals;\n  - a monotone tessellation chord;\n  - kernel `repeat` frame;\n  - bounds and watertight oracles;\n  - portable `hypot`;\n  - instanced flow geometry and shared GLB topology/views;\n  - per-asset memory release.\n- Assets: about 75 remodelled by Fable lanes (trees, figures, objects).\n\nThe machine-level incidents found along the way were fixed in their own tickets:\n- `26/11/27/PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES`\n- `26/11/28/KEEP-GENERATED-FOLDERS-LOCAL-AND-CACHE-CLEANUP-WORKER-OWNED`\n- `26/11/28/KEEP-THE-BUILD-AGENT-READY-WORKER-ALIVE-WITHOUT-WATCHDOG-KILLS`\n\nThe summary, trade-offs and open points for the dev are in `🏁️closing-final.md`. Lane reports are `closing-*.md`; asset rewrites are logged in `requests.md`. `🗑️generated` is deleted.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🧊️3d🗃️🗿️model🗃️📤️export🗃️🧊️glb💻🟦️"
+        }
+      ]
     }
   ]
 }

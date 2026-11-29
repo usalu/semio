@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "trinity",
-    "label": "Trinity",
+    "label": {
+      "native": { "en": "Trinity", "de": "Trinität" },
+      "reuse": { "en": "Trinity", "de": "Trinität" }
+    },
     "version": "0.1.0",
     "apps": [
       {

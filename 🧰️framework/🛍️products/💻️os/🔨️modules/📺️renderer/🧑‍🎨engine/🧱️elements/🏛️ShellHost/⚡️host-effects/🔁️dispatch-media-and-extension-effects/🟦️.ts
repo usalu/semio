@@ -6,6 +6,7 @@ import { DOCUMENT_LOADING_CODE_V1, dispatchAfterDocumentLoadV1 } from "../../⏳
 import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { makeEffectDispatchOne, ownedEffectInvocationV1, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+import { declaredProgramCommandV1 } from "../../📨️program-invocation/🟦️.ts";
 import { requestMediaFramesSourceV1, runMediaFramesV1, scheduleDispatchAction } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -36,7 +37,7 @@ export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRe
       const { address } = ownedEffectInvocationV1({ ...baseSession, viewState: resolvedTargetViewState(baseSession) }, action, args);
       const windowKind = "windowKindId" in address ? app.windowKinds.find(window => window.id === address.windowKindId) : undefined;
       const kind = windowKind === undefined
-        ? app.commands?.find(command => command.id === action)?.kind
+        ? "owner" in address ? declaredProgramCommandV1({ commandAddress: address as Parameters<typeof declaredProgramCommandV1>[0]["commandAddress"] }, { pluginId: baseSession.pluginId, app })?.kind : undefined
         : resolveWindowActions(app, windowKind).find(entry => entry.id === action)?.kind;
       if (kind === "view" || kind === "interaction") return dispatch(action, args);
     }

@@ -1,5 +1,6 @@
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
+import {spawnSync} from "node:child_process";
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -8,7 +9,7 @@ import {createCasStoreV1} from "../../../../../../🏗️build/🗄️cas/🗃�
 import {declareV1} from "../../../../../../🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
 import {publishUnitV1} from "../../../💾️store/🟦️.ts";
-import {claimUnitV1,retireLocalStaleUnitsV1,retireStaleUnitsV1,scanUnitDeclarationsV1,unitWorkspaceOfV1} from "../🟦️.ts";
+import {boundedUnitsV1,claimUnitV1,retireLocalStaleUnitsV1,unitRetirementLineV1,retireStaleUnitsV1,scanUnitDeclarationsV1,unitWorkspaceOfV1} from "../🟦️.ts";
 
 const layout=UNIT_CACHE_POLICY_V1.layout,scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`unit-stale-${label}-`));scratch.push(path);return path;};
@@ -99,8 +100,8 @@ test("a crash at any step of a pass leaves entries that read whole and the next 
 test("the collector pass runs at most once per interval, in the mode of the policy, and never fails",async()=>{
  const root=directory("local"),tree=directory("tree-local"),cas=directory("local-cas"),host=createCasStoreV1({root:cas,policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}});
  write(tree,{"l/lib.rs":"l v2"});writeEntry(root,{key:k("l1"),createdMs:1000,source:["l/lib.rs","l v1"]});writeEntry(root,{key:k("l2"),createdMs:1000,source:["l/lib.rs","l v2"]});
- expect(UNIT_CACHE_POLICY_V1.gc.staleness.mode,"shipped in dry-run until the coordinator enables it").toBe("dry-run");
- expect(await retireLocalStaleUnitsV1(root,1_000_000,undefined,{graceMilliseconds:100,workspace:tree,host}),"dry-run by policy removes nothing").toBe(0);expect(keys(root)).toHaveLength(2);
+ expect(UNIT_CACHE_POLICY_V1.gc.staleness.mode,"the coordinator enabled the retirement on 11/29").toBe("enforce");
+ expect(await retireLocalStaleUnitsV1(root,1_000_000,undefined,{graceMilliseconds:100,workspace:tree,host,mode:"dry-run"}),"a dry run removes nothing").toBe(0);expect(keys(root)).toHaveLength(2);
  expect(await retireLocalStaleUnitsV1(root,1_400_000,undefined,{graceMilliseconds:100,workspace:tree,host,mode:"enforce"})).toBe(1);expect(keys(root)).toEqual([k("l2")]);
  writeEntry(root,{key:k("l3"),createdMs:1000,source:["l/lib.rs","l v0"]});
  expect(await retireLocalStaleUnitsV1(root,1_400_100,undefined,{graceMilliseconds:100,workspace:tree,host,mode:"enforce"}),"inside the interval").toBe(0);
@@ -130,4 +131,27 @@ test("publishing a unit records its declaration: workspace sources with digests,
  const entry=publishUnitV1(root,{key:"ab"+"0".repeat(62),crate:"c",cwd:work,outDir:work,laneRoot:undefined,outputs:[lib,dep],stdout:"",stderr:"",stampDirectory:undefined,retention:{workspace:work,externs:[sha("blob:dep"),"builtin","unit:x:y"],units:[sha("unit:dep"),"not-a-key","ab"+"0".repeat(62)],toolchain:"rustc 1.0"}});
  expect(entry?.retention).toEqual(declareV1({kind:"rust-unit",toolchain:"rustc 1.0",sources:[{path:"crate/src/lib.rs",sha256:sha("fn a(){}")},{path:"crate/src/util.rs",sha256:sha("fn b(){}")}],externs:[sha("blob:dep")],self:"ab"+"0".repeat(62),units:[sha("unit:dep")]}));
  expect(JSON.parse(readFileSync(join(root,layout.entries,"ab","ab"+"0".repeat(62),readdirSync(join(root,layout.entries,"ab","ab"+"0".repeat(62)))[0]!),"utf8")).retention.kind).toBe("rust-unit");
+});
+
+const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🔣️.json"),"utf8")) as {cases:{name:string;nowMs:number;maximumKeys:number;maximumAgeMilliseconds:number;rows:{key:string;accessed:number}[]}[]};
+
+test("the bound of live entries equals an independent python rendering of the fixture rows (age first, then least recently used beyond the count)",()=>{
+ const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🧫️fixtures","🔣️.json")],{encoding:"utf8"});
+ expect(oracle.status).toBe(0);const expected=oracle.stdout.trim().split("\n").map(line=>JSON.parse(line) as {name:string;aged:string[];surplus:string[]});
+ expect(expected).toHaveLength(fixture.cases.length);
+ for(const [index,row] of fixture.cases.entries()){const own=boundedUnitsV1(row.rows,row.nowMs,row.maximumKeys,row.maximumAgeMilliseconds);expect({name:row.name,aged:own.aged.map(r=>r.key),surplus:own.surplus.map(r=>r.key)}).toEqual(expected[index]);}
+});
+
+test("live entries beyond the policy bounds are retired by use time and their line is printed in both languages",async()=>{
+ const root=directory("bound"),tree=directory("tree-bound"),day=86_400_000,now=Date.now();write(tree,{"b/lib.rs":"b v1"});
+ for(const [name,ageDays] of [["old",20],["mid",3],["new",1],["newest",0]] as const){
+  writeEntry(root,{key:k(name),createdMs:1000,source:["b/lib.rs","b v1"]});
+  const place=join(root,layout.entries,k(name).slice(0,2),k(name)),at=(now-ageDays*day)/1000;for(const file of readdirSync(place))utimesSync(join(place,file),at,at);
+ }
+ const dry=await retireStaleUnitsV1(root,{workspace:tree,mode:"dry-run",nowMs:now,graceMilliseconds:100,maximumKeys:2,maximumAgeMilliseconds:7*day});
+ expect(dry).toMatchObject({removedKeys:0,aged:1,surplus:1,wouldRemoveKeys:2});expect(keys(root)).toHaveLength(4);
+ const applied=await retireStaleUnitsV1(root,{workspace:tree,mode:"enforce",nowMs:now,graceMilliseconds:100,maximumKeys:2,maximumAgeMilliseconds:7*day});
+ expect(applied).toMatchObject({removedKeys:2,aged:1,surplus:1});expect(keys(root).sort()).toEqual([k("new"),k("newest")].sort());
+ expect(unitRetirementLineV1(applied,"en","T",2)).toBe(`T unit cache retired 2 of 4 entries (0 stale, 0 unreached, 1 unused for over 7 days, 1 beyond the newest 2), 0 B reclaimed from the host store`.replace("0 B","0"));
+ expect(unitRetirementLineV1(applied,"de","T",2)).toBe("T Unit-Cache hat 2 von 4 Einträgen entfernt (0 veraltet, 0 unerreichbar, 1 seit über 7 Tagen ungenutzt, 1 jenseits der neuesten 2), 0 im Host-Speicher freigegeben");
 });

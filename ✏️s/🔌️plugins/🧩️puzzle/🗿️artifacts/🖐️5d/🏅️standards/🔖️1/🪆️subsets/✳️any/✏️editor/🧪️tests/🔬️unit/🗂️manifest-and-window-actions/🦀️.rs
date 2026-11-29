@@ -112,7 +112,7 @@ async fn app_definition_has_the_paired_windows() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn window_kind_actions_scope_transform_to_3d_only() {
+async fn window_kind_actions_scope_cameras_and_leave_whole_artifact_verbs_to_commands() {
     let definition = create_puzzle5d_app();
     let resolve = |window_id: &str| -> Vec<String> {
         let window = definition.window_kinds.iter().find(|window| window.id == window_id).unwrap();
@@ -120,14 +120,10 @@ async fn window_kind_actions_scope_transform_to_3d_only() {
     };
     let board = resolve(board2d::WINDOW_KIND_ID);
     let world = resolve(world3d::WINDOW_KIND_ID);
-    for transform_operation in ["translateSelection", "rotateSelection", "scaleSelection", "worldRelocate", "setCamera3d"] {
-        assert!(world.contains(&transform_operation.to_string()), "3D must expose {transform_operation}");
-        assert!(!board.contains(&transform_operation.to_string()), "2D must NOT expose {transform_operation}");
-    }
-    assert!(board.contains(&"applyBoardEvents".to_string()), "2D must expose applyBoardEvents");
-    assert!(!world.contains(&"applyBoardEvents".to_string()), "3D must NOT expose applyBoardEvents");
-    for shared in ["addBrushPart", "deleteSelection"] {
-        assert!(board.contains(&shared.to_string()) && world.contains(&shared.to_string()), "{shared} stays on both windows");
+    assert!(world.contains(&"setCamera3d".to_string()) && !board.contains(&"setCamera3d".to_string()), "the 3D camera belongs to the 3D window alone");
+    for whole_artifact_verb in ["translateSelection", "rotateSelection", "scaleSelection", "worldRelocate", "applyBoardEvents", "addBrushPart", "deleteSelection"] {
+        assert!(!board.contains(&whole_artifact_verb.to_string()) && !world.contains(&whole_artifact_verb.to_string()), "{whole_artifact_verb} affects the whole artifact and is no window action");
+        assert!(definition.commands.iter().any(|command| command.id == whole_artifact_verb), "{whole_artifact_verb} must be a command of the artifact");
     }
 }
 

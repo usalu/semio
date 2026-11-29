@@ -1,0 +1,95 @@
+import {spawn,spawnSync} from "node:child_process";
+import {mkdtempSync,readFileSync,readdirSync,rmSync,statfsSync,writeFileSync,existsSync,type Dirent} from "node:fs";
+import {freemem,homedir,tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
+import toolPolicy from "../🔣️.json" with {type:"json"};
+
+type Conditions=TestFilePolicyV1["needs"]["conditions"];
+type Condition=Conditions[keyof Conditions];
+type Platform="darwin"|"linux"|"win32";
+
+/** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. */
+export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[])=>Promise<boolean>;condition:(name:string,rule:Condition)=>Promise<boolean>}>;
+
+/** 🏁️ Whether a machine meets the needs of a file: `met` with the managed tools it provisioned first, or the needs it cannot meet (a typed answer, never a guess). */
+export type TestFileNeedsOutcomeV1=Readonly<{met:true;provisioned:readonly string[]}>|Readonly<{met:false;unmet:readonly TestFileUnmetV1[];provisioned:readonly string[]}>;
+
+/** ✅️ Checks the needs of one test file on a machine through `ports`: a system tool or a condition that is absent (or not applicable on this platform) is unmet and never provisioned; a managed tool that does not match its pin is provisioned through the repository tool setup, then checked again; every need that still fails is named. The order of the answer follows the declaration, so it is deterministic.
+ * @see ../🧬️schema/🔣️.json */
+export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNeedsPortsV1,signal:AbortSignal,rules:TestFilePolicyV1=toolPolicy as TestFilePolicyV1):Promise<TestFileNeedsOutcomeV1>{
+ const unmet:TestFileUnmetV1[]=[],applies=(platforms:readonly string[]|undefined):boolean=>platforms===undefined||platforms.includes(ports.platform),provisioned:string[]=[];
+ for(const name of need.system??[]){
+  const rule=(rules.needs.system as Readonly<Record<string,{arguments:readonly string[];platforms?:readonly Platform[]}>>)[name];
+  if(rule===undefined||!applies(rule.platforms)||!await ports.system(name,rule.arguments))unmet.push({kind:"system",id:name});
+ }
+ for(const name of need.conditions??[]){
+  const rule=(rules.needs.conditions as Readonly<Record<string,Condition>>)[name];
+  if(rule===undefined||!applies((rule as {platforms?:readonly string[]}).platforms)||!await ports.condition(name,rule))unmet.push({kind:"condition",id:name});
+ }
+ const wanted=need.managed??[];
+ if(wanted.length>0){
+  const have=new Set(await ports.present(wanted,signal)),missing=wanted.filter(id=>!have.has(id));
+  if(missing.length>0){
+   await ports.provision(missing,signal).catch(()=>undefined);
+   const after=new Set(await ports.present(missing,signal));
+   for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
+  }
+ }
+ return unmet.length===0?{met:true,provisioned}:{met:false,unmet,provisioned};
+}
+
+/** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). */
+export async function localTestFileNeedsPortsV1(root:string,environment:Readonly<Record<string,string|undefined>>):Promise<TestFileNeedsPortsV1>{
+ const ready=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts");
+ return machineTestFileNeedsPortsV1({root,repo:ready.readyRepoBinaryV1(homedir(),environment),environment});
+}
+
+/** 🧠️ Whether the memory a machine has free covers a declared headroom: the megabytes the file asks for on top of the floor the host keeps for itself, the measure the Cargo admission of the checkout applies before it grants a compile job. */
+export function memoryHeadroomMetV1(availableBytes:number,rule:Readonly<{megabytes:number;floorMegabytes?:number}>):boolean{
+ return availableBytes>=(rule.megabytes+(rule.floorMegabytes??0))*1048576;
+}
+
+/** 📍️ Reads a JSON document of the checkout at a JSON pointer, `undefined` when anything on the way is absent. */
+function pointedV1(root:string,file:string,pointer:string):unknown{
+ let value:unknown;
+ try{value=JSON.parse(readFileSync(resolve(root,file),"utf8"));}catch{return undefined;}
+ for(const key of pointer.split("/").slice(1))value=value!==null&&typeof value==="object"?(value as Record<string,unknown>)[key]:undefined;
+ return value;
+}
+
+/** 🗂️ Whether a directory holds TypeScript source at any depth (the first file found ends the walk): a root that exists but holds nothing, like the manifest-only folders of a land overlay, does not count. */
+export function holdsTypeScriptV1(directory:string):boolean{
+ let entries:Dirent[];
+ try{entries=readdirSync(directory,{withFileTypes:true});}catch{return false;}
+ return entries.some(entry=>entry.isFile()&&/\.m?ts$/u.test(entry.name))||entries.some(entry=>entry.isDirectory()&&entry.name!=="node_modules"&&holdsTypeScriptV1(join(directory,entry.name)));
+}
+
+/** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
+export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
+ const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
+ return Object.freeze({
+  platform:input.platform??process.platform,
+  async present(ids){return input.repo===undefined?[]:ids.filter(id=>spawnSync(input.repo!,["tools","verify",id],{cwd:input.root,env:environment,stdio:"ignore"}).status===0);},
+  async provision(ids,signal){
+   if(input.repo===undefined)return;
+   await new Promise<void>(done=>{const child=spawn(input.repo!,["tools","setup","toolchains",...ids],{cwd:input.root,env:environment,stdio:"ignore",signal});child.on("error",()=>{done();});child.on("close",()=>{done();});});
+  },
+  async system(name,args){return spawnSync(name,[...args],{stdio:"ignore",timeout:10000}).status===0;},
+  async condition(_name,rule){
+   if(rule.kind==="case-sensitive-file-system"){
+    const directory=mkdtempSync(join(tmpdir(),"semio-case-"));
+    try{writeFileSync(join(directory,"a"),"");return !existsSync(join(directory,"A"));}finally{rmSync(directory,{recursive:true,force:true});}
+   }
+   if(rule.kind==="source-roots"){
+    const reference=(rule as {reference?:{file:string;pointer:string}}).reference,roots=reference===undefined?undefined:pointedV1(input.root,reference.file,reference.pointer);
+    return Array.isArray(roots)&&roots.length>0&&roots.every(name=>typeof name==="string"&&holdsTypeScriptV1(join(input.root,name)));
+   }
+   if(rule.kind==="memory-headroom")return memoryHeadroomMetV1(freemem(),rule as unknown as {megabytes:number;floorMegabytes?:number});
+   const reference=(rule as {reference?:{file:string;pointer:string}}).reference,needed=reference===undefined?0:pointedV1(input.root,reference.file,reference.pointer);
+   if(typeof needed!=="number")return false;
+   const volume=statfsSync(tmpdir());
+   return volume.bavail*volume.bsize>=needed+((rule as {extraGibibytes?:number}).extraGibibytes??0)*1073741824;
+  },
+ });
+}

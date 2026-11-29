@@ -3,6 +3,7 @@
 use super::*;
 
 //#region 🔖️Manifest
+/// 🧲️ `translateSelection`, `rotateSelection` and `scaleSelection` are declared as ACTIONS: each carries window data (streamed gumball `phase`, window gesture slot or window transient), unlike the one-shot numeric commands of lowpoly, cad, puzzle3d, puzzle5d and shooting. See `verb-scope-decisions.md`.
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
 /// Only the leaf action/keybinding declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
@@ -35,9 +36,9 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(preflight_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("addFrame", LocalizedLabel::native("Add Frame", "Rahmen hinzufügen"))
+            .mutation_command("addFrame", LocalizedLabel::native("Add Frame", "Rahmen hinzufügen"), "document")
             .mutation("addPage", LocalizedLabel::native("Add Page", "Seite hinzufügen"))
-            .action_args("addFrame", vec![
+            .command_args("addFrame", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("rect", LocalizedLabel::native("Rectangle", "Rechteck")),
                     ActionArgOption::new("text", LocalizedLabel::native("Text Frame", "Textrahmen")),
@@ -45,17 +46,18 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
                 ]).default_value(&"rect"),
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
+                ActionArgDef::text("pageId", LocalizedLabel::native("Page", "Seite")),
             ])
-            .shell_action("exportPng", LocalizedLabel::native("Export Png", "Png exportieren"))
-            .shell_action("exportSvg", LocalizedLabel::native("Export Svg", "Svg exportieren"))
-            .shell_action("exportPdf", LocalizedLabel::native("Export Pdf", "Pdf exportieren"))
-            .shell_action("exportStep", LocalizedLabel::native("Export STEP", "STEP exportieren"))
-            .shell_action("exportIdml", LocalizedLabel::native("Export IDML", "IDML exportieren"))
-            .shell_action("exportPackage", LocalizedLabel::native("Export Package", "Paket exportieren"))
+            .shell_command("exportPng", LocalizedLabel::native("Export Png", "Png exportieren"), "transfer")
+            .shell_command("exportSvg", LocalizedLabel::native("Export Svg", "Svg exportieren"), "transfer")
+            .shell_command("exportPdf", LocalizedLabel::native("Export Pdf", "Pdf exportieren"), "transfer")
+            .shell_command("exportStep", LocalizedLabel::native("Export STEP", "STEP exportieren"), "transfer")
+            .shell_command("exportIdml", LocalizedLabel::native("Export IDML", "IDML exportieren"), "transfer")
+            .shell_command("exportPackage", LocalizedLabel::native("Export Package", "Paket exportieren"), "transfer")
             .action_with(layout_internal_action("patchPage", LocalizedLabel::native("Patch Page", "Seite aktualisieren"), ActionKind::Mutation))
             .action_with(layout_internal_action("patchFrame", LocalizedLabel::native("Patch Frame", "Rahmen aktualisieren"), ActionKind::Mutation))
-            .action_with(layout_internal_action("patchDocument", LocalizedLabel::native("Patch Document", "Dokument aktualisieren"), ActionKind::Mutation))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection") })
+            .command(layout_internal_command("patchDocument", LocalizedLabel::native("Patch Document", "Dokument aktualisieren"), "document", ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "selection", ActionKind::Mutation) })
             .action_destructive("deleteSelection")
             .action_destructive("exportPng")
             .action_destructive("exportSvg")
@@ -136,7 +138,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the selected frames by an angle in radians about the centroid of their centres.", "Dreht die ausgewählten Rahmen um einen Winkel im Bogenmaß um den Schwerpunkt ihrer Mittelpunkte."))
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected frames by a factor per axis about the centroid of their centres.", "Skaliert die ausgewählten Rahmen um einen Faktor je Achse um den Schwerpunkt ihrer Mittelpunkte."))
             .window_kind_action_refs(LAYOUT_PLAY_WINDOW_BLUEPRINT, vec![
-                "addFrame".into(), "addPage".into(), "patchPage".into(), "patchFrame".into(), "patchDocument".into(), "translateSelection".into(), "rotateSelection".into(), "scaleSelection".into(),
+                "addPage".into(), "patchPage".into(), "patchFrame".into(), "patchDocument".into(), "translateSelection".into(), "rotateSelection".into(), "scaleSelection".into(),
             ])
             .interaction(InteractionDefinition {
                 id: LAYOUT_INTERACTION_ELEMENTS.into(),

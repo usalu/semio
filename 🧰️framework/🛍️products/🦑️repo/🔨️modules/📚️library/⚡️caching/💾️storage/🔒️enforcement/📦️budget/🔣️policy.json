@@ -89,7 +89,12 @@
       "directory": ".cache/b/t",
       "capacityBytes": 8589934592,
       "maximumLogicalBytes": 8588886016,
-      "hostSharePercent": 10
+      "hostSharePercent": 10,
+      "needBytes": {
+        "darwin": 6442450944,
+        "linux": 6442450944,
+        "win32": 6442450944
+      }
     },
     "graph": {
       "directory": ".cache/b/g",

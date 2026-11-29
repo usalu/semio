@@ -5,8 +5,9 @@ fn grouped_tokens(case: &serde_json::Value, authority: &MutationAggregateSourceA
     let snapshot = case["snapshot"].as_str().unwrap();
     let diff = case["diff"].as_str().unwrap();
     let reference = case["reference"].as_str().map(|reference| format!(", reference = {reference}, reference_diff = {}", case["referenceDiff"].as_str().unwrap())).unwrap_or_default();
+    let order = case["order"].as_str().map(|order| format!(", order = {order}")).unwrap_or_default();
     let variants = case["groups"].as_array().unwrap().iter().map(|group| format!("{}({})", group["variant"].as_str().unwrap(), group["type"].as_str().unwrap())).collect::<Vec<_>>().join(",");
-    let input: DeriveInput = syn::parse_str(&format!(r#"#[mutations(snapshot = {snapshot}, diff = {diff}, schema = "probe", grouped{reference})] enum Ops {{ {variants} }}"#)).unwrap();
+    let input: DeriveInput = syn::parse_str(&format!(r#"#[mutations(snapshot = {snapshot}, diff = {diff}, schema = "probe", grouped{reference}{order})] enum Ops {{ {variants} }}"#)).unwrap();
     expand_mutations(&input, authority).unwrap()
 }
 
@@ -48,6 +49,7 @@ fn grouped_dispatch_forwards_one_arm_per_group() {
             let constant = mutation.items.iter().find_map(|item| match item { syn::ImplItem::Const(item) if item.ident == table => Some(item), _ => None }).unwrap();
             let rendered = quote!(#constant).to_string();
             assert!(rendered.contains("concat_const_slices"), "{} {table} must concatenate the group tables", case["name"]);
+            assert_eq!(rendered.contains("MUTATION_GROUP_ORDER"), case["order"].is_string());
             for group in groups {
                 assert!(rendered.replace(' ', "").contains(group["type"].as_str().unwrap()));
             }
@@ -55,6 +57,11 @@ fn grouped_dispatch_forwards_one_arm_per_group() {
         let conversions = syntax.items.iter().filter(|item| matches!(item, syn::Item::Impl(item) if item.trait_.as_ref().is_some_and(|(_, path, _)| path.segments.last().unwrap().ident == "From"))).count();
         assert_eq!(conversions, expected["conversions"].as_u64().unwrap() as usize);
         let expanded = tokens.to_string();
+        if let Some(order) = case["order"].as_str() {
+            let semantic = implementation(&syntax, "SemanticMutation");
+            assert!(quote!(#semantic).to_string().contains("MUTATION_GROUP_ORDER"));
+            assert!(expanded.contains(order));
+        }
         for leaf in expected["leafNamesAbsent"].as_array().unwrap() {
             assert!(!expanded.contains(leaf.as_str().unwrap()), "{} grouped dispatch must not name leaf {leaf}", case["name"]);
         }
@@ -69,4 +76,6 @@ fn group_attributes_are_exclusive_and_require_an_enum() {
     assert!(parse_mutations_attrs(&input).is_err());
     let input: DeriveInput = syn::parse_str(r#"#[mutations(snapshot = S, diff = D, schema = "probe", grouped)] enum Ops { A(a::A) }"#).unwrap();
     assert!(parse_mutations_attrs(&input).unwrap().grouped.is_some());
+    let input: DeriveInput = syn::parse_str(r#"#[mutations(snapshot = S, diff = D, schema = "probe", order = KINDS)] enum Ops { A(a::A) }"#).unwrap();
+    assert!(parse_mutations_attrs(&input).is_err());
 }

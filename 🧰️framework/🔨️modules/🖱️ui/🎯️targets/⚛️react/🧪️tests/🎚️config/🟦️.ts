@@ -24,6 +24,7 @@ export default defineConfig({
     name: "@semio-tech/ui-react",
     environment: "jsdom",
     include: [
+      "../../../../🧱️elements/📊️Table/🧪️tests/🧩️row-seams/🟦️.tsx",
       "../../../../🧪️tests/👋️introduction/🟦️.tsx",
       "../../../../🧪️tests/🖼️icon-render-camera/🟦️.tsx",
       "../../../../🧪️tests/🧪️owned-locale-detector-retirement/🟦️.tsx",
@@ -49,6 +50,7 @@ export default defineConfig({
       "../../../../🧱️elements/🔲️WindowFrame/frame.test.ts",
       "../../../../🧱️elements/🔲️WindowFrame/snap.test.ts",
       "../../../../🧱️elements/🎨️Canvas/🧪️tests/shared-border-dock.test.tsx",
+      "../../../../🧱️elements/🎨️Canvas/🧪️tests/dock-content.test.tsx",
       "../../../../🧱️elements/🎨️Canvas/🧪️tests/footer-chips.test.tsx",
       "../../../../🧱️elements/🎨️Canvas/🧪️tests/drag.test.tsx",
       "../../../../🧱️elements/🌈️Surface/🧪️tests/frame-press.test.tsx",

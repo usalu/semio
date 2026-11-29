@@ -6,6 +6,7 @@
 #[allow(unused_imports)] use semio_plugin::{ArtifactView,ConfigView,Emit,Fault,NoConfig,NoConfigMutation};
 #[allow(unused_imports)] use std::collections::{BTreeMap,BTreeSet};
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::delete_selection::*;
+#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_interaction::drawing_active_utility;
 use semio_s_artifact_draw_drawing_geometry::editing::PathPoint;
 
 fn paths()->DrawingSnapshot {
@@ -67,4 +68,41 @@ fn layer_deletion_normalizes_ancestors_and_respects_tool_context() {
     let emit=plan(&before,"selectDirect",&ids,&[]).unwrap();assert_eq!(emit.artifact_mutations.len(),2);
     let mut after=before.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}assert!(after.layers.is_empty());
     for utility in ["editNodes","pen","shapeRect"] {assert!(plan(&before,utility,&ids,&[]).unwrap().artifact_mutations.is_empty());}
+}
+
+/// ⌫️ One flat `deleteSelection` verb follows the armed utility, as the keyboard and the command panel always did: node editing deletes the selected points, the select family deletes the selected layers, the drawing utilities delete nothing.
+#[test]
+fn delete_follows_the_armed_utility() {
+    let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
+    let nodes=plan(&before,"editNodes",&ids,&selected).unwrap();
+    assert!(!nodes.artifact_mutations.is_empty()&&nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))),"editNodes deletes the selected anchor and keeps its path");
+    for utility in ["selectDirect","selectMarquee","selectLasso","transformMove"] {
+        let layers=plan(&before,utility,&ids,&selected).unwrap();
+        assert_eq!(layers.artifact_mutations.len(),2,"{utility} deletes both selected layers");
+        assert!(layers.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
+    }
+    for utility in ["pen","shapeRect","shapeEllipse","shapeLine","shapePolygon","trace"] {
+        assert!(plan(&before,utility,&ids,&selected).unwrap().artifact_mutations.is_empty(),"{utility} deletes nothing, as before");
+    }
+}
+
+/// 🪟️ Two canvas windows with different armed utilities: the command reads the utility of the window the call addresses (the view's `window_id`, else its focused window), so the same selection deletes points through one window's view and layers through the other's.
+#[test]
+fn two_windows_with_different_armed_utilities_delete_different_things() {
+    use semio_plugin::ViewModel;
+    let view=|addressed:&str|ViewModel {
+        window_id:Some(addressed.into()),focused_window_id:Some(addressed.into()),
+        active_utility_by_window_id:[("nodes".to_string(),Some("editNodes".to_string())),("select".to_string(),Some("selectDirect".to_string()))].into(),
+        ..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)
+    };
+    assert_eq!(drawing_active_utility(&view("nodes")),"editNodes");
+    assert_eq!(drawing_active_utility(&view("select")),"selectDirect");
+    let focused_only=ViewModel {window_id:None,focused_window_id:Some("nodes".into()),..view("select")};
+    assert_eq!(drawing_active_utility(&focused_only),"editNodes","a call without an addressed window follows the focused window");
+    let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
+    let through_nodes=plan(&before,drawing_active_utility(&view("nodes")),&ids,&selected).unwrap();
+    let through_select=plan(&before,drawing_active_utility(&view("select")),&ids,&selected).unwrap();
+    assert!(through_nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))));
+    assert_eq!(through_select.artifact_mutations.len(),2);
+    assert!(through_select.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
 }

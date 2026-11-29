@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Ticket output is local by design: the boundary policy keeps `🗑️generated` folders out of the shared worktree, so the replica neither copies them nor propagates their deletion. The sweep is the plan-only local worker for them: it never removes anything (ticket_close removes the output of a closed ticket and the owner the output of an open one); it reports the folders of CLOSED tickets that ticket_close should have removed, when no live process works on them and the idle limits of the local output policy have passed and every decision written to the audit log. An open ticket's output is never touched. DE: Ticket-Ausgaben sind absichtlich lokal: die Grenzrichtlinie hält `🗑️generated`-Ordner aus dem gemeinsamen Arbeitsbaum, das Replikat kopiert sie also nicht und gibt ihre Löschung nicht weiter. Dieser Sweep ist der eine bestimmte lokale Worker, der sie aufräumt: nur Ordner GESCHLOSSENER Tickets, nur wenn kein laufender Prozess daran arbeitet, nur nach den Ruhegrenzen der Richtlinie für lokale Ausgaben, stets mit Probelauf und jede Entscheidung im Prüfprotokoll. Ausgaben eines offenen Tickets werden nie angerührt.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": [".🧬semio", "🦑️repo", "🎫️tickets"],
+        "levels": 5,
+        "names": ["🗑️generated", "🗑generated"],
+        "firstDelayMilliseconds": 120000,
+        "intervalMilliseconds": 600000,
+        "sweepDeadlineMilliseconds": 300000,
+        "pressureFreeBytes": 34359738368,
+        "pressureFreeBasisPoints": 300,
+        "entryBudget": 4000000,
+        "yieldEvery": 1000
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "ticket-generated",
+        "languages": ["en", "de"],
+        "messages": {
+          "sweep.leftover": {
+            "en": "Ticket output {path} was left behind by ticket_close: {files} files, {bytes}, untouched for {hours} h ({why}). The worker only reports it; run ticket_close for the ticket again to remove it.",
+            "de": "Die Ticket-Ausgabe {path} blieb nach ticket_close zurück: {files} Dateien, {bytes}, seit {hours} h unberührt ({why}). Der Worker meldet sie nur; ticket_close für das Ticket erneut ausführen, um sie zu entfernen."
+          },
+          "sweep.deadline": {
+            "en": "The sweep ran out of its {seconds} s deadline after {done} folders; {left} folders wait for the next run.",
+            "de": "Der Sweep hat seine Frist von {seconds} s nach {done} Ordnern erreicht; {left} Ordner warten auf den nächsten Lauf."
+          },
+          "sweep.abandoned": {
+            "en": "The previous sweep hung for {seconds} s and is abandoned; a new one starts.",
+            "de": "Der vorige Sweep hing seit {seconds} s und wird aufgegeben; ein neuer beginnt."
+          },
+          "sweep.pressure": {
+            "en": "the volume has {free} free",
+            "de": "das Volume hat {free} frei"
+          },
+          "sweep.age": {
+            "en": "the idle limit has passed",
+            "de": "die Ruhegrenze ist überschritten"
+          }
+        }
+      }
+    }
+  }
+}

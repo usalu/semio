@@ -76,7 +76,7 @@ export async function runArtifactRustPackageMain(packageRoot: string, cargoName:
     async run(segments: string[]): Promise<void> {
       const mode = segments[0];
       if (segments.length > 1 || (mode !== undefined && mode !== "source" && mode !== "native")) throw new Error("Unknown owned SQLite snapshot command");
-      if (mode !== "source") for (const testPackage of options.testPackages ?? [cargoName]) await runArtifactRustTests(testPackage, this.repoRoot, ["--lib", "sqlite_snapshot_", "--no-fail-fast"], this.invocation);
+      if (mode !== "source") await runArtifactRustPackagesTests(options.testPackages ?? [cargoName], this.repoRoot, ["--tests", "sqlite_snapshot_", "--no-fail-fast"], this.invocation);
       if (mode !== "native") {
         const { runBudgetedTestCommand } = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts");
         for (const group of snapshotGroups) await runBudgetedTestCommand(process.execPath, ["test", ...group], { cwd: this.repoRoot, budgetMs: scriptInvocationBudget(this.invocation, options.snapshotSqliteTestBudgetMs ?? 0), signal: this.invocation.control.signal });

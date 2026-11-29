@@ -142,6 +142,11 @@ pub mod editor {
         mod component;
         pub use component::*;
         pub use semio_s_artifact_wfc_2d_config::editor::wfc2d::config;
+        #[path = "."]
+        pub mod panels {
+            #[path = "../../../🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+        }
         pub use semio_s_artifact_wfc_2d_transient::editor::wfc2d::transient;
         #[path = "."]
         pub mod modes {

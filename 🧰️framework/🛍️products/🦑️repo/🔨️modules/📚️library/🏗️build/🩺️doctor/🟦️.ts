@@ -58,15 +58,21 @@ export type SessionsFactsV1=Readonly<{live:number;idle:number;gone:number;damage
 export type GraphFactsV1=Readonly<{pointer:"present"|"absent"|"damaged";generation:number|null;manifest:"present"|"missing"|"damaged"|"none";owners:number|null;publishedAgeSeconds:number|null;implementationNewerSeconds:number|null}>;
 export type DependencyScopeFactsV1=Readonly<{scope:string;generation:string;directory:"ready"|"unready"|"missing";inputsNewer:string|null}>;
 export type DependenciesFactsV1=Readonly<{pointers:"present"|"absent";scopes:readonly DependencyScopeFactsV1[];orphans:number;orphanEstimatedBytes:number;unready:number;unreadyOldestSeconds:number|null}>;
-export type CachesFactsV1=Readonly<{deadPublications:number;deadPublicationBytes:number;deadPublicationPartial:boolean;retired:readonly string[];undeclared:readonly string[]}>;
+/** 🌐️ What the remote cache server last recorded about what it keeps (`.retention/status.json`): the puts of the last 24 h, the percent of them still stored and the two numbers of the remote cache policy that judge it. */
+export type RemoteRetentionFactsV1=Readonly<{puts:number;retainedPercent:number;warnBelowPercent:number;warnMinimumPuts:number;fundedBelowMinimum?:true;fundedHours?:number;minimumHours?:number}>;
+/** 🕰️ One build sidecar role of this machine whose running code differs from the code of the tree for longer than the reload bound of the restart schema (`reloadWithinMilliseconds`): the role and for how many minutes. */
+export type SidecarCodeStaleFactsV1=Readonly<{role:string;staleMinutes:number}>;
+export type CachesFactsV1=Readonly<{deadPublications:number;deadPublicationBytes:number;deadPublicationPartial:boolean;retired:readonly string[];undeclared:readonly string[];remoteRetention?:RemoteRetentionFactsV1;sidecarCode?:readonly SidecarCodeStaleFactsV1[]}>;
 /** 🔬️ The last whole-library type check: errors in total, in product code and in tests, how old the measurement is and the errors per area, largest first. */
 export type TypecheckFactsV1=Readonly<{errors:number;product:number;tests:number;ageSeconds:number;areas:readonly Readonly<{area:string;errors:number;product:number}>[]}>;
+/** 🌊️ The replication backlog of the group store: replicas behind the declared bound (each with the busiest source of the events it still has to read) and ticket files that look like tool output, with size and rewrite count over `hours`. */
+export type ReplicaFactsV1=Readonly<{over:readonly Readonly<{origin:string;events:number;bound:number;source:string;share:number}>[];toolOutput:readonly Readonly<{path:string;bytes:number;rewrites:number;hours:number}>[]}>;
 export type ProcessFactsV1=Readonly<{pid:number;parent:number;ageSeconds:number;rssMegabytes:number;cpuPercent:number;command:string}>;
 
 /** 📸️ Everything a probe run read from one machine; a section is absent when its probe had nothing to read. */
 export type DoctorFactsV1=Readonly<{
  version:1;atMs:number;platform:"darwin"|"linux"|"win32";probes:readonly DoctorProbeRowV1[];
- host?:HostFactsV1;storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
+ host?:HostFactsV1;storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;replica?:ReplicaFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
 }>;
 
 export type DoctorFindingV1=Readonly<{id:string;area:DoctorAreaV1;owner:string;severity:DoctorSeverityV1;subject:string;data:DoctorDataV1;title:DoctorTextV1;detail:DoctorTextV1;fix:DoctorFixV1}>;

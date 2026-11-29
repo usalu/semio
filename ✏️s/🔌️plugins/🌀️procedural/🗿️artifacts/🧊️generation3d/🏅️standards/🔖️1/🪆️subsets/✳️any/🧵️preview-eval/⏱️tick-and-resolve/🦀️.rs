@@ -358,39 +358,56 @@ pub fn resolve_eval(payload:&FlowEvalResolve,receiver:&mut semio_os_flow::FlowEv
 
 /// 💥 Retains (or forgets) the evaluate fault one answer carried. Publication only — no arming.
 
-/// 🧯️ A closed run reaches the geometry extension's owned Session jobs and parked evaluations through
-/// the extension's own `evaluateCancel` and `tessellateCancel` capabilities — two doors, because
-/// there are two registries and each names its own (`📓️preview-eval-cancellation-2026-09-12.md`).
-/// Both answers land on `flowTessellateCancelResolve`, which arms nothing.
+/// 🧯️ A closed run reaches the registries owned by its contributed extension actors.
 pub fn release_invocations(payload: &FlowEvalRelease) -> Vec<ExtensionInvocation> {
-    release_invocations_for(payload, geometry_extension_address())
+    let brep = (payload.brep_evaluation_parked || payload.brep_tessellation_parked).then(geometry_extension_address).and_then(Result::ok);
+    let math = payload.math_parked.then(|| semio_os_flow::flow_extension_invocation_address("math")).and_then(Result::ok);
+    release_invocations_for(payload, brep.as_deref(), math.as_deref())
 }
 
-/// 🧯️ The release over an ALREADY RESOLVED geometry address — pure in both inputs, for the same
-/// reason [`preview_progress_status_json_for`] is. An unaddressable extension has no actor to tell.
-pub fn release_invocations_for(payload: &FlowEvalRelease, address: Result<String, semio_os_flow::FlowExtensionAddressMiss>) -> Vec<ExtensionInvocation> {
-    let Ok(address) = address else {
+/// 🪪️ Prepares each cancellation using its own resolved actor address.
+pub fn release_invocations_for(payload: &FlowEvalRelease, brep: Option<&str>, math: Option<&str>) -> Vec<ExtensionInvocation> {
+    let mut invocations = Vec::new();
+    if let Some(brep) = brep.filter(|_| payload.brep_evaluation_parked) {
+        invocations.push(cancel_invocation(&payload.window_id, &payload.window_kind_id, brep, "evaluateCancel"));
+    }
+    if let Some(brep) = brep.filter(|_| payload.brep_tessellation_parked) {
+        invocations.push(cancel_invocation(&payload.window_id, &payload.window_kind_id, brep, "tessellateCancel"));
+    }
+    if let Some(math) = math.filter(|_| payload.math_parked) {
+        invocations.push(cancel_invocation(&payload.window_id, &payload.window_kind_id, math, "evaluateCancel"));
+    }
+    invocations
+}
+
+fn cancel_invocation(window_id: &str, window_kind_id: &str, address: &str, capability: &str) -> ExtensionInvocation {
+    use semio_framework_value::DslValue;
+    let DslValue::Object(mut args) = window_args(window_id, window_kind_id) else { unreachable!() };
+    args.push(("extensionId".into(), DslValue::String(address.into())));
+    let request = semio_framework_pack_json::to_json_string(&DslValue::Object(args));
+    ExtensionInvocation::new(address.to_owned(), capability, request, "flowTessellateCancelResolve")
+}
+
+/// 🧯️ Pending cancellation continues bounded retirement at the same contributed actor.
+pub fn resolve_tessellate_cancel(payload: &FlowTessellateCancelResolve, _session: &mut FlowEvalSession) -> Vec<ExtensionInvocation> {
+    let installed = semio_os_flow::registry::installed_flow_extensions_shared();
+    let addresses = installed.iter().filter(|info| matches!(info.id.as_str(), "brep" | "math")).filter_map(|info| info.plugin_id.as_deref());
+    resolve_tessellate_cancel_for(payload, addresses)
+}
+
+/// 🔓️ A valid pending acknowledgement polls only the actor named by the original request.
+pub fn resolve_tessellate_cancel_for<'a>(payload: &FlowTessellateCancelResolve, mut addresses: impl Iterator<Item = &'a str>) -> Vec<ExtensionInvocation> {
+    use semio_framework_value::DslValue;
+    if !payload.ok {
+        eprintln!("flowTessellateCancelResolve: extension refused the cancel for window {}", payload.window_id);
         return Vec::new();
-    };
-    vec![
-        ExtensionInvocation::new(address.clone(), "evaluateCancel", FlowEvalSession::preview_eval_cancel_invocation_request_json(&payload.window_id, &payload.window_kind_id), "flowTessellateCancelResolve"),
-        ExtensionInvocation::new(address, "tessellateCancel", FlowEvalSession::preview_cancel_invocation_request_json(&payload.window_id, &payload.window_kind_id), "flowTessellateCancelResolve"),
-    ]
-}
-
-/// 🧯️ Pending cancellation continues bounded retirement through the same response chain.
-pub fn resolve_tessellate_cancel(payload: &FlowTessellateCancelResolve, session: &mut FlowEvalSession) -> Vec<ExtensionInvocation> {
-    resolve_tessellate_cancel_for(payload, session, geometry_extension_address())
-}
-
-/// 🔓️ A resolved address keeps cancellation independent of any new evaluator or task registry.
-pub fn resolve_tessellate_cancel_for(payload: &FlowTessellateCancelResolve, session: &mut FlowEvalSession, address: Result<String, semio_os_flow::FlowExtensionAddressMiss>) -> Vec<ExtensionInvocation> {
-    let _ = session;
-    if !payload.ok { eprintln!("flowTessellateCancelResolve: geometry extension refused the cancel for window {}", payload.window_id); return Vec::new(); }
-    let pending=payload.output.get("ok").and_then(semio_framework_value::DslValue::as_bool)==Some(true)&&payload.output.get("pending").and_then(semio_framework_value::DslValue::as_bool)==Some(true);
-    let Ok(address) = address else { return Vec::new() };
-    if !pending { return Vec::new(); }
-    vec![ExtensionInvocation::new(address, "evaluateCancel", FlowEvalSession::preview_eval_cancel_invocation_request_json(&payload.window_id, &payload.window_kind_id), "flowTessellateCancelResolve")]
+    }
+    let pending = payload.output.get("ok").and_then(DslValue::as_bool) == Some(true)
+        && payload.output.get("pending").and_then(DslValue::as_bool) == Some(true);
+    if !payload.input_valid || !pending { return Vec::new(); }
+    let Some(address) = payload.original_input.as_ref().and_then(|input| input.get("extensionId")).and_then(DslValue::as_str) else { return Vec::new(); };
+    if !addresses.any(|known| known == address) { return Vec::new(); }
+    vec![cancel_invocation(&payload.window_id, &payload.window_kind_id, address, "evaluateCancel")]
 }
 
 /// ✅️ Folds one budgeted `tessellate` round trip into the retained session and settles the window's

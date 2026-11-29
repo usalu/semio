@@ -2,14 +2,20 @@
   "schema": "spatial.typology",
   "id": "building.building.railing",
   "version": "1.0.0",
-  "label": "Railing",
-  "description": "Guard or handrail element.",
+  "label": {
+    "native": { "en": "Railing", "de": "Geländer" },
+    "reuse": { "en": "Railing", "de": "Geländer" }
+  },
+  "description": {
+    "native": { "en": "Guard or handrail element.", "de": "Absturzsicherung oder Handlauf." },
+    "reuse": { "en": "Guard or handrail element.", "de": "Absturzsicherung oder Handlauf." }
+  },
   "primitiveKinds": ["curve"],
   "style": {
     "color": "#616161",
     "edgeColor": "#424242",
     "opacity": 0.75
   },
-  "actions": ["curve.line"],
+  "actions": ["curve.line", "building.building.placeRailingFrom2PointsAndHeight"],
   "interactions": ["building.building.placeRailing"]
 }

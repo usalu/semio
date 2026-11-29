@@ -7,6 +7,25 @@ pub fn envelope_decode_replacement(operation: semio_framework_job::OperationId, 
     semio_framework_job::ReplacementIdentity::new(operation.0, operation, generation)
 }
 
+/// 🧭️ Why one envelope decode job ended in `Fault`: the first cause it saw, kept until the operation is acknowledged so a refusal is never reported without its reason.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArtifactEnvelopeDecodeRefusal {
+    WorkerFault { detail_bytes: usize },
+    CompletedWithoutTicket,
+    SourceRejected,
+}
+
+impl ArtifactEnvelopeDecodeRefusal {
+    pub fn into_fault(self) -> semio_framework::Fault {
+        let (slug, message) = match self {
+            Self::WorkerFault { detail_bytes } => ("worker-fault", format!("artifact envelope decode worker faulted ({detail_bytes} detail bytes)")),
+            Self::CompletedWithoutTicket => ("completed-without-ticket", "artifact envelope decode worker completed without its completion ticket".to_string()),
+            Self::SourceRejected => ("source-rejected", "artifact envelope decode refused its source before any worker ran".to_string()),
+        };
+        semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(format!("artifact-envelope.decode-{slug}")), message)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArtifactEnvelopeDecodeOperationHandle {
     pub operation: semio_framework_job::OperationId,
@@ -79,6 +98,7 @@ pub struct ActiveArtifactEnvelopeDecode<P: Send + Sync + 'static, Mutation: Send
     pub session_rejected: ManuallyDrop<Option<semio_plugin_ownership::reserved_job_session::RefusedWorkerSource<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeAuthority<P, Mutation>>>>,
     pub outcome_pending: bool,
     terminal_state: Option<ActiveArtifactEnvelopeDecodeState>,
+    pub refusal: Option<ArtifactEnvelopeDecodeRefusal>,
     pub resume_pending: bool,
     pub rejected: ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
     pub completion: std::sync::Arc<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeCompletion>,
@@ -104,6 +124,7 @@ where
             session_rejected: ManuallyDrop::new(session_rejected),
             outcome_pending: false,
             terminal_state: None,
+            refusal: None,
             resume_pending: false,
             rejected: ManuallyDrop::new(None),
             completion,
@@ -121,6 +142,7 @@ where
             session_rejected: ManuallyDrop::new(None),
             outcome_pending: false,
             terminal_state: None,
+            refusal: Some(ArtifactEnvelopeDecodeRefusal::SourceRejected),
             resume_pending: false,
             rejected: ManuallyDrop::new(Some(rejected)),
             completion,
@@ -258,7 +280,8 @@ where
                 self.terminal_state=match session.checked_out_outcome(){
                     Ok(Some(semio_framework_job::JobOutcomeView::Complete{..}))if self.completion.ticket().is_some()=>{self.state=ActiveArtifactEnvelopeDecodeState::Ready;Some(ActiveArtifactEnvelopeDecodeState::Ready)},
                     Ok(Some(semio_framework_job::JobOutcomeView::Cancelled{..}))=>Some(ActiveArtifactEnvelopeDecodeState::ClosingCancelled),
-                    Ok(Some(semio_framework_job::JobOutcomeView::Fault{..}|semio_framework_job::JobOutcomeView::Complete{..}))=>Some(ActiveArtifactEnvelopeDecodeState::ClosingFault),
+                    Ok(Some(semio_framework_job::JobOutcomeView::Fault{detail,..}))=>{self.refusal.get_or_insert(ArtifactEnvelopeDecodeRefusal::WorkerFault{detail_bytes:detail.len()});Some(ActiveArtifactEnvelopeDecodeState::ClosingFault)},
+                    Ok(Some(semio_framework_job::JobOutcomeView::Complete{..}))=>{self.refusal.get_or_insert(ArtifactEnvelopeDecodeRefusal::CompletedWithoutTicket);Some(ActiveArtifactEnvelopeDecodeState::ClosingFault)},
                     Ok(_)=>None,
                     Err(_)=>return Ok(PluginLifecycleStep::Blocked{reason:"envelope worker original outcome cannot be borrowed"}),
                 };
@@ -299,6 +322,11 @@ where
             ActiveArtifactEnvelopeDecodeState::Complete if self.cancel.is_cancelled_now() => ArtifactEnvelopeDecodeOperationPoll::Cancelled,
             ActiveArtifactEnvelopeDecodeState::Complete => ArtifactEnvelopeDecodeOperationPoll::Fault,
         }
+    }
+
+    /// 🧭️ The recorded cause of a `Fault` poll, if the decode job kept one.
+    pub fn refusal_fault(&self) -> Option<semio_framework::Fault> {
+        self.refusal.map(ArtifactEnvelopeDecodeRefusal::into_fault)
     }
 
     pub fn terminal_is_empty(&self, completed: &store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordRegistry<P, Mutation>) -> bool {

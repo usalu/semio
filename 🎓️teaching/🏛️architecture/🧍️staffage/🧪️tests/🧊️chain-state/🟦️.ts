@@ -182,7 +182,7 @@ describe("🧊️ depth is the extent of the shape in its own 3D carry", () => {
     const grill = find("charcoal-grill");
     const state = evaluate(grill, { kind: "pose", pose: "cold-closed" }, select(50));
     for (const view of ["elevation", "front", "plan"] as const)
-      for (const { shape } of state.shapes[view]) expect(shapeDepth(state, shape, view), `${view} ${shape.id}`).toBeCloseTo(restShapeDepth(grill, shape, view), 9);
+      for (const { shape } of state.shapes[view]) expect(shapeDepth(state, shape, view), `${view} ${shape.id}`).toBeCloseTo(restShapeDepth(grill, shape, view, state.representation), 9);
   });
 
   it("ranks the right of the asset nearer in the elevation when its bone sits beside the symmetry plane", () => {
@@ -194,7 +194,7 @@ describe("🧊️ depth is the extent of the shape in its own 3D carry", () => {
     const shapes = (person.representations["50"] as unknown as { geometry: { elevation: { id: string; bone: string }[] } }).geometry.elevation;
     const right = shapes.find((s) => s.bone === "upper-arm-r")! as Parameters<typeof restShapeDepth>[1];
     const left = shapes.find((s) => s.bone === "upper-arm-l")! as Parameters<typeof restShapeDepth>[1];
-    expect(restShapeDepth(person, right, "elevation")).toBeGreaterThan(restShapeDepth(person, left, "elevation") + 0.4);
+    expect(restShapeDepth(person, right, "elevation", { kind: "none" })).toBeGreaterThan(restShapeDepth(person, left, "elevation", { kind: "none" }) + 0.4);
   });
 });
 

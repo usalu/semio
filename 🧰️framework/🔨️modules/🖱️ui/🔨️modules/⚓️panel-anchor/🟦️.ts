@@ -59,23 +59,17 @@ export function anchorPositionStyle(anchor: Anchor, inset = "0px"): React.CSSPro
 }
 
 /**
- * 🔓️ Open chrome-hosted {@link Panel} position — a top panel pulls the window-chrome cap into the navbar
- * band where {@link PanelChromeTabBar} parked the folded toggles, so opening unfolds in place instead of
- * jumping the chips into the canvas. The cap is exactly as tall as the band (`--panel-header-height`
- * is set to the band height) and starts on the band's outer edge, so its tab frame shares the band's lines. Max height
- * grows by the same overhang and stops one footer band short, so the body fills the canvas region without covering the folded bottom
- * panel chips (`Canvas` `bottomChips`) that share the same column. A bottom panel has no band to overhang: its
- * folded toggles are glass chips inside the canvas frame's bottom edge (`Canvas` `bottomChips`), so the open cap lands
- * on the same row inside the canvas rectangle.
+ * 🔓️ Aligns an open panel cap with its folded tab row in the navbar or footer.
  * @see {@link anchorPositionStyle}
  */
 export function chromeHostedOpenPanelPositionStyle(anchor: Anchor): React.CSSProperties {
   const style: Record<string, unknown> = { ...anchorPositionStyle(anchor) };
   const vertical = anchorVertical(anchor);
   style["--panel-header-height"] = vertical === "bottom" ? "var(--footer-band-height)" : "var(--navbar-band-height)";
-  if (vertical === "top") {
-    style.top = "calc(-1 * var(--navbar-band-height))";
-    style.maxHeight = "calc(100% + var(--navbar-band-height) - var(--footer-band-height))";
+  if (vertical === "top" || vertical === "bottom") {
+    const band = style["--panel-header-height"];
+    style[vertical] = `calc(-1 * ${band})`;
+    style.maxHeight = `calc(100% + ${band})`;
   }
   return style as React.CSSProperties;
 }

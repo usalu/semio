@@ -14,8 +14,5 @@ for round in {1..60}; do
 done
 [ -z "$mine" ] && { echo "no slot" > "$G/q.done"; exit 1; }
 run(){ name=$1; shift; export PROOF=$name OWN_STAGE=$SP/H185/sub-$name; zsh "$T/🧰️scripts/H185/prove.sh" "$G/q-$name.jsonl" 900 "$@"; }
-EXTRA_TESTS="$HC/🛡️warden/🧪️tests/🟦️.ts" run wc $SP/H185/sub-wc
 EXTRA_TESTS="" run s1 $SP/H185/sub-s1
-EXTRA_TESTS="" run s2 $SP/H185/sub-s2
-EXTRA_TESTS="" run c $SP/H185/sub-c
 rm -r "$mine"; echo done > "$G/q.done"

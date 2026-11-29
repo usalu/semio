@@ -1,10 +1,10 @@
 //! 🎟️ Projects pure point hull drafts into the native publication error contract.
 
-use semio_framework_3d_brep_construction::point_hull::{HullDraft as GeometryHullDraft, HullRefusal};
+use semio_framework_3d_brep_solid_boundaries::point_hull::{HullDraft as GeometryHullDraft, HullRefusal};
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use super::EVec3;
 
-pub(super) use semio_framework_3d_brep_construction::point_hull::HullBoundary;
+pub(super) use semio_framework_3d_brep_solid_boundaries::point_hull::HullBoundary;
 
 fn value_refusal(refusal: HullRefusal) -> ValueError {
     match refusal {

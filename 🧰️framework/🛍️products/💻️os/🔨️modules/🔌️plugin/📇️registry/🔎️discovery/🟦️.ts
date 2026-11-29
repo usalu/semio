@@ -7,7 +7,7 @@ import { canonicalPrimaryFilenameForKind, loadCatalogTaxonomy, registryCatalogIn
 import { discoverCatalogPackages } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/🧲️registry-catalog-projection/🟦️.ts";
 import { declaredComponentDeploymentDirectoryV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📇️catalog/🚚️deployment/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { decodeRegistryDescriptorV1, REGISTRY_HOST_APP_CHANNEL_VERSION, StaleChannelDescriptorError } from "../🧬️schema/🟦️.ts";
+import { decodeRegistryDescriptorV1, InvalidDescriptorError, REGISTRY_HOST_APP_CHANNEL_VERSION, StaleChannelDescriptorError } from "../🧬️schema/🟦️.ts";
 import { closeProjectedPluginV1 } from "../📖️catalog-view/🟦️.ts";
 
 
@@ -372,12 +372,12 @@ export function generatePluginRegistryReport(repoRoot = findWorkspaceRoot(), opt
     try {
       admitted.push(parseDeployedRegistryEntryV1(parseCompiledComponentOwnerV1(path, repoRoot, options.view)));
     } catch (error) {
-      if (!(error instanceof StaleChannelDescriptorError)) throw error;
+      if (!(error instanceof StaleChannelDescriptorError) && !(error instanceof InvalidDescriptorError)) throw error;
       const { pluginId, cratePath } = parseComponentSourceOwnerV1(path, repoRoot, options.view);
-      diagnostics.push({ code: "stale-channel", pluginId, cratePath, descriptorChannel: error.descriptorChannel, hostChannel: error.hostChannel });
+      diagnostics.push(error instanceof StaleChannelDescriptorError ? { code: "stale-channel", pluginId, cratePath, descriptorChannel: error.descriptorChannel, hostChannel: error.hostChannel } : { code: "invalid-descriptor", pluginId, cratePath, detail: error.detail });
     }
   }
-  if (diagnostics.length && options.staleChannel !== "exclude") throw new Error(`stale-channel descriptors refused (host app channel ${REGISTRY_HOST_APP_CHANNEL_VERSION}): ${diagnostics.map((row) => `${row.pluginId} (${row.cratePath})`).join(", ")}`);
+  if (diagnostics.length && options.staleChannel !== "exclude") throw new Error(`stale-channel descriptors refused (host app channel ${REGISTRY_HOST_APP_CHANNEL_VERSION}): ${diagnostics.map((row) => `${row.pluginId} (${row.cratePath})${row.code === "invalid-descriptor" ? `: ${row.detail}` : ""}`).join(", ")}`);
   const withheld = new Set(diagnostics.map((row) => row.pluginId));
   let entries = admitted;
   for (let changed = true; changed;) {
@@ -406,6 +406,7 @@ export function parseRegistryChannelDiagnosticsV1(text: string): readonly Regist
     const value = row as Record<string, unknown>;
     if (typeof value.pluginId !== "string" || typeof value.cratePath !== "string") throw new Error(`${REGISTRY_DIAGNOSTICS_FILE} row lacks its plugin identity`);
     if (value.code === "stale-channel" && typeof value.hostChannel === "number" && Object.keys(value).length === 5) return value as RegistryChannelDiagnosticV1;
+    if (value.code === "invalid-descriptor" && typeof value.detail === "string" && Object.keys(value).length === 4) return value as RegistryChannelDiagnosticV1;
     if (value.code === "stale-channel-dependency" && typeof value.dependency === "string" && Object.keys(value).length === 4) return value as RegistryChannelDiagnosticV1;
     throw new Error(`${REGISTRY_DIAGNOSTICS_FILE} row has an undeclared shape`);
   });
@@ -474,9 +475,10 @@ export type GeneratePluginRegistryOptions = {
   readonly staleChannel?: "refuse" | "exclude";
 };
 
-/** 🩺️ One plugin the dev catalog withholds until it is re-described against the host app channel. */
+/** 🩺️ One plugin the dev catalog withholds until it is re-described against the host app channel and descriptor contract. */
 export type RegistryChannelDiagnosticV1 = Readonly<
   | { code: "stale-channel"; pluginId: string; cratePath: string; descriptorChannel: unknown; hostChannel: number }
+  | { code: "invalid-descriptor"; pluginId: string; cratePath: string; detail: string }
   | { code: "stale-channel-dependency"; pluginId: string; cratePath: string; dependency: string }
 >;
 

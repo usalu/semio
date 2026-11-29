@@ -31,7 +31,7 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
     openDocumentSessionsRef, captureDialogOrigin, presencePeersByRuntimeKey, loadedPluginsRef, navigateHistory,
     sessionRoute, focusedApp, focusedPanelBodyStores, focusedHistoryV1, historyCheckpointId, focusedTimeTravel,
     focusedHistoryEntries, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, onAction,
-    currentDocumentRuntimeKey, focusedBrowserActorPanels
+    currentDocumentRuntimeKey, focusedBrowserActorPanels, resolvedTargetViewState
   } = core;
   //#region FrameworkOsShell
   //#region 🔖️CheckIn — ticket §C5 "when the user edits an artifact, the mutations are saved and
@@ -111,7 +111,7 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
         const touch = async (plugin: PluginWasmHandle, targetSession: ActiveSession) => {
           if (!identityIsCurrent() || !plugin.handleCommand) return;
           const wire = encodeAppCommandInvocation(plugin.pluginId, targetSession.app, "touchArtifact", { id: artifactId, nowMs: Date.now(), actor: identity.userId });
-          await plugin.handleCommand(targetSession.instanceId, wire, targetSession.viewState);
+          await plugin.handleCommand(targetSession.instanceId, wire, resolvedTargetViewState(targetSession));
         };
         const liveEntry = currentDocumentId === SPACE_INDEX_DOCUMENT_ID && currentDocumentRuntimeKey !== null ? openDocumentSessionsRef.current.get(currentDocumentRuntimeKey) : undefined;
         if (liveEntry?.scope?.spaceId === spaceId && liveEntry.session.app.role === "editor") {
@@ -149,7 +149,7 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
       } catch (touchError) {
       }
     },
-    [currentDocumentId, currentDocumentRuntimeKey, retireDocumentAttachment],
+    [currentDocumentId, currentDocumentRuntimeKey, resolvedTargetViewState, retireDocumentAttachment],
   );
 
   /** 🪟️ Fires `commitCheckpoint` through the SAME action funnel the History panel's own quick

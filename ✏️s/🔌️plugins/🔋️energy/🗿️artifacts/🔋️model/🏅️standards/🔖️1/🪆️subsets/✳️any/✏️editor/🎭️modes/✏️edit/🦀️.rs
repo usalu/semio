@@ -34,14 +34,12 @@ use semio_plugin::{WindowLayoutNode, Axis};
 pub const ENERGY_MODEL_EDIT_MODE_ID: &str = "edit";
 
 //#region 🪟️SharedWindowActions
-/// 🪟️ The verbs a WINDOW renders but any window may have to dispatch — the simulation window's three
+/// 🪟️ The whole-artifact verbs a WINDOW renders but any window may have to dispatch — the simulation window's three
 /// config/document verbs (its settings tree and the inspector's own result-field select both reach
-/// `set-result-field`), plus the two creation verbs the app keybindings `mod+shift+n`/`mod+shift+s`
-/// fire. They are declared app-level for exactly the reason `semio_s_artifact_energy_model_editor_commands::inspector_action_definitions` is: an
-/// action a window kind lists in its own `actions` is copied onto NO other window, so the chord is
-/// refused with `window kind … does not own action …` whenever another window holds focus.
-pub fn window_shared_action_definitions() -> Vec<semio_plugin::ActionDefinition> {
-    vec![simulation::settings_action(), simulation::result_field_action(), simulation::run_period_action(), structure::create_surface_action(), zones::create_zone_action(), zones::rename_zone_action()]
+/// `set-result-field`), the surface construction assignment and the creation verbs the app keybindings `mod+shift+n`/`mod+shift+s`
+/// fire. They are commands of the artifact, like `semio_s_artifact_energy_model_editor_commands::inspector_action_definitions`, so no window has to own them.
+pub fn window_shared_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
+    vec![simulation::settings_command(), simulation::result_field_command(), simulation::run_period_command(), structure::create_surface_command(), structure::assign_surface_construction_command(), zones::create_zone_command(), zones::rename_zone_command()]
 }
 //#endregion 🪟️SharedWindowActions
 

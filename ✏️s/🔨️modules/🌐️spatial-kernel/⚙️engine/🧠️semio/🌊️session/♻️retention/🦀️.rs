@@ -87,7 +87,7 @@ impl SessionRetention {
             let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;let mut owner=session.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;let registry=owner.original_mut().ok_or_else(ownership_busy)?;
             if grant.maximum_depth<registry.jobs.next_extract_slot_depth_demand(self.slot)?.max(1){return Ok(ownership_progress());}
             if self.slot>=registry.jobs.slot_count(){self.phase=6;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress {copied_items:1,..Default::default()}));}
-            if let Some(original)=registry.jobs.extract_slot_if(self.slot,|key,value|!value.retired&&kernel.contains_live_handle(&key.0)){self.job=Some(controlled(original));}self.slot+=1;Ok(Self::advance())
+            if let Some(original)=registry.jobs.extract_slot_if(self.slot,|key,value|!value.retired&&kernel.contains_live_handle(&key.0.0)){self.job=Some(controlled(original));}self.slot+=1;Ok(Self::advance())
         }else{Ok(RetainedCloneStep::Complete(Default::default()))}
     }
     pub(super) fn cancel(&mut self){self.cancelled=true;self.body.cancel();}
@@ -97,7 +97,7 @@ impl SessionRetention {
 #[cfg(test)]
 #[test]
 fn original_session_retention_transfers_incoming_keys_and_closes_removed_rows(){
-    use super::physical_session_custody::observe;
+    use super::physical_session_custody::{close_with_grant, observe};
     let port:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌐️geometry/🧪️tests/🧫️fixtures/🎟️work.json")).unwrap();
     let topology:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧪️tests/🧫️fixtures/🎟️reachability/🔣️.json")).unwrap();
     let law=&topology["retention"];assert_eq!(law["keptBoxes"],1);assert_eq!(law["removedBoxes"],1);
@@ -108,12 +108,12 @@ fn original_session_retention_transfers_incoming_keys_and_closes_removed_rows(){
         while !job.terminal_is_empty(){
             if cancel&&turns==10{let(_,heap)=observe(||job.cancel());assert_eq!(heap,(0,0));}
             let copy=job.demand(&source,0).unwrap().copy_bytes;let demand=job.demand(&source,copy).unwrap();let grant=RetainedCloneGrant {maximum_items:law["itemsPerTurn"].as_u64().unwrap() as usize,maximum_copy_bytes:copy,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
-            let(step,heap)=observe(||job.step(&source,RetainedCloneGrant {maximum_items:0,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));
-            let(step,heap)=observe(||job.step(&source,grant).unwrap());assert_eq!(step.progress(),job.normal_step_progress());assert!(step.progress().fits(grant));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;turns+=1;assert!(turns<100000);
+            let(step,heap)=observe(||close_with_grant(RetainedCloneGrant {maximum_items:0,..grant}, |effect| job.step(&source,effect)).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));
+            let(step,heap)=observe(||close_with_grant(grant, |effect| job.step(&source,effect)).unwrap());assert_eq!(step.progress(),job.normal_step_progress());assert!(step.progress().fits(grant));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;turns+=1;assert!(turns<100000);
         }
         {let kernel=source.kernel().try_lock().unwrap();assert!(kernel.contains_live_handle(kept.as_str()));assert_eq!(kernel.contains_live_handle(discard.as_str()),cancel);}
         let(_,heap)=observe(||drop(job));assert_eq!(heap,(0,0));
-        let(mut caller,heap)=observe(||controlled((kept.0,discard.0)));assert_eq!(heap,(0,0));while !caller.terminal_is_empty(){let copy=caller.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:caller.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:caller.next_release_byte_demand().unwrap(),maximum_depth:caller.next_depth_demand().unwrap()};let(step,heap)=observe(||caller.step(grant).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}let(_,heap)=observe(||drop(caller));assert_eq!(heap,(0,0));
-        let(mut capture,heap)=observe(||SessionCapture::owned(source));assert_eq!(heap,(0,0));while !capture.terminal_is_empty(){let copy=capture.next_close_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:capture.next_close_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:capture.next_close_release_byte_demand().unwrap(),maximum_depth:capture.next_close_depth_demand().unwrap()};let(step,heap)=observe(||capture.close_step(grant).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}let(_,heap)=observe(||drop(capture));assert_eq!(heap,(0,0));assert_eq!(born,freed);
+        let(mut caller,heap)=observe(||controlled((kept.0,discard.0)));assert_eq!(heap,(0,0));while !caller.terminal_is_empty(){let copy=caller.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:caller.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:caller.next_release_byte_demand().unwrap(),maximum_depth:caller.next_depth_demand().unwrap()};let(step,heap)=observe(||close_with_grant(grant, |effect| settled_step(caller.step(copy,effect))).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}let(_,heap)=observe(||drop(caller));assert_eq!(heap,(0,0));
+        let(mut capture,heap)=observe(||SessionCapture::owned(source));assert_eq!(heap,(0,0));while !capture.terminal_is_empty(){let copy=capture.next_close_copy_byte_demand().unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:capture.next_close_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:capture.next_close_release_byte_demand().unwrap(),maximum_depth:capture.next_close_depth_demand().unwrap()};let(step,heap)=observe(||close_with_grant(grant, |effect| capture.close_step(effect)).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}let(_,heap)=observe(||drop(capture));assert_eq!(heap,(0,0));assert_eq!(born,freed);
     }
 }

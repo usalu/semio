@@ -24,11 +24,12 @@ async fn the_windows_accept_their_tools_and_the_schedule_none() {
     let sheet_only = UTILITIES.iter().filter(|row| row.windows == &[sheet::WINDOW_KIND_ID][..]).count();
     assert!(sheet_only > 0 && for_window(sheet::WINDOW_KIND_ID).len() > sheet_only, "the sheet has its own tools beside the shared ones");
     assert_eq!(for_window(plan::WINDOW_KIND_ID).len(), UTILITIES.len() - sheet_only, "the plan accepts every tool but the ones of the sheet");
-    assert_eq!(for_window(section::WINDOW_KIND_ID).len(), 1, "the section accepts the select tool and its storey height handle");
+    let mut in_section: Vec<String> = for_window(section::WINDOW_KIND_ID).iter().map(|utility| utility.as_str().to_string()).collect();
+    in_section.sort();
+    assert_eq!(in_section, ["curtain-cell", "curtain-grid", DEFAULT_UTILITY], "the section accepts the select tool with its storey height handle and the two curtain wall tools");
     assert!(for_window(world::WINDOW_KIND_ID).iter().any(|utility| utility.as_str() == "wall"));
     assert!(for_window("bim-edit-schedule").is_empty());
     assert_eq!(definitions().len(), UTILITIES.len());
-    assert!(for_window(section::WINDOW_KIND_ID).iter().all(|utility| utility.as_str() == DEFAULT_UTILITY));
 }
 
 #[semio_framework_async_macros::async_test]

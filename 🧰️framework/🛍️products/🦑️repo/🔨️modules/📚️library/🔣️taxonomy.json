@@ -31453,7 +31453,7 @@
       "packageGeneration": {
         "kind": "wgpu-package-artifacts",
         "catalogPath": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪪️package-catalog.json",
-        "catalogSha256": "da60f6abcab3902cd6a77fa3d7144c905184c419ddfe5d163267508555227d9e",
+        "catalogSha256": "597fffe754b7beae4e962f9cf5192849548c66c60883729ce4a0271a3349d7dd",
         "previewInput": {
           "protocol": "package-projected-inputs-v1",
           "maxBytes": 67108864,
@@ -31568,6 +31568,10 @@
             "@semio-tech/framework-kernel/plugin-registry": {
               "manifestPath": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🗂️plugin-registry/🟦️.ts"
+            },
+            "@semio-tech/framework-manifest/localized-labels": {
+              "manifestPath": "🧰️framework/🔨️modules/🛂️manifest/package.json",
+              "entryPath": "🧰️framework/🔨️modules/🛂️manifest/🏷️localized-labels/🟦️.ts"
             },
             "@semio-tech/framework-os/modules/renderer/engine/elements/AgentBridge/offer": {
               "manifestPath": "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/package.json",
@@ -32025,6 +32029,7 @@
             "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/🎬️action-types-and-semantics/🟦️.ts",
+            "🧰️framework/🔨️modules/🛂️manifest/🏷️localized-labels/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/🏷️ui-contract-and-canvas-types/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/👁️view-state-and-public-invocation/🟦️.ts",
             "🧰️framework/🔨️modules/🛂️manifest/📋️app-definition-refresh-and-context-menu/🟦️.ts",
@@ -32519,7 +32524,9 @@
         "🧰️framework/🔨️modules/🚪️io/🧬️schema/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🟦️.ts",
+        "🧰️framework/🔨️modules/🛂️manifest/package.json",
         "🧰️framework/🔨️modules/🛂️manifest/🎬️action-types-and-semantics/🟦️.ts",
+        "🧰️framework/🔨️modules/🛂️manifest/🏷️localized-labels/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/🏷️ui-contract-and-canvas-types/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/👁️view-state-and-public-invocation/🟦️.ts",
         "🧰️framework/🔨️modules/🛂️manifest/📋️app-definition-refresh-and-context-menu/🟦️.ts",

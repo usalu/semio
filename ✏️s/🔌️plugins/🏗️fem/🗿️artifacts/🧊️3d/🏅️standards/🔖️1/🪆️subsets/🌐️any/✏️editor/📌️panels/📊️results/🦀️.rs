@@ -235,7 +235,7 @@ pub fn render(doc: &Fem3dSnapshot, window: Option<&Fem3dResultsWindowConfig>, cl
                 [
                     select_row("fem3d-play-results.source", labels.source.as_str(), &source, &sources, DISPLAY_ACTION, "sourceId", window_id),
                     select_row("fem3d-play-results.mode", labels.mode.as_str(), result_mode_value(window.result_mode), &modes, DISPLAY_ACTION, "mode", window_id),
-                    number_row("fem3d-play-results.mode-index", labels.mode_index.as_str(), f64::from(window.result_mode_index), 1.0, DISPLAY_ACTION, "modeIndex", window_id),
+                    number_row("fem3d-play-results.mode-index", labels.mode_index.as_str(), f64::from(semio_s_fem_app_surface::mode_number_of_index(window.result_mode_index)), 1.0, DISPLAY_ACTION, "modeIndex", window_id),
                 ],
             ),
             section("fem3d-play-results.playback", labels.playback.as_str(), playback),

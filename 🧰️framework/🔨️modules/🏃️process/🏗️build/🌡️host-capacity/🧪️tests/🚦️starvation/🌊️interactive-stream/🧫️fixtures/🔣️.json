@@ -1,0 +1,11 @@
+{
+ "_comment": "Hand-authored inputs: a batch request that needs more than the stream leaves free waits beside a stream of interactive requests that keeps the room saturated; the expected admission second comes from the independent Python oracle, never from the TypeScript implementation.",
+ "stepSeconds": 5,
+ "horizonSeconds": 2400,
+ "agingSeconds": 300,
+ "totalMegabytes": 16384,
+ "foreignMegabytes": 2500,
+ "floorMegabytes": 4096,
+ "head": {"megabytes": 7000},
+ "stream": {"megabytes": 2600, "arrivalEverySeconds": 10, "runSeconds": 300, "initialEndSeconds": [100, 150]}
+}

@@ -1,10 +1,26 @@
+import {existsSync, readFileSync} from "node:fs";
+import {resolve} from "node:path";
 import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type {DevServeSpawnRequestV1} from "../../../🚀️local-hub/🏃️execution/🟦️.ts";
 import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 
 export type TimeTravelPlaygroundV1 = Readonly<{ variant: string; aliases: readonly string[]; ports: Readonly<{ react: number; wgpu: number }>; compositionConfigPath?: string }>;
-export type TimeTravelServeSelectionV1 = Readonly<{ universal: boolean; url: string; renderer: "react" | "wgpu"; explicit?: string; scenarioVariant?: string }>;
+export type TimeTravelServeSelectionV1 = Readonly<{ activated?: boolean; universal: boolean; url: string; renderer: "react" | "wgpu"; explicit?: string; scenarioVariant?: string }>;
+
+/** 📚️ The playground catalog root of a run: the launcher's `SEMIO_PLUGIN_CATALOG`, else the output root the catalog owner's publication manifest declares; absent while neither exists. */
+export function timeTravelCatalogRootV1(repoRoot: string, env: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
+  if (env.SEMIO_PLUGIN_CATALOG !== undefined) return resolve(repoRoot, env.SEMIO_PLUGIN_CATALOG);
+  const publication = resolve(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json");
+  return existsSync(publication) ? resolve(repoRoot, (JSON.parse(readFileSync(publication, "utf8")) as { outputRoot: string }).outputRoot) : undefined;
+}
+
+/** 📥️ Records the catalog root of a run in its environment, so the activation and the serve it starts read the same catalog as the run itself; an environment without any catalog stays untouched. */
+export function adoptTimeTravelCatalogV1(repoRoot: string, env: Record<string, string | undefined> = process.env): string | undefined {
+  const root = timeTravelCatalogRootV1(repoRoot, env);
+  if (root !== undefined) env.SEMIO_PLUGIN_CATALOG = root;
+  return root;
+}
 
 /** 🚀️ Selects a declared playground for a history serve: the scenario's own for a specialized journey, else the one a universal route, explicit variant or catalog port names. */
 export function timeTravelServeVariantV1(selection: TimeTravelServeSelectionV1, catalog: readonly TimeTravelPlaygroundV1[]): string {
@@ -40,6 +56,7 @@ export function timeTravelServeRequestV1(selection: TimeTravelServeSelectionV1 &
   const request: DevServeSpawnRequestV1 = {
     variant, renderer: selection.renderer, profile, port: selection.port, hubUrl: null, logPath: selection.logPath,
     ...(compositionConfigPath === undefined ? {} : {compositionConfigPath}),
+    ...(selection.activated === true ? {activated: true} : {}),
   };
   const errors = validateJsonSchemaSubset(schema.$defs.DevServeSpawnRequestV1, request);
   if (errors.length) throw Error("Declared time-travel serve request refused: " + errors.join("; "));

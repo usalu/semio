@@ -161,6 +161,7 @@ pub struct PreviewRunReceipt {
     pub releases: usize,
     pub run_actions: Vec<String>,
     pub state: Option<String>,
+    pub deliveries: Vec<semio_plugin::artifact_app_laws::ExtensionDeliveryCost>,
 }
 
 /// 🔁️ The REAL served loop for EITHER surface, with nothing hand-addressed: `pending_effects` off the
@@ -181,6 +182,7 @@ pub async fn drive_preview_run<P: PluginApp>(app: &mut P, shell_view: &semio_plu
         }
         let settled = settle_extension_invocations(app, action_meta.instance_id, &action_meta, serve, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.expect("in-process extension round trip");
         receipt.answered += settled.answered;
+        receipt.deliveries.extend(settled.deliveries);
         effects.extend(settled.effects);
         let dispatches: Vec<(String, Option<semio_framework_value::DslValue>)> = std::mem::take(&mut effects)
             .into_iter()

@@ -78,7 +78,7 @@ async fn layer_baking_at_asset_capacity_publishes_and_restores_retained_history(
         let files=store::os_store::text_format::print_document_pack(&envelope).await.unwrap();context::retire_raster_envelope(envelope);
         semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
         let before=app.snapshot().unwrap();assert_eq!(before.assets.len(),64);
-        let command=if merge {RasterCommand::MergeDown(MergeDown {layer_id:"upper".into()})} else {RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:"Image".into()})};
+        let command=if merge {RasterCommand::MergeDown(MergeDown {layer_id:"upper".into()})} else {RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:Some("Image".into())})};
         context::dispatch(&mut app,command).await;
         let after=app.snapshot().unwrap();assert_eq!(after.layers.len(),if merge {2} else {1});assert_eq!(composite(&after).image,composite(&before).image);
         context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert_eq!(undone,before);retire(undone);

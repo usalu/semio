@@ -176,3 +176,38 @@ fn a_loop_or_waveform_pick_is_remembered_for_the_panel_3d() {
     let remembered = results::config::remembered("results-remember").expect("remembered").animation;
     assert_eq!((remembered.loop_mode, remembered.waveform), (FemLoopMode::PingPong, FemWaveform::Sine));
 }
+
+/// 🛟️ LAW: a playback gesture refused after its shared child frontier was captured (the tag names a window the roster lacks) answers a typed refusal and hands the frontier back to its pending owner, so the guest never panics on an unretired original alias and the app closes terminal-empty.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_playback_gesture_returns_its_captured_frontier_and_never_panics_3d() {
+    let mut app = fem3d_app();
+    let refusal = crate::context::dispatch_refused(&mut app, animation(SetResultAnimation { playing: Some(true), window_id: Some("results-ghost".into()), ..blank() })).await;
+    assert!(refusal.contains("fem.window.stale"), "{refusal}");
+    assert!(!refusal.contains("expected window kind"), "{refusal}");
+    close(&mut app);
+}
+
+/// 🎯️ LAW: the playback toggle dispatched while a NON-results window holds focus (the Space chord resolved to the hovered results window, the shell addressing it by `windowId`) addresses the results window it is tagged with and toggles ITS playback, with no invariant fault from the targeted transient capture.
+#[semio_framework_async_macros::async_test]
+async fn the_playback_toggle_with_a_model_window_focused_toggles_the_results_window_3d() {
+    let mut app = fem3d_app();
+    let tagged = SetResultAnimation { window_id: Some("results-left".into()), ..blank() };
+    let chord = ViewModel { focused_window_id: Some("model-left".into()), ..crate::context::split_view("results-left") };
+    crate::context::dispatch_in(&mut app, animation(tagged), chord).await;
+    assert!(published(&mut app).await.playing, "the toggle started the results window's playback");
+    close(&mut app);
+}
+
+/// 🚫️ LAW: a playback command whose tag names a window of ANOTHER kind (the focused model window) or that names no window under a focused model window is refused with a typed `fem.window.*` fault; the runtime's invariant fault ("expected window kind") never surfaces and the app closes terminal-empty.
+#[semio_framework_async_macros::async_test]
+async fn a_playback_gesture_addressed_to_a_non_results_window_is_refused_typed_3d() {
+    let mut app = fem3d_app();
+    let tagged = crate::context::dispatch_refused_in(&mut app, animation(SetResultAnimation { window_id: Some("model-left".into()), ..blank() }), crate::context::split_view("model-left")).await;
+    assert!(tagged.contains("fem.window.stale"), "{tagged}");
+    let untagged = crate::context::dispatch_refused_in(&mut app, animation(blank()), crate::context::split_view("model-left")).await;
+    assert!(untagged.contains("fem.window.kind"), "{untagged}");
+    for refusal in [&tagged, &untagged] {
+        assert!(!refusal.contains("expected window kind"), "{refusal}");
+    }
+    close(&mut app);
+}

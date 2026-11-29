@@ -1,0 +1,25 @@
+{
+  "why": "Which declaration a surface dispatch id without a command address resolves to. An id that is a window or app action stays an action; otherwise the first declaration wins in the order active mode, app, plugin. Rust `resolve_declared_command_address` and TypeScript `resolveProgramCommandAddressV1` both answer these rows.",
+  "pluginId": "note",
+  "app": {
+    "id": "note.editor",
+    "actions": ["appendParagraph", "zoom"],
+    "windowKindActions": ["pan", "rename"],
+    "commands": ["addLayer", "refresh", "shared"],
+    "modes": [{ "id": "edit", "commands": ["accept", "shared"] }, { "id": "review", "commands": ["approve"] }]
+  },
+  "pluginCommands": ["sync", "refresh"],
+  "cases": [
+    { "name": "an app action stays an action", "id": "appendParagraph", "activeModeId": "edit", "expected": null },
+    { "name": "a window action stays an action", "id": "pan", "activeModeId": "edit", "expected": null },
+    { "name": "an app command resolves to the app owner", "id": "addLayer", "activeModeId": "edit", "expected": { "owner": { "app": { "pluginId": "note", "appId": "note.editor" } }, "commandId": "addLayer" } },
+    { "name": "an active mode command resolves to the mode owner", "id": "accept", "activeModeId": "edit", "expected": { "owner": { "mode": { "pluginId": "note", "appId": "note.editor", "modeId": "edit" } }, "commandId": "accept" } },
+    { "name": "the active mode wins over the app", "id": "shared", "activeModeId": "edit", "expected": { "owner": { "mode": { "pluginId": "note", "appId": "note.editor", "modeId": "edit" } }, "commandId": "shared" } },
+    { "name": "an inactive mode command does not resolve", "id": "approve", "activeModeId": "edit", "expected": null },
+    { "name": "the same command resolves once its mode is active", "id": "approve", "activeModeId": "review", "expected": { "owner": { "mode": { "pluginId": "note", "appId": "note.editor", "modeId": "review" } }, "commandId": "approve" } },
+    { "name": "an app command shadowing a plugin command resolves to the app", "id": "refresh", "activeModeId": "edit", "expected": { "owner": { "app": { "pluginId": "note", "appId": "note.editor" } }, "commandId": "refresh" } },
+    { "name": "a plugin-scope command never resolves", "id": "sync", "activeModeId": "edit", "expected": null },
+    { "name": "no active mode skips mode commands", "id": "accept", "activeModeId": null, "expected": null },
+    { "name": "an undeclared id resolves to nothing", "id": "nothing", "activeModeId": "edit", "expected": null }
+  ]
+}

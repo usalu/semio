@@ -40,6 +40,9 @@ describe("🎨 active chrome", () => {
     window.location.hash = "#/all";
     await waitFor(() => expect(root.querySelector('a[href="#/all"]')?.getAttribute("aria-current")).toBe("page"));
     const all = root.querySelector('a[href="#/all"]')!;
+    expect(home.parentElement).toBe(all.parentElement);
+    expect(home.parentElement?.hasAttribute("data-shared-border-cells")).toBe(true);
+    expect([home, all].every(link => link.hasAttribute("data-shared-border-cell"))).toBe(true);
     expect(tokens(all)).toContain("text-primary");
     expect(tokens(all)).not.toContain("underline");
     expect(home.hasAttribute("aria-current")).toBe(false);

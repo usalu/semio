@@ -162,8 +162,26 @@ pub mod context {
 
     /// 🚫️ Dispatches one typed command whose retained operation the app refuses and returns the refusal's debug text, so a law can pin the fault code and then the unchanged document.
     pub async fn dispatch_refused(app: &mut Fem3dApp, command: Fem3dCommand) -> String {
+        let view_state = view(window_kind_for(&command));
+        dispatch_refused_in(app, command, view_state).await
+    }
+
+    /// 🪟️ A split layout of one model and one results window with `focused` ("model-left" or "results-left") holding focus — the roster a chord or a panel control dispatches under.
+    pub fn split_view(focused: &str) -> ViewModel {
+        ViewModel {
+            window_id: Some(focused.into()),
+            window_instances: vec![
+                ViewWindowInstance { id: "model-left".into(), window_kind_id: edit::windows::model::FEM3D_WINDOW_MODEL.into() },
+                ViewWindowInstance { id: "results-left".into(), window_kind_id: edit::windows::results::FEM3D_WINDOW_RESULTS.into() },
+            ],
+            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+        }
+    }
+
+    /// 🚫️ [`dispatch_refused`] under an explicit view model.
+    pub async fn dispatch_refused_in(app: &mut Fem3dApp, command: Fem3dCommand, view_state: ViewModel) -> String {
         let mut action = meta("local");
-        action.view_state = Some(std::sync::Arc::new(view(window_kind_for(&command))));
+        action.view_state = Some(std::sync::Arc::new(view_state));
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
         let settled = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
         format!("{:?}", settled.err().expect("the operation is refused"))

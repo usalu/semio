@@ -14,4 +14,8 @@ Not covered (pre-existing, same class, narrower window): the document vanishing 
 Rebuild request: 🗑️generated/rebuild-request-place.txt. This is a Rust (hub) defect; the browser scenario needs a hub rebuild.
 
 ## Evidence
-See Results.
+- \`semio-plugin-operation\` (framework workspace, \`issuer-run.sh iss3\`, capacity-gated): the new law passes, exit 0.
+- \`issuer\` filter (iss4): 5 passed, 0 failed, exit 0 (existing issuer laws unaffected).
+- The law was not run red against the unfixed code (capacity admission took ~1h per run).
+- Browser scenario NOT rerun: Rust defect, hub rebuild pending (rebuild-request-place.txt).
+- The armed process3d interaction laws were not extended: the defect sits in the framework issuer (document with a sibling keyed operation retiring mid-admission), which the issuer law reproduces directly.

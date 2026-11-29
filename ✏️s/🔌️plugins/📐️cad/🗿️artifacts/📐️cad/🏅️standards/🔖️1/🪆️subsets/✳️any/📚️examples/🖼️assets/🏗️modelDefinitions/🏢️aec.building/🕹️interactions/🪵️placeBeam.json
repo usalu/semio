@@ -403,7 +403,7 @@
     ],
     "operation": {
       "kind": "action",
-      "action": "curve.line",
+      "action": "building.building.placeBeamFrom2PointsAndHeight",
       "params": {
         "typology": {
           "kind": "const",

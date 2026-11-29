@@ -54,6 +54,32 @@ async fn set_camera_writes_config_not_mutations() {
     assert_eq!(emit.window_config_mutations[0].window_kind_id(), building::WINDOW_KIND_ID);
 }
 
+/// 🎯️ A window command naming another pane than its invoking window, or no pane at all, fails typed instead of writing to the invoking window.
+#[semio_framework_async_macros::async_test]
+async fn pane_addressed_window_commands_reject_a_foreign_or_unknown_pane() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    for (action, args) in [
+        ("setCamera", json!({ "surfaceId": "cad.play.scene3d/energy", "camera": {} })),
+        ("setProjection", json!({ "surfaceId": "cad.play.scene3d/energy", "field": "mode", "value": "orthographic" })),
+        ("setProjectionParam", json!({ "surfaceId": "cad.play.scene3d/energy", "field": "fov", "value": 40.0 })),
+        ("toggleSun", json!({ "surfaceId": "cad.play.scene3d/energy" })),
+        ("setSunAzimuth", json!({ "surfaceId": "cad.play.scene3d/energy", "value": 10.0 })),
+        ("setSunElevation", json!({ "surfaceId": "cad.play.scene3d/energy", "value": 10.0 })),
+        ("setSunIntensity", json!({ "surfaceId": "cad.play.scene3d/energy", "value": 0.5 })),
+    ] {
+        let fault = drive_in_window(&app, &scene, action, Some(args), &config, "building-right", building::WINDOW_KIND_ID).err().unwrap_or_else(|| panic!("{action}: expected a refusal"));
+        assert!(fault.message.contains("cad.window.pane-mismatch"), "{action}: {fault:?}");
+    }
+    let unknown = drive_in_window(&app, &scene, "toggleSun", Some(json!({ "surfaceId": "cad.play.scene3d/nowhere" })), &config, "building-right", building::WINDOW_KIND_ID).err().expect("unknown pane");
+    assert!(unknown.message.contains("cad.window.pane-unknown"), "{unknown:?}");
+    for (action, args) in [("toggleSun", json!({ "surfaceId": "cad.play.scene3d/building" })), ("setSunAzimuth", json!({ "surfaceId": "cad.play.scene3d/building", "value": 10.0 })), ("setProjection", json!({ "surfaceId": "cad.play.scene3d/building", "field": "mode", "value": "orthographic" }))] {
+        let emit = drive_in_window(&app, &scene, action, Some(args), &config, "building-right", building::WINDOW_KIND_ID).expect(action);
+        assert_eq!(emit.window_config_mutations[0].window_id(), "building-right", "{action}");
+    }
+}
+
 /// 🖼️ The four panes' reference overlays share one reference id; only the pane whose model
 /// definition the app-owned reference selection names paints it selected.
 #[semio_framework_async_macros::async_test]
@@ -164,7 +190,7 @@ async fn engagement_hud_no_longer_carries_utility_switcher_options() {
 
 #[semio_framework_async_macros::async_test]
 async fn utility_switch_has_no_plugin_command_or_config_lane() {
-    assert!(<CadPlayApp as ArtifactEditor>::command_from_action(SET_ACTIVE_UTILITY_ACTION_ID, None, None).is_err());
+    assert!(<CadPlayApp as ArtifactEditor>::command_from_action(SET_ACTIVE_UTILITY_ACTION_ID, &mut None, &mut None).is_err());
     assert!(!CAD_RETAINED_TOOL_IDS.contains(&SET_ACTIVE_UTILITY_ACTION_ID));
     assert!(!every_command().iter().any(|command| command.command_id() == SET_ACTIVE_UTILITY_ACTION_ID));
 }

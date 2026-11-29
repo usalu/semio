@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | rollback <id> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
-      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | rollback <Kennung> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
+      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
     },
     "option.unknown": {
       "en": "Unknown option for land: {option}",
@@ -102,17 +102,9 @@
       "en": "Gate {gate}",
       "de": "Prüfschritt {gate}"
     },
-    "progress.slot-waiting": {
-      "en": "Waiting for the landing slot: {minutes} min until {next}",
-      "de": "Warte auf das Landefenster: {minutes} Min. bis {next}"
-    },
-    "progress.slot-open": {
-      "en": "The landing slot is open",
-      "de": "Das Landefenster ist offen"
-    },
     "progress.recheck": {
-      "en": "Live files changed during the wait; checking again",
-      "de": "Live-Dateien haben sich während des Wartens geändert; prüfe erneut"
+      "en": "Waited for admission; checking again what the earlier verdicts depend on",
+      "de": "Auf die Zulassung gewartet; prüfe erneut, wovon die früheren Ergebnisse abhängen"
     },
     "progress.lock": {
       "en": "Taking the landing lock(s): {areas}",
@@ -134,6 +126,38 @@
       "en": "{gate}: FAILED ({seconds} s)",
       "de": "{gate}: FEHLGESCHLAGEN ({seconds} s)"
     },
+    "gate.unverified": {
+      "en": "{gate}: NOT VERIFIED, host budget ({seconds} s) expired while running {running}",
+      "de": "{gate}: NICHT GEPRÜFT, Hostbudget ({seconds} s) abgelaufen während: {running}"
+    },
+    "gate.remote": {
+      "en": "{gate} ran on {worker} ({seconds} s)",
+      "de": "{gate} lief auf {worker} ({seconds} s)"
+    },
+    "remote.progress": {
+      "en": "{gate}: sent to the fleet ({files} file(s))",
+      "de": "{gate}: an die Flotte gesendet ({files} Datei(en))"
+    },
+    "remote.local": {
+      "en": "{gate}: no fleet worker verified it ({reason}); running here",
+      "de": "{gate}: kein Flottenrechner hat geprüft ({reason}); läuft hier"
+    },
+    "remote.retry": {
+      "en": "{gate}: the host budget expired; asking the fleet again",
+      "de": "{gate}: das Hostbudget ist abgelaufen; frage die Flotte erneut"
+    },
+    "recheck.unchanged": {
+      "en": "No live file the checks depend on changed; the earlier verdicts stand",
+      "de": "Keine Live-Datei, von der die Prüfungen abhängen, hat sich geändert; die früheren Urteile gelten"
+    },
+    "recheck.scoped": {
+      "en": "{count} live file(s) the checks depend on changed; checking again: {gates}",
+      "de": "{count} Live-Datei(en), von denen die Prüfungen abhängen, haben sich geändert; prüfe erneut: {gates}"
+    },
+    "recheck.kept": {
+      "en": "kept: no input changed",
+      "de": "behalten: keine Eingabe geändert"
+    },
     "gate.skipped": {
       "en": "{gate}: skipped ({reason})",
       "de": "{gate}: übersprungen ({reason})"
@@ -151,8 +175,28 @@
       "de": "keine Rust-Quelle und kein Manifest berührt"
     },
     "skip.law": {
-      "en": "no suite table or project target touched",
-      "de": "keine Suite-Tabelle und kein Projektziel berührt"
+      "en": "no suite table, project target, platform rule or test file touched",
+      "de": "keine Suite-Tabelle, kein Projektziel, keine Plattformregel und keine Testdatei berührt"
+    },
+    "law.selected": {
+      "en": "suite laws under check: {reasons}",
+      "de": "Suite-Gesetze unter Prüfung: {reasons}"
+    },
+    "law.reason.table": {
+      "en": "a suite table, project target file or platform rule changed",
+      "de": "eine Suite-Tabelle, Projektzieldatei oder Plattformregel geändert"
+    },
+    "law.reason.test-added": {
+      "en": "a test file added",
+      "de": "eine Testdatei hinzugefügt"
+    },
+    "law.reason.test-removed": {
+      "en": "a test file removed",
+      "de": "eine Testdatei entfernt"
+    },
+    "law.reason.test-changed": {
+      "en": "a test file changed",
+      "de": "eine Testdatei geändert"
     },
     "skip.tests": {
       "en": "no declared test of a touched member",
@@ -178,6 +222,18 @@
       "en": "{file}: failed without a named test: {detail}",
       "de": "{file}: fehlgeschlagen ohne benannten Test: {detail}"
     },
+    "tests.not-verified": {
+      "en": "{file}: not verified, its declared needs are unmet on this machine: {missing}",
+      "de": "{file}: nicht verifiziert, die deklarierten Voraussetzungen sind auf dieser Maschine nicht erfüllt: {missing}"
+    },
+    "tests.expired": {
+      "en": "{file}: stopped after waiting {seconds} s for a capacity grant (the declared bound of a test file in the gate); waiting: {holder}",
+      "de": "{file}: nach {seconds} s Warten auf eine Kapazitätszusage abgebrochen (die deklarierte Grenze einer Testdatei im Gate); wartet: {holder}"
+    },
+    "landings.not-verified": {
+      "en": "not verified: {files}",
+      "de": "nicht verifiziert: {files}"
+    },
     "tests.deferred": {
       "en": "{file}: bound to the live workspace (storage, cache partitions, Cargo), cannot run in an overlay; it runs on the live tree right after the apply and rolls the landing back when red",
       "de": "{file}: an den Live-Arbeitsbereich gebunden (Speicher, Cache-Partitionen, Cargo), läuft nicht in einem Overlay; er läuft direkt nach dem Anwenden auf dem Live-Baum und macht die Landung bei Rot rückgängig"
@@ -185,10 +241,6 @@
     "tests.live-red": {
       "en": "{file}: red on the live tree after the apply, rolling the landing back",
       "de": "{file}: nach dem Anwenden auf dem Live-Baum rot, die Landung wird rückgängig gemacht"
-    },
-    "slot.queued": {
-      "en": "Outside the landing slot; queued until {next} (use --outage for a fleet-wide outage fix)",
-      "de": "Außerhalb des Landefensters; eingereiht bis {next} (--outage für die Behebung eines flottenweiten Ausfalls)"
     },
     "lock.busy": {
       "en": "Landing lock {area} is held by {owner}",
@@ -201,6 +253,14 @@
     "lock.stale": {
       "en": "Landing lock {area} of {owner} is older than {minutes} min; report it to the coordinator, it is not stolen",
       "de": "Landesperre {area} von {owner} ist älter als {minutes} Min.; an die Koordination melden, sie wird nicht übernommen"
+    },
+    "overlay.left": {
+      "en": "The scratch overlay {directory} could not be removed ({code}) and stays; the next run of the lane rebuilds it",
+      "de": "Das Scratch-Overlay {directory} konnte nicht entfernt werden ({code}) und bleibt stehen; der nächste Lauf der Spur baut es neu auf"
+    },
+    "overlay.stuck": {
+      "en": "The scratch overlay {directory} cannot be removed ({code}): a mounted image or a running test still holds it",
+      "de": "Das Scratch-Overlay {directory} kann nicht entfernt werden ({code}): ein eingehängtes Image oder ein laufender Test hält es noch"
     },
     "overlay.busy": {
       "en": "The overlay of lane {lane} is in use by another run",
@@ -259,8 +319,8 @@
       "de": "Landen abgelehnt: {count} Problem(e); nichts wurde angewendet"
     },
     "totals.queued": {
-      "en": "Queued {id} for the next landing slot ({next})",
-      "de": "{id} für das nächste Landefenster eingereiht ({next})"
+      "en": "Queued {id}: waiting for {what}",
+      "de": "{id} eingereiht: wartet auf {what}"
     },
     "totals.rolled-back": {
       "en": "Rolled back {count} file(s) of {id}",
@@ -273,10 +333,6 @@
     "status.held": {
       "en": "{area}: {owner}",
       "de": "{area}: {owner}"
-    },
-    "status.slot": {
-      "en": "Landing slot {state}; next opening {next}",
-      "de": "Landefenster {state}; nächste Öffnung {next}"
     },
     "state.open": {
       "en": "open",
@@ -313,6 +369,178 @@
     "skip.bench": {
       "en": "not requested (use --bench)",
       "de": "nicht angefordert (--bench verwenden)"
+    },
+    "admission.window": {
+      "en": "the landing window at {next}",
+      "de": "das Landefenster um {next}"
+    },
+    "admission.operations": {
+      "en": "{operations}",
+      "de": "{operations}"
+    },
+    "admission.operation": {
+      "en": "{id} ({command}) to finish",
+      "de": "{id} ({command}) bis zum Ende"
+    },
+    "admission.operation-eta": {
+      "en": "{id} ({command}) to finish, expected end {eta}",
+      "de": "{id} ({command}) bis zum Ende, voraussichtlich {eta}"
+    },
+    "admission.queued": {
+      "en": "Not admitted now; queued, waiting for {what} (use --outage for a fleet-wide outage fix)",
+      "de": "Jetzt nicht zugelassen; eingereiht, wartet auf {what} (--outage für die Behebung eines flottenweiten Ausfalls)"
+    },
+    "progress.admission-waiting": {
+      "en": "Waiting for {what}; looking again in {seconds} s",
+      "de": "Warte auf {what}; prüfe erneut in {seconds} s"
+    },
+    "progress.admitted": {
+      "en": "Admitted: {reason}",
+      "de": "Zugelassen: {reason}"
+    },
+    "reason.free": {
+      "en": "no staged path waits for anything",
+      "de": "kein vorbereiteter Pfad wartet auf etwas"
+    },
+    "reason.window": {
+      "en": "the landing window is open",
+      "de": "das Landefenster ist offen"
+    },
+    "reason.overrun": {
+      "en": "the landing began inside the window and is within its overrun",
+      "de": "das Landen begann im Fenster und liegt in dessen Überlauf"
+    },
+    "reason.disjoint": {
+      "en": "no running read has a staged path in its closure",
+      "de": "keine laufende Lesung hat einen vorbereiteten Pfad in ihrem Abschluss"
+    },
+    "reason.safe-point": {
+      "en": "the running reads ended",
+      "de": "die laufenden Lesungen sind beendet"
+    },
+    "reason.maximum-wait": {
+      "en": "the maximum wait passed",
+      "de": "die höchste Wartezeit ist abgelaufen"
+    },
+    "reason.closed": {
+      "en": "closed",
+      "de": "geschlossen"
+    },
+    "reason.busy": {
+      "en": "a running read holds the paths",
+      "de": "eine laufende Lesung hält die Pfade"
+    },
+    "status.fixed": {
+      "en": "Fixed landing window {state}; next opening {next}",
+      "de": "Festes Landefenster {state}; nächste Öffnung {next}"
+    },
+    "status.reads": {
+      "en": "Running reads: {reads}",
+      "de": "Laufende Lesungen: {reads}"
+    },
+    "status.no-reads": {
+      "en": "No running read holds the door",
+      "de": "Keine laufende Lesung hält die Tür"
+    },
+    "status.unknown-reads": {
+      "en": "The running reads cannot be read; closure-bound landings follow the fixed window",
+      "de": "Die laufenden Lesungen sind nicht lesbar; abschlussgebundene Landungen folgen dem festen Fenster"
+    },
+    "batch.empty": {
+      "en": "No changeset of the batch can land together; nothing was applied",
+      "de": "Kein Änderungssatz des Stapels kann gemeinsam landen; nichts wurde angewendet"
+    },
+    "batch.rolled-back": {
+      "en": "An apply of the batch failed ({details}); {count} landed changeset(s) were rolled back",
+      "de": "Eine Anwendung des Stapels schlug fehl ({details}); {count} gelandete(r) Änderungssatz/-sätze zurückgesetzt"
+    },
+    "batch.totals": {
+      "en": "Batch: {landed} of {total} changeset(s) landed together; left out: {left}",
+      "de": "Stapel: {landed} von {total} Änderungssatz/-sätzen gemeinsam gelandet; ausgelassen: {left}"
+    },
+    "batch.left": {
+      "en": "{id}: {reason}",
+      "de": "{id}: {reason}"
+    },
+    "batch.left.red": {
+      "en": "the cumulative gates turn red with it",
+      "de": "mit ihm werden die kumulativen Prüfschritte rot"
+    },
+    "batch.left.bound-tests": {
+      "en": "tests bound to the live workspace; land it alone",
+      "de": "Tests am Live-Arbeitsbereich; allein landen"
+    },
+    "batch.left.overlap": {
+      "en": "shares a path with an earlier changeset",
+      "de": "teilt einen Pfad mit einem früheren Änderungssatz"
+    },
+    "batch.left.limit": {
+      "en": "the batch maximum is reached",
+      "de": "das Stapelmaximum ist erreicht"
+    },
+    "batch.left.stale": {
+      "en": "a base changed before the apply",
+      "de": "eine Basis hat sich vor dem Anwenden geändert"
+    },
+    "batch.left.invalid": {
+      "en": "its stage.json is invalid",
+      "de": "seine stage.json ist ungültig"
+    },
+    "batch.left.order": {
+      "en": "it needs a stage that is not listed before it",
+      "de": "es braucht einen Änderungssatz, der nicht vor ihm aufgeführt ist"
+    },
+    "batch.left.dependency": {
+      "en": "a stage it needs is left out",
+      "de": "ein Änderungssatz, den es braucht, ist ausgelassen"
+    },
+    "batch.left.budget": {
+      "en": "the gate runs for judging the batch are used up",
+      "de": "die Prüfläufe zur Beurteilung des Stapels sind aufgebraucht"
+    },
+    "batch.detail.order": {
+      "en": "it needs {needs}, which is not listed before it",
+      "de": "es braucht {needs}, der nicht vor ihm aufgeführt ist"
+    },
+    "batch.detail.dependency": {
+      "en": "it needs {needs}, which is left out",
+      "de": "es braucht {needs}, der ausgelassen ist"
+    },
+    "batch.detail.budget": {
+      "en": "the batch may spend at most {maximum} gate runs on judging",
+      "de": "der Stapel darf höchstens {maximum} Prüfläufe zur Beurteilung aufwenden"
+    },
+    "batch.detail.red": {
+      "en": "the gates of the cumulative run up to it ({count} stage(s)) failed: {gates}",
+      "de": "die Prüfschritte des kumulativen Laufs bis zu ihm ({count} Änderungssatz/-sätze) schlugen fehl: {gates}"
+    },
+    "batch.detail.bound-tests": {
+      "en": "tests bound to the live workspace: {files}",
+      "de": "Tests am Live-Arbeitsbereich: {files}"
+    },
+    "batch.run": {
+      "en": "Judging {count} stage(s) together (gate run {run} of at most {maximum}): {ids}",
+      "de": "Beurteile {count} Änderungssatz/-sätze gemeinsam (Prüflauf {run} von höchstens {maximum}): {ids}"
+    },
+    "batch.stage": {
+      "en": "{id}: {count} file(s), rollback {rollback}",
+      "de": "{id}: {count} Datei(en), Rücksetzpunkt {rollback}"
+    },
+    "remote.waiting": {
+      "en": "{gate}: waiting for an idle fleet worker ({waited} of at most {maximum} s; {reason}); Ctrl-C cancels",
+      "de": "{gate}: warte auf einen freien Flottenrechner ({waited} von höchstens {maximum} s; {reason}); Strg-C bricht ab"
+    },
+    "gate.ran-fleet": {
+      "en": "  ran on fleet worker {worker}",
+      "de": "  lief auf Flottenrechner {worker}"
+    },
+    "gate.ran-local": {
+      "en": "  ran on this machine (no fleet worker: {reason})",
+      "de": "  lief auf diesem Rechner (kein Flottenrechner: {reason})"
+    },
+    "gate.ran-here": {
+      "en": "  ran on this machine",
+      "de": "  lief auf diesem Rechner"
     }
   }
 }

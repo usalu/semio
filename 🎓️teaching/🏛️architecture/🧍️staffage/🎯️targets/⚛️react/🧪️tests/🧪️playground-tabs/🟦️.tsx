@@ -9,7 +9,7 @@ import type { Asset, Manifest } from "@teaching/staffage";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
-import { CatalogStore, type CategoryDocument } from "../../🔨️modules/📚️catalog/🟦️.ts";
+import { CatalogStore, type CategoryDocument, type CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { PlaygroundPage } from "../../🔨️modules/🧪️playground/🟦️.tsx";
 import { sampleFigure } from "../🧰️support/🧰️.ts";
 
@@ -33,9 +33,8 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-async function setup(hash = "#/playground", language: "en" | "de" = "en") {
+async function setup(hash = "#/playground", language: "en" | "de" = "en", source = catalog()) {
   window.location.hash = hash;
-  const source = catalog();
   await source.loadManifest();
   const store = new ArchiveStore(memoryStorage(), VIEWS);
   store.dispatch({ type: "preferences-changed", patch: { motion: "reduced", language } });
@@ -54,6 +53,79 @@ const pointer = (element: Element, type: "pointerdown" | "pointermove" | "pointe
 };
 const placed = (store: ArchiveStore) => store.getSnapshot().playground.placements;
 const place = async (title = /Place Sample figure/u) => fireEvent.click(await screen.findByRole("button", { name: title }, { timeout: 30000 }));
+
+describe("playground workspace", () => {
+  it("shows the measured ground before the first figure is placed", async () => {
+    await setup();
+    const stage = document.querySelector('[data-stage="section"]')!;
+    expect(within(stage as HTMLElement).getByText("Nothing placed yet")).toBeTruthy();
+    expect(stage.querySelector("[data-metre-px]")?.textContent).toContain("5 m");
+  });
+
+  it("fits the full drawing after viewing it at print size", async () => {
+    const { store } = await setup("#/playground/plan");
+    act(() => store.dispatch({ type: "playground-configured", patch: { lengthM: 200, depthM: 2, scale: 1 } }));
+    const stage = screen.getByRole("region", { name: "Floor plan" });
+    expect(stage.parentElement?.hasAttribute("data-staffage-scroll-parent")).toBe(true);
+    const drawing = within(stage).getByRole("group", { name: /floor plan/i });
+    fireEvent.click(screen.getByText("Scene settings", { selector: "summary" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "100 % = print size" }));
+    expect(parseFloat(drawing.style.width)).toBeGreaterThan(1000);
+    fireEvent.click(screen.getByRole("button", { name: "Fit to width" }));
+    expect(parseFloat(drawing.style.width)).toBeLessThanOrEqual(1000);
+  });
+
+
+  it("keeps the shortcut reference folded until requested", async () => {
+    await setup();
+    const summary = screen.getByText("Keyboard shortcuts", { selector: "summary" });
+    const disclosure = summary.closest("details")!;
+    expect(disclosure.open).toBe(false);
+    fireEvent.click(summary);
+    expect(disclosure.open).toBe(true);
+    expect(disclosure.textContent).toContain("Page Down");
+  });
+
+  it("resumes a cancelled catalog load from the picker", async () => {
+    const category = vi.fn<CatalogSource["category"]>()
+      .mockImplementationOnce(async (_entry, signal) => {
+        await new Promise<void>(resolve => signal?.addEventListener("abort", () => resolve(), { once: true }));
+        return null;
+      })
+      .mockResolvedValue({ assets: [sampleFigure], revisions: {} });
+    const source = new CatalogStore({ manifest: async () => manifest, category }, () => []);
+    const { store } = await setup("#/playground", "en", source);
+    await waitFor(() => expect(category).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: translator("en")("action.retry") }));
+    await place();
+    expect(placed(store)).toHaveLength(1);
+  });
+
+  it("can place the last asset of a catalog with more than sixty entries", async () => {
+    const assets = Array.from({ length: 65 }, (_, index) => ({
+      ...sampleFigure, id: `figure-${index + 1}`, title: { en: `Figure ${index + 1}`, de: `Figur ${index + 1}` },
+    }));
+    const source = new CatalogStore({
+      manifest: async () => ({ ...manifest, entries: assets.map(entryOf) } as unknown as Manifest),
+      category: async () => ({ assets, revisions: {} }),
+    }, () => []);
+    await source.loadManifest();
+    await source.loadCategory("humans");
+    const { store } = await setup("#/playground", "en", source);
+    const picker = within(screen.getByRole("complementary", { name: "Assets" }));
+    const seen = new Set<string>();
+    for (let page = 0; page < assets.length; page++) {
+      for (const button of picker.queryAllByRole("button", { name: /^Place Figure / })) seen.add(button.getAttribute("aria-label")!);
+      const next = picker.queryByRole("button", { name: /next/i });
+      if (!next || next.hasAttribute("disabled")) break;
+      fireEvent.click(next);
+    }
+    expect(seen.size).toBe(assets.length);
+    fireEvent.click(picker.getAllByRole("button", { name: /^Place Figure / }).at(-1)!);
+    expect(placed(store)).toHaveLength(1);
+  });
+});
 
 describe("🧭️ the tabs", () => {
   it("offers the section, the floor plan and the 3D playground at their own addresses and keeps the scene when switching", async () => {
@@ -75,6 +147,7 @@ describe("🧭️ the tabs", () => {
 
   it("chooses between the side and the front elevation in the section only", async () => {
     const { store } = await setup();
+    fireEvent.click(screen.getByText("Scene settings", { selector: "summary" }));
     const group = await screen.findByRole("radiogroup", { name: "Viewpoint" });
     expect(within(group).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(["Side elevation", "Front elevation"]);
     fireEvent.click(within(group).getByRole("radio", { name: "Front elevation" }));

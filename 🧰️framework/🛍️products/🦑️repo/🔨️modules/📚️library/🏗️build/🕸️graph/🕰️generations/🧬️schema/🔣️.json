@@ -57,6 +57,7 @@
         "ownerWave": 48,
         "ownerWaveMaximum": 960,
         "ownerWaveGrowth": 4,
+        "ownerWaveGrowthInferring": 2,
         "ownerWaveBudgetMilliseconds": 900000,
         "ownerAhead": 480,
         "textMaximumCharacters": 4096,
@@ -66,7 +67,12 @@
         "expansionMaximumProjects": 32,
         "expansionMaximumBytes": 16777216,
         "withheldReasonCharacters": 2048,
-        "pathDisplayCharacters": 160
+        "pathDisplayCharacters": 160,
+        "journalRetainMilliseconds": 21600000,
+        "journalPressureRetainMilliseconds": 3600000,
+        "highWatermarkBasisPoints": 8500,
+        "lowWatermarkBasisPoints": 7000,
+        "journalCollectBatch": 64
       }
     },
     "Messages": {
@@ -123,7 +129,9 @@
           "overlay": "graph: a whole read of this machine holds the graph custody; this command refreshed {computed} projects for itself in {seconds} s on top of the sealed generation {generation} and published nothing, so it did not wait",
           "overlayFailed": "graph: the private refresh beside the whole read failed ({reason}); waiting for the custody as before",
           "resumed": "graph: generation {generation} ({owners} projects) was built by a command that was cut off and is published now; the tree is checked against it next",
-          "resumedWaves": "graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest"
+          "resumedWaves": "graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest",
+          "journalsCollected": "graph: {groups} dead build journals ({files} files, {megabytes} MB) removed from the generation store, {kept} kept ({used} % of the volume in use)",
+          "journalsWouldCollect": "graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)"
         },
         "de": {
           "current": "Graph: Generation {generation} wird ohne Prüfung geliefert (Graph-Richtlinie current)",
@@ -177,7 +185,9 @@
           "overlay": "Graph: ein ganzes Lesen dieser Maschine hält die Graph-Obhut; dieser Befehl hat {computed} Projekte für sich in {seconds} s auf der versiegelten Generation {generation} erneuert und nichts veröffentlicht, er hat also nicht gewartet",
           "overlayFailed": "Graph: die private Erneuerung neben dem ganzen Lesen ist fehlgeschlagen ({reason}); es wird wie bisher auf die Obhut gewartet",
           "resumed": "Graph: Generation {generation} ({owners} Projekte) wurde von einem abgebrochenen Befehl aufgebaut und wird jetzt veröffentlicht; danach wird der Arbeitsbaum dagegen geprüft",
-          "resumedWaves": "Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet"
+          "resumedWaves": "Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet",
+          "journalsCollected": "Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)",
+          "journalsWouldCollect": "Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)"
         }
       }
     },
@@ -789,9 +799,10 @@
           "sweepWaitMilliseconds": "How long the sweep of superseded observation blocks waits for the generation lease.",
           "hintMaximumAgeMilliseconds": "The oldest age at which the invoking build's hint is still trusted.",
           "ownerWave": "The maximum stale owners re-inferred per wave. Completed waves remain in the build journal after cancellation. The canonical generation is published after sealing.",
-          "ownerWaveMaximum": "The most owners one wave may hold after waves that inferred nothing: a wave of projects whose stored records all hold costs a fixed time of the whole graph, so such waves grow up to this many owners.",
-          "ownerWaveGrowth": "By how many times at most the next wave grows after a wave that inferred nothing.",
-          "ownerWaveBudgetMilliseconds": "The time one wave that inferred nothing should take: the next wave is as many owners as fit this time at the speed of the last one, within the growth and the maximum; a wave that inferred many projects returns to the base wave.",
+          "ownerWaveMaximum": "The most owners one wave may hold: every wave costs a fixed time of the whole graph whatever its size (prime, setup, tail, yield), so waves grow up to this many owners while they fit the time budget.",
+          "ownerWaveGrowth": "By how many times at most the next wave grows after a wave that re-inferred a quarter of its owners at most.",
+          "ownerWaveGrowthInferring": "By how many times at most the next wave grows after a wave that re-inferred more than a quarter of its owners: such a wave never collapses to the base, it follows its measured time per owner.",
+          "ownerWaveBudgetMilliseconds": "The time one wave should take: the fixed time of a wave (everything but its projects) is paid once, the next wave is as many owners as the rest of this time holds at the measured time per owner, within the growth and the maximum and never below the base wave, which a farm round of workers always fits.",
           "ownerAhead": "How many of the next stale owners, in the order of the read (priority owners first), a wave tells the fleet owner pool about as tier 1 units beside its own owners, so machines with spare capacity infer them while the wave runs and the next waves find their records in the fleet. 0 publishes the wave only.",
           "textMaximumCharacters": "The most characters of a bounded text field of a generation document.",
           "reasonMaximumCharacters": "The most characters of the reason a generation records.",
@@ -800,7 +811,12 @@
           "expansionMaximumProjects": "The most projects the expansion of one command may add by default.",
           "expansionMaximumBytes": "The most bytes the expansion of one command may add by default (16 MiB).",
           "withheldReasonCharacters": "The most characters of the reason a project is withheld.",
-          "pathDisplayCharacters": "The most characters of a path shown in a reason."
+          "pathDisplayCharacters": "The most characters of a path shown in a reason.",
+          "journalRetainMilliseconds": "How long the journal of a cut-off build rests after its last write before the holder of the graph custody removes it (6 hours); the journal of the running build is never removed.",
+          "journalPressureRetainMilliseconds": "How long a journal rests at least before it is removed while the image is above its high watermark (1 hour).",
+          "highWatermarkBasisPoints": "The share of the image volume in use (basis points) above which the holder removes dead journals older than the pressure age.",
+          "lowWatermarkBasisPoints": "The share of the image volume in use (basis points) down to which a pressed collection removes dead journals, oldest first.",
+          "journalCollectBatch": "How many journal files one collection removes between two progress reports and abort checks."
         },
         "de": {
           "indexCacheEntries": "Wie viele Faktenindizes gleichzeitig entschlüsselt im Speicher bleiben.",
@@ -847,9 +863,10 @@
           "sweepWaitMilliseconds": "Wie lange der Sweep abgelöster Beobachtungsblöcke auf die Generations-Lease wartet.",
           "hintMaximumAgeMilliseconds": "Das höchste Alter, bei dem der Hinweis des aufrufenden Builds noch gilt.",
           "ownerWave": "Die maximale Anzahl veralteter Projekte, die pro Welle neu abgeleitet werden. Abgeschlossene Wellen bleiben nach einem Abbruch im Build-Journal. Die kanonische Generation wird nach dem Versiegeln veröffentlicht.",
-          "ownerWaveMaximum": "Wie viele Projekte eine Welle nach Wellen ohne Ableitung höchstens umfasst: eine Welle aus Projekten, deren gespeicherte Einträge alle gelten, kostet eine feste Zeit des ganzen Graphen, darum wachsen solche Wellen bis zu dieser Zahl.",
-          "ownerWaveGrowth": "Um das Wievielfache die nächste Welle nach einer Welle ohne Ableitung höchstens wächst.",
-          "ownerWaveBudgetMilliseconds": "Wie lange eine Welle ohne Ableitung dauern soll: die nächste Welle umfasst so viele Projekte, wie in dieser Zeit mit der Geschwindigkeit der letzten passen, innerhalb von Wachstum und Höchstzahl; eine Welle mit vielen abgeleiteten Projekten kehrt zur Grundwelle zurück.",
+          "ownerWaveMaximum": "Wie viele Projekte eine Welle höchstens umfasst: jede Welle kostet unabhängig von ihrer Größe eine feste Zeit des ganzen Graphen (Vorbereiten, Aufbau, Abschluss, Pause), darum wachsen Wellen bis zu dieser Zahl, solange sie in das Zeitbudget passen.",
+          "ownerWaveGrowth": "Um das Wievielfache die nächste Welle nach einer Welle, die höchstens ein Viertel ihrer Projekte neu abgeleitet hat, höchstens wächst.",
+          "ownerWaveGrowthInferring": "Um das Wievielfache die nächste Welle nach einer Welle, die mehr als ein Viertel ihrer Projekte neu abgeleitet hat, höchstens wächst: eine solche Welle fällt nie auf die Grundwelle zurück, sie folgt ihrer gemessenen Zeit pro Projekt.",
+          "ownerWaveBudgetMilliseconds": "Wie lange eine Welle dauern soll: die feste Zeit einer Welle (alles außer ihren Projekten) wird einmal bezahlt, die nächste Welle umfasst so viele Projekte, wie der Rest dieser Zeit mit der gemessenen Zeit pro Projekt fasst, innerhalb von Wachstum und Höchstzahl und nie unter der Grundwelle, die eine Runde der Farm-Arbeiter immer fasst.",
           "ownerAhead": "Wie viele der nächsten veralteten Projekte, in der Reihenfolge des Lesens (Vorrangprojekte zuerst), eine Welle dem Projekt-Pool der Flotte neben ihren eigenen als Stufe-1-Einheiten nennt, damit Maschinen mit freier Kapazität sie ableiten, solange die Welle läuft, und die nächsten Wellen ihre Einträge in der Flotte finden. 0 veröffentlicht nur die Welle.",
           "textMaximumCharacters": "Die meisten Zeichen eines begrenzten Textfelds eines Generationsdokuments.",
           "reasonMaximumCharacters": "Die meisten Zeichen des Grundes, den eine Generation festhält.",
@@ -858,7 +875,12 @@
           "expansionMaximumProjects": "Die meisten Projekte, die die Erweiterung eines Befehls standardmässig hinzufügen darf.",
           "expansionMaximumBytes": "Die meisten Bytes, die die Erweiterung eines Befehls standardmässig hinzufügen darf (16 MiB).",
           "withheldReasonCharacters": "Die meisten Zeichen des Grundes, warum ein Projekt zurückgehalten wird.",
-          "pathDisplayCharacters": "Die meisten Zeichen eines Pfads, der in einem Grund gezeigt wird."
+          "pathDisplayCharacters": "Die meisten Zeichen eines Pfads, der in einem Grund gezeigt wird.",
+          "journalRetainMilliseconds": "Wie lange das Journal eines abgebrochenen Baus nach seinem letzten Schreiben ruht, bevor der Halter der Graph-Obhut es entfernt (6 Stunden); das Journal des laufenden Baus wird nie entfernt.",
+          "journalPressureRetainMilliseconds": "Wie lange ein Journal mindestens ruht, bevor es entfernt wird, solange das Image über seiner oberen Marke liegt (1 Stunde).",
+          "highWatermarkBasisPoints": "Der Anteil des Image-Volumens in Benutzung (Basispunkte), oberhalb dessen der Halter tote Journale entfernt, die älter als das Druckalter sind.",
+          "lowWatermarkBasisPoints": "Der Anteil des Image-Volumens in Benutzung (Basispunkte), bis zu dem eine bedrängte Sammlung tote Journale entfernt, die ältesten zuerst.",
+          "journalCollectBatch": "Wie viele Journaldateien eine Sammlung zwischen zwei Fortschrittsmeldungen und Abbruchprüfungen entfernt."
         }
       }
     },

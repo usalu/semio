@@ -128,7 +128,7 @@ async function withHeadCapacity<T>(megabytes:number,environment:NodeJS.ProcessEn
  finally{report(0);grant.release();}
 }
 
-async function openAdoptionScope(root:string,origin:string,storeRoot:string,localDirectory:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,report:(megabytes:number)=>void,run:(scope:Scope)=>Promise<void>):Promise<void>{
+async function openAdoptionScope(root:string,origin:string,storeRoot:string,localDirectory:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,report:(megabytes:number)=>void,run:(scope:Scope)=>Promise<void>,origins:"others"|"self"="others"):Promise<void>{
  const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{acquireResourceLease}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),{scriptCompilerAdmissionControlV1}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts");
  const owner="graph:head-adoption",resource=owner+":"+root,receiptLocation={root,store:storeRoot,origin,localDirectory,signal};
  const envelope=routing.createScriptProcessEnvelope(routing.readScriptPolicy({version:1,owner,maximumElapsedMilliseconds:policy.turnMilliseconds}),{workspaceRoot:root},Date.now());
@@ -145,7 +145,7 @@ async function openAdoptionScope(root:string,origin:string,storeRoot:string,loca
      ]);
      const registry=readBuildOwnerRegistryV1(JSON.parse(readBuildOwnerRegistrySourceV1(root))),host=generationHostV1(root,invocation,control,registry);
      try{
-      const enrolled=fleetOriginsV1(root),listed=enrolled.all.filter(peer=>peer!==origin),group=readLocalFleetCacheFactsV1(root)?.facts.group;
+      const enrolled=fleetOriginsV1(root),listed=enrolled.all.filter(peer=>origins==="self"?peer===origin:peer!==origin),group=readLocalFleetCacheFactsV1(root)?.facts.group;
       if(enrolled.self!==origin||!group||listed.length===0||listed.length>policy.maximumProbeOrigins)return undefined;
       const authority=createFleetRegistryV1({storeRoot,group,pinsPath:join(localDirectory,"head-adoption-pins.json")});
       await authority.refresh();
@@ -163,7 +163,7 @@ async function openAdoptionScope(root:string,origin:string,storeRoot:string,loca
        }
        return (await exchange.look({root:options.root,fs:options.fs,signal,implementation,requireComplete:true})).candidate;
       });
-      return candidate&&candidate.origin!==origin?{candidate,host:{...host,exchange},restoreExpectedWholeGenerationV1}:undefined;
+      return candidate&&(origins==="self"||candidate.origin!==origin)?{candidate,host:{...host,exchange},restoreExpectedWholeGenerationV1}:undefined;
      }finally{await host.release();}
     });
     if(!prepared)return;
@@ -182,6 +182,33 @@ async function openAdoptionScope(root:string,origin:string,storeRoot:string,loca
    });
   }finally{lease.release();}
  }));
+}
+
+/** 🎯️ What a directed adoption did: the outcome of the pinned restore, or why none was tried (`absent`: the fleet store holds no complete head, `changed`: its head is not the expected one). */
+export type HeadAdoptionOutcomeV1=RestoreExpectedWholeGenerationOutcomeV1|Readonly<{status:"absent"|"changed"|"unavailable"}>;
+
+/** 🧬️ Whether two heads are the same generation: the same registry, platform, implementation, origin, scope, producer generation and manifest digest. */
+export const sameHeadV1=(left:GenerationHeadCandidateV1,right:GenerationHeadCandidateV1):boolean=>keyOf(left)===keyOf(right);
+
+/** 🎯️ Adopts exactly the head a remote operation reported, by its manifest digest, with the same scope, capacity grant, receipt and pinned restore as the head adoption lane but without its idle gates and for any machine size: the complete head the fleet store holds must be the expected one, otherwise nothing is restored. */
+export async function adoptHeadByDigestV1(input:Readonly<{root:string;origin:string;store:string;steerDirectory:string;environment:NodeJS.ProcessEnv;signal:AbortSignal;expected:GenerationHeadCandidateV1}>):Promise<HeadAdoptionOutcomeV1>{
+ const receiptLocation={root:input.root,store:input.store,origin:input.origin,localDirectory:input.steerDirectory};
+ let outcome:HeadAdoptionOutcomeV1={status:"unavailable"};
+ await openAdoptionScope(input.root,input.origin,input.store,input.steerDirectory,input.environment,input.signal,()=>{},async scope=>{
+  const candidate=await scope.candidate();
+  if(!candidate){outcome={status:"absent"};return;}
+  if(!sameHeadV1(candidate,input.expected)){outcome={status:"changed"};return;}
+  outcome=await scope.restore(candidate);
+  if(outcome.status==="restored"){const receipt=await publishWholeGenerationAdoptionReceiptV1({...receiptLocation,candidate,outcome,signal:input.signal});void receipt;}
+ });
+ return outcome;
+}
+
+/** 🔭️ The complete head this machine itself published to the fleet store (what a remote graph read leaves behind), `undefined` when it holds none. */
+export async function publishedHeadV1(input:Readonly<{root:string;origin:string;store:string;steerDirectory:string;environment:NodeJS.ProcessEnv;signal:AbortSignal}>):Promise<GenerationHeadCandidateV1|undefined>{
+ let found:GenerationHeadCandidateV1|undefined;
+ await openAdoptionScope(input.root,input.origin,input.store,input.steerDirectory,input.environment,input.signal,()=>{},async scope=>{found=await scope.candidate();},"self");
+ return found;
 }
 
 /** 🌱️ Runs the head-only local lane beside Wanted without changing its serving or refresh policy. */

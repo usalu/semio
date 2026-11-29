@@ -68,20 +68,6 @@ pub async fn interaction_app_raw(mounted_policy: semio_plugin_mounted_owner::Mou
         app.bind_instance_id(meta().instance_id).await;
         app
     }
-
-    /// 🧪️ Builds the JSON `args` an `interactionSelect`/`interactionHover` dispatch carries — the
-    /// `targets` arg is itself a JSON-encoded string (an `ActionArgDef::text`, matching
-    /// `interaction_action_definitions`'s declaration), not a nested JSON array.
-    #[doc(hidden)]
-pub fn interaction_target_args(extra: Value, id: &str) -> DslValue {
-        let targets = serde_json::to_string(&vec![InteractionTarget { granularity: "item".into(), id: id.into() }]).expect("targets serialize");
-        let mut object = semio_framework_value::DslValue::from(&extra);
-        if let semio_framework_value::DslValue::Object(entries) = &mut object {
-            entries.retain(|(key, _)| key != "targets");
-            entries.push(("targets".to_string(), semio_framework_value::DslValue::String(targets)));
-        }
-        object
-    }
     
     /// ⏱️ Turns one command may take to reach its terminal ingress status before the law calls it stuck.
     #[doc(hidden)]
@@ -99,7 +85,7 @@ pub async fn reactor_native_command_poll(runtime: &semio_plugin_reactor_lifecycl
         COMMAND_ARENA.with(|_| ());
         host.host_turn(|cx| {
             let budget = command_page_authority_budget(cx);
-            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, events, command_page, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_owned(runtime, events, command_page, None, budget, || Some(0), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
         }).expect("one native ingress turn")
     }
 
@@ -506,13 +492,6 @@ pub fn original_publication_turn<P:PluginApp>(app:&mut P,identity:&mut semio_os_
 pub async fn reads_child_count(app: &VcsArtifactApp<TestApp, TestMembers>) -> i32 {
         let view = ChildContentView::clone(&app.child_composition.child_content_root);
         view.typed_read::<TestSnapshot>("slot", "child-1").expect("child readable through the view").count
-    }
-
-    /// 🔀️ The exact effect every app's `interaction_select_effect` builds — a guest asking the host
-    /// to replay one framework interaction verb.
-    #[doc(hidden)]
-pub fn inline_interaction_select(args: DslValue) -> Effect {
-        Effect::ReplayShellCommand { action_id: INTERACTION_SELECT_ACTION_ID.into(), args: Some(args) }
     }
 
     /// 🧵️ Test-only typed task source: the closure is the whole captured state and retires as one leaf.

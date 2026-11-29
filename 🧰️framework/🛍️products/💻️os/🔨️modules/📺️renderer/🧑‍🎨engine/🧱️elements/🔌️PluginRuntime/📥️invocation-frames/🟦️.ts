@@ -121,6 +121,15 @@ export function noteGuestIngressV1(instanceId: number): void {
   guestIngressGenerationByInstance.set(instanceId, guestIngressGenerationV1(instanceId) + 1);
 }
 
+/** 📋️ Restores the clipboard fragment's exact byte integers when it crosses from JSON into Pack. */
+export function pasteArgumentsWithIntegerCarriers(args: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const fragment = args.fragment;
+  if (typeof fragment !== "object" || fragment === null || Array.isArray(fragment) || !("packBytes" in fragment)) return args;
+  const bytes = fragment.packBytes;
+  if (!Array.isArray(bytes) || !bytes.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) return args;
+  return { ...args, fragment: { ...fragment, packBytes: bytes.map(byte => packUInt(BigInt(byte))) } };
+}
+
 export async function performInvocation(client: AppChannelClient, instanceId: number, invocation: unknown, invocationKind: "action" | "command", viewState: unknown, dispatch?: PluginDispatchHintV1): Promise<InvocationResponse> {
   assertAddressedInvocation(invocation, invocationKind, instanceId);
   const invocationRecord = invocation as { readonly address?: { readonly actionId?: unknown; readonly commandId?: unknown }; readonly arguments?: Record<string, unknown> } | null;
@@ -137,7 +146,7 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
   let frames: readonly AppFrameValue[];
   try {
     const args = invocationRecord?.arguments;
-    const carried = args && importChunkWithIntegerCarriers(args, packUInt);
+    const carried = args && (invocationKind === "action" && actionId === "paste" ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
     const command = carried === args ? invocation : { ...invocationRecord, arguments: carried };
     const wire = hopTrace.time("encode", hopDetail, () => ({ command: encodePackValue(command), view: admitCrossingViewContext(`${invocationKind} ${String(actionId)}`, viewState) }));
     frames = await hopTrace.timeAsync("channel", hopDetail, () => client.command(wire.command, wire.view, dispatch));

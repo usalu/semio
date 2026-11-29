@@ -135,7 +135,7 @@ async fn app_manifest_declares_expected_operations() {
     use semio_plugin::ActionKind;
     let definition = crate::editor::animate::create_animate_presentation_app();
     let actions: Vec<&semio_plugin::ActionDefinition> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).collect();
-    let operation_ids: Vec<&str> = actions.iter().filter(|action| matches!(action.kind, ActionKind::Mutation)).map(|action| action.id.as_str()).collect();
+    let operation_ids: Vec<&str> = actions.iter().filter(|action| matches!(action.kind, ActionKind::Mutation)).map(|action| action.id.as_str()).chain(definition.commands.iter().filter(|command| matches!(command.kind, ActionKind::Mutation)).map(|command| command.id.as_str())).collect();
     for expected in ["addTile", "deleteTile", "deleteSelection", "renameTiles", "patchTileCrops"] {
         assert!(operation_ids.contains(&expected), "missing declared operation {expected}");
     }

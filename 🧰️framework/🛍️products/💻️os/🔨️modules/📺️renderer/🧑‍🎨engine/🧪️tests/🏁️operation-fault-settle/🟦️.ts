@@ -12,8 +12,9 @@ function harness() {
   const pending = new Map<string, Settler[]>();
   const settlers = { get: (id: string): Settler | undefined => pending.get(id)?.shift() };
   const notices: string[] = [];
+  let throwStale = 0;
   const plugin = {
-    handleCommand: async (_instance: number, invocation: string) => ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }),
+    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
     handleAction: async () => { throw new Error("commands only"); },
   };
   const dispatch = (operation: string) => {
@@ -53,7 +54,7 @@ function harness() {
       propagateFailure: false,
     } as never);
   };
-  return { dispatch, settlers, ledger, notices };
+  return { dispatch, settlers, ledger, notices, failNextInvocations: (count: number) => { throwStale = count; } };
 }
 
 describe("program route settlement", () => {
@@ -102,5 +103,31 @@ describe("program route settlement", () => {
     settlers.get("2")!({ operation: 2n, revision: 7n });
     settlers.get("1")!({ operation: 1n, revision: 6n });
     expect((await Promise.all([first, second])).map(outcome => outcome.kind)).toEqual(["applied", "applied"]);
+  });
+});
+
+describe("program route admission staleness", () => {
+  test("a command refused stale at admission is invoked again and applies", async () => {
+    const { dispatch, settlers, failNextInvocations } = harness();
+    failNextInvocations(3);
+    const run = dispatch("77");
+    await new Promise(resolve => setTimeout(resolve, 10));
+    settlers.get("77")!({ operation: 77n, revision: 1n });
+    expect((await run).kind).toBe("applied");
+  });
+});
+
+describe("two quick property patches", () => {
+  test("a second patch refused stale is rerun on the latest revision and both are applied", async () => {
+    const { dispatch, settlers, ledger } = harness();
+    const first = dispatch("501");
+    const second = dispatch("502");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("501")!({ operation: 501n, revision: 8n });
+    settlers.get("502")!({ operation: 502n, revision: 0n, fault: stale });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("502")!({ operation: 502n, revision: 9n });
+    expect((await Promise.all([first, second])).map(outcome => outcome.kind)).toEqual(["applied", "applied"]);
+    expect([1, 2].map(seq => ledger.outcome(seq)?.kind)).toEqual(["applied", "applied"]);
   });
 });

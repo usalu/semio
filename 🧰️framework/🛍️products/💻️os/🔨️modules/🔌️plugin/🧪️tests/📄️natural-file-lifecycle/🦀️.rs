@@ -167,7 +167,7 @@ const BATCH_I_NATURAL_FILE_APPS: &[&str] = &[
 ];
 
 #[test]
-fn natural_file_actions_publish_exact_paired_codec_metadata() {
+fn natural_file_commands_publish_exact_paired_codec_metadata() {
     let fixture: Fixture = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../🧪️tests/🧫️fixtures/📄️natural-file-lifecycle/🔣️.json"))).expect("natural-file lifecycle fixture parses");
     let declared: std::collections::BTreeSet<&str> = fixture.formats.iter().map(|row| row.app_id.as_str()).collect();
     assert_eq!(declared.len(), fixture.formats.len(), "every natural-file app id is declared exactly once");
@@ -183,7 +183,7 @@ fn natural_file_actions_publish_exact_paired_codec_metadata() {
             media_type: Box::leak(row.media_type.clone().into_boxed_str()),
             binary: row.binary,
         };
-        let actions = semio_plugin_decl_app::natural_file_action_definitions(codec);
+        let actions = semio_plugin_decl_app::natural_file_command_definitions(codec);
         assert_eq!(actions[0].id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID, "{} save action", row.app_id);
         assert_eq!(actions[1].id, semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID, "{} open action", row.app_id);
         for action in actions {
@@ -227,7 +227,7 @@ fn natural_file_actions_publish_exact_paired_codec_metadata() {
 #[test]
 fn natural_file_hidden_arguments_carry_english_and_german_labels() {
     let codec = semio_plugin_decl_app::NaturalFileCodec { format_kind: "s.stdio.csv@rfc4180", extension: ".csv", media_type: "text/csv", binary: false };
-    for action in semio_plugin_decl_app::natural_file_action_definitions(codec) {
+    for action in semio_plugin_decl_app::natural_file_command_definitions(codec) {
         let value = serde_json::to_value(action).expect("action serializes");
         for (id, english, german) in [("formatKind", "Format kind", "Formatart"), ("extension", "File extension", "Dateiendung"), ("mediaType", "Media type", "Medientyp"), ("binary", "Binary", "Binär")] {
             let argument = value["args"].as_array().expect("action args").iter().find(|argument| argument["id"] == id).expect("argument is declared");

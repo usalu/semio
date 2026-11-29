@@ -197,11 +197,11 @@ fn architect_window_ownership_interactive_classification_matches_retained_owners
     use semio_plugin::{ArtifactEditor, ArtifactOwnedToolJobFactory, InteractiveJobClassification};
 
     let definition = create_architect_app();
-    let actions = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).collect::<Vec<_>>();
+    let actions = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| (action.id.as_str(), action.semantics.execution.interactive_job)).chain(definition.commands.iter().map(|command| (command.id.as_str(), command.semantics.execution.interactive_job))).collect::<Vec<_>>();
     let retained = ARCHITECT_RETAINED_TOOL_IDS.iter().chain(ARCHITECT_EXCHANGE_TOOL_IDS.iter()).copied().collect::<std::collections::BTreeSet<_>>();
-    let domain_actions = actions.iter().filter(|action| retained.contains(action.id.as_str())).collect::<Vec<_>>();
-    assert_eq!(domain_actions.iter().map(|action| action.id.as_str()).collect::<std::collections::BTreeSet<_>>(), retained);
-    let migrated = domain_actions.iter().filter(|action| action.semantics.execution.interactive_job == InteractiveJobClassification::Migrated).map(|action| action.id.as_str()).collect::<std::collections::BTreeSet<_>>();
+    let domain_actions = actions.iter().filter(|(id, _)| retained.contains(id)).collect::<Vec<_>>();
+    assert_eq!(domain_actions.iter().map(|(id, _)| *id).collect::<std::collections::BTreeSet<_>>(), retained);
+    let migrated = domain_actions.iter().filter(|(_, job)| *job == InteractiveJobClassification::Migrated).map(|(id, _)| *id).collect::<std::collections::BTreeSet<_>>();
     let proofs = <ArchitectPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().into_iter().map(|proof| proof.tool_id()).collect::<std::collections::BTreeSet<_>>();
     let publications = <ArchitectWindowCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS
         .iter()
@@ -211,7 +211,7 @@ fn architect_window_ownership_interactive_classification_matches_retained_owners
     assert_eq!(migrated, retained);
     assert_eq!(proofs, retained);
     assert_eq!(publications, retained);
-    assert!(actions.iter().all(|action| action.semantics.execution.interactive_job != InteractiveJobClassification::BatchOnlyPendingRewrite), "no architect verb is left batch-only");
+    assert!(actions.iter().all(|(_, job)| *job != InteractiveJobClassification::BatchOnlyPendingRewrite), "no architect verb is left batch-only");
 }
 
 #[test]

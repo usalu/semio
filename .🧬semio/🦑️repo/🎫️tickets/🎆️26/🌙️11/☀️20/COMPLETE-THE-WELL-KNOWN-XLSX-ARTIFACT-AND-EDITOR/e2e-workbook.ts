@@ -64,11 +64,14 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     return record(`edit:${sheet}!${ref}`, !!ok, `typed ${JSON.stringify(text)} shows ${JSON.stringify(await value(sheet, ref))}${ok ? "" : ` dirty=${dirty} notices=${JSON.stringify((await s.notices()).slice(seen, seen + 3))}`}`);
   }
   async function stagedAction(verb: string, args: Record<string, string>) {
-    const form = page.locator(`[id$=".action.${verb}.arg.${Object.keys(args)[0]}.input"]`).first();
-    for (let attempt = 0; attempt < 3 && !(await form.isVisible().catch(() => false)); attempt += 1) { await s.clickAction(verb); await page.waitForTimeout(800); }
+    const form = page.locator(`[id$=".${verb}.arg.${Object.keys(args)[0]}.input"]`).first();
+    for (let attempt = 0; attempt < 3 && !(await form.isVisible().catch(() => false)); attempt += 1) { await s.clickAction(verb, true); await page.waitForTimeout(800); }
     const filled: string[] = [];
     for (const [key, v] of Object.entries(args)) filled.push(await matrix.fillStagedArgument(page, key, v, "@liveId"));
-    return `${filled.join(" ")} submit=${await matrix.submitStagedVerb(page, verb)}`;
+    const submitted = await matrix.submitStagedVerb(page, verb);
+    await page.waitForTimeout(500);
+    await s.closeCommandPanel();
+    return `${filled.join(" ")} submit=${submitted}`;
   }
   async function detailsText(pointer: string) {
     const input = page.locator(node(detailsControlId(pointer, "text"))).first();

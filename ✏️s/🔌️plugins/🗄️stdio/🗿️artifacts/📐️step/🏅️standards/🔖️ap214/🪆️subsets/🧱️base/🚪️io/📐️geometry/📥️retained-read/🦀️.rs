@@ -86,7 +86,7 @@ impl StepSolid {
     }
 
     /// 🔻 Converts a certified triangular STEP shell into an exact native prism.
-    pub fn prism_boundary(self) -> Option<semio_framework_3d_brep_construction::prism_boundary::PrismBoundary> {
+    pub fn prism_boundary(self) -> Option<semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary> {
         let Self::TriangularPrism { cap, extrusion } = self else { return None; };
         prism_proof::prism_recipe(cap, Vec3::from_array(extrusion))
     }

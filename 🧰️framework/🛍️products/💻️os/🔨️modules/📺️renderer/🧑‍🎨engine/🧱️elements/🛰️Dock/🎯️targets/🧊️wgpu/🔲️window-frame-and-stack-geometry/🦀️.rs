@@ -21,15 +21,11 @@ pub fn pane_document_rect(window_rect: Rect, frame: Option<&WindowFrame>, edgele
         _ => window_rect,
     }
 }
-/// 🧱️ Whether a window of this declared kind mounts an engine host (world3d, node graph, tiled map, board2d), known from the manifest at creation and so right on the first laid-out frame, unlike the host registration that only lands once the document has painted.
-pub fn surface_kind_is_engine_host(kind: Option<&semio_ui_declaration::ui::SurfaceKind>) -> bool {
-    use semio_ui_declaration::ui::SurfaceKind;
-    matches!(kind, Some(SurfaceKind::World3d | SurfaceKind::NodeGraph | SurfaceKind::TiledMap | SurfaceKind::Board2d))
-}
-
-/// 🧻️ [`pane_document_rect`] decided from the window's declared kind, so the first frame of a new window is already laid out final.
+/// 🧻️ Spatial surfaces and image previews fill the frame from the first layout.
 pub fn kind_pane_document_rect(window_rect: Rect, frame: Option<&WindowFrame>, kind: Option<&semio_ui_declaration::ui::SurfaceKind>) -> Rect {
-    pane_document_rect(window_rect, frame, surface_kind_is_engine_host(kind))
+    use semio_ui_declaration::ui::SurfaceKind::*;
+    let edgeless = matches!(kind, Some(Canvas2d | World3d | NodeGraph | Paint2d | TiledMap | Board2d | IconRender | InkCanvas));
+    pane_document_rect(window_rect, frame, edgeless)
 }
 //#endregion WindowFrameGeometry
 
@@ -43,6 +39,7 @@ pub struct StackCapTabLayout {
 
 /// 🧷️ The tabs of one corner group of a stack cap, as returned inside [`StackCapLayout`] by [`layout_stack_cap`].
 pub struct StackCapGroupLayout {
+    pub rect: Rect,
     pub tabs: Vec<StackCapTabLayout>,
 }
 
@@ -71,24 +68,19 @@ pub fn layout_stack_cap(windows: &[DockStackTab], labels: &HashMap<String, Strin
             meta.push((tab.window_id.clone(), label, icon_id));
         }
         let total_w = widths.iter().sum::<f32>();
-        let (origin_x, origin_y) = match corner {
-            WindowStackCorner::TopLeft => (bounds.x, bounds.y),
-            WindowStackCorner::TopRight => (bounds.x + bounds.w - total_w, bounds.y),
-            WindowStackCorner::BottomLeft => (bounds.x, bounds.y + bounds.h - tab_h),
-            WindowStackCorner::BottomRight => (bounds.x + bounds.w - total_w, bounds.y + bounds.h - tab_h),
-        };
-        let mut x = origin_x;
+        let rect = super::tab_chrome_and_layout_edits::corner_strip(bounds, corner, total_w, tab_h);
+        let mut x = rect.x;
         let mut painted = Vec::new();
         for ((window_id, label, icon_id), tw) in meta.into_iter().zip(widths.into_iter()) {
-            painted.push(StackCapTabLayout { window_id, label, icon_id, rect: Rect::new(x, origin_y, tw, tab_h) });
+            painted.push(StackCapTabLayout { window_id, label, icon_id, rect: Rect::new(x, rect.y, tw, rect.h) });
             x += tw;
         }
-        let chip = WindowFrameChip::new((origin_x - bounds.x).max(0.0), (origin_x - bounds.x + total_w).min(bounds.w));
+        let chip = WindowFrameChip::new(rect.x - bounds.x, rect.x - bounds.x + rect.w);
         match corner {
             WindowStackCorner::TopLeft | WindowStackCorner::TopRight => top_chips.push(chip),
             WindowStackCorner::BottomLeft | WindowStackCorner::BottomRight => bottom_chips.push(chip),
         }
-        groups.push(StackCapGroupLayout { tabs: painted });
+        groups.push(StackCapGroupLayout { rect, tabs: painted });
     }
     StackCapLayout { groups, top_chips, bottom_chips }
 }

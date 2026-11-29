@@ -173,6 +173,35 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🏗️ LAW: a turn whose whole grant the sibling owners already spent offers the worker drive nothing, which is no evidence that the preparation grant cannot fund the producer build: any number of such starved drives leaves the operation in its `Worker` stage, and the first fully funded turn builds and settles it.
+    #[semio_framework_async_macros::async_test]
+    async fn a_turn_its_siblings_spent_is_never_an_unfunded_producer_build() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let rich_policy = artifact_app_laws::fixture_mounted_policy();
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = Box::pin(VcsArtifactApp::<TestApp, store::NoMembers>::with_registry(TestApp::<false>::default(), semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::migrated_contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), rich_policy, &mut identity)).await.expect("the reference snapshot births");
+        artifact_app_laws::settle_store_constructor(&mut app, rich_policy);
+        app.bind_instance_id(meta().instance_id).await;
+        let _ = artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::Increment, &meta(), rich_policy, &mut identity, cx).await.expect("the admission itself is funded");
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.retained_grant());
+        for _ in 0..512 {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("the starved turn is renewed");
+            let whole = cx.retained_grant();
+            cx.consume_retained(RetainedCloneProgress { copied_items: whole.maximum_items, copied_bytes: whole.maximum_copy_bytes, retained_capacity_bytes: whole.maximum_capacity_bytes, released_bytes: whole.maximum_release_bytes }).expect("the siblings spend the whole turn grant");
+            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("a starved drive is no fault");
+        }
+        assert!(semio_plugin_reactor_app::PluginApp::has_pending_typed_operations(&app), "the starved operation is still waiting for its funded turn");
+        artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, rich_policy, &mut identity, cx).await.expect("the first funded turn builds the producer and settles the operation");
+        artifact_app_laws::close_registered_fixture_app(&mut app, rich_policy, cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn a_streamed_tick_reports_only_its_own_new_operation() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

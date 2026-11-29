@@ -12,7 +12,9 @@ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import stateSchema from "../💾️state/🧬️schema/🔣️.json" with {type:"json"};
 import {decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1} from "../💾️state/🟦️.ts";
 import {blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
-import {checkpointReplicaV1,closeReplicaV1,flushRefusalsV1,CompactTableV1,compactV1,conflictWinnerV1,followOnceV1,foldStoreV1,homedOriginsV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,relayOnceV1,recallV1,relayV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {checkpointReplicaV1,closeReplicaV1,flushRefusalsV1,CompactTableV1,compactV1,conflictWinnerV1,followOnceV1,foldStoreV1,joinV1,localPathsV1,JoinRefusedV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
+import {WATCH_POLICY_V1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),headerValidator=ajv.compile({$schema:stateSchema.$schema,definitions:stateSchema.definitions,$ref:"#/definitions/Header"}),python=testPythonV1(),scratch:string[]=[];
@@ -137,6 +139,27 @@ test("an offline edit written within the concurrency window still wins by modifi
  expect(events[0]!.hlc>remote).toBe(true);
  await settle(machines);await settle(machines);
  expect(read(a,"w.txt")).toBe("b newer");expect(read(b,"w.txt")).toBe("b newer");
+});
+
+test("a file that is rewritten again and again ships a few times and its newest state after a quiet period, whatever the path is",async()=>{
+ const store=temp("store"),who=machine("a",store);
+ let clock=1_700_000_000_000;
+ who.options={...who.options,now:()=>clock};
+ write(who,".gitignore",fixture.gitignore);await seedV1(who.options);await open(who);
+ const puts=async(path:string)=>(await readEventsV1(store,"a",undefined)).events.filter(event=>event.path===path&&event.operation==="put");
+ const {freeChanges,quietMilliseconds}=WATCH_POLICY_V1.coalesce;
+ let held:readonly string[]=[];
+ for(let save=1;save<=freeChanges+3;save++){clock+=1000;write(who,"✏️s/save.ts","x".repeat(save));held=(await publish(who)).retry;}
+ expect(await puts("✏️s/save.ts")).toHaveLength(freeChanges);
+ expect(held).toContain("✏️s/save.ts");
+ clock+=quietMilliseconds;
+ expect((await publish(who)).retry).not.toContain("✏️s/save.ts");
+ const all=await puts("✏️s/save.ts");
+ expect(all).toHaveLength(freeChanges+1);
+ expect(all.at(-1)).toMatchObject({bytes:freeChanges+3,sha256:createHash("sha256").update("x".repeat(freeChanges+3)).digest("hex")});
+ for(let save=1;save<=freeChanges+3;save++){clock+=1000;write(who,".git/objects/aa/bb",`o${save}`);await publish(who);}
+ expect((await readEventsV1(store,"a",undefined)).events.filter(event=>event.path===".git/objects/aa/bb")).toHaveLength(freeChanges+3);
+ await shut(who);
 });
 
 test("a local delete has no modification time: the remote put wins, the file comes back and nothing is published",async()=>{

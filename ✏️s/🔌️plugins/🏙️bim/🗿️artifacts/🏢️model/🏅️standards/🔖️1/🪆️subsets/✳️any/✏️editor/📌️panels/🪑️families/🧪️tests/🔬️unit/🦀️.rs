@@ -58,11 +58,11 @@ fn text(snapshot: &ModelSnapshot, library: &[&str], locale: Locale) -> String {
 #[semio_framework_async_macros::async_test]
 async fn the_placeable_families_are_listed_by_category_and_profiles_are_left_out() {
     let rendered = text(&furnished(), &[], Locale::En);
-    for expected in ["Table", "Basin", "Broken", "Furniture", "Plumbing", "Generic", "bim-families.search.input"] {
+    for expected in ["Dining table", "Basin", "Broken", "Furniture", "Plumbing", "Generic", "bim-families.search.input"] {
         assert!(rendered.contains(expected), "the browser shows '{expected}': {rendered}");
     }
     assert!(!rendered.contains("HEA 200") && !rendered.contains("Pipe 114"), "profiles cannot be placed: {rendered}");
-    assert!(rendered.find("Table").expect("table") < rendered.find("Basin").expect("basin"), "furniture comes before plumbing");
+    assert!(rendered.find("Dining table").expect("table") < rendered.find("Basin").expect("basin"), "furniture comes before plumbing");
 }
 
 #[semio_framework_async_macros::async_test]

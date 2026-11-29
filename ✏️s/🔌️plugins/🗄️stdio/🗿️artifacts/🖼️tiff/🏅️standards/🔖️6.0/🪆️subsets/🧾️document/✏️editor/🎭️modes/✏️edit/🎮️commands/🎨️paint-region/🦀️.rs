@@ -10,7 +10,7 @@ use semio_plugin::{EditorApp, Emit, Fault, FaultCode, FaultOrigin};
 
 #[path = "📜️declaration/🦀️.rs"]
 mod declaration;
-pub use declaration::{action, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
+pub use declaration::{command, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
 pub const TOOL_IDS: &[&str] = &[ACTION_ID];
 pub const PAYLOAD_SCHEMA: &str = "s.stdio.tiff.command.paint-region.v1";
 pub const MAXIMUM_RAW_BYTES: usize = 8_192;

@@ -287,12 +287,12 @@ async fn two_instances_converge_disjoint_edits_via_backbone() {
 async fn sequence_action_ids_resolve_to_labels_in_native_english_and_german() {
     let definition = create_sequence_app();
     for (id, label) in [("run", "Run"), ("stop", "Stop"), ("reorganize", "Reorganize")] {
-        let action = definition.window_kinds.iter().flat_map(|window| window.actions.iter()).find(|action| action.id == id).expect("action");
-        assert_eq!(action.label.resolve(Terminology::Native, Locale::En), label, "{id} action label");
+        let resolved = definition.window_kinds.iter().flat_map(|window| window.actions.iter().filter(|action| action.id == id).map(|action| action.label.resolve(Terminology::Native, Locale::En))).chain(definition.commands.iter().filter(|command| command.id == id).map(|command| command.label.resolve(Terminology::Native, Locale::En))).next().expect("action or command");
+        assert_eq!(resolved, label, "{id} label");
     }
     for (id, label) in [("run", "Ausführen"), ("stop", "Stopp"), ("reorganize", "Neu anordnen")] {
-        let action = definition.window_kinds.iter().flat_map(|window| window.actions.iter()).find(|action| action.id == id).expect("action");
-        assert_eq!(action.label.resolve(Terminology::Native, Locale::De), label, "{id} action label");
+        let resolved = definition.window_kinds.iter().flat_map(|window| window.actions.iter().filter(|action| action.id == id).map(|action| action.label.resolve(Terminology::Native, Locale::De))).chain(definition.commands.iter().filter(|command| command.id == id).map(|command| command.label.resolve(Terminology::Native, Locale::De))).next().expect("action or command");
+        assert_eq!(resolved, label, "{id} label");
     }
 }
 
@@ -325,7 +325,7 @@ async fn the_manifest_stitches_every_taxonomy_node() {
 #[semio_framework_async_macros::async_test]
 async fn context_menu_stays_within_nine_rows_and_ends_with_destructive_delete() {
     let registry = AppActionRegistry::from_definition(&create_sequence_app());
-    let items = sequence_context_menu_items(&registry, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), None, &["step-1".to_string()]);
+    let items = sequence_context_menu_items(&registry, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), "leftRight", None, &["step-1".to_string()]);
     assert!(items.len() <= 9, "expected <= 9 top-level rows, got {} ({items:?})", items.len());
     let last = items.last().expect("at least one row");
     assert_eq!(last.id, "delete-selection");
@@ -468,7 +468,7 @@ pub fn every_command() -> Vec<SequenceCommand> {
         SequenceCommand::DisconnectSteps(disconnect_steps::DisconnectSteps { from_id: "step-1".into(), to_id: "step-2".into() }),
         SequenceCommand::SetStepParams(set_step_params::SetStepParams { id: "step-1".into(), params_json: "{\"a\":1}".into() }),
         SequenceCommand::SetStepCollapsed(set_step_collapsed::SetStepCollapsed { id: "step-1".into() }),
-        SequenceCommand::Reorganize(reorganize::Reorganize {}),
+        SequenceCommand::Reorganize(reorganize::Reorganize { orientation: None }),
         SequenceCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: "[]".into() }),
         SequenceCommand::SetOrientation(set_orientation::SetOrientation { value: "topBottom".into() }),
         SequenceCommand::Run(run_command::Run {}),

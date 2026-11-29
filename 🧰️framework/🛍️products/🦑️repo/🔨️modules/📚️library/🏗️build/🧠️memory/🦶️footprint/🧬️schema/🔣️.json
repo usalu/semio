@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:build:memory:footprint:v1",
   "title": "Physical footprint gate of the graph read / Fußabdruck-Schranke des Graph-Lesens",
-  "description": "EN: The memory grant of a graph read is a reservation, and what a process really holds is its PHYSICAL FOOTPRINT (macOS phys_footprint, Linux proportional plus swapped proportional set size), not the resident set (which falls to a few MB while the pages are swapped out) and not the managed heap (which misses the allocator's own pages). The gate reads the footprint of the parent (cached, one reading per ttlMilliseconds, never blocking the caller), compares it with the grant and slows the admission of new work BEFORE the grant is overrun: from softPercent of the grant the process collects and shrinks its heap, from hardPercent it also lets its holders drop what a pass can re-read (relievers) and waits in steps of waitStepMilliseconds, at most waitBoundMilliseconds per call (a wait can never deadlock a read). After every published wave the process settles and logs ONE line with the footprint before and after. DE: Die Speicherzusage eines Graph-Lesens ist eine Reservierung, und was ein Prozess wirklich hält, ist sein PHYSISCHER FUSSABDRUCK (macOS phys_footprint, Linux proportionale plus ausgelagerte proportionale Set-Größe), nicht der residente Satz (der auf wenige MB fällt, sobald die Seiten ausgelagert sind) und nicht der verwaltete Heap (der die eigenen Seiten des Allokators nicht sieht). Die Schranke liest den Fußabdruck des Elternprozesses (zwischengespeichert, eine Messung je ttlMilliseconds, blockiert den Aufrufer nie), vergleicht ihn mit der Zusage und bremst die Aufnahme neuer Arbeit, BEVOR die Zusage überschritten ist: ab softPercent der Zusage sammelt der Prozess Müll und schrumpft seinen Heap, ab hardPercent lässt er zusätzlich seine Halter fallen, was ein Durchgang neu lesen kann (Entlaster), und wartet er in Schritten von waitStepMilliseconds, höchstens waitBoundMilliseconds je Aufruf (ein Warten kann ein Lesen nie verklemmen). Nach jeder veröffentlichten Welle beruhigt sich der Prozess und protokolliert EINE Zeile mit dem Fußabdruck davor und danach.",
+  "description": "EN: The memory grant of a graph read is a reservation, and what a process really holds is its PHYSICAL FOOTPRINT (macOS phys_footprint, Linux proportional plus swapped proportional set size), not the resident set (which falls to a few MB while the pages are swapped out) and not the managed heap (which misses the allocator's own pages). The gate reads the footprint of the parent (cached, one reading per ttlMilliseconds, never blocking the caller), compares it with the grant and slows the admission of new work BEFORE the grant is overrun: from softPercent of the grant the process collects and shrinks its heap, from hardPercent it also lets its holders drop what a pass can re-read (relievers) and waits in steps of waitStepMilliseconds, at most waitBoundMilliseconds per call (a wait can never deadlock a read). ADMISSION BASIS: the gate of the graph parent decides on the LIVE bytes (managed heap plus external plus native buffers, read after the collection it triggers), because the footprint only ratchets up under macOS (freed and compressed pages stay in it) and a gate that waits for it to fall serialises a read against memory that is already free; the gate of a slice worker, whose figure is the whole process tree, keeps the footprint basis. Both figures are reported. After every published wave the process settles and logs ONE line with the footprint before and after. DE: Die Speicherzusage eines Graph-Lesens ist eine Reservierung, und was ein Prozess wirklich hält, ist sein PHYSISCHER FUSSABDRUCK (macOS phys_footprint, Linux proportionale plus ausgelagerte proportionale Set-Größe), nicht der residente Satz (der auf wenige MB fällt, sobald die Seiten ausgelagert sind) und nicht der verwaltete Heap (der die eigenen Seiten des Allokators nicht sieht). Die Schranke liest den Fußabdruck des Elternprozesses (zwischengespeichert, eine Messung je ttlMilliseconds, blockiert den Aufrufer nie), vergleicht ihn mit der Zusage und bremst die Aufnahme neuer Arbeit, BEVOR die Zusage überschritten ist: ab softPercent der Zusage sammelt der Prozess Müll und schrumpft seinen Heap, ab hardPercent lässt er zusätzlich seine Halter fallen, was ein Durchgang neu lesen kann (Entlaster), und wartet er in Schritten von waitStepMilliseconds, höchstens waitBoundMilliseconds je Aufruf (ein Warten kann ein Lesen nie verklemmen). AUFNAHMEGRUNDLAGE: die Schranke des Graph-Elternprozesses entscheidet nach den LEBENDEN Bytes (verwalteter Heap plus extern plus native Puffer, nach der Sammlung gelesen, die sie auslöst), weil der Fußabdruck unter macOS nur wächst (freigegebene und komprimierte Seiten bleiben darin) und eine Schranke, die auf sein Fallen wartet, ein Lesen gegen längst freien Speicher serialisiert; die Schranke eines Slice-Arbeiters, dessen Größe der ganze Prozessbaum ist, behält die Fußabdruck-Grundlage. Beide Größen werden gemeldet. Nach jeder veröffentlichten Welle beruhigt sich der Prozess und protokolliert EINE Zeile mit dem Fußabdruck davor und danach.",
   "definitions": {
     "WindowsProcessCases": {
       "type": "object",
@@ -51,6 +51,7 @@
         "pulseMilliseconds": 3000,
         "pulseStarvedMilliseconds": 1500,
         "pulseFrames": 14,
+        "declareStepMegabytes": 256,
         "releaseGrowthBytes": 268435456,
         "takeReleaseGrowthBytes": 1073741824,
         "releaseDutyPercent": 10,
@@ -70,7 +71,9 @@
           "census": "graph: heap census at {footprint} MB: managed {heap} MB, external {extra} MB, {objects} objects; most numerous: {types}",
           "sampled": "graph: sample step {phase}: footprint {footprint} MB (moved {moved} MB), resident {rss} MB, managed {heap} MB, external {extra} MB, buffers {buffers} MB, {objects} objects, loop lag {lag} ms; most numerous: {types}",
           "starved": "graph: starved sample step {phase}: blocked {blocked} ms, resident {rss} MB, managed {heap} MB, external {extra} MB, {objects} objects; stack {stack}; most numerous: {types}",
-          "slowed": "graph: the process holds {footprint} MB of its grant of {grant} MB; new work waits up to {seconds} s"
+          "slowed": "graph: the process holds {footprint} MB of its grant of {grant} MB; new work waits up to {seconds} s",
+          "relievedLive": "graph: the process needed {before} MB live of its grant of {grant} MB; collected and shrunk to {after} MB live (peak footprint {footprint} MB, not an admission figure)",
+          "slowedLive": "graph: the process needs {live} MB live of its grant of {grant} MB (footprint {footprint} MB); new work waits up to {seconds} s"
         },
         "de": {
           "waveSettled": "Graph: Welle {generation} beruhigt von {before} MB auf {after} MB (verwaltet {managed} MB, Zusage {grant} MB)",
@@ -78,7 +81,9 @@
           "census": "Graph: Heap-Zählung bei {footprint} MB: verwaltet {heap} MB, extern {extra} MB, {objects} Objekte; am zahlreichsten: {types}",
           "sampled": "Graph: Probe Schritt {phase}: Fußabdruck {footprint} MB (bewegt {moved} MB), resident {rss} MB, verwaltet {heap} MB, extern {extra} MB, Puffer {buffers} MB, {objects} Objekte, Schleifenverzug {lag} ms; am zahlreichsten: {types}",
           "starved": "Graph: Hungerprobe Schritt {phase}: blockiert {blocked} ms, resident {rss} MB, verwaltet {heap} MB, extern {extra} MB, {objects} Objekte; Stapel {stack}; am zahlreichsten: {types}",
-          "slowed": "Graph: der Prozess hält {footprint} MB seiner Zusage von {grant} MB; neue Arbeit wartet bis zu {seconds} s"
+          "slowed": "Graph: der Prozess hält {footprint} MB seiner Zusage von {grant} MB; neue Arbeit wartet bis zu {seconds} s",
+          "relievedLive": "Graph: der Prozess brauchte {before} MB lebend von seiner Zusage von {grant} MB; gesammelt und geschrumpft auf {after} MB lebend (Spitze Fußabdruck {footprint} MB, keine Aufnahmegröße)",
+          "slowedLive": "Graph: der Prozess braucht {live} MB lebend von seiner Zusage von {grant} MB (Fußabdruck {footprint} MB); neue Arbeit wartet bis zu {seconds} s"
         }
       }
     },
@@ -90,13 +95,15 @@
       "description": "EN: What a gate counted. DE: Was eine Schranke gezählt hat.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["admitted", "settled", "waits", "waitedMilliseconds", "peakBytes"],
+      "required": ["admitted", "settled", "waits", "waitedMilliseconds", "peakBytes", "declaredBytes", "peakLiveBytes"],
       "properties": {
         "admitted": { "type": "integer", "minimum": 0 },
         "settled": { "type": "integer", "minimum": 0 },
         "waits": { "type": "integer", "minimum": 0 },
         "waitedMilliseconds": { "type": "integer", "minimum": 0 },
-        "peakBytes": { "type": "integer", "minimum": 0 }
+        "peakBytes": { "type": "integer", "minimum": 0 },
+        "declaredBytes": { "type": "integer", "minimum": 0 },
+        "peakLiveBytes": { "type": "integer", "minimum": 0 }
       }
     }
   }

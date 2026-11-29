@@ -1,0 +1,14 @@
+{
+  "records": [
+    { "createdMs": 1, "name": "^000000000000001-[0-9a-f]{6}\\.json$" },
+    { "createdMs": 1795930859791, "name": "^001795930859791-[0-9a-f]{6}\\.json$" }
+  ],
+  "names": [
+    { "name": "0123456789abcdef.tmp", "placement": true },
+    { "name": "001795930859791-0a1b2c.json", "placement": false }
+  ],
+  "dead": [
+    { "ageMs": 1000, "maximumMs": 3600000, "dropped": false },
+    { "ageMs": 3600001, "maximumMs": 3600000, "dropped": true }
+  ]
+}

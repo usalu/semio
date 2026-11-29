@@ -4,7 +4,7 @@ import type { PlannedCrate } from "../../🧾️model/🟦️.ts";
 import { identifierSet, prunedUse } from "../../../🌳️module-tree/🟦️.ts";
 import { type CarveSlice, type ModuleDecl } from "../../../🧱️decl-tree/🟦️.ts";
 import { crateRelativeChains, pathHeadNames } from "../../🧭️module-chains/🟦️.ts";
-import { type MirrorImport, type MirrorSpec, rebaseManifestDirPaths, rebaseRustIncludes, relativePosix, renderMirrorFiles, renderMirrorRoot } from "../../../📝️render/🟦️.ts";
+import { type MirrorImport, type MirrorSpec, rebaseManifestDirPaths, rebaseRustIncludes, relativePosix, renderMirrorFiles, renderMirrorRoot, rustRecursionLimit } from "../../../📝️render/🟦️.ts";
 import { lcaDirectory } from "../../🧰️tree-helpers/🟦️.ts";
 import { measureFits, measureRustCrate, readMeasureSources } from "../../📏️measure/🟦️.ts";
 import { crateIdent, crateIdentPlaceholder, facetEmoji, facetSlug, isMutationCrateLabel, mutationCrateLabel, mutationFamilyOf } from "../../🏷️naming/🟦️.ts";
@@ -39,7 +39,7 @@ export function draftCrates({ groups, carvable, unitsOf }: Pick<ReturnType<typeo
     const familyDir = isMutationCrateLabel(dominant) && familySlices.length > 1 ? lcaDirectory(familySlices.flatMap((slice) => slice.decls.map((decl) => decl.file ?? "")).filter(Boolean)) : "";
     const dirOf = familyDir || (anchorFile ? dirname(anchorFile) : lcaDirectory(slices.flatMap((slice) => slice.decls.map((decl) => decl.file ?? "")).filter(Boolean)));
     const named = biggest.attach[0]!.eff;
-    return { i, slices, attach, label: dominant, dir: dirOf, anchor, eff: named, pin: groups[i]!.pin ?? null, supersedes: (groups[i]!.supersedes ?? []).map((crate) => crate.name) };
+    return { i, slices, attach, label: dominant, dir: dirOf, anchor, eff: named, pin: group.pin ?? null, superseded: group.supersedes ?? [] };
   });
   const sharedLabels = new Map<string, number>();
   for (const entry of draft) sharedLabels.set(entry.label, (sharedLabels.get(entry.label) ?? 0) + 1);
@@ -60,6 +60,7 @@ export function nameAndPlaceCrates({ repoRoot, packageDirRel, draft, lib, crateD
   const usedNames = new Set<string>(draft.flatMap((entry) => (entry.pin ? [entry.pin.name] : [])));
   const usedDirs = new Set<string>([dirname(dirname(resolve(repoRoot, packageDirRel))), ...draft.flatMap((entry) => (entry.pin ? [pinDir(entry.pin)] : []))]);
   const crates: PlannedCrate[] = [];
+  const inherited = innerAttributes.map(rustRecursionLimit).find((limit) => limit !== undefined);
   for (const entry of draft) {
     let name = entry.pin?.name ?? `${lib.name}-${entry.label}`;
     if (!entry.pin) {
@@ -132,13 +133,19 @@ export function nameAndPlaceCrates({ repoRoot, packageDirRel, draft, lib, crateD
     const shimCopies = [...[...libShims].sort().map((name) => shims.get(name)!.text), ...[...testShims].sort().map((name) => `#[cfg(test)]\n${shims.get(name)!.text}`)];
     const takenNames = new Set<string>([...importedFrom.values()].flatMap((names) => [...names]).concat(hosted.flatMap((unit) => [...unit.exports])));
     const testOnlyUses = [...new Set(entry.slices.flatMap((slice) => [...infoOf.get(slice.id)!.testRootRefs]).filter((n) => !copiedNames.has(n) && !takenNames.has(n) && rootNames.get(n)?.kind === "use").map((n) => { const item = rootNames.get(n)!; return `#[cfg(test)]\n${prunedUse(rootSource.slice(item.declStart, item.end), [n])}`; }))];
-    crates.push({ supersedes: entry.supersedes, id: String(entry.i), name, packageDir: relativePosix(repoRoot, join(dir, "📦️packages/🦀️rust")), description: entry.pin?.description || `Component crate of ${lib.name}: ${entry.label}`, doc: "", slices: entry.slices, attach: entry.attach, dependsOn: [...deps].sort((a, b) => a - b).map(String), imports: pruned, itemImportLines: [...copiedUses, ...testOnlyUses, ...shimCopies, ...unitImports], externLines: [], innerAttributes, movedItemsText: "", lib: null, test: null });
+    let limit = inherited;
+    for (const previous of [entry.pin, ...entry.superseded]) {
+      const requested = previous?.recursionLimit;
+      if (requested !== undefined && (limit === undefined || BigInt(requested) > BigInt(limit))) limit = requested;
+    }
+    const attributes = limit === inherited ? innerAttributes : [...innerAttributes.filter((attribute) => rustRecursionLimit(attribute) === undefined), `#![recursion_limit = "${limit}"]`];
+    crates.push({ supersedes: entry.superseded.map((crate) => crate.name), id: String(entry.i), name, packageDir: relativePosix(repoRoot, join(dir, "📦️packages/🦀️rust")), description: entry.pin?.description || `Component crate of ${lib.name}: ${entry.label}`, doc: "", slices: entry.slices, attach: entry.attach, dependsOn: [...deps].sort((a, b) => a - b).map(String), imports: pruned, itemImportLines: [...copiedUses, ...testOnlyUses, ...shimCopies, ...unitImports], externLines: [], innerAttributes: attributes, movedItemsText: "", lib: null, test: null });
   }
   return { crates };
 }
 
 /** 🪞 Renders the mirrored files of every planned crate and resolves their moved item appends. */
-export async function renderCrateMirrors({ crates, repoRoot, unitsOf, hostedAt, declTree, problems, gatedUses, innerAttributes, wrapperNodes, gates, cutOverlay, readText, manifestPath, lib, baseOverlay, externRows, rootSource, hard }: Pick<ReturnType<typeof nameAndPlaceCrates>, "crates"> & { readonly repoRoot: string } & Pick<ReturnType<typeof defineMirrorMeasurement>, "unitsOf" | "cutOverlay"> & Pick<ReturnType<typeof hostMovedUnits>, "hostedAt" | "innerAttributes"> & Pick<ReturnType<typeof buildCarveSlices>, "declTree" | "wrapperNodes" | "gates"> & Pick<ReturnType<typeof readCrateSource>, "problems" | "readText" | "manifestPath" | "lib" | "baseOverlay" | "rootSource" | "hard"> & Pick<ReturnType<typeof indexRootItems>, "gatedUses" | "externRows">) {
+export async function renderCrateMirrors({ crates, repoRoot, unitsOf, hostedAt, declTree, problems, gatedUses, wrapperNodes, gates, cutOverlay, readText, manifestPath, lib, baseOverlay, externRows, rootSource, hard }: Pick<ReturnType<typeof nameAndPlaceCrates>, "crates"> & { readonly repoRoot: string } & Pick<ReturnType<typeof defineMirrorMeasurement>, "unitsOf" | "cutOverlay"> & Pick<ReturnType<typeof hostMovedUnits>, "hostedAt"> & Pick<ReturnType<typeof buildCarveSlices>, "declTree" | "wrapperNodes" | "gates"> & Pick<ReturnType<typeof readCrateSource>, "problems" | "readText" | "manifestPath" | "lib" | "baseOverlay" | "rootSource" | "hard"> & Pick<ReturnType<typeof indexRootItems>, "gatedUses" | "externRows">) {
   const identOf = new Map(crates.map((crate) => [crate.id, crateIdent(crate.name)]));
   const resolved: PlannedCrate[] = [];
   const movedAppends: { file: string; text: string; anchor: string }[] = [];
@@ -160,7 +167,7 @@ export async function renderCrateMirrors({ crates, repoRoot, unitsOf, hostedAt, 
     if (hostedHere.length && !anchorDecl) problems.push(`crate ${crate.name} owns the moved root items but mounts no file to host them`);
     const destinationImport = anchorDecl ? hostedHere.flatMap((unit) => gatedUses(`crate::${anchorPath.join("::")}::${unit.module}`, [...unit.exports].filter((name) => unit.names.has(name) || !crate.itemImportLines.some((line) => new RegExp(`\\b${name}\\b`, "u").test(line))))) : [];
     const importLines = [...itemImportLines, ...destinationImport];
-    const specBase: MirrorSpec = { doc: "//! 🪞️ planning mirror", newRootDir: packageDirAbs, innerAttributes, externLines: [], movedItemsText: "", itemImports: importLines, owned, imported: imports, wrapperNodes, gates };
+    const specBase: MirrorSpec = { doc: "//! 🪞️ planning mirror", newRootDir: packageDirAbs, innerAttributes: crate.innerAttributes, externLines: [], movedItemsText: "", itemImports: importLines, owned, imported: imports, wrapperNodes, gates };
     const cuts = cutOverlay(crate.slices);
     for (const slice of crate.slices) for (const decl of slice.decls) {
       if (decl.file === null) continue;

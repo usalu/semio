@@ -32,6 +32,8 @@ semio_ui_locale::app_labels! {
         restock: native_en "Restock From Catalogue", native_de "Bestand aus Katalog", reuse_en "Restock From Catalogue", reuse_de "Bestand aus Katalog";
         remove: native_en "Remove", native_de "Entfernen", reuse_en "Remove", reuse_de "Entfernen";
         no_selection: native_en "No selection", native_de "Keine Auswahl", reuse_en "No selection", reuse_de "Keine Auswahl";
+        stock: native_en "Stock", native_de "Bestand", reuse_en "Stock", reuse_de "Bestand";
+        no_stock: native_en "No stock yet", native_de "Noch kein Bestand", reuse_en "No stock yet", reuse_de "Noch kein Bestand";
     }
 }
 //#endregion 🔖️Labels

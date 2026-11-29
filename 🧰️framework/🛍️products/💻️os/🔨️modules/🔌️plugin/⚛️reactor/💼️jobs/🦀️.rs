@@ -232,9 +232,15 @@ semio_plugin_abi::component_persistent_local! {
 //#region 🔖️Lifecycle
 
 /// 🧯️ A refused admission is answered by this boxed owner so the slot table stays small; its birth is charged to the same caller context as any other boxed job frame.
+/// 📦️ The most paid one-unit reply advances one step of a failed job performs; the turn grant, fuel and yield point end a step earlier, so a reply costs steps in proportion to its units over the grant.
+const FAULT_REPLY_UNIT_BATCH:usize=4096;
+
 struct AdmissionFailedJob {pub reply:semio_plugin_extension::extension_invocation_failure::RetainedExtensionFaultReply}
 impl BoundedJob for AdmissionFailedJob {
-    fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{Ok(match self.reply.advance(cx)?{Some(bytes)=>JobStep::Failed(bytes),None=>JobStep::Running(None)})}
+    fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{
+        for _ in 0..FAULT_REPLY_UNIT_BATCH{let before=cx.retained_progress();if let Some(bytes)=self.reply.advance(cx)?{return Ok(JobStep::Failed(bytes))}if cx.retained_progress()==before{break}}
+        Ok(JobStep::Running(None))
+    }
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,OriginalTurnFailure>{
                 if self.reply.terminal_is_empty(){return Ok(true)}
         self.reply.begin_close();
@@ -284,10 +290,14 @@ pub async fn start_job(admission:&mut Option<OriginalJobAdmission>,cx:&mut semio
     })
 }
 
-/// 🛑️ Cancellation signals the same source and owner; only funded close turns remove its slot.
+/// 🏷️ The terminal outcome of a canceled job: a fixed code finished in one paid step. Encoding the typed cancellation fault through the borrowed pack cursor costs one step per pack unit (thousands), which stalls every undo and redo pressed over a running solve.
+pub const JOB_CANCELLED_CODE:&[u8]=b"job.cancelled";
+
+/// 🛑️ Cancellation signals the same source and owner; only funded close turns remove its slot. It is idempotent: over a host and guest boundary a cancel always races with self-completion, so a job that is unknown, already closed, already cancelled or already holding its own terminal outcome (a cancel must not divert a finished job into the cancellation ladder) answers a no-op receipt (`true`, nothing recorded), never a fault.
 pub async fn cancel_job(job:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_value::ValueError>{
-    use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
-    JOBS.with(|jobs|{let mut jobs=jobs.borrow_mut();let slot=jobs.iter_mut().flatten().find(|slot|slot.job==job).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"job cancellation has no original registered owner"))?;
+    use semio_framework_value::RetainedCloneProgress;
+    JOBS.with(|jobs|{let mut jobs=jobs.borrow_mut();let Some(slot)=jobs.iter_mut().flatten().find(|slot|slot.job==job)else{return Ok(true)};
+        if slot.cancelled{return Ok(true)}
         slot.validate_original(cx)?;
         let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
         cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);slot.cancelled=true;Ok(true)
@@ -353,7 +363,11 @@ pub async fn step_job(job:u64,original:&mut IoRunControl<'_,'_>,snapshot:&mut Sq
             if !slot.cancellation_signalled{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(JobStep::Running(None))}if let Some(JobBody::Bounded(owner))=&mut slot.body{owner.cancel()}else if let Some(owner)=slot.failed_owner.as_mut(){owner.cancel()}slot.cancellation_signalled=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(JobStep::Running(None))}
             if !close_body(slot,cx)?||!close_original(&mut slot.outcome,&mut slot.outcome_close,cx)?||!close_original(&mut slot.source,&mut slot.source_close,cx)?{return Ok(JobStep::Running(None))}
             let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(JobStep::Running(None))}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);
-            slot.cancellation_fault_started=true;slot.body=Some(JobBody::Refused(Some(semio_plugin_extension::extension_invocation_failure::ExtensionInvocationCause::Value(ValueError::literal(ValueRefusalKind::Canceled,"original job was canceled"))),None));return Ok(JobStep::Running(None))
+            if !slot.cancelled{slot.cancellation_fault_started=true;slot.body=Some(JobBody::Refused(Some(semio_plugin_extension::extension_invocation_failure::ExtensionInvocationCause::Value(ValueError::literal(ValueRefusalKind::Canceled,"original job was canceled"))),None));return Ok(JobStep::Running(None))}
+            let code=JOB_CANCELLED_CODE;if grant.maximum_capacity_bytes<code.len()||grant.maximum_copy_bytes<code.len(){return Ok(JobStep::Running(None))}
+            let mut bytes=Vec::new();bytes.try_reserve_exact(code.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original job cancellation outcome allocation refused"))?;bytes.extend_from_slice(code);
+            cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes.len(),retained_capacity_bytes:bytes.capacity(),..Default::default()})?;cx.consume_fuel(1);
+            slot.cancellation_fault_started=true;slot.outcome=Some(JobStep::Failed(bytes));return Ok(JobStep::Running(None))
         }
         if slot.outcome.is_some(){
             if !close_body(slot,cx)?||!close_original(&mut slot.source,&mut slot.source_close,cx)?{return Ok(JobStep::Running(None))}

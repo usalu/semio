@@ -5,22 +5,29 @@ use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::{diagnosti
 use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination as coordination_panel;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT;
-use semio_plugin::ActionArgDef;
+use semio_plugin::{ActionArgDef, ActionArgOption};
+use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_view;
 use semio_plugin::{PanelGroup, PanelTabDefinition, PanelTabKind, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::Editor;
 use semio_plugin::InteractiveJobClassification;
 use semio_ui_locale::LocalizedLabel;
 use crate::editor::bim::*;
 
 //#region 🔖️Manifest
+/// 🏗️ The kinds `createEntity` offers as its choice: every creatable kind that is no library kind, labelled in both languages.
+fn creatable_kinds() -> Vec<ActionArgOption> {
+    semio_s_artifact_bim_model_entities::editor::bim::entities::ENTITIES.iter().filter(|row| !row.library && row.create.is_some()).map(|row| ActionArgOption::new(row.kind, BimLabels::localized(row.label))).collect()
+}
+
 fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
     let label = BimLabels::localized;
     let text = |name: &'static str, pick: fn(&BimLabels) -> semio_ui_locale::LabelText| ActionArgDef::text(name, label(pick));
+    let kinds = |options: Vec<ActionArgOption>| ActionArgDef::select("kind", label(|labels| labels.arg_kind), options);
     let ids = || ActionArgDef::text_list("ids", label(|labels| labels.arg_entities));
     match id {
-        "createEntity" => vec![text("kind", |labels| labels.arg_kind).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
-        "createView" => vec![text("kind", |labels| labels.arg_kind).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
+        "createEntity" => vec![kinds(creatable_kinds()).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
+        "createView" => vec![kinds(create_view::VIEW_KINDS.iter().map(|(kind, name)| ActionArgOption::new(*kind, label(*name))).collect()).required(), text("parent", |labels| labels.arg_container), text("name", |labels| labels.arg_name)],
         "deleteSelection" | "flipWalls" | "storeyUp" | "storeyDown" | "clearConditions" => vec![ids()],
         "applyConditions" => vec![ids(), text("source", |labels| labels.arg_source_space)],
         "renameEntity" => vec![text("id", |labels| labels.arg_entity).required(), text("name", |labels| labels.arg_name).required()],
@@ -51,6 +58,14 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
         _ => Vec::new(),
     }
 }
+
+/// 🗂️ The whole-artifact verbs, each with its footer category: they need no window, so they are declared as commands, not as window actions.
+pub const ARTIFACT_COMMAND_CATEGORIES: &[(&str, &str)] = &[
+    ("createEntity", "document"), ("deleteSelection", "document"), ("renameEntity", "document"), ("setField", "document"), ("editFamily", "document"), ("editSchedule", "document"), ("setOverride", "document"),
+    ("flipWalls", "document"), ("attachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
+    ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
+    ("raiseIssue", "document"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
+];
 
 /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
 pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("shift+r", "attachWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
@@ -110,6 +125,12 @@ pub fn create_bim_app() -> semio_plugin::AppDefinition {
     }
     for action in command_actions() {
         let id = action.id.clone();
+        if let Some((_, category)) = ARTIFACT_COMMAND_CATEGORIES.iter().find(|(verb, _)| *verb == id) {
+            let mut command = CommandDefinition::new(id.clone(), action.label.clone(), *category, "box", action.kind).with_args(bim_action_args(&id));
+            command.semantics.description = action.semantics.description.clone();
+            builder = builder.command(command).action_interactive_job(&id, InteractiveJobClassification::Migrated);
+            continue;
+        }
         let pointer = semio_s_artifact_bim_model_gestures::editor::bim::gestures::POINTER_COMMAND_IDS.contains(&id.as_str());
         let described = ActionDefinition { in_palette: !pointer, ..action.with_args(bim_action_args(&id)) };
         builder = builder.action_with(described).action_interactive_job(&id, InteractiveJobClassification::Migrated);

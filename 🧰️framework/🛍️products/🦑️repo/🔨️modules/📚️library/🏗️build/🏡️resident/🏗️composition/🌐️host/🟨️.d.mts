@@ -11,3 +11,6 @@ export function writeHostServiceLogV1(event:string,detail?:string):void;
 
 /** 🚫️ Why a service that a running service starts (`SEMIO_SERVICE_ROUTE_REQUIRED=launchd`, the reload) never starts directly on macOS below a protected folder: the direct child inherits the responsible app of the service that spawned it and loses the file access of the checkout the moment that one ends, so only a launchd job under the launcher may carry the service over; otherwise the next client starts it under its own access. */
 export const REPLACEMENT_REFUSAL_V1: string;
+/** 🧷️ The environment names of the client that happened to start the service, which the service drops so they never follow it (its capacity grant, its plan child, its lease owner and its graph hand-over).
+ * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
+export const CLIENT_BOUND_ENVIRONMENT_V1: readonly string[];

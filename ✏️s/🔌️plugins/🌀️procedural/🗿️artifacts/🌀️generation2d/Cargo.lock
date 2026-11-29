@@ -13272,6 +13272,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-os-identity",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-binary",

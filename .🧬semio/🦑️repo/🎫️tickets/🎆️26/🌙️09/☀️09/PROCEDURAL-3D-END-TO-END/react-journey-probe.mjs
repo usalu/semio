@@ -8,9 +8,11 @@
  * SEMIO_PROBE_MATH_DIR and SEMIO_PROBE_BREP_DIR optionally supply locally built component files at the installed extension URLs.
  * SEMIO_PROBE_MOUNT_MS sets the editor mount deadline. SEMIO_PROBE_BASELINE_MS sets the initial geometry deadline. SEMIO_PROBE_MAX_MS sets the overall cap.
  * SEMIO_PROBE_GEOMETRY_EXAMPLE=rectangle runs the same geometry and history assertions on Rectangle Wire Preview.
- * SEMIO_PROBE_REQUESTER_CORE_SHA256 verifies the real served requester before Chromium launches and checks its browser download.
+ * SEMIO_PROBE_REQUESTER_CORE_SHA256, SEMIO_PROBE_FLOW_CORE_SHA256, SEMIO_PROBE_BREP_CORE_SHA256 and SEMIO_PROBE_MATH_CORE_SHA256 verify the served cores and their Chromium downloads.
  * SEMIO_PROBE_CONTRIBUTION_TRACE logs contribution dispatch, returned effects and their apply owner.
  * SEMIO_PROBE_NATIVE_DIAGNOSTICS enables the existing WASI typed-operation diagnostics for a diagnostic replay.
+ * SEMIO_PROBE_NATIVE_REFUSAL_TRACE records the first bounded Completed decoding failures before their worker transport.
+ * SEMIO_PROBE_CANCELLATION_PACK_CONTROL re-encodes only two previously recorded cancellation answers in a diagnostic replay.
  * SEMIO_PROBE_CPU_PORT selects a loopback DevTools listener for the optional worker profile. Use with SEMIO_PROBE_WORKER_TRACE=1.
  * SEMIO_PROBE_CPU_AFTER_COMPLETED_MS captures an additional worker profile after the first normal Math delivery.
  * @see 🐍️journey-probe.mjs, 🐍️interaction-matrix-probe.mjs, 🐍️editor-verbs-keyboard-probe.mjs, 🐍️io-surface-probe.mjs
@@ -42,11 +44,17 @@ const artifacts = new Map();
 const log = (...a) => console.log("[DEBUG]", ...a);
 const contributionTrace = process.env.SEMIO_PROBE_CONTRIBUTION_TRACE === "1";
 const nativeDiagnostics = process.env.SEMIO_PROBE_NATIVE_DIAGNOSTICS === "1";
-const requesterSha256 = process.env.SEMIO_PROBE_REQUESTER_CORE_SHA256;
-const requesterPath = "/🔌️plugin-modules/🌀️procedural/semio_hub_procedural_component.core.wasm";
-const requesterUrl = new URL(requesterPath, URL_).href;
-let requesterReceipt;
-let requesterDownload;
+const extensionDump = process.env.SEMIO_PROBE_EXT_DUMP === "1";
+const decodeExtensionPack = extensionDump
+  ? (await import("../../../../../../../🧰️framework/🔨️modules/🎁️packs/🟦️.ts")).decodePackValue
+  : undefined;
+const nativeTrace = /cleanup continuation for instance|maintenance stage=.*outcome=Err|runtime live cleanup faulted|typed-operation (silent units=|.+ advanced \d+ units with no change)/i;
+const verifiedCores = [
+  { label: "requester", sha256: process.env.SEMIO_PROBE_REQUESTER_CORE_SHA256, path: "/🔌️plugin-modules/🌀️procedural/semio_hub_procedural_component.core.wasm" },
+  { label: "flow", sha256: process.env.SEMIO_PROBE_FLOW_CORE_SHA256, path: "/🔌️plugin-modules/🌊️flow/semio_hub_flow_component.core.wasm" },
+  { label: "brep", sha256: process.env.SEMIO_PROBE_BREP_CORE_SHA256, path: "/🧩️extension-modules/🧊️flow-extension-brep/semio_s_plugin_flow_brep_component.core.wasm" },
+  { label: "math", sha256: process.env.SEMIO_PROBE_MATH_CORE_SHA256, path: "/🧩️extension-modules/🧮️flow-extension-math/semio_s_plugin_flow_math_component.core.wasm" },
+].filter(core => core.sha256);
 let browser;
 let browserServer;
 let page;
@@ -92,26 +100,29 @@ const stopProbe = () => {
 process.once("SIGTERM", stopProbe);
 process.once("SIGINT", stopProbe);
 
-if (requesterSha256) {
+for (const core of verifiedCores) {
+  const url = new URL(core.path, URL_).href;
   try {
-    if (!/^[0-9a-f]{64}$/.test(requesterSha256)) throw Error("expected a lowercase requester SHA-256");
-    const response = await fetch(requesterUrl, { redirect: "error", signal: AbortSignal.timeout(45000) });
-    if (response.status !== 200 || !response.body) throw Error(`requester preflight received HTTP ${response.status}`);
+    if (!/^[0-9a-f]{64}$/.test(core.sha256)) throw Error(`expected a lowercase ${core.label} SHA-256`);
+    if ((core.label === "brep" && process.env.SEMIO_PROBE_BREP_DIR) || (core.label === "math" && process.env.SEMIO_PROBE_MATH_DIR)) throw Error(`${core.label} proof requires the mounted module URL`);
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(45000) });
+    if (response.status !== 200 || !response.body) throw Error(`${core.label} preflight received HTTP ${response.status}`);
+    if (response.headers.get("content-type")?.split(";")[0] !== "application/wasm") throw Error(`${core.label} core has an invalid media type`);
     const hash = createHash("sha256");
     let bytes = 0;
     for await (const chunk of response.body) {
       bytes += chunk.byteLength;
       hash.update(chunk);
     }
-    requesterReceipt = { url: requesterUrl, bytes, sha256: hash.digest("hex") };
-    if (requesterReceipt.sha256 !== requesterSha256) throw Error(`served requester SHA-256 ${requesterReceipt.sha256} differs from ${requesterSha256}`);
-    artifacts.set(requesterUrl, requesterReceipt);
-    log("verified requester core", requesterReceipt);
+    core.receipt = { url, bytes, sha256: hash.digest("hex") };
+    if (core.receipt.sha256 !== core.sha256) throw Error(`served ${core.label} SHA-256 ${core.receipt.sha256} differs from ${core.sha256}`);
+    artifacts.set(url, core.receipt);
+    log(`verified ${core.label} core`, core.receipt);
   } catch (error) {
     clearTimeout(watchdog);
-    rows.push({ id: "requester-core", ok: false, status: "fail", ms: Date.now() - T0, detail: { expected: requesterSha256, actual: requesterReceipt, error: String(error) }, screenshot: null });
+    rows.push({ id: `${core.label}-core`, ok: false, status: "fail", ms: Date.now() - T0, detail: { expected: core.sha256, actual: core.receipt, error: String(error) }, screenshot: null });
     flush();
-    log("requester preflight failed", String(error));
+    log(`${core.label} preflight failed`, String(error));
     process.exit(1);
   }
 }
@@ -326,10 +337,11 @@ const componentFile = (url) => url.origin === probeOrigin ? componentFiles.get(d
 context.on("requestfinished", (request) => {
   const url = new URL(request.url());
   const path = decodeURIComponent(url.pathname);
-  if (requesterReceipt && url.origin === probeOrigin && path === requesterPath && [...url.searchParams.keys()].every((key) => key === "v")) {
-    void request.response().then((response) => {
-      requesterDownload = { url: url.href, status: response?.status() };
-      log("Chromium downloaded requester core", requesterDownload);
+  const core = verifiedCores.find(core => core.path === path);
+  if (core && url.origin === probeOrigin && [...url.searchParams.keys()].every(key => key === "v")) {
+    void request.response().then(response => {
+      core.download = { url: url.href, status: response?.status() };
+      log(`Chromium downloaded ${core.label} core`, core.download);
     }).catch(() => {});
   }
   if (url.origin !== probeOrigin || !/^\/🧩️extension-modules\/(?:🧮️flow-extension-math|🧊️flow-extension-brep)\/[^/]+\.core\.wasm$/.test(path)) return;
@@ -349,21 +361,31 @@ const observe = (suffix, rewrite) => context.route((url) => url.origin === probe
   log("browser observation", { suffix, matched: body !== before });
   await route.fulfill({ response, body });
 });
-if (nativeDiagnostics) {
-  await observe("/🔌️plugin-modules/🌀️procedural/🌉️bridge.js", (source) => source.replace(
+const refusalTrace = process.env.SEMIO_PROBE_NATIVE_REFUSAL_TRACE === "1";
+if (nativeDiagnostics || refusalTrace) {
+  await observe("/🔌️plugin-modules/🌀️procedural/🌉️bridge.js", (source) => {
+    if (refusalTrace) source = source.replace("function nativeRefusalError(failure, detail) {", `$&
+      if (String(detail).includes("plugin.completed.decode") && (globalThis.__g3dNativeRefusalCount ?? 0) < 6) {
+        globalThis.__g3dNativeRefusalCount = (globalThis.__g3dNativeRefusalCount ?? 0) + 1;
+        console.info("[DEBUG] WORKER_COMPLETED_REFUSAL " + JSON.stringify({ failure: failure?.payload ?? failure, detail }, (_, value) =>
+          typeof value === "bigint" ? String(value) : value instanceof Uint8Array ? { bytes: value.length, prefix: Array.from(value.subarray(0, 128)) } : value));
+      }`);
+    if (!nativeDiagnostics) return source;
+    return source.replace(
     "const instance = await factory.instantiate((name) => coreModule(versionedUrl(\"./\" + name)), { ...factory.wasiImports, \"./🟨️.js\": hostShim });",
     `for (const level of ["debug", "info", "log", "warn", "error"]) {
        const original = console[level].bind(console);
        console[level] = (...args) => {
          const message = args.find(arg => typeof arg === "string" && arg.includes("[TRACE]"));
-         if (message && !/cleanup continuation for instance|maintenance stage=.*outcome=Err|runtime live cleanup faulted/i.test(message)) return;
+         if (message && !${nativeTrace}.test(message)) return;
          original(...args);
        };
      }
      const originalEnvironment = factory.wasiImports["wasi:cli/environment"];
      const guestEnvironment = { ...originalEnvironment, getEnvironment: () => [...originalEnvironment.getEnvironment().filter(([name]) => name !== "SEMIO_RUNTIME_DIAGNOSTICS"), ["SEMIO_RUNTIME_DIAGNOSTICS", "1"]] };
      const instance = await factory.instantiate((name) => coreModule(versionedUrl("./" + name)), { ...factory.wasiImports, "wasi:cli/environment": guestEnvironment, "./🟨️.js": hostShim });`,
-  ));
+    );
+  });
 }
 if (contributionTrace) {
   await observe("/🔁️contributions-refresh/🟦️.ts", (source) => source
@@ -388,6 +410,16 @@ if (process.env.SEMIO_PROBE_PICKER_TRACE === "1") {
   await observe("/📥️document-load-effects/🟦️.ts", (source) => source
     .replace("const payload = effect.loadDocument;", `$& console.info("[DEBUG] PICK_LOAD " + JSON.stringify({ inputSeq: effectOwner.inputSeq, instance: baseSession.instanceId, keys: Object.keys(payload) }));`)
     .replace(/const loaded = await loadDocumentPair\([^\n]*\);/, `$& console.info("[DEBUG] PICK_LOADED " + JSON.stringify({ inputSeq: effectOwner.inputSeq, loaded }));`));
+}
+if (process.env.SEMIO_PROBE_HISTORY_RECEIPTS === "1") {
+  await observe("/📡️operation-subscriptions/🟦️.ts", source => source.replaceAll("const refresh = typedOperationCompletionRefreshV1(completion);", `$&
+      if (completion.historyPatch || completion.requestedEffects?.length || refresh?.kind === "full") console.info("[DEBUG] HISTORY_PUBLICATION "+JSON.stringify({operation:completion.operation,revision:completion.revision,output:completion.output,scope:completion.uiScope,refresh,effects:completion.requestedEffects?.map(e=>e.dispatchAction?.action??Object.keys(e)[0]),cursor:completion.historyPatch?.cursor,undo:completion.historyPatch?.canUndo,redo:completion.historyPatch?.canRedo,rows:completion.historyPatch?.upserts?.map(row=>[row.seq,row.actionId,row.kind])},(_,v)=>typeof v==="bigint"?String(v):v).slice(0,3072));`));
+  await observe("/🚀️program-dispatch/🟦️.ts", source => source.replace("const ignoredRefusal = historySilentRefusalOfOutputV1(response.output);", `$&
+      if (["patchFlowWidgets","undo","redo"].includes(action.action)) {
+        const projection=programHistoryProjectionV1(historyStore.get(),programHistoryKeyV1(targetSession),EMPTY_SHELL_HISTORY_PROJECTION_V1);
+        const inverse=response.inverseGroup;
+        console.info("[DEBUG] HISTORY_RECEIPT "+JSON.stringify({action:action.action,output:response.output,scope:response.uiScope,rejected:rejectedNotice,ignored:ignoredRefusal,mutations:response.mutations?.length,invocation:inverse?.invocationId,forward:inverse?.mutations?.length,inverse:inverse?.inverseMutations?.length,started:startedOperation?.operation,projection:{cursor:projection.cursor,canUndo:projection.canUndo,canRedo:projection.canRedo,editCount:projection.editCount}},(_,value)=>typeof value==="bigint"?String(value):value).slice(0,4096));
+      }`));
 }
 if (process.env.SEMIO_PROBE_HISTORY_TRACE === "1") {
   await observe("/🧭️input-funnel/🟦️.ts", (source) => source
@@ -418,12 +450,31 @@ if (process.env.SEMIO_PROBE_HISTORY_TRACE === "1") {
       if (action !== "flowEvalTick" || ${process.env.SEMIO_PROBE_WORKER_TRACE === "1"}) console.info("[DEBUG] HISTORY_FOLLOW_RESULT " + JSON.stringify({ action, window: args?.windowId, history: response.historyPatch !== undefined, uiScope: response.uiScope, current: isCurrent(), effects: (response.requestedEffects ?? []).map((effect) => typeof effect === "string" ? effect : effect.dispatchAction?.action ?? Object.keys(effect)[0]) }));
       $&`));
 }
-if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1") {
+const cancellationPackControl = process.env.SEMIO_PROBE_CANCELLATION_PACK_CONTROL === "1";
+if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1" || cancellationPackControl) {
+  let cancellationRewrite = "";
+  if (cancellationPackControl) {
+    const { encodePackValue, packUInt } = await import("../../../../../../../🧰️framework/🔨️modules/🎁️packs/🟦️.ts");
+    const captured = {
+      evaluateCancel: ['{"ok":true,"retired":0,"pending":false}', Array.from(encodePackValue({ ok: true, retired: packUInt(0n), pending: false }))],
+      tessellateCancel: ['{"ok":true,"retired":0}', Array.from(encodePackValue({ ok: true, retired: packUInt(0n) }))],
+    };
+    cancellationRewrite = `
+      if (extensionId === "flow-extension-brep") {
+        const expected = ${JSON.stringify(captured)}[capability];
+        if (expected && new TextDecoder().decode(raw) === expected[0]) {
+          raw = Uint8Array.from(expected[1]);
+          console.info("[DEBUG] EXT_CANCELLATION_PACK_CONTROL " + JSON.stringify({ capability, req: String(req), bytes: raw.length }));
+        }
+      }`;
+    log("using diagnostic cancellation Pack control");
+  }
   await observe("/🔌️extension-runtime/🟦️.ts", (source) => source
     .replace(/raw = await invoke\.call\([^\n]*\);/, `
-      console.info("[DEBUG] EXT_INVOKE " + JSON.stringify({ extensionId, capability, req: String(req), body: ${process.env.SEMIO_PROBE_EXT_DUMP === "1"} ? requestJson.slice(0, 900) : undefined }));
+      console.info("[DEBUG] EXT_INVOKE " + JSON.stringify({ extensionId, capability, req: String(req), body: ${extensionDump} ? requestJson.slice(0, 900) : undefined, tail: ${extensionDump} && requestJson.length > 900 ? requestJson.slice(-380) : undefined }));
       $&
-      console.info("[DEBUG] EXT_ANSWER " + JSON.stringify({ extensionId, capability, req: String(req), bytes: raw.length, head: ${process.env.SEMIO_PROBE_EXT_DUMP === "1"} ? Array.from(raw.slice(0, 160)).map((b) => String.fromCharCode(b >= 32 && b < 127 ? b : 46)).join("") : undefined }));`)
+      ${cancellationRewrite}
+      console.info("[DEBUG] EXT_ANSWER " + JSON.stringify({ extensionId, capability, req: String(req), bytes: raw.length, pack: ${extensionDump} && raw.length <= 4096 ? Array.from(raw) : undefined }));`)
     .replace("outcome = { fault: encodeFaultPack(fault) };", `
       console.info("[DEBUG] EXT_FAULT " + JSON.stringify({ extensionId, capability, req: String(req), fault }, (_, v) => typeof v === "bigint" ? String(v) : v));
       $&`)
@@ -456,10 +507,24 @@ if (captureTick) {
 }
 page = await context.newPage();
 page.on("console", (m) => {
-  const message = m.text();
+  let message = m.text();
+  const answerPrefix = "[DEBUG] EXT_ANSWER ";
+  if (decodeExtensionPack && message.startsWith(answerPrefix)) {
+    try {
+      const {pack, ...answer} = JSON.parse(message.slice(answerPrefix.length));
+      if (pack) {
+        const {phase, done, unitsDone, unitsTotal, cancellable} = decodeExtensionPack(Uint8Array.from(pack));
+        Object.assign(answer, {phase, done, unitsDone, unitsTotal, cancellable});
+      }
+      message = answerPrefix + JSON.stringify(answer, (_, value) => typeof value === "bigint" ? String(value) : value);
+    } catch (error) {
+      message = answerPrefix + JSON.stringify({decodeError: String(error)});
+    }
+  }
   if (nativeDiagnostics && message.includes("[TRACE]")) {
-    if (message.includes("typed-operation silent units=")) log(Date.now() - T0, message);
-    else if (!/cleanup continuation for instance|maintenance stage=.*outcome=Err|runtime live cleanup faulted/i.test(message)) return;
+    const trace = nativeTrace.exec(message);
+    if (!trace) return;
+    if (trace[1]) log(Date.now() - T0, message);
   }
   for (const kind of ["OPEN", "SURFACE", "VIEW", "PACK"]) {
     const prefix = `[DEBUG] WORKER_TICK_${kind} `;
@@ -710,7 +775,7 @@ await row("4-edit-undo-redo", async () => {
     log("document value after undo", { widget, expected: baseValue, actual: undoDocument.value?.values[widget], committed: undoDocument.reached });
     if (!undoDocument.reached) return { ok: false, detail: { ...detail, valueAfterUndo: undoDocument.value?.values[widget], documentUndo: false, documentRedo: null } };
     await chord("mod+shift+z");
-    const redoDocument = await until(fixture, (f) => String(f?.values[widget]) === edited, 45000, 250);
+    const redoDocument = await until(fixture, (f) => String(f?.values[widget]) === edited, Number(process.env.SEMIO_PROBE_REDO_WAIT_MS ?? process.env.SEMIO_PROBE_UNDO_WAIT_MS ?? 45000), 250);
     log("document value after redo", { widget, expected: edited, actual: redoDocument.value?.values[widget], committed: redoDocument.reached });
     return { ok: false, detail: { ...detail, valueAfterUndo: undoDocument.value?.values[widget], valueAfterRedo: redoDocument.value?.values[widget], documentUndo: undoDocument.reached, documentRedo: redoDocument.reached } };
   }
@@ -914,9 +979,12 @@ await row("14-undo-rearm-after-edit", async () => {
 await row("15-status-row-a11y-en-de", async () => {
   const read = () => page.evaluate(() => { const p = document.querySelector('[data-slot="world-compute-status"]'); const hosts = [...document.querySelectorAll("[data-status-json]")].map((e) => ({ id: e.getAttribute("data-surface-id"), role: e.getAttribute("role"), label: e.getAttribute("aria-label"), live: e.getAttribute("aria-live") })); return { pane: p ? { role: p.getAttribute("role"), label: p.getAttribute("aria-label"), live: p.getAttribute("aria-live"), text: p.innerText.replace(/\s+/g, " ").trim() } : null, hosts, lang: document.documentElement.lang }; });
   const setLocale = async (re) => { if (!(await page.locator("button#framework\\.settings\\.language").count())) { await page.locator("#framework\\.settings").first().click({ timeout: 8000 }).catch(() => {}); await sleep(900); } await page.locator("button#framework\\.settings\\.language").first().click({ timeout: 8000 }); await sleep(400); await page.locator("[role='option']").filter({ hasText: re }).first().click({ timeout: 6000 }); await sleep(1000); await page.keyboard.press("Escape"); await sleep(500); };
-  const en = await read(); await setLocale(/Deutsch/);
+  const mounted = await until(read, (state) => state.hosts.length > 0, 60000, 300);
+  if (!mounted.reached) return { ok: false, detail: { reason: "status host did not mount" } };
+  const en = mounted.value;
+  await setLocale(/Deutsch/);
   const de = await until(read, (r) => r.lang === "de" || r.hosts.some((h, i) => h.label && h.label !== en.hosts[i]?.label), 15000, 300);
-  await setLocale(/English/);
+  await setLocale(/English|Englisch/);
   const okFor = (r) => r.hosts.length > 0 && r.hosts.every((h) => h.label) && (!r.pane || (r.pane.live && r.pane.live !== "off" || r.pane.role === "status"));
   const differs = JSON.stringify(en.hosts.map((h) => h.label)) !== JSON.stringify(de.value?.hosts.map((h) => h.label)) || en.pane?.text !== de.value?.pane?.text;
   return { ok: okFor(en) && okFor(de.value) && differs, detail: { en, de: de.value, differs } };
@@ -1121,9 +1189,9 @@ await row("8-locale-keyboard-a11y", async () => {
 //#endregion
 
 clearTimeout(watchdog);
-if (requesterReceipt) {
-  const ok = requesterDownload?.status === 200;
-  rows.push({ id: "requester-core", ok, status: ok ? "pass" : "fail", ms: Date.now() - T0, detail: { receipt: requesterReceipt, browser: requesterDownload }, screenshot: null });
+for (const core of verifiedCores) {
+  const ok = core.download?.status === 200;
+  rows.push({ id: `${core.label}-core`, ok, status: ok ? "pass" : "fail", ms: Date.now() - T0, detail: { receipt: core.receipt, browser: core.download }, screenshot: null });
 }
 if (componentFiles.size) {
   const served = new Set([...artifacts.keys()].map((url) => decodeURIComponent(new URL(url).pathname)));

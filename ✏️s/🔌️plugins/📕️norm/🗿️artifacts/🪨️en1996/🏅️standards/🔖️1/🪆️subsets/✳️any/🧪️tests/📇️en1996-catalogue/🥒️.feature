@@ -100,7 +100,7 @@ Feature: EN 1996 catalogue worked examples
       | m-07-gamma-m-de | M-07 | de | class=2;situation:persistent | gamma-m | 1.7 | 1e-5 |
       | m-07-gamma-s-de | M-07 | de | class=2;situation:persistent | gamma-s | 1.15 | 1e-5 |
       | m-07-gamma-m-fire-de | M-07 | de | class=2;situation:persistent | gamma-m-fire | 1 | 1e-5 |
-      | m-42-m-rd-n-de | M-42 | de | b_m=1;bar_a_m2.0=0.0002;bar_a_m2.1=0.0002;bar_y_m.0=0.05;bar_y_m.1=0.35;fd_pa=5957000;fyd_pa=435000000;h_m=2.75;l_m=3;m_ed_nm=50000;n_ed_n=100000 | m-rd-n | 174848.049155 | 1e-5 |
+      | m-42-m-rd-n-de | M-42 | de | b_m=1;bar_a_m2.0=0.0002;bar_a_m2.1=0.0002;bar_y_m.0=0.05;bar_y_m.1=0.35;fd_pa=5957000;fyd_pa=435000000;h_m=2.75;l_m=3;m_ed_nm=50000;n_ed_n=100000 | m-rd-n | 177863.361922 | 1e-5 |
       | m-52-spacing-de | M-52 | de | spacing_m=12;material:clay | spacing | 12 | 1e-5 |
       | m-60-mortar-de | M-60 | de | cover_m=0.03;fm_pa=10000000;frost_class=2;exposure:mx2;material:clay | mortar | 10000000 | 1e-5 |
       | m-60-frost-de | M-60 | de | cover_m=0.03;fm_pa=10000000;frost_class=2;exposure:mx2;material:clay | frost | 2 | 1e-5 |

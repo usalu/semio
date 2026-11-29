@@ -11,6 +11,21 @@ use semio_framework_value::{factory_retire_framed, FactoryProducerReply, Factory
 use store::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory};
 use semio_framework_value::retirement::arc_custody::original::{SharedOriginalRelease, SharedOriginalStorage};
 
+//#region 📦️ReleaseAccounting
+/// 🧾️ The one rule for bytes this package releases: a step's receipt carries exactly the heap bytes that step requested and released (`physical == receipt`), once, in the turn that dropped the owner; a release is indivisible, quoted in full by the step that performs it against the grant that funds that step (grants slice copies, never a backing), and a quote is the upper bound of its receipt. Standard map node backing is the framework's one documented unpriced allocation: physical may exceed the receipt there, never undercut it.
+/// 🔗️ [`semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage`], [`RetirementDemand`]
+pub(crate) fn unshare<T: Send + Sync + 'static>(shared: SharedOriginalStorage<T>) -> (Option<T>, usize) {
+    let allocation = SharedOriginalStorage::<T>::allocation_bytes();
+    let mut original = match shared.try_owner() { Ok(original) => original, Err(alias) => match alias.retire() { SharedOriginalRelease::Original(original) => original, SharedOriginalRelease::Alias => return (None, 0) } };
+    let value = original.take_value();
+    let released = if value.is_some() { allocation } else { 0 };
+    (value, released)
+}
+
+/// 🎟️ Quotes the upper bound of one [`unshare`]: the allocation the last owner releases.
+pub(crate) fn unshare_demand<T: Send + Sync + 'static>() -> RetirementDemand { RetirementDemand { release_bytes: SharedOriginalStorage::<T>::allocation_bytes(), depth: 1, ..Default::default() } }
+//#endregion 📦️ReleaseAccounting
+
 //#region 📦️OwnedFrontier
 #[derive(Default)]
 struct RetirementState {
@@ -121,7 +136,8 @@ impl InteractionRetirement {
             Move::StateHover => (size_of::<(String, DomainHover)>(), 0),
             Move::StateMode => (size_of::<(String, SelectionMode)>(), 0),
             Move::StateGranularity => (size_of::<(String, String)>(), 0),
-            Move::SelectionDone | Move::HoverDone | Move::Unshare | Move::StateDone => (0, 0),
+            Move::Unshare => (0, SharedOriginalStorage::<InteractionState>::allocation_bytes()),
+            Move::SelectionDone | Move::HoverDone | Move::StateDone => (0, 0),
         };
         RetirementDemand { copy_bytes, release_bytes, depth: 1, ..Default::default() }
     }
@@ -151,6 +167,7 @@ impl ErasedSnapshotRetirement for InteractionRetirement {
         }
         let owned: &mut RetirementState = &mut self.owned;
         let mut copied_bytes = demand.copy_bytes;
+        let mut released_bytes = demand.release_bytes;
         match movement {
             Move::TruncateBytes => {
                 copied_bytes = grant.maximum_copy_bytes.min(owned.bytes.len());
@@ -168,7 +185,7 @@ impl ErasedSnapshotRetirement for InteractionRetirement {
             Move::HoverIdsRelease(_) => owned.hover.as_mut().expect("quoted hover owner").ids = Vec::new(),
             Move::HoverChannel => owned.text = owned.hover.as_mut().map(|hover| std::mem::take(&mut hover.channel)),
             Move::HoverDone => owned.hover = None,
-            Move::Unshare => owned.state = match owned.shared.take().expect("quoted shared owner").try_owner() { Ok(mut original) => original.take_value(), Err(alias) => match alias.retire() { SharedOriginalRelease::Original(mut original) => original.take_value(), SharedOriginalRelease::Alias => None } },
+            Move::Unshare => (owned.state, released_bytes) = unshare(owned.shared.take().expect("quoted shared owner")),
             Move::StateSelection => {
                 let (domain, selection) = owned.state.as_mut().and_then(|state| state.selection.pop_first()).expect("quoted selection entry");
                 owned.text = Some(domain);
@@ -187,7 +204,7 @@ impl ErasedSnapshotRetirement for InteractionRetirement {
             }
             Move::StateDone => owned.state = None,
         }
-        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes, released_bytes: demand.release_bytes, ..idle };
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes, released_bytes, ..idle };
         Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) })
     })(); RetirementPollExit::settle(effect, result) }
 

@@ -1,5 +1,8 @@
 use crate::panels::inspection::*;
 use crate::unit_tests::context;
+use crate::En1994Family;
+use semio_plugin::{PanelGroup, FRAMEWORK_PANEL_TAB_INSPECTION_ID};
+use semio_s_plugin_norm_compliance::NormHost;
 
 #[semio_framework_async_macros::async_test]
 async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {

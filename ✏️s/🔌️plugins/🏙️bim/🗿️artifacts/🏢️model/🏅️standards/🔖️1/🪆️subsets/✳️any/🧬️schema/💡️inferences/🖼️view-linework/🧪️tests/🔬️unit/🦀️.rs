@@ -1,5 +1,5 @@
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame;
-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, pieces};
+use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, joined, pieces, Edge, Piece, MIN_STROKE};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanStyle};
@@ -290,6 +290,37 @@ fn projected_edges_match_geos_visibility_and_coincident_stroke_lengths() {
         for (visible, field) in [(true, "visible"), (false, "hidden")] {
             let length: f64 = strokes.iter().filter(|s| s.visible == visible).map(|s| (s.b[0]-s.a[0]).hypot(s.b[1]-s.a[1])).sum();
             assert!(close(length, case[field].as_f64().unwrap()), "{} {field}: {length}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn a_remnant_shorter_than_a_piece_is_not_a_stroke() {
+    let edge = |a: f64, b: f64| Edge { element: "e".into(), a: [a, 0.0, 0.0], b: [b, 0.0, 0.0] };
+    let strokes = pieces(&[edge(0.0, 1.0), edge(0.5, 1.0000004), edge(2.0, 2.000000001)], &[], &[]);
+    assert!(strokes.iter().all(|stroke| (stroke.b[0] - stroke.a[0]).hypot(stroke.b[1] - stroke.a[1]) >= 1e-5), "{strokes:?}");
+    assert_eq!(strokes.len(), 1, "the second edge adds nothing but a sliver, the third is no stroke");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_sliver_at_the_end_of_an_outline_joins_its_neighbour_and_an_isolated_one_is_dropped() {
+    let piece = |a: f64, b: f64, element: &str| Piece { element: element.into(), a: [a, 0.0], b: [b, 0.0], visible: true };
+    let strokes = joined(vec![piece(0.0, 1.0, "long"), piece(1.0, 1.00003, "other"), piece(2.0, 2.00003, "alone")], MIN_STROKE);
+    assert_eq!(strokes.len(), 1, "{strokes:?}");
+    assert_eq!((strokes[0].element.as_str(), strokes[0].a, strokes[0].b), ("long", [0.0, 0.0], [1.00003, 0.0]));
+    let tiny = joined(vec![piece(0.0, 1.0, "long"), piece(1.0, 1.00005, "other")], MIN_STROKE);
+    assert_eq!((tiny.len(), tiny[0].b), (1, [1.00005, 0.0]), "the sliver lengthens the stroke it touches");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn no_stroke_of_a_view_is_shorter_than_the_shortest_stroke_whatever_its_scale() {
+    for scale in [50, 100, 1000] {
+        for view in [south(), View::through("b", "A", ViewKind::Section, plane((-2.0, 2.0), (8.0, 2.0)))] {
+            let drawing = drawn(&with(room(), "v", View { detail: DetailLevel::Fine, scale, ..view }), "v");
+            for line in drawing.lines.polylines.iter().filter(|line| line.kind == PlanKind::Edge) {
+                let length: f64 = line.vertices.windows(2).map(|pair| (pair[1].x - pair[0].x).hypot(pair[1].y - pair[0].y)).sum();
+                assert!(length >= MIN_STROKE, "{length} m at 1:{scale}");
+            }
         }
     }
 }

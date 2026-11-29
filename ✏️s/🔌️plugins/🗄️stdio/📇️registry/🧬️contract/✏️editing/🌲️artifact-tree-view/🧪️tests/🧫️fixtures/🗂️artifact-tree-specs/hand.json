@@ -1,0 +1,555 @@
+{
+ "cases": [
+  {
+   "id": "docx-body-over-the-retained-arena",
+   "controller": "s.stdio.docx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "word/document.xml",
+      "contentType": "x",
+      "document": {
+       "root": 0,
+       "attributes": [],
+       "nodes": [
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:document",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 1
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:body",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 2
+         }
+        },
+        {
+         "nextSibling": 3,
+         "value": {
+          "kind": "element",
+          "name": "w:p",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 4
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:tbl",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": null
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:r",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 5
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:t",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 6
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "text",
+          "text": "Hello"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Content",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Paragraph · Hello",
+      "description": "1 item"
+     },
+     {
+      "label": "Table",
+      "description": null
+     }
+    ]
+   },
+   "oracleArenaBodyChildren": 2
+  },
+  {
+   "id": "xlsx-sheets-and-rows",
+   "controller": "s.stdio.xlsx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "xl/worksheets/sheet1.xml",
+      "contentType": "x",
+      "document": {
+       "root": {
+        "kind": "element",
+        "name": "worksheet",
+        "attrs": [],
+        "children": [
+         {
+          "kind": "element",
+          "name": "sheetData",
+          "attrs": [],
+          "children": [
+           {
+            "kind": "element",
+            "name": "row",
+            "attrs": [
+             {
+              "name": "r",
+              "value": "1"
+             }
+            ],
+            "children": []
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Sheets",
+      "description": "1"
+     }
+    ],
+    "0": [
+     {
+      "label": "Sheet 1",
+      "description": "xl/worksheets/sheet1.xml · 1"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Row [1]",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "xmlParts"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "svg-elements",
+   "controller": "s.stdio.svg@1.1/base#editor",
+   "value": {
+    "schema": "s",
+    "doc": {
+     "root": {
+      "kind": "element",
+      "name": "svg",
+      "attrs": [],
+      "children": [
+       {
+        "kind": "element",
+        "name": "g",
+        "attrs": [
+         {
+          "name": "id",
+          "value": "layer1"
+         }
+        ],
+        "children": []
+       },
+       {
+        "kind": "element",
+        "name": "rect",
+        "attrs": [],
+        "children": []
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Group [layer1]",
+      "description": null
+     },
+     {
+      "label": "Rectangle",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "doc",
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "pptx-slides-and-shapes",
+   "controller": "s.stdio.pptx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "ppt/slides/slide1.xml",
+      "contentType": "x",
+      "document": {
+       "root": {
+        "kind": "element",
+        "name": "p:sld",
+        "attrs": [],
+        "children": [
+         {
+          "kind": "element",
+          "name": "p:cSld",
+          "attrs": [],
+          "children": [
+           {
+            "kind": "element",
+            "name": "p:spTree",
+            "attrs": [],
+            "children": [
+             {
+              "kind": "element",
+              "name": "p:sp",
+              "attrs": [],
+              "children": [
+               {
+                "kind": "element",
+                "name": "p:nvSpPr",
+                "attrs": [],
+                "children": [
+                 {
+                  "kind": "element",
+                  "name": "p:cNvPr",
+                  "attrs": [
+                   {
+                    "name": "name",
+                    "value": "Title 1"
+                   }
+                  ],
+                  "children": []
+                 }
+                ]
+               },
+               {
+                "kind": "element",
+                "name": "p:txBody",
+                "attrs": [],
+                "children": [
+                 {
+                  "kind": "element",
+                  "name": "a:p",
+                  "attrs": [],
+                  "children": [
+                   {
+                    "kind": "element",
+                    "name": "a:r",
+                    "attrs": [],
+                    "children": [
+                     {
+                      "kind": "element",
+                      "name": "a:t",
+                      "attrs": [],
+                      "children": [
+                       {
+                        "kind": "text",
+                        "text": "Hi"
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Slides",
+      "description": "1"
+     }
+    ],
+    "0": [
+     {
+      "label": "Slide 1",
+      "description": "ppt/slides/slide1.xml · 1"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Shape [Title 1] · Hi",
+      "description": "2 items"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "xmlParts"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "xml-elements",
+   "controller": "s.stdio.xml@1.0/base#editor",
+   "value": {
+    "schema": "s",
+    "doc": {
+     "root": {
+      "kind": "element",
+      "name": "catalog",
+      "attrs": [],
+      "children": [
+       {
+        "kind": "element",
+        "name": "book",
+        "attrs": [
+         {
+          "name": "id",
+          "value": "b1"
+         }
+        ],
+        "children": []
+       },
+       {
+        "kind": "element",
+        "name": "book",
+        "attrs": [],
+        "children": []
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "book [b1]",
+      "description": null
+     },
+     {
+      "label": "book",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "doc",
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "html-elements",
+   "controller": "s.stdio.html@5/*#editor",
+   "value": {
+    "schema": "s",
+    "root": {
+     "kind": "element",
+     "name": "html",
+     "attributes": [],
+     "children": [
+      {
+       "kind": "element",
+       "name": "head",
+       "attributes": [],
+       "children": []
+      },
+      {
+       "kind": "element",
+       "name": "body",
+       "attributes": [
+        {
+         "name": "id",
+         "value": "main"
+        }
+       ],
+       "children": [
+        {
+         "kind": "text",
+         "text": "x"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "head",
+      "description": null
+     },
+     {
+      "label": "body [main]",
+      "description": "1 item"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "json-members-and-items",
+   "controller": "s.stdio.json@rfc8259/*#editor",
+   "value": {
+    "schema": "s",
+    "value": {
+     "kind": "object",
+     "members": [
+      {
+       "key": "title",
+       "value": {
+        "kind": "string",
+        "value": "Report"
+       }
+      },
+      {
+       "key": "pages",
+       "value": {
+        "kind": "array",
+        "items": [
+         {
+          "kind": "number",
+          "lexeme": "1"
+         },
+         {
+          "kind": "bool",
+          "value": true
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Members",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "title",
+      "description": "\"Report\""
+     },
+     {
+      "label": "pages",
+      "description": "2 items"
+     }
+    ],
+    "0.1": [
+     {
+      "label": "Item 1",
+      "description": "1"
+     },
+     {
+      "label": "Item 2",
+      "description": "true"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "value",
+      "members"
+     ],
+     "chunk": 0
+    }
+   }
+  }
+ ]
+}

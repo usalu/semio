@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "error.syntax": {
+      "en": "Expected repo remote-cache serve|status|gc|rotate|evidence.",
+      "de": "Erwartet wird repo remote-cache serve|status|gc|rotate|evidence."
+    },
+    "error.option": {
+      "en": "Unknown option for remote-cache {operation}: {option}",
+      "de": "Unbekannte Option für remote-cache {operation}: {option}"
+    },
+    "error.value": {
+      "en": "A value is required for {option}.",
+      "de": "Für {option} ist ein Wert nötig."
+    },
+    "error.repeated": {
+      "en": "{option} was given more than once.",
+      "de": "{option} wurde mehrfach angegeben."
+    },
+    "error.number": {
+      "en": "{option} must be a whole number from {minimum} to {maximum}.",
+      "de": "{option} muss eine ganze Zahl von {minimum} bis {maximum} sein."
+    },
+    "error.language": {
+      "en": "Unknown language {language}; use en or de.",
+      "de": "Unbekannte Sprache {language}; verwende en oder de."
+    },
+    "error.tls": {
+      "en": "TLS needs both a certificate and a key.",
+      "de": "TLS braucht ein Zertifikat und einen Schlüssel."
+    },
+    "error.token": {
+      "en": "A token is required to listen beyond loopback.",
+      "de": "Außerhalb von Loopback ist ein Token nötig."
+    },
+    "error.busy": {
+      "en": "Another remote cache server already uses {directory}.",
+      "de": "Ein anderer Remote-Cache-Server benutzt {directory} bereits."
+    },
+    "serve.fleet": {
+      "en": "Fleet cache facts published at {path}: generation {generation}, {endpoints} endpoint(s).",
+      "de": "Flotten-Cache-Fakten veröffentlicht unter {path}: Generation {generation}, {endpoints} Endpunkt(e)."
+    },
+    "serve.fleet-failed": {
+      "en": "The fleet cache facts could not be published: {reason}",
+      "de": "Die Flotten-Cache-Fakten konnten nicht veröffentlicht werden: {reason}"
+    },
+    "rotate.done": {
+      "en": "Fleet signing keys of {origin} rotated to sequence {sequence}; {published}.",
+      "de": "Flotten-Signaturschlüssel von {origin} auf Folge {sequence} erneuert; {published}."
+    },
+    "rotate.published": {
+      "en": "registration published to the group store",
+      "de": "Registrierung im Gruppenspeicher veröffentlicht"
+    },
+    "rotate.local": {
+      "en": "registration kept locally (the group store was not reachable, it is published with the next build)",
+      "de": "Registrierung lokal behalten (der Gruppenspeicher war nicht erreichbar, sie wird mit dem nächsten Build veröffentlicht)"
+    },
+    "rotate.not-joined": {
+      "en": "This machine has not joined a fleet group (.cache/f/machine.json); nothing was rotated.",
+      "de": "Dieser Rechner gehört keiner Flottengruppe an (.cache/f/machine.json); es wurde nichts erneuert."
+    },
+    "error.fleet-interface": {
+      "en": "--host fleet needs an address of this machine inside the fleet network {network}; set SEMIO_FLEET_NETWORK or pass the address itself.",
+      "de": "--host fleet braucht eine Adresse dieses Rechners im Flottennetz {network}; setze SEMIO_FLEET_NETWORK oder gib die Adresse selbst an."
+    },
+    "serve.open": {
+      "en": "Opening the cache store {directory}",
+      "de": "Öffne den Cache-Speicher {directory}"
+    },
+    "serve.staleness": {
+      "en": "Staleness {mode}: judging entries against the synchronized tree {workspace} (dry-run only records what it would retire).",
+      "de": "Veraltung {mode}: Einträge werden gegen den synchronisierten Baum {workspace} geprüft (dry-run protokolliert nur, was entfernt würde)."
+    },
+    "serve.ready": {
+      "en": "Store ready: {entries} entries, {bytes}",
+      "de": "Speicher bereit: {entries} Einträge, {bytes}"
+    },
+    "serve.listening": {
+      "en": "Serving the remote cache on {url} ({access}, {transport}, result validation {validation}); stop with Ctrl+C.",
+      "de": "Der Remote-Cache läuft auf {url} ({access}, {transport}, Ergebnisprüfung {validation}); beenden mit Strg+C."
+    },
+    "serve.access.read-write": {
+      "en": "read-write",
+      "de": "lesend und schreibend"
+    },
+    "serve.access.read-only": {
+      "en": "read-only",
+      "de": "nur lesend"
+    },
+    "serve.transport.http": {
+      "en": "plain HTTP",
+      "de": "einfaches HTTP"
+    },
+    "serve.transport.https": {
+      "en": "TLS",
+      "de": "TLS"
+    },
+    "serve.validation.off": {
+      "en": "off",
+      "de": "aus"
+    },
+    "serve.validation.structure": {
+      "en": "structure",
+      "de": "Struktur"
+    },
+    "serve.validation.complete": {
+      "en": "complete",
+      "de": "vollständig"
+    },
+    "serve.open-access": {
+      "en": "No token is set: everyone who can reach this address may read and write.",
+      "de": "Kein Token gesetzt: Jeder, der diese Adresse erreicht, darf lesen und schreiben."
+    },
+    "serve.client": {
+      "en": "Clients set SEMIO_REMOTE_CACHE_ENDPOINT={url}, SEMIO_REMOTE_CACHE_ACCESS=read-write and SEMIO_REMOTE_CACHE_TOKEN.",
+      "de": "Clients setzen SEMIO_REMOTE_CACHE_ENDPOINT={url}, SEMIO_REMOTE_CACHE_ACCESS=read-write und SEMIO_REMOTE_CACHE_TOKEN."
+    },
+    "serve.evicted": {
+      "en": "Evicted {entries} entries ({bytes}).",
+      "de": "{entries} Einträge verdrängt ({bytes})."
+    },
+    "serve.reclaimed": {
+      "en": "Reclaimed {entries} blobs ({bytes}) nobody references any more.",
+      "de": "{entries} Blobs ({bytes}) zurückgewonnen, die niemand mehr referenziert."
+    },
+    "serve.stopped": {
+      "en": "The remote cache stopped.",
+      "de": "Der Remote-Cache wurde beendet."
+    },
+    "gc.start": {
+      "en": "Collecting {directory}: bound {bytes}, idle limit {days} days{mode}",
+      "de": "Sammle {directory} ein: Grenze {bytes}, Leerlaufgrenze {days} Tage{mode}"
+    },
+    "gc.mode.plan": {
+      "en": " (plan only)",
+      "de": " (nur Plan)"
+    },
+    "gc.mode.apply": {
+      "en": "",
+      "de": ""
+    },
+    "gc.absent": {
+      "en": "{directory} does not exist; nothing to collect.",
+      "de": "{directory} existiert nicht; nichts einzusammeln."
+    },
+    "gc.locked": {
+      "en": "Another collector holds {lock}; nothing was removed.",
+      "de": "Ein anderer Sammler hält {lock}; nichts wurde entfernt."
+    },
+    "gc.summary.plan": {
+      "en": "Would remove {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) would remain.",
+      "de": "Würde {entries} von {total} Einträgen entfernen ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) blieben."
+    },
+    "gc.summary.apply": {
+      "en": "Removed {entries} of {total} entries ({bytes}): {stale} stale, {age} idle too long, {budget} over the bound, {dangling} dangling, plus {blobs} unreferenced blobs ({freed}); {remaining} entries ({left}) remain.",
+      "de": "{entries} von {total} Einträgen entfernt ({bytes}): {stale} veraltet, {age} zu lange ungenutzt, {budget} über der Grenze, {dangling} verwaist, dazu {blobs} unreferenzierte Blobs ({freed}); {remaining} Einträge ({left}) bleiben."
+    },
+    "gc.deferred": {
+      "en": "A server is running here: it holds the claims, so stale entries were left to its own collector.",
+      "de": "Hier läuft ein Server: er hält die Claims, deshalb überlässt dieser Lauf die veralteten Einträge seinem eigenen Sammler."
+    },
+    "gc.cancelled": {
+      "en": "Cancelled; entries removed so far stay removed.",
+      "de": "Abgebrochen; bisher entfernte Einträge bleiben entfernt."
+    },
+    "status.fault.unreachable": {
+      "en": "The cache server did not answer the status request in time.",
+      "de": "Der Cache-Server hat die Statusanfrage nicht rechtzeitig beantwortet."
+    },
+    "status.fault.denied": {
+      "en": "The cache server refused the status request (HTTP {status}): this machine's signature or role is not accepted.",
+      "de": "Der Cache-Server hat die Statusanfrage abgelehnt (HTTP {status}): Signatur oder Rolle dieser Maschine werden nicht akzeptiert."
+    },
+    "status.fault.unsupported": {
+      "en": "The cache server does not offer a status route (HTTP {status}).",
+      "de": "Der Cache-Server bietet keine Statusroute an (HTTP {status})."
+    },
+    "status.fault.failed": {
+      "en": "The cache server failed the status request (HTTP {status}).",
+      "de": "Der Cache-Server ist bei der Statusanfrage fehlgeschlagen (HTTP {status})."
+    },
+    "status.fault.malformed": {
+      "en": "The cache server answered the status request with a document that is not a server status.",
+      "de": "Der Cache-Server hat die Statusanfrage mit einem Dokument beantwortet, das kein Serverstatus ist."
+    },
+    "status.divergences.hour": {
+      "en": "{hour}: {count} cache divergences by kind of output: {kinds}",
+      "de": "{hour}: {count} Cache-Abweichungen nach Art der Ausgabe: {kinds}"
+    },
+    "status.off": {
+      "en": "The remote cache is off: set SEMIO_REMOTE_CACHE_ENDPOINT to an http or https origin.",
+      "de": "Der Remote-Cache ist aus: Setze SEMIO_REMOTE_CACHE_ENDPOINT auf einen http- oder https-Ursprung."
+    },
+    "warning.instance-refused": {
+      "en": "Warning: the environment names the cache instance {refused}, but the fleet facts name {instance}; the facts win, because entries written to another instance are invisible to every other reader. Remove SEMIO_REMOTE_CACHE_INSTANCE from this machine's profile.",
+      "de": "Warnung: Die Umgebung nennt die Cache-Instanz {refused}, die Flottenfakten aber {instance}; die Fakten gelten, weil Einträge in einer anderen Instanz für alle anderen Leser unsichtbar sind. Entferne SEMIO_REMOTE_CACHE_INSTANCE aus dem Profil dieser Maschine."
+    },
+    "warning.unreachable": {
+      "en": "Warning: the remote cache {endpoint} is unreachable or refuses access; this run uses the local cache only.",
+      "de": "Warnung: Der Remote-Cache {endpoint} ist nicht erreichbar oder verweigert den Zugriff; dieser Lauf nutzt nur den lokalen Cache."
+    },
+    "evidence.syntax": {
+      "en": "Expected repo remote-cache evidence [list|show <id>].",
+      "de": "Erwartet wird repo remote-cache evidence [list|show <id>]."
+    },
+    "evidence.off": {
+      "en": "No remote cache endpoint is configured, so there is no evidence to read.",
+      "de": "Es ist kein Remote-Cache-Endpunkt konfiguriert, daher gibt es keine Belege zu lesen."
+    },
+    "evidence.fault": {
+      "en": "The cache server did not deliver its evidence (status {status}; 0 means it did not answer).",
+      "de": "Der Cache-Server hat seine Belege nicht geliefert (Status {status}; 0 bedeutet, er hat nicht geantwortet)."
+    },
+    "evidence.unknown": {
+      "en": "No evidence {id}; repo remote-cache evidence list shows the ids.",
+      "de": "Kein Beleg {id}; repo remote-cache evidence list zeigt die Ids."
+    },
+    "status.text.none": {
+      "en": "The server reports no retention numbers yet.",
+      "de": "Der Server meldet noch keine Aufbewahrungszahlen."
+    },
+    "status.text.nothing": {
+      "en": "none",
+      "de": "keine"
+    },
+    "status.text.puts": {
+      "en": "Puts of the last {hours} h: {puts} ({bytes}), still stored: {present} ({share} %).",
+      "de": "Puts der letzten {hours} h: {puts} ({bytes}), noch gespeichert: {present} ({share} %)."
+    },
+    "status.text.drops": {
+      "en": "Drops by reason: {reasons}; median age at drop: {age}.",
+      "de": "Abwürfe nach Grund: {reasons}; mittleres Alter beim Abwurf: {age}."
+    },
+    "status.text.funded": {
+      "en": "The budget funds {funded} h of puts (target {target} h at {rate} per hour = {need}; bound {bound}).",
+      "de": "Das Budget finanziert {funded} h an Puts (Ziel {target} h bei {rate} pro Stunde = {need}; Grenze {bound})."
+    },
+    "status.text.shared": {
+      "en": "Blobs that the unit cache holds as well, counted once: {bytes}.",
+      "de": "Blobs, die der Unit-Cache ebenfalls hält, einmal gezählt: {bytes}."
+    },
+    "status.text.warn": {
+      "en": "Warning: only {share} % of the puts of the last day are still stored (threshold {threshold} %): the cache forgets what it is given.",
+      "de": "Warnung: nur {share} % der Puts des letzten Tages sind noch gespeichert (Schwelle {threshold} %): der Cache vergisst, was man ihm gibt."
+    },
+    "verify.title": {
+      "en": "Action results checked against the blob store: {checked} ({directory}).",
+      "de": "Aktionsergebnisse gegen den Blob-Speicher geprüft: {checked} ({directory})."
+    },
+    "verify.summary": {
+      "en": "intact {intact}, partial {partial}, dangling {dangling}, repaired {repaired}.",
+      "de": "intakt {intact}, teilweise {partial}, hängend {dangling}, repariert {repaired}."
+    },
+    "verify.example": {
+      "en": "damaged: {key}",
+      "de": "beschädigt: {key}"
+    },
+    "verify.cancelled": {
+      "en": "The check was cancelled.",
+      "de": "Die Prüfung wurde abgebrochen."
+    }
+  }
+}

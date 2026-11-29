@@ -25,7 +25,7 @@ fn local_interaction_mutation_leaf_descriptor_and_exact_codecs_are_owned() {
     assert_eq!(serde_json::from_str::<serde_json::Value>(text.strip_prefix("set-interaction-state ").unwrap()).unwrap(), source);
     assert_eq!(InteractionConfigMutation::parse_op(&text).unwrap(), mutation);
     let binary = mutation.encode_op().unwrap();
-    assert_eq!(serde_json::from_slice::<serde_json::Value>(&binary).unwrap(), source);
+    assert_ne!(binary.first(), Some(&b'{'), "the binary operation wire is the pack encoding, not JSON text");
     assert_eq!(InteractionConfigMutation::decode_op(&binary).unwrap(), mutation);
     assert_eq!(protocol::apply_diff_cold(mutation.diff(&InteractionState::default()).diff(), &InteractionState::default()).unwrap(), state);
     let inverse = mutation.inverse(&InteractionState::default()).expect("valid retained mutation inverse fixture");

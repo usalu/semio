@@ -8,190 +8,457 @@
  },
  {
   "name": "M0 document loaded",
-  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync openSections(){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(s.getAttribute('aria-expanded')==='false'){s.click();n++;await h.wait(700)}}return n},\nasync install(label){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(let i=0;i<4&&!h.find(label);i++){await this.openSections();await h.wait(500)}if(!h.find(label))throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,40)));h.find(label).click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(){await this.openSections()},\nasync arm(machine,cap){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat();const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=e.innerText.trim().split('\\n')[0].trim();return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();return h.steps()},\nasync doc(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(let i=0;i<3&&!h.find(label);i++){await this.only(sec);await h.wait(600)}if(!h.find(label))throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));h.find(label).click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=e.innerText.trim().split('\\n')[0].trim();return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();return h.steps()},\nasync doc(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
   "settleMs": 300,
   "timeoutMs": 170000,
   "capture": true,
   "minCanvasPixels": 200
  },
  {
-  "name": "R1.La Load Model STL opens the file request",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&window.__fileReq[window.__fileReq.length-1].accept.includes('.stl'),30000,'file request');return h.json(window.__fileReq.slice(b))})()",
+  "name": "R.000 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.00La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.00La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R1L-0.04x0.04x0.02.stl"
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R00L-0.04x0.04x0.02.step"
    ]
   }
  },
  {
-  "name": "R1.Lb imported STL stock 0.04x0.04x0.02 m has 0 steps and volume 3.2e-05 m3",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)/3.2000000000000005e-05<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)/3.2000000000000005e-05<0.01),'timeout waiting for imported volume 3.2000000000000005e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:3.2000000000000005e-05,notices:h.notices()})})()",
+  "name": "R.00Lb imported STEP stock 0.04x0.04x0.02 m has 0 steps and volume 3.2e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)<=Math.max(0.01*3.2000000000000005e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)<=Math.max(0.01*3.2000000000000005e-05,0)),'timeout waiting for imported volume 3.2000000000000005e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:3.2000000000000005e-05,notices:h.notices()})})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
   "minCanvasPixels": 100
  },
  {
-  "name": "R1.I0 install 6-Axis Robotic Mill through its Workshop row",
-  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"6-Axis Robotic Mill\");const inst=window.__m.installed();h.ok(inst.includes(\"6-Axis Robotic Mill\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "name": "R.00I install 6-Axis Robotic Mill through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"6-Axis Robotic Mill\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"6-Axis Robotic Mill\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.I1 install 5-Axis Gantry CNC through its Workshop row",
-  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"5-Axis Gantry CNC\");const inst=window.__m.installed();h.ok(inst.includes(\"5-Axis Gantry CNC\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "name": "R.00a arm 6-Axis Robotic Mill — Mill from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"6-Axis Robotic Mill\",\"Mill\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.I2 install Waterjet through its Workshop row",
-  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Waterjet\");const inst=window.__m.installed();h.ok(inst.includes(\"Waterjet\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
-  "settleMs": 300,
-  "timeoutMs": 90000
- },
- {
-  "name": "R1.I3 install Laser Cutter through its Workshop row",
-  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Laser Cutter\");const inst=window.__m.installed();h.ok(inst.includes(\"Laser Cutter\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
-  "settleMs": 300,
-  "timeoutMs": 90000
- },
- {
-  "name": "R1.I4 install Robotic Assembler through its Workshop row",
-  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Robotic Assembler\");const inst=window.__m.installed();h.ok(inst.includes(\"Robotic Assembler\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
-  "settleMs": 300,
-  "timeoutMs": 90000
- },
- {
-  "name": "R1.A all 5 machines of the group are installed in the Workshop",
-  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop');await h.wait(1000);const inst=window.__m.installed();const miss=[\"6-Axis Robotic Mill\", \"5-Axis Gantry CNC\", \"Waterjet\", \"Laser Cutter\", \"Robotic Assembler\"].filter(m=>!inst.includes(m));h.ok(!miss.length,'missing '+h.json(miss)+' in '+h.json(inst));return h.json(inst)})()",
-  "settleMs": 300
- },
- {
-  "name": "R1.00a arm 6-Axis Robotic Mill — Mill from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"6-Axis Robotic Mill\",\"Mill\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
-  "settleMs": 300,
-  "timeoutMs": 90000
- },
- {
-  "name": "R1.00b click the workpiece in the viewport to commit",
+  "name": "R.00b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.00c 6-Axis Robotic Mill — Mill adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"6-Axis Robotic Mill\",cap:\"Mill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.00b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.00c 6-Axis Robotic Mill — Mill adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"6-Axis Robotic Mill\",cap:\"Mill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.01a arm 6-Axis Robotic Mill — Bore from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"6-Axis Robotic Mill\",\"Bore\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.010 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.01La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.01La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R01L-0.04x0.04x0.02.step"
+   ]
+  }
+ },
+ {
+  "name": "R.01Lb imported STEP stock 0.04x0.04x0.02 m has 0 steps and volume 3.2e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)<=Math.max(0.01*3.2000000000000005e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-3.2000000000000005e-05)<=Math.max(0.01*3.2000000000000005e-05,0)),'timeout waiting for imported volume 3.2000000000000005e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:3.2000000000000005e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.01I install 6-Axis Robotic Mill through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"6-Axis Robotic Mill\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"6-Axis Robotic Mill\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.01b click the workpiece in the viewport to commit",
+  "name": "R.01a arm 6-Axis Robotic Mill — Bore from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"6-Axis Robotic Mill\",\"Bore\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.01b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.01c 6-Axis Robotic Mill — Bore adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"6-Axis Robotic Mill\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.01b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.01c 6-Axis Robotic Mill — Bore adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"6-Axis Robotic Mill\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.02a arm 5-Axis Gantry CNC — Mill from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"5-Axis Gantry CNC\",\"Mill\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.020 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.02La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.02La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R02L-0.04x0.04x0.018.step"
+   ]
+  }
+ },
+ {
+  "name": "R.02Lb imported STEP stock 0.04x0.04x0.018 m has 0 steps and volume 2.88e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)),'timeout waiting for imported volume 2.88e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:2.88e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.02I install 5-Axis Gantry CNC through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"5-Axis Gantry CNC\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"5-Axis Gantry CNC\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.02b click the workpiece in the viewport to commit",
+  "name": "R.02a arm 5-Axis Gantry CNC — Mill from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"5-Axis Gantry CNC\",\"Mill\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.02b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.02c 5-Axis Gantry CNC — Mill adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"5-Axis Gantry CNC\",cap:\"Mill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.02b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.02c 5-Axis Gantry CNC — Mill adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"5-Axis Gantry CNC\",cap:\"Mill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.03a arm 5-Axis Gantry CNC — Saw from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"5-Axis Gantry CNC\",\"Saw\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.030 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.03La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.03La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R03L-0.04x0.04x0.018.step"
+   ]
+  }
+ },
+ {
+  "name": "R.03Lb imported STEP stock 0.04x0.04x0.018 m has 0 steps and volume 2.88e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)),'timeout waiting for imported volume 2.88e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:2.88e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.03I install 5-Axis Gantry CNC through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"5-Axis Gantry CNC\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"5-Axis Gantry CNC\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.03b click the workpiece in the viewport to commit",
+  "name": "R.03a arm 5-Axis Gantry CNC — Saw from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"5-Axis Gantry CNC\",\"Saw\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.03b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.03c 5-Axis Gantry CNC — Saw adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"5-Axis Gantry CNC\",cap:\"Saw\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.03b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.03c 5-Axis Gantry CNC — Saw adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"5-Axis Gantry CNC\",cap:\"Saw\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.04a arm Waterjet — Jet Cut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Waterjet\",\"Jet Cut\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.040 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.04La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.04La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R04L-0.04x0.04x0.018.step"
+   ]
+  }
+ },
+ {
+  "name": "R.04Lb imported STEP stock 0.04x0.04x0.018 m has 0 steps and volume 2.88e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)),'timeout waiting for imported volume 2.88e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:2.88e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.04I install Waterjet through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Waterjet\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"Waterjet\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.04b click the workpiece in the viewport to commit",
+  "name": "R.04a arm Waterjet — Jet Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Waterjet\",\"Jet Cut\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.04b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.04c Waterjet — Jet Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Waterjet\",cap:\"Jet Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.04b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.04c Waterjet — Jet Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Waterjet\",cap:\"Jet Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.05a arm Laser Cutter — Laser Cut from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Laser Cutter\",\"Laser Cut\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.050 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.05La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.05La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R05L-0.04x0.04x0.018.step"
+   ]
+  }
+ },
+ {
+  "name": "R.05Lb imported STEP stock 0.04x0.04x0.018 m has 0 steps and volume 2.88e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)),'timeout waiting for imported volume 2.88e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:2.88e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.05I install Laser Cutter through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Laser Cutter\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"Laser Cutter\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.05b click the workpiece in the viewport to commit",
+  "name": "R.05a arm Laser Cutter — Laser Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Laser Cutter\",\"Laser Cut\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.05b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.05c Laser Cutter — Laser Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Laser Cutter\",cap:\"Laser Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.05b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.05c Laser Cutter — Laser Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Laser Cutter\",cap:\"Laser Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "R1.06a arm Robotic Assembler — Place from the Catalogue (Place capability)",
-  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Robotic Assembler\",\"Place\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "name": "R.060 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "R.06La Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "R.06La2 choose the STEP file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-R06L-0.04x0.04x0.018.step"
+   ]
+  }
+ },
+ {
+  "name": "R.06Lb imported STEP stock 0.04x0.04x0.018 m has 0 steps and volume 2.88e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-2.88e-05)<=Math.max(0.01*2.88e-05,0)),'timeout waiting for imported volume 2.88e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:2.88e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "R.06I install Robotic Assembler through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Robotic Assembler\",\"ROBOTIC\");const inst=window.__m.installed();h.ok(inst.includes(\"Robotic Assembler\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
   "settleMs": 300,
   "timeoutMs": 90000
  },
  {
-  "name": "R1.06b click the workpiece in the viewport to commit",
+  "name": "R.06a arm Robotic Assembler — Place from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Robotic Assembler\",\"Place\",\"ROBOTIC\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R.06b click the workpiece in the viewport to commit",
   "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
   "settleMs": 3500,
   "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
  },
  {
-  "name": "R1.06c Robotic Assembler — Place adds one step and adds to the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Robotic Assembler\",cap:\"Place\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "name": "R.06b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "R.06c Robotic Assembler — Place adds one step and adds to the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Robotic Assembler\",cap:\"Place\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  }

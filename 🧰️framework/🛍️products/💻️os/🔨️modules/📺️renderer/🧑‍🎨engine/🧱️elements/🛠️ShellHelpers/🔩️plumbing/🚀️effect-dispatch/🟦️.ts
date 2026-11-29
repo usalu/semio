@@ -1,5 +1,5 @@
 /** 🚀️ Shell plumbing, effect dispatch: the host effect dispatcher that encodes action and command invocations. */
-import { type HostEffectDispatchScope, hostEffectInvocationV1, type InvocationResponse } from "@semio-tech/framework";
+import { type CommandAddress, type HostEffectDispatchScope, hostEffectInvocationV1, resolveProgramCommandAddressV1, type InvocationResponse } from "@semio-tech/framework";
 import { causalOrderKeyV1, type InputProvenanceV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
@@ -16,12 +16,17 @@ export type EffectInvocationSink = (response: InvocationResponse, targetSession:
 /** 🎯️ Encodes a host-effect callback as the same fully scoped JSON `ActionInvocation` every other
  * renderer action uses; pack-base64 belongs inside the worker channel, never at `handleAction`'s edge. */
 export function encodeEffectActionInvocation(baseSession: ActiveSession, action: string, args?: Record<string, unknown>): string {
-  return JSON.stringify(hostEffectInvocationV1(effectDispatchScope(baseSession), [], action, args, baseSession.viewState.windowInstances).invocation);
+  return JSON.stringify(hostEffectInvocationV1(effectDispatchScope(baseSession), null, action, args, baseSession.viewState.windowInstances).invocation);
 }
 
-/** 🎯️ Encodes a recursively requested app command with its manifest owner. */
-export function encodeEffectCommandInvocation(baseSession: ActiveSession, commandId: string, args?: Record<string, unknown>): string {
-  return JSON.stringify(hostEffectInvocationV1(effectDispatchScope(baseSession), [commandId], commandId, args).invocation);
+/** 🎯️ Encodes a recursively requested command with the manifest owner {@link resolveEffectCommandV1} found. */
+export function encodeEffectCommandInvocation(baseSession: ActiveSession, command: CommandAddress, args?: Record<string, unknown>): string {
+  return JSON.stringify(hostEffectInvocationV1(effectDispatchScope(baseSession), command, command.commandId, args).invocation);
+}
+
+/** 🧭️ The command a host callback id addresses in this session — active mode, then app — or `null` for a window or framework action. */
+export function resolveEffectCommandV1(baseSession: ActiveSession, action: string): CommandAddress | null {
+  return resolveProgramCommandAddressV1({ pluginId: baseSession.pluginId, app: baseSession.app, activeModeId: baseSession.viewState.activeModeId ?? baseSession.app.defaultModeId }, action);
 }
 
 /** 🎯️ The `(plugin, app, mode, window kind, window instance)` a host effect re-dispatches in, read off
@@ -37,10 +42,9 @@ function effectDispatchScope(baseSession: ActiveSession): HostEffectDispatchScop
   };
 }
 
-/** 🎛️ Resolves the declared app command or exact window action a host callback should invoke. */
+/** 🎛️ Resolves the declared command or exact window action a host callback should invoke. */
 export function ownedEffectInvocationV1(baseSession: ActiveSession, action: string, args?: Record<string, unknown>) {
-  const commands = (baseSession.app.commands ?? []).some(command => command.id === action) ? [action] : [];
-  return hostEffectInvocationV1(effectDispatchScope(baseSession), commands, action, args, baseSession.viewState.windowInstances).invocation;
+  return hostEffectInvocationV1(effectDispatchScope(baseSession), resolveEffectCommandV1(baseSession, action), action, args, baseSession.viewState.windowInstances).invocation;
 }
 
 /** 🔁️ Builds an {@link EffectDispatchOne} bound to one plugin instance + `applyHostEffects` closure;
@@ -74,9 +78,9 @@ export function makeEffectDispatchOne(
     if (!isCurrent()) return;
     const viewState = resolveViewState(baseSession);
     const targetSession = { ...baseSession, viewState };
-    const isAppCommand = (baseSession.app.commands ?? []).some((command) => command.id === action);
-    const response = isAppCommand && pluginEntry.handle.handleCommand
-      ? await pluginEntry.handle.handleCommand(baseSession.instanceId, encodeEffectCommandInvocation(targetSession, action, args), viewState, dispatch)
+    const command = resolveEffectCommandV1(targetSession, action);
+    const response = command !== null && pluginEntry.handle.handleCommand
+      ? await pluginEntry.handle.handleCommand(baseSession.instanceId, encodeEffectCommandInvocation(targetSession, command, args), viewState, dispatch)
       : await pluginEntry.handle.handleAction(baseSession.instanceId, encodeEffectActionInvocation(targetSession, action, args), viewState, dispatch);
     if (isCurrent()) await applyResponse(response, targetSession);
   };

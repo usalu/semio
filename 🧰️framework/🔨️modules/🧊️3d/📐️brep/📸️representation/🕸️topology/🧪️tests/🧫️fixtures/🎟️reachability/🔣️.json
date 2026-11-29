@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "arenaColdRelease": {"value":42,"unallocated":[true,false,false]},
   "arenaGrowth": {"slots":1337,"sameOriginalSlots":true,"sameRefusedValue":true,"itemsPerTurn":1,"copyBytesPerTransfer":0,"releaseBytesPerReserve":0,"terminalDropBytes":0},
   "box": {
     "vertices": 8,

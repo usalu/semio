@@ -1,6 +1,6 @@
 //! 🖼️ Bounded mesh generation from constructor-certified analytic solids.
 
-use semio_framework_3d_brep_construction::{circular_prism::CircularPrism,conical_frustum::ConicalFrustum,primitives::{PrimitiveEdge,SolidPrimitive}};
+use semio_framework_3d_brep_construction::primitives::{PrimitiveEdge,SolidPrimitive}; use semio_framework_3d_brep_solid_boundaries::{circular_prism::CircularPrism, conical_frustum::ConicalFrustum};
 use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_representation::{arena::SolidId,contract::{AnnularRevolution,BorePreviewSource,RoundedBox,rounded_box_quadrant,SphericalCaps,SphericalShell,TorusSector},topology::history::PersistentLabel};
 use semio_framework_3d_brep_surface::{Surface,curved_boolean::{SphericalCornerBox,SphericalTorusCut}};

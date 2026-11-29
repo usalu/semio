@@ -71,10 +71,13 @@ async fn gis_native_receipts_bind_literal_two_codec_closure_without_identity_or_
             "fields": record.fields.iter().map(|field| serde_json::json!({ "id": field.id, "key": field.key, "optional": field.optional })).collect::<Vec<_>>(),
         });
         assert_eq!(observed_record, expected["packRecord"]);
-        assert!(std::ptr::fn_addr_eq(codec.compile_dsl, declared.compile_dsl));
-        assert!(std::ptr::fn_addr_eq(codec.print_mirror, declared.print_mirror));
-        assert!(std::ptr::fn_addr_eq(codec.edit_text_from_envelope, declared.edit_text_from_envelope));
-        assert!(std::ptr::fn_addr_eq(codec.apply_ops_binary, declared.apply_ops_binary));
+        let reference = codec.reference().expect("linked GIS reference codec");
+        let declared = declared.reference().expect("declared GIS reference codec");
+        assert!(std::ptr::fn_addr_eq(reference.compile_dsl, declared.compile_dsl));
+        assert!(std::ptr::fn_addr_eq(reference.print_mirror, declared.print_mirror));
+        assert!(std::ptr::fn_addr_eq(reference.edit_text_from_envelope, declared.edit_text_from_envelope));
+        assert!(std::ptr::fn_addr_eq(reference.apply_ops_binary, declared.apply_ops_binary));
+        assert!(std::ptr::fn_addr_eq(reference.replay_envelopes, declared.replay_envelopes));
         let dialect: semio_framework::ArtifactDialect = match identity.schema {
             "gis.map" => semio_s_artifact_gis_gismap::GISMAP_DIALECT.into(),
             "gis.terrain" => semio_s_artifact_gis_gisterrain::GISTERRAIN_DIALECT.into(),
@@ -206,7 +209,8 @@ async fn gis_guest_genesis_is_byte_for_byte_the_linked_codec_pair_on_one_generat
         }
         .expect("guest genesis producer");
         assert!(!guest.pack.is_empty() && !guest.spr.is_empty(), "{schema} guest genesis is a complete pair");
-        let mirror = (codec.print_mirror)(&guest.pack, &guest.spr).await.expect("linked GIS codec prints the guest genesis pair");
+        let reference = codec.reference().expect("linked GIS reference codec");
+        let mirror = (reference.print_mirror)(&guest.pack, &guest.spr).await.expect("linked GIS codec prints the guest genesis pair");
         assert!(!mirror.dsl.is_empty(), "{schema} guest genesis prints a nonempty mirror");
         let reprinted = match schema {
             "gis.map" => {

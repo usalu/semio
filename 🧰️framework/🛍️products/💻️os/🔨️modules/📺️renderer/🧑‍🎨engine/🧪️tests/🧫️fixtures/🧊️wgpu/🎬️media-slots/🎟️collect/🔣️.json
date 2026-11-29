@@ -13,6 +13,12 @@
     64
   ],
   "source": "accepted-fixture-owner",
+  "presenterSlice": {
+    "unfundedItems": 0,
+    "firstSliceFuel": 3,
+    "firstSliceItems": 3,
+    "output": []
+  },
   "token": "800718958dca1f2f962f010771d1641122886abc698934e7787f2166bebd23e4",
   "nativeResourceCustody": {
     "arenaSlot": 7,

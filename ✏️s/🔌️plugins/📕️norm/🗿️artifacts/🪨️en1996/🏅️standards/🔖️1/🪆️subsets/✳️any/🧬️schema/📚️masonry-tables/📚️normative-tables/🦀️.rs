@@ -190,8 +190,18 @@ pub fn f_yd_b500_pa(annex: AnnexChoice) -> f64 {
 
 /// ⚖️ Combination factors of the imposed category A to H: ψ0, ψ1, ψ2 of the registry rows `ndp.en1990.psi.*` (EN 1990 Table A1.1), `None` for an unknown category.
 pub fn psi_imposed(annex: AnnexChoice, category: &str) -> Option<(f64, f64, f64)> {
-    let key = category.trim().to_ascii_uppercase();
-    matches!(key.as_str(), "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H").then(|| semio_s_plugin_norm_compliance::action_factors::psi_row_of_key(annex, &key)).flatten().map(semio_s_plugin_norm_compliance::action_factors::PsiRow::as_tuple)
+    let key = match category.trim().to_ascii_uppercase().as_str() {
+        "A" => "residential",
+        "B" => "office",
+        "C" => "congregation",
+        "D" => "retail",
+        "E" => "storage",
+        "F" => "traffic_light",
+        "G" => "traffic_heavy",
+        "H" => "roof",
+        _ => return None,
+    };
+    semio_s_plugin_norm_compliance::action_factors::psi_row_of_key(annex, key).map(semio_s_plugin_norm_compliance::action_factors::PsiRow::as_tuple)
 }
 
 /// ⚖️ Combination factor ψ0 of the imposed category, 1.0 for an unknown category (integrity rejects it).

@@ -241,7 +241,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1992Snapshot>, cfg: &Con
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), &viewport::dragged_report(host.document(), host.report(), frame), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         checks::BODY_CHECKS => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, checks::BODY_CHECKS), view_state.locale, CONTROLLER_ID, checks::INTERACTION_DOMAIN),
-        document_panel::BODY_ARTIFACT => document_panel::render(&host, view_state.locale),
+        document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1992PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)).and_then(|panel| semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1992_checks::En1992Cases>(panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE))),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected, view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
@@ -397,16 +397,16 @@ pub fn create_en1992_app() -> semio_plugin::AppDefinition {
             .view_action("setSelectedCheckIndex", LocalizedLabel::native("Set Selected Check", "Ausgewählte Prüfung setzen"))
             .action_interactive_job("setSelectedCheckIndex", InteractiveJobClassification::Migrated)
             
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("setField", LocalizedLabel::native("Set Field", "Feld setzen"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("setField", LocalizedLabel::native("Set Field", "Feld setzen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).required(),
                         semio_plugin::ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(),
                     ]),
             )
             .action_interactive_job("setField", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("insertItem", LocalizedLabel::native("Insert Item", "Eintrag einfügen"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("insertItem", LocalizedLabel::native("Insert Item", "Eintrag einfügen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).required(),
                         semio_plugin::ActionArgDef::index("index", LocalizedLabel::native("Index", "Index")).required(),
@@ -414,16 +414,16 @@ pub fn create_en1992_app() -> semio_plugin::AppDefinition {
                     ]),
             )
             .action_interactive_job("insertItem", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("removeItem", LocalizedLabel::native("Remove Item", "Eintrag entfernen"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("removeItem", LocalizedLabel::native("Remove Item", "Eintrag entfernen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).required(),
                         semio_plugin::ActionArgDef::index("index", LocalizedLabel::native("Index", "Index")).required(),
                     ]),
             )
             .action_interactive_job("removeItem", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("applyRemedy", LocalizedLabel::native("Apply Remedy", "Abhilfe anwenden"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("applyRemedy", LocalizedLabel::native("Apply Remedy", "Abhilfe anwenden"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("checkId", LocalizedLabel::native("Check", "Nachweis")).required(),
                         semio_plugin::ActionArgDef::index("remedyIndex", LocalizedLabel::native("Remedy", "Abhilfe")).required(),
@@ -450,10 +450,10 @@ pub fn create_en1992_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("previewRemedy", InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition::new("clearPreview", LocalizedLabel::native("Clear Preview", "Vorschau verwerfen"), semio_plugin::ActionKind::View, "close"))
             .action_interactive_job("clearPreview", InteractiveJobClassification::Migrated)
-            .action_with(semio_plugin::ActionDefinition::new("cancelEvaluation", LocalizedLabel::native("Cancel Evaluation", "Auswertung abbrechen"), semio_plugin::ActionKind::View, "close"))
+            .command(semio_plugin::CommandDefinition::new("cancelEvaluation", LocalizedLabel::native("Cancel Evaluation", "Auswertung abbrechen"), "document", "close", semio_plugin::ActionKind::View))
             .action_interactive_job("cancelEvaluation", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), semio_plugin::ActionKind::View)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), "document", semio_plugin::ActionKind::View)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::any("units", LocalizedLabel::native("Units", "Einheiten")),
                         semio_plugin::ActionArgDef::text("reason", LocalizedLabel::native("Reason", "Anlass")),
@@ -474,18 +474,18 @@ pub fn create_en1992_app() -> semio_plugin::AppDefinition {
                     .with_args(vec![semio_plugin::ActionArgDef::text("collection", LocalizedLabel::native("Collection", "Sammlung")), semio_plugin::ActionArgDef::any("ids", LocalizedLabel::native("Ids", "Kennungen"))]),
             )
             .action_interactive_job("copyEntities", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("duplicateEntities", LocalizedLabel::native("Duplicate Entities", "Bauteile duplizieren"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("duplicateEntities", LocalizedLabel::native("Duplicate Entities", "Bauteile duplizieren"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![semio_plugin::ActionArgDef::text("collection", LocalizedLabel::native("Collection", "Sammlung")), semio_plugin::ActionArgDef::any("ids", LocalizedLabel::native("Ids", "Kennungen"))]),
             )
             .action_interactive_job("duplicateEntities", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("pasteEntities", LocalizedLabel::native("Paste Entities", "Bauteile einfügen"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("pasteEntities", LocalizedLabel::native("Paste Entities", "Bauteile einfügen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![semio_plugin::ActionArgDef::any("clip", LocalizedLabel::native("Clip", "Zwischenablage")), semio_plugin::ActionArgDef::any("at", LocalizedLabel::native("Position", "Position"))]),
             )
             .action_interactive_job("pasteEntities", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("moveEntity", LocalizedLabel::native("Move Entity", "Bauteil verschieben"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("moveEntity", LocalizedLabel::native("Move Entity", "Bauteil verschieben"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![
                         semio_plugin::ActionArgDef::text("path", LocalizedLabel::native("Collection", "Sammlung")),
                         semio_plugin::ActionArgDef::text("id", LocalizedLabel::native("Id", "Kennung")),
@@ -495,8 +495,8 @@ pub fn create_en1992_app() -> semio_plugin::AppDefinition {
                     ]),
             )
             .action_interactive_job("moveEntity", InteractiveJobClassification::Migrated)
-            .action_with(
-                semio_plugin::ActionDefinition::new_catalog("deleteEntities", LocalizedLabel::native("Delete Entities", "Bauteile löschen"), semio_plugin::ActionKind::Mutation)
+            .command(
+                semio_plugin::CommandDefinition::new_catalog("deleteEntities", LocalizedLabel::native("Delete Entities", "Bauteile löschen"), "document", semio_plugin::ActionKind::Mutation)
                     .with_args(vec![semio_plugin::ActionArgDef::text("collection", LocalizedLabel::native("Collection", "Sammlung")), semio_plugin::ActionArgDef::any("ids", LocalizedLabel::native("Ids", "Kennungen"))]),
             )
             .action_interactive_job("deleteEntities", InteractiveJobClassification::Migrated)

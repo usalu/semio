@@ -29,6 +29,8 @@ semio_ui_locale::app_labels! {
         window_main: native_en "Sequence", native_de "Sequenz", reuse_en "Sequence", reuse_de "Sequenz";
         window_script: native_en "Script", native_de "Skript", reuse_en "Script", reuse_de "Skript";
         window_compiled: native_en "DSL", native_de "DSL", reuse_en "DSL", reuse_de "DSL";
+        collapse: native_en "Collapse", native_de "Einklappen", reuse_en "Collapse", reuse_de "Einklappen";
+        expand: native_en "Expand", native_de "Ausklappen", reuse_en "Expand", reuse_de "Ausklappen";
         none: native_en "(none)", native_de "(keine)", reuse_en "(none)", reuse_de "(keine)";
         slot: native_en "slot", native_de "Slot", reuse_en "slot", reuse_de "Slot";
         slot_then: native_en "Then", native_de "Dann", reuse_en "Then", reuse_de "Dann";

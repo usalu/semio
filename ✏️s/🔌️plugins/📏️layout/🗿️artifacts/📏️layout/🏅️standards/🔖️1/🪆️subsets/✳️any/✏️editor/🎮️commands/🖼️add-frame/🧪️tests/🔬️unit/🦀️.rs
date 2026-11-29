@@ -10,7 +10,7 @@ use semio_s_artifact_layout_layout_editor::LayoutCommand;
 async fn add_frame_action_appends_rect() {
     let mut app = layout_app().await;
     let before = app.snapshot().expect("projection").pages[0].frames.len();
-    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None })).await;
+    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: None })).await;
     assert_eq!(app.snapshot().expect("projection").pages[0].frames.len(), before + 1);
 }
 
@@ -18,7 +18,7 @@ async fn add_frame_action_appends_rect() {
 async fn undo_redo_round_trips_add_frame() {
     let mut app = layout_app().await;
     let before = app.snapshot().expect("projection").pages[0].frames.len();
-    semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None }), |app| app.snapshot().expect("projection").pages[0].frames.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: None }), |app| app.snapshot().expect("projection").pages[0].frames.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -46,7 +46,7 @@ async fn patch_page_supports_margins_and_columns() {
 async fn patch_frame_supports_rect_fill_and_stroke() {
     let mut app = layout_app().await;
     let before = app.snapshot().expect("projection").pages[0].frames.len();
-    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None })).await;
+    dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: "rect".into(), x: None, y: None, page_id: None })).await;
     let frame_id = format!("frame-{}", before + 1);
     dispatch(&mut app, LayoutCommand::PatchFrame(patch_frame::PatchFrame { frame_id: frame_id.clone(), page_id: Some("page-1".into()), field: "fill".into(), value: "0.5, 0.4, 0.3, 1".into() })).await;
     let doc = app.snapshot().expect("projection");

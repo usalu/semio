@@ -54,6 +54,24 @@ fn element_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
     semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (pointer.at[0], pointer.at[1]), pointer.tolerance * PICK_PIXELS)
 }
 
+fn ring_holds(ring: &[P], p: P) -> bool {
+    (0..ring.len()).fold(false, |inside, index| {
+        let (a, b) = (ring[index], ring[(index + 1) % ring.len()]);
+        if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] { !inside } else { inside }
+    })
+}
+
+/// 🎯️ The beam or slab a split addresses: the plan's pick when it is one, else the beam whose axis the pointer stands within reach of, else the slab whose boundary holds the pointer.
+fn member_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
+    let reach = pointer.tolerance * PICK_PIXELS;
+    let storey = ctx.storey()?;
+    let ring = |boundary: &[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Vertex]| boundary.iter().map(|vertex| [vertex.point.x, vertex.point.y]).collect::<Vec<P>>();
+    element_at(ctx, pointer)
+        .filter(|id| ctx.snapshot.beams.contains_key(id) || ctx.snapshot.slabs.contains_key(id))
+        .or_else(|| ctx.snapshot.beams.iter().filter(|(_, beam)| beam.storey == storey).map(|(id, beam)| (project(&beam.axis, pointer.at).distance, id)).filter(|(distance, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id.clone()))
+        .or_else(|| ctx.snapshot.slabs.iter().find(|(_, slab)| slab.storey == storey && ring_holds(&ring(&slab.boundary), pointer.at) && !slab.holes.iter().any(|hole| ring_holds(&ring(hole), pointer.at))).map(|(id, _)| id.clone()))
+}
+
 fn wall_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
     element_at(ctx, pointer).filter(|id| ctx.snapshot.walls.contains_key(id))
 }
@@ -163,7 +181,7 @@ impl Reshape {
             self.reset();
             return step;
         }
-        let Some(hit) = element_at(ctx, pointer) else { return Step::default() };
+        let Some(hit) = member_at(ctx, pointer) else { return Step::default() };
         if ctx.snapshot.slabs.contains_key(&hit) {
             self.held = Some(hit.clone());
             self.start = Some(ctx.snapped(pointer, None, &[hit], &[]).point);
@@ -274,7 +292,7 @@ fn split_marks(ctx: &ToolContext<'_>, held: Option<&String>, start: Option<P>, p
         marks.push(length_label(start, at));
         return marks;
     }
-    let Some(hit) = element_at(ctx, pointer) else { return Vec::new() };
+    let Some(hit) = member_at(ctx, pointer) else { return Vec::new() };
     if ctx.snapshot.slabs.contains_key(&hit) {
         return highlighted(ctx, &hit);
     }

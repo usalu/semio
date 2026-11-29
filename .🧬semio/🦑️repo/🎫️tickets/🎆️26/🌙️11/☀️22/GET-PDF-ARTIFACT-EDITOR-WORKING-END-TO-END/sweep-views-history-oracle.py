@@ -1,9 +1,10 @@
 """🔮️ Third-party oracle of the views-and-history sweep: reads a saved PDF with pymupdf and pypdf and checks facts.
 
-Usage: `uv run --offline --with pymupdf==1.26.7 --with pypdf python -I sweep-views-history-oracle.py <pdf> [title=X] [has=X] [lacks=X] [pages=N] [rotation=P:D] [box=P:l,b,r,t] [info=Key:Value]`
-Prints the facts it read as one JSON line and exits 1 on the first mismatch.
+Usage: `uv run --offline --with pymupdf==1.26.7 --with pypdf python -I sweep-views-history-oracle.py <pdf> [title=X] [has=X] [lacks=X] [pages=N] [rotation=P:D] [box=P:l,b,r,t] [info=Key:Value] [pagehas=P:Text] [pagelacks=P:Text] [position=P:X,Y:Text]`
+Reports one JSON line and exits 1 when any check fails. Page indexes are zero-based and positions use PDF user space.
 """
 import json
+from math import isclose
 import sys
 
 import pymupdf
@@ -46,9 +47,30 @@ for check in sys.argv[2:]:
             failures.append(f"cropbox (pypdf, PDF user space) {pdf_box} != {box}")
     elif key in ("pagehas", "pagelacks"):
         page, _, expected = value.partition(":")
-        present = expected in mu[int(page)].get_text() and expected in py.pages[int(page)].extract_text()
-        if present != (key == "pagehas"):
-            failures.append(f"{key} {page} {expected!r}: page text {mu[int(page)].get_text().strip()[:80]!r}")
+        found = [expected in mu[int(page)].get_text(), expected in py.pages[int(page)].extract_text()]
+        if any(present != (key == "pagehas") for present in found):
+            failures.append(f"{key} {page} {expected!r}: PyMuPDF and pypdf presence {found}")
+    elif key == "position":
+        page, point, expected = value.split(":", 2)
+        x, y = (float(axis) for axis in point.split(","))
+        mu_page = mu[int(page)]
+        mu_points = [tuple(pymupdf.Point(span["origin"]) * ~mu_page.transformation_matrix)
+                     for block in mu_page.get_text("dict")["blocks"]
+                     for line in block.get("lines", []) for span in line["spans"]
+                     if span["text"].strip() == expected]
+        py_points = []
+
+        def visit(text, transform, text_matrix, *_):
+            if text.strip() == expected:
+                a, b, c, d, e, f = transform
+                u, v = text_matrix[4:6]
+                py_points.append((a * u + c * v + e, b * u + d * v + f))
+
+        py.pages[int(page)].extract_text(visitor_text=visit)
+        facts.setdefault("positions", {})[f"{page}:{expected}"] = [mu_points, py_points]
+        if any(not any(isclose(a, x, abs_tol=0.1) and isclose(b, y, abs_tol=0.1) for a, b in points)
+               for points in (mu_points, py_points)):
+            failures.append(f"position {page} {expected!r}: PyMuPDF {mu_points}, pypdf {py_points}, expected {(x, y)}")
     elif key == "lang" and facts["lang"] != value:
         failures.append(f"lang {facts['lang']!r} != {value!r}")
 print(json.dumps({"path": path, "facts": facts, "failures": failures}, ensure_ascii=False))

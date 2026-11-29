@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectEdges",
   "version": "1.0.0",
-  "label": "SelectEdges",
+  "label": {
+    "native": { "en": "Select Edges", "de": "Kanten auswählen" },
+    "reuse": { "en": "Select Edges", "de": "Kanten auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

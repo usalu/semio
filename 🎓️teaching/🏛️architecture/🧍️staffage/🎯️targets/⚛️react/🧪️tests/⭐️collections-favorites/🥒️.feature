@@ -13,3 +13,8 @@ Feature: Favorites and collections stay on this device
     Given a curated collection of a 1 m wide and a 2 m wide asset and an empty playground
     When all are placed
     Then their centres are 0.6 m plus half of each width apart and the ground grows when they do not fit
+
+  Scenario: Browse a focused collection in a short pane
+    Given a collection with more cards than fit in the pane
+    When a reader scrolls its keyboard-accessible results
+    Then the collection title and actions remain above the cards

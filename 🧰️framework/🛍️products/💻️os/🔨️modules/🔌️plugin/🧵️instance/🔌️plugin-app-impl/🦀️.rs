@@ -129,6 +129,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn birth_identity(&self)->Option<(u32,String)>{self.tools.live_runtime_instance_id.map(|id|(id,self.stores.store.local_actor_id().0.to_string()))}
 
+    fn fixture_app_definition(&self)->Option<&semio_framework::AppDefinition>{self.tools.registry.definition()}
+
     fn mounted_owner_maintenance_phase(&self) -> Result<MountedOwnerPhaseV1, Fault> {
         let instance_id = self.tools.live_runtime_instance_id.ok_or_else(|| plugin_sdk_fault("mounted phase requires the live instance"))?;
         if self.ingest.document_blocks_pending_effects() {
@@ -294,13 +296,13 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if self.constructor.store_constructor_is_pending() { ({ let __a0 = semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,retained); self.stores.drive_store_constructor_unit(&mut self.constructor, cx, __a0) })?; return Ok(()); }
         if InstanceExtensions::holds_receipt(&self.time_travel, &self.tool_runs) || self.tools.tool_operations.entries_from(0).any(|(_, (_, owner))| owner.publication_ownership_progress.is_some() || owner.original_retirement_receipt.is_some()){return Ok(());}
         if !self.pending.reserved_commits.is_empty() && self.pending.reserved_commit_outcome.is_none() {
-            self.command_ctx().step_framework_reserved_commit(cx).await?;
+            semio_framework_async::poll::resolve_ready(std::pin::pin!(self.command_ctx().step_framework_reserved_commit(cx)))?;
             return Ok(());
         }
         if !self.host_events.delivering&&(self.original_host_event_command.pending()||self.host_events.routes.runnable(self.shared_command_source_pending()||self.ingress.action_source_pending()))&&self.host_events.routes.take_turn(){
             if !self.host_event_routing_ctx().claim_original_host_event_scope(cx)?{return Ok(())}
             let mut source=std::mem::take(&mut self.original_host_event_command);
-            let stepped=self.dispatch_ctx().background_host_event_step(&mut source,identity,cx).await;
+            let stepped = semio_framework_async::poll::resolve_ready(std::pin::pin!(self.dispatch_ctx().background_host_event_step(&mut source, identity, cx)));
             self.original_host_event_command=source;
             return stepped.map_err(Into::into)
         }
@@ -315,12 +317,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if self.host_events.resumes.runnable()&&(self.host_events.resumes.in_flight()||!command_source_pending)&&self.host_events.resumes.take_turn(){
             if !self.host_event_routing_ctx().claim_original_command_scope(cx)?{return Ok(())}
             let mut source = std::mem::take(&mut self.original_typed_command);
-            let stepped = self.dispatch_ctx().task_resume_step(&mut source, identity, cx).await;
+            let stepped = semio_framework_async::poll::resolve_ready(std::pin::pin!(self.dispatch_ctx().task_resume_step(&mut source, identity, cx)));
             self.original_typed_command = source;
             if stepped.is_err()||!self.host_events.resumes.in_flight()&&!self.original_typed_command.pending(){self.original_command_scope.release(cx);}
             return stepped.map_err(Into::into);
         }
-        if InstanceExtensions::drive_turn(&mut self.extension_ctx(), &mut retained, identity, cx).await? {
+        if semio_framework_async::poll::resolve_ready(std::pin::pin!(InstanceExtensions::drive_turn(&mut self.extension_ctx(), &mut retained, identity, cx)))? {
             return Ok(());
         }
         if self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()) {
@@ -338,7 +340,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 return Ok(());
             }
         }
-        self.typed_ctx().advance_typed_operation_publication_turn(identity,cx).await.map_err(Into::into)
+        semio_framework_async::poll::resolve_ready(std::pin::pin!(self.typed_ctx().advance_typed_operation_publication_turn(identity, cx))).map_err(Into::into)
     }
 
     fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)> { self.tools.take_typed_operation_preparation_receipt() }
@@ -414,7 +416,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         }).collect::<Vec<_>>().join("; ");
         let lw=(0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|i|self.tools.latest_wins_commands.entry(i)).map(|(id,p)|format!(" lw{id}:ctx/lookup/accepted/closing/key={:?}",(p.context_ready,p.lookup_started,p.accepted,p.closing,p.key_copy.as_ref().map(|k|(k.part,k.prefix,k.offset))))).unwrap_or_default();
         let command = format!("command idle={} shared pending={} route cache={} route delivery={} action delivery={} original emission={} original typed command={}", self.original_command_scope.is_idle(), self.shared_command_source_pending(), self.host_events.routes.cache_busy(), self.host_events.routes.delivering, !self.host_events.action_delivery.terminal_is_empty(), self.original_emission.pending(), self.original_typed_command.pending());
-        format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()))
+        format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending())
     }
 
     fn has_pending_typed_operations(&self) -> bool {

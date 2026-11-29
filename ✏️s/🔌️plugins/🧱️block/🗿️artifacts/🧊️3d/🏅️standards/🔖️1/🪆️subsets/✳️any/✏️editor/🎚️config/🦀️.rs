@@ -251,7 +251,7 @@ pub fn block3d_window_view(config: &Block3dConfig, window_id: &str) -> Block3dWi
 
 //#region 🔖️ConfigOperations
 /// 🧮️ `Block3dConfig`'s operation enum — one variant per settled interaction; each lowers to a field-sparse [`Block3dConfigDiff`].
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "kebab-case")]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]

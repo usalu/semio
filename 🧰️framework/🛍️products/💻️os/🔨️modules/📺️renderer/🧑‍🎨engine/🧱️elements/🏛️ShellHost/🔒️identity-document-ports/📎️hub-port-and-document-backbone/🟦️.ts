@@ -117,7 +117,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
   const localCatalogRef = useRef<LocalCatalog>(EMPTY_LOCAL_CATALOG_V1);
   localCatalogRef.current = localCatalog;
   const localCatalogClientInstanceIdRef = useRef<string | null>(null);
-  const localDocumentOwnersRef = useRef(new Map<string, { readonly status?: (persisted: boolean) => void; readonly archive?: (archive: Uint8Array) => void }>());
+  const localDocumentOwnersRef = useRef(new Map<string, { readonly status?: (persisted: boolean) => void; readonly absent?: () => void; readonly archive?: (archive: Uint8Array) => void }>());
   const rehydratedLocalDocumentsRef = useRef(new Map<number, Set<string>>());
   const presenceConnectedAtMsRef = useRef(Date.now());
   const presenceCursorRef = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined);

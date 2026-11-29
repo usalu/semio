@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:graph:inference:owner-run:v1",
+  "title": "Bounded owner run of the graph read / Begrenzter Projektlauf des Graph-Lesens",
+  "description": "EN: A whole read infers thousands of owners. This run keeps the process that infers them bounded: it dispatches owners in parallel up to a width the capacity grant allows (width = what the grant leaves below hardPercent, divided by the declared bytes of one owner, between 1 and maximumWidth), publishes every finished owner to the store BEFORE it counts it, keeps in the parent only counters and one commutative fingerprint (a fixed number of bytes however many owners ran), and RECYCLES the inferring process after recycleAfterOwners finished owners or when its live bytes reach recycleLiveMegabytes: it stops dispatching, lets the owners in flight finish and publish, recycles, and goes on; a stopped, failed or recycled run resumes from the published records (an owner whose record is valid is never inferred again), so no finished owner is ever lost. Progress carries rate and estimated time left from the last rateWindow completions; cancellation stops dispatching and lets the owners in flight publish. DE: Ein ganzes Lesen schließt tausende Projekte. Dieser Lauf hält den Prozess, der sie schließt, begrenzt: er verteilt Projekte parallel bis zu einer Breite, die die Kapazitätszusage erlaubt (Breite = was die Zusage unter hardPercent lässt, geteilt durch die deklarierten Bytes eines Projekts, zwischen 1 und maximumWidth), veröffentlicht jedes fertige Projekt im Speicher, BEVOR er es zählt, hält im Elternprozess nur Zähler und einen kommutativen Fingerabdruck (eine feste Zahl Bytes, egal wie viele Projekte liefen) und ERNEUERT den schließenden Prozess nach recycleAfterOwners fertigen Projekten oder wenn seine lebenden Bytes recycleLiveMegabytes erreichen: er hört auf zu verteilen, lässt die laufenden Projekte fertig werden und veröffentlichen, erneuert und macht weiter; ein gestoppter, gescheiterter oder erneuerter Lauf setzt bei den veröffentlichten Einträgen fort (ein Projekt mit gültigem Eintrag wird nie wieder geschlossen), also geht nie ein fertiges Projekt verloren. Der Fortschritt trägt Rate und geschätzte Restzeit der letzten rateWindow Abschlüsse; der Abbruch hört auf zu verteilen und lässt die laufenden Projekte veröffentlichen.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "recycleAfterOwners": 400,
+        "recycleLiveMegabytes": 6144,
+        "rateWindow": 50,
+        "maximumWidth": 8,
+        "ownerMegabytes": 512,
+        "hardPercent": 85,
+        "retainedBytes": 96,
+        "languages": ["en", "de"]
+      }
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "progress": "graph: {done} of {total} owners ({resumed} resumed), {rate} owners/min, about {eta} min left, width {width}, {live} MB live, recycled {recycled} times",
+          "recycled": "graph: recycled the inferring process after {owners} owners ({live} MB live); resuming from the {done} published owners"
+        },
+        "de": {
+          "progress": "Graph: {done} von {total} Projekten ({resumed} fortgesetzt), {rate} Projekte/min, noch etwa {eta} min, Breite {width}, {live} MB lebend, {recycled} Mal erneuert",
+          "recycled": "Graph: den schließenden Prozess nach {owners} Projekten erneuert ({live} MB lebend); setzt bei den {done} veröffentlichten Projekten fort"
+        }
+      }
+    },
+    "Summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "done", "resumed", "recycled", "rows", "bytes", "fingerprint", "cancelled"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "done": {"type": "integer", "minimum": 0},
+        "resumed": {"type": "integer", "minimum": 0},
+        "recycled": {"type": "integer", "minimum": 0},
+        "rows": {"type": "integer", "minimum": 0},
+        "bytes": {"type": "integer", "minimum": 0},
+        "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "cancelled": {"type": "boolean"}
+      }
+    }
+  }
+}

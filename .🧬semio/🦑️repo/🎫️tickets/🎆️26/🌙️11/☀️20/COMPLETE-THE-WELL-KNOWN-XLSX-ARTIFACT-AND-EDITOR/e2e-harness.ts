@@ -38,8 +38,31 @@ export async function session(locale: "en" | "de", serve: string, out: string) {
     while (Date.now() < end) { const v = await probe(); if (v) return v as T; await page.waitForTimeout(300); }
     return null;
   }
-  const railHas = async (id: string) => { await unfoldActionsRail(page).catch(() => undefined); return (await readShell(page)).actions.includes(`action.${id}`) as boolean; };
-  const clickAction = async (id: string) => { await railHas(id); await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${id}"]`); };
+  const commandPanelOpen = () => page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').first().isVisible().catch(() => false);
+  const commandRow = (id: string) => page.locator(`[id^="command."][id$=".${id}"]:not([id^="command.category."])`).first();
+  async function findCommand(id: string) {
+    if (!(await commandPanelOpen())) { await clickUncovered(page, '[id="framework.category.command"]'); await page.waitForTimeout(1_200); }
+    const categories = await page.evaluate(() => [...document.querySelectorAll('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])')].map(e => e.id));
+    for (const category of categories) {
+      if (await commandRow(id).isVisible().catch(() => false)) return true;
+      await page.evaluate(c => (document.getElementById(c) as HTMLElement | null)?.click(), category);
+      await page.waitForTimeout(500);
+    }
+    return commandRow(id).isVisible().catch(() => false);
+  }
+  const closeCommandPanel = async () => { if (await commandPanelOpen()) { await page.evaluate(() => (document.getElementById("framework.category.command") as HTMLElement | null)?.click()); await page.waitForTimeout(500); } };
+  const railHas = async (id: string) => {
+    await unfoldActionsRail(page).catch(() => undefined);
+    if ((await readShell(page)).actions.includes(`action.${id}`)) return true;
+    const found = await findCommand(id);
+    await closeCommandPanel();
+    return found;
+  };
+  const clickAction = async (id: string, keepOpen = false) => {
+    await unfoldActionsRail(page).catch(() => undefined);
+    if ((await readShell(page)).actions.includes(`action.${id}`)) { await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${id}"]`); return; }
+    if (await findCommand(id)) { await commandRow(id).click({timeout: 8_000}).catch(() => commandRow(id).click({force: true})); await page.waitForTimeout(500); if (!keepOpen) await closeCommandPanel(); }
+  };
   const clearNotices = () => page.evaluate(() => { for (const el of document.querySelectorAll("[data-semio-transient-notice]")) el.querySelector("button")?.click(); });
   async function settleOpen(before: string[], seen: number) {
     const opened = await waitFor(120_000, async () => {
@@ -102,5 +125,5 @@ export async function session(locale: "en" | "de", serve: string, out: string) {
     const lang = await page.evaluate(() => document.documentElement.lang);
     record("locale", lang.startsWith(locale), `html.lang=${lang}`);
   }
-  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
+  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
 }

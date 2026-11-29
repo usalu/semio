@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it } from "vitest";
 import { TransientNotice } from "../../🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx";
-import { DefaultAppToggle } from "../../🧱️elements/🏛️ShellHost/🌟️default-app-toggle/🟦️.tsx";
+import { DefaultAppToggle } from "../../🧱️elements/📌️ChromePanels/📱️settings-defaults-and-conflicts/🟦️.tsx";
 import { TreeStatusAnnouncement } from "../../🧱️elements/🗣️Interpreter/🧱️node-tree/📢️status-announcement/🟦️.tsx";
 
 afterEach(cleanup);

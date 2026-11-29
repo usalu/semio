@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "transform.rotate",
   "version": "1.0.0",
-  "label": "Rotate",
+  "label": {
+    "native": { "en": "Rotate", "de": "Drehen" },
+    "reuse": { "en": "Rotate", "de": "Drehen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

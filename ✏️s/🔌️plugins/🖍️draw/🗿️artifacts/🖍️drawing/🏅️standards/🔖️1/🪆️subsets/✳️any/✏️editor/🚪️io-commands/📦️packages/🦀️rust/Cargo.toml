@@ -1,0 +1,63 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-draw-drawing-editor-io-commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Drawing editor IO commands: the retained SVG import and export-document jobs, generic over the owning app's command enum"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+testkit = []
+
+[dependencies]
+semio-framework-job-registry = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/🗄️registry/📦️packages/🦀️rust" }
+
+semio-framework-composition-admission = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+base64_codec = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-action-bus = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
+semio-framework-2d-compute = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-diagnostic = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-plugin = { workspace = true }
+semio-framework-schema = { workspace = true }
+semio-framework-schema-registry = { workspace = true }
+semio-ui-contract = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-persistent = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-s-artifact-draw-drawing-editor-commands = { workspace = true }
+semio-s-artifact-draw-drawing-editor-interaction = { workspace = true }
+semio-s-artifact-draw-drawing-editor-store-preparation = { workspace = true }
+semio-s-artifact-draw-drawing-editor-tool = { workspace = true }
+semio-s-artifact-draw-drawing-geometry = { workspace = true }
+semio-s-artifact-draw-drawing-host = { workspace = true }
+semio-s-artifact-draw-drawing-host-arena = { workspace = true }
+semio-s-artifact-draw-drawing-io = { workspace = true }
+semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-draw-drawing-read = { workspace = true }
+semio-s-artifact-draw-drawing-mutations = { workspace = true }
+semio-s-artifact-draw-drawing-scene = { workspace = true }
+semio-s-artifact-draw-drawing-scene-mounted = { workspace = true }
+semio-s-artifact-draw-drawing-scene-paint = { workspace = true }
+semio-s-artifact-draw-drawing-structure = { workspace = true }
+semio-s-artifact-draw-drawing-transform = { workspace = true }
+semio-s-artifact-draw-drawing-write = { workspace = true }
+semio-framework-interaction = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🕹️interaction/📦️packages/🦀️rust" }

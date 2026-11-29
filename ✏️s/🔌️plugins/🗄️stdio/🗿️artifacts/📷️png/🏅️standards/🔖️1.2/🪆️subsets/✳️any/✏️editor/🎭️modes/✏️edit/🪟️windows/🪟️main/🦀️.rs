@@ -12,10 +12,7 @@ pub const WINDOW_KIND_ID: &str = ImageWindowKit::KIND_ID;
 pub const BODY_KEY: &str = ImageWindowKit::KIND_ID;
 
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = ImageWindowKit::editable_window_kind();
-    definition.actions = vec![crate::editor::png::patch_pixel_region::action()];
-    definition.actions.extend(crate::editor::png::paint_native_region::actions());
-    definition
+    ImageWindowKit::editable_window_kind()
 }
 
 pub fn render(snapshot: &PngSnapshot, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {

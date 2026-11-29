@@ -149,7 +149,12 @@ impl ArtifactCommandWork<ViewerApp<Generation3dViewer>> for Generation3dViewFlow
             }
             let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
             let evaluated = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| {
-                owner.with_session_waking(|session| self.tick.step(window.window_id(), window.window_kind_id(), &viewed.snapshot().host_snapshot, tolerance, session, retained_eval, preview_eval::PreviewEvaluationSource::WithFallback, turn_started_us, effect, |_| {}))
+                let result = owner.with_session_waking_when(|session| self.tick.step(window.window_id(), window.window_kind_id(), &viewed.snapshot().host_snapshot, tolerance, session, retained_eval, preview_eval::PreviewEvaluationSource::WithFallback, turn_started_us, effect, |_| {}), |step| !matches!(step, Ok((None, _))));
+                use preview_eval::PreviewEvalRunOwner as _;
+                if let (Ok(Ok((Some(outcome), _))), Some((_, link))) = (&result, owner.preview_eval_parts()) {
+                    link.note_evaluation_invocations(&outcome.extension_invocations);
+                }
+                result
             });
             viewed.retire();
             evaluated

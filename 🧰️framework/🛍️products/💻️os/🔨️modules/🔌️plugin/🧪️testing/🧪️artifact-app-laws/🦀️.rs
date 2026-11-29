@@ -150,7 +150,7 @@ pub use registered_app_construction_and_typed_operation_settlement::{
     publish_framework_schemas,
     register_framework_reserved_action_factories, retain_original_ownership_receipts,
     settle_extension_invocations, settle_registered_typed_operation, settle_registered_typed_operation_within, settle_store_constructor,
-    settle_store_constructor_close, PendingExtensionInvocation, SettledExtensionInvocations,
+    settle_store_constructor_close, PendingExtensionInvocation, SettledExtensionInvocations, ExtensionDeliveryCost,
     TypedOperationFixtureOwnershipReceipt, TypedOperationFixtureReceipt,
 };
 

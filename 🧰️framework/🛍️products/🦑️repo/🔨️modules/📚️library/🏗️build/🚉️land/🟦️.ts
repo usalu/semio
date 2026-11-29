@@ -9,23 +9,21 @@ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️
 import {importKeysV1} from "../🔬️typecheck/🟦️.ts";
 import {refuseLandV1,type LandLanguageV1} from "./📖️texts/🟦️.ts";
 
-/** 📐️ The closed policy of `repo land`: areas and slot rules, lock protocol, overlay roots, gates and limits.
+/** 📐️ The closed policy of `repo land`: areas and cadence classes, lock protocol, overlay roots, gates and limits.
  * @see ./🧬️schema/🔣️.json */
 export type LandPolicyV1=Readonly<typeof policy>;
 /** 📝️ The closed arguments of `repo land`. */
 export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
-/** 🗂️ A staged changeset on disk: the base hash of every path when it was staged and the paths staged for deletion (`null` base = a new file). */
-export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[]}>;
+/** 🗂️ A staged changeset on disk: the base hash of every path when it was staged, the paths staged for deletion (`null` base = a new file) and the ids of the stages of the same batch it needs landed before it (`after`). */
+export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[];after?:readonly string[]}>;
 /** 🧾️ One change: the content hash it was staged against and the one it leaves. */
 export type LandEntryV1=Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>;
 /** 📦️ A changeset: its entries and the new bytes of every write. */
 export type LandChangesetV1=Readonly<{stage:LandStageV1;entries:readonly LandEntryV1[];bytes:ReadonlyMap<string,Uint8Array>}>;
 /** 🚧️ Why a staged base no longer matches the live tree. */
 export type LandBaseProblemV1=Readonly<{path:string;kind:"stale"|"exists"|"gone"|"deleted-changed";live:string|null}>;
-/** 🎯️ The area a path belongs to and whether landing it is bound to a slot. */
-export type LandAreaV1=Readonly<{area:string;slot:boolean}>;
-/** 🕐️ The slot state at one moment and the next opening (local `HH:MM`). */
-export type LandSlotStateV1=Readonly<{open:boolean;next:string;nextMs:number}>;
+/** 🎯️ The area a path belongs to and its cadence class (`undefined`: lands at any time). */
+export type LandAreaV1=Readonly<{area:string;cadence:"closure"|"fixed"|undefined}>;
 /** 📍️ A rollback point on disk: the entries as landed; the previous bytes sit beside it. */
 export type LandRollbackPointV1=Readonly<{version:1;id:string;lane:string;title:string;atMs:number;entries:readonly LandEntryV1[]}>;
 
@@ -41,7 +39,7 @@ export function readLandPolicyV1(value:unknown=policy):LandPolicyV1{
 }
 
 /** 🛂️ Validates a stage, result or rollback point against its closed schema; the problems are returned, never thrown. */
-export function validateLandDocumentV1(definition:"Stage"|"Result"|"RollbackPoint"|"Policy",value:unknown):readonly string[]{
+export function validateLandDocumentV1(definition:"Stage"|"Result"|"BatchResult"|"RollbackPoint"|"Policy",value:unknown):readonly string[]{
  return validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never).map(error=>String(typeof error==="string"?error:(error as {message?:string}).message??JSON.stringify(error)));
 }
 
@@ -97,34 +95,29 @@ export function landPathV1(root:string,directory:string,input:string,limits:Land
 
 const stripEmoji=(name:string):string=>name.replace(/^[^A-Za-z0-9]+/u,"");
 
-/** 🎯️ The area of a path (the lock name) and whether it is slot-bound: the first folder below a build or caching root, the process module, else the fallback; manifests are slot-bound wherever they lie, tests and documents never. */
+/** 🕐️ The cadence class of a path or `undefined` when it lands at any time: tests and documents never wait, a manifest takes the class of its basename, else the class of its area rule. */
+export function landCadenceOfV1(path:string,areaCadence:"closure"|"fixed"|undefined,limits:LandPolicyV1):"closure"|"fixed"|undefined{
+ const exempt=limits.cadence.exemptSegments.some(segment=>("/"+path).includes(segment))||limits.cadence.exemptExtensions.some(extension=>path.endsWith(extension));
+ if(exempt)return undefined;
+ const name=path.slice(path.lastIndexOf("/")+1),named=(limits.cadence.basenames as Readonly<Record<string,"closure"|"fixed">>)[name];
+ return named??areaCadence;
+}
+
+/** 🎯️ The area of a path (the lock name) and its cadence class: the first folder below a build or caching root, the process module, else the fallback; manifests take the class of their basename wherever they lie, tests and documents none. */
 export function landAreaOfV1(path:string,limits:LandPolicyV1=rules):LandAreaV1{
- const rule=limits.areas.find(row=>path===row.prefix||path.startsWith(row.prefix+"/")),exempt=limits.slot.exemptSegments.some(segment=>("/"+path).includes(segment))||limits.slot.exemptExtensions.some(extension=>path.endsWith(extension)),name=basename(path);
+ const rule=limits.areas.find(row=>path===row.prefix||path.startsWith(row.prefix+"/"));
  let area:string=limits.fallbackArea;
  if(rule){
   const rest=path.slice(rule.prefix.length+1).split("/"),first=rest.length>1?rest[0]!:basename(rule.prefix);
   area=rule.area==="derive"?("prefixLabel" in rule?rule.prefixLabel:"")+stripEmoji(first).replace(/\.[^.]*$/u,""):rule.area;
  }
- const slot=!exempt&&((rule?.slot??false)||limits.slot.boundBasenames.includes(name));
- return {area:area.toLowerCase().replace(/[^a-z0-9-]+/gu,"-").replace(/^-+|-+$/gu,"")||limits.fallbackArea,slot};
+ return {area:area.toLowerCase().replace(/[^a-z0-9-]+/gu,"-").replace(/^-+|-+$/gu,"")||limits.fallbackArea,cadence:landCadenceOfV1(path,rule?.cadence as "closure"|"fixed"|undefined,limits)};
 }
 
-/** 🕐️ Whether the landing slot (minutes start..end of every hour) is open at a moment, and when it opens next. */
-export function landSlotStateV1(now:Date,limits:LandPolicyV1=rules):LandSlotStateV1{
- const minute=now.getMinutes(),open=minute>=limits.slot.startMinute&&minute<=limits.slot.endMinute,next=new Date(now);
- next.setSeconds(0,0);
- if(open)return {open,next:"now",nextMs:now.getTime()};
- next.setMinutes(limits.slot.startMinute);
- if(next.getTime()<=now.getTime())next.setHours(next.getHours()+1);
- return {open,next:String(next.getHours()).padStart(2,"0")+":"+String(next.getMinutes()).padStart(2,"0"),nextMs:next.getTime()};
-}
-
-/** ⏳️ Whether a landing that began inside the slot may still finish: until the declared overrun after the slot's last minute. */
-export function landSlotOverrunV1(beginMs:number,nowMs:number,limits:LandPolicyV1=rules):boolean{
- const begin=new Date(beginMs);
- if(!landSlotStateV1(begin,limits).open)return false;
- const end=new Date(begin);end.setMinutes(limits.slot.endMinute+1+limits.slot.overrunMinutes,0,0);
- return nowMs<end.getTime();
+/** 🧮️ The paths of a changeset by cadence class; paths of no class are left out. */
+export function landCadencePathsV1(paths:readonly string[],limits:LandPolicyV1=rules):Readonly<{closure:readonly string[];fixed:readonly string[]}>{
+ const of=(cadence:"closure"|"fixed"):readonly string[]=>paths.filter(path=>landAreaOfV1(path,limits).cadence===cadence);
+ return {closure:of("closure"),fixed:of("fixed")};
 }
 
 const readJson=(path:string):unknown=>JSON.parse(readFileSync(path,"utf8"));

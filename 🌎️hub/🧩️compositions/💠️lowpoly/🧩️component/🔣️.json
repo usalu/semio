@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "lowpoly",
-    "label": "Lowpoly",
+    "label": {
+      "native": { "en": "Lowpoly", "de": "Lowpoly" },
+      "reuse": { "en": "Lowpoly", "de": "Lowpoly" }
+    },
     "version": "0.1.0",
     "apps": [
       {

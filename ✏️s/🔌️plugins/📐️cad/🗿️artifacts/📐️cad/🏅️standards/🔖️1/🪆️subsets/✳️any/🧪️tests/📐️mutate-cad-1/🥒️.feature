@@ -3,11 +3,11 @@
 @comparison-ordered-json-v1
 @mutations-cad-1-any
 Feature: Apply every typed cad composition mutation twice — once in Rust, once in Python — and require the same answer
-  This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️component.py` in this directory: a
-  second implementation of the `s.cad.cad` document and all twenty typed mutations, written in Python
+  This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a
+  second implementation of the `s.cad.cad` document and all twenty-one typed mutations, written in Python
   from `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json`, from rules 1, 2 and 7 of
   `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-OVERHAUL/📓️derivation-rules.md`, and
-  from the twenty committed quintets. It imports nothing from this repository's Rust.
+  from the committed quintets of all twenty-one kinds — applied, no-op and rejected. It imports nothing from this repository's Rust.
 
   Why a second implementation rather than a third-party library, and why the previous answer was only
   half right. This case used to argue two things: that the child-slot lifecycle "IS this subset's
@@ -26,7 +26,7 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
   `"<artifactId>!<artifactKind>@<standard>/<subset>"` while the snapshot carries it EXPANDED into a
   record, so a reader that never split it could not reproduce a single `create-` vector.
 
-  ✅️ ALL TWENTY KINDS ARE ADJUDICATED AND NONE IS REFUSED. Every child id in this vocabulary is
+  ✅️ ALL TWENTY-ONE KINDS ARE ADJUDICATED AND NONE IS REFUSED. Every child id in this vocabulary is
   supplied by the caller: `create-shape-model` names `shape-model-2` outright and REHANDLES the
   occupied slot. That is the difference between this case and `🧩️mutate-block-3d-1` or
   `🟩️mutate-program-1`, where the corresponding verbs rewrite a child id that is a CONTENT ADDRESS of
@@ -35,7 +35,7 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
   carrying the displaced handle, which is only expressible for the same reason.
 
   📌️ TWO CEILINGS ON WHAT THIS COMPARISON ESTABLISHES, stated rather than implied. First, the
-  SUBJECT half does not run this subset's codec: `🦀️component.rs` beside this file links no plugin
+  SUBJECT half does not run this subset's codec: `🦀️.rs` beside this file links no plugin
   crate and replays the committed vectors, so today the comparison establishes that an independent
   implementation of the specification computes the committed after-snapshots — a real check of the
   vectors, and the class of check that found `🦅️mutate-jack-1`'s wrong vector — but not yet our codec
@@ -53,7 +53,7 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
   host's dependency graph); this pass did NOT re-verify whether that is still the state, and says so
   rather than repeating it as fact. This subset's own plugin crate compiles clean at
   `cargo check --lib`. Second, this case reads no real-world
-  artifact: all 100 of its fixtures are handcrafted specification vectors.
+  artifact: all 52 of its vectors (twenty-one applied, fifteen no-op, sixteen rejected) are handcrafted specification vectors.
 
   The committed specification vectors were KEPT, not replaced, and the reference asserts more against
   them than the subject half can: it applies each verb, requires the committed after-snapshot member
@@ -89,6 +89,8 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | delete-structure-classic-model | 💣delete-structure-classic-model/🏚️vacates             |
       | create-drawing                 | 📐️create-drawing/📐️appends-drawing-2                                             |
       | delete-drawing                 | 🧹delete-drawing/🚫️removes-drawing-1                                              |
+      | create-brep                    | 🧊️create-brep/🧊️inserts-topology-at-middle |
+      | delete-brep                    | 🧹delete-brep/🧹️removes-middle-topology |
       | create-node                    | ➕create-node/🌱️appends-node-3                                                    |
       | delete-node                    | 🗑️delete-node/🚫️removes-node-2                                                    |
       | rename-node                    | 🏷️rename-node/🔤️relabels-the-root-node                                            |
@@ -128,6 +130,8 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | delete-structure-classic-model | 💣delete-structure-classic-model/🏚️vacates             |
       | create-drawing                 | 📐️create-drawing/📐️appends-drawing-2                                             |
       | delete-drawing                 | 🧹delete-drawing/🚫️removes-drawing-1                                              |
+      | create-brep                    | 🧊️create-brep/🧊️inserts-topology-at-middle |
+      | delete-brep                    | 🧹delete-brep/🧹️removes-middle-topology |
       | create-node                    | ➕create-node/🌱️appends-node-3                                                    |
       | delete-node                    | 🗑️delete-node/🚫️removes-node-2                                                    |
       | rename-node                    | 🏷️rename-node/🔤️relabels-the-root-node                                            |
@@ -137,6 +141,58 @@ Feature: Apply every typed cad composition mutation twice — once in Rust, once
       | move-reference                 | 📍move-reference/📍️moves                           |
       | replace-reference-media        | 🖇️replace-reference-media/🖼️reattaches          |
       | replace-references             | 📎replace-references/🔄️swaps                             |
+
+  @id-outcome
+  @level-exhaustive
+  @mode-differential
+  Scenario Outline: The committed <kind> vector declares the <status> outcome and leaves the document exactly as it was
+    Given the committed specification vector for the <kind> kind and its <status> outcome
+      """
+      {
+        "kind": "<kind>",
+        "status": "<status>",
+        "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
+        "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
+        "outcome": "shared://🧬️mutations/<vector>/🎯️outcome/🔣️.json",
+        "after": "shared://🧬️mutations/<vector>/📸️snapshot/➡️after/🔣️.json"
+      }
+      """
+    Then the committed mutation payload declares the <kind> kind
+    And the committed outcome declares the <status> status, with its code and path when it is a refusal
+    And the after-snapshot equals the before-snapshot
+    Examples:
+      | id | kind | status | vector |
+      | create-shape-model-no-op | create-shape-model | no-op | 🧱create-shape-model/🔁️warns |
+      | create-shape-model-rejected | create-shape-model | rejected | 🧱create-shape-model/🚫️refuses |
+      | delete-shape-model-no-op | delete-shape-model | no-op | 🧨delete-shape-model/🔁️warns |
+      | create-building-model-no-op | create-building-model | no-op | 🏢create-building-model/🔁️warns |
+      | create-building-model-rejected | create-building-model | rejected | 🏢create-building-model/🚫️refuses |
+      | delete-building-model-no-op | delete-building-model | no-op | 💥delete-building-model/🔁️warns |
+      | create-energy-model-no-op | create-energy-model | no-op | ⚡create-energy-model/🔁️warns |
+      | create-energy-model-rejected | create-energy-model | rejected | ⚡create-energy-model/🚫️refuses |
+      | delete-energy-model-no-op | delete-energy-model | no-op | 🔌delete-energy-model/🔁️warns |
+      | create-structure-classic-model-no-op | create-structure-classic-model | no-op | 🏛️create-structure-classic-model/🔁️warns |
+      | create-structure-classic-model-rejected | create-structure-classic-model | rejected | 🏛️create-structure-classic-model/🚫️refuses |
+      | delete-structure-classic-model-no-op | delete-structure-classic-model | no-op | 💣delete-structure-classic-model/🔁️warns |
+      | create-drawing-rejected | create-drawing | rejected | 📐️create-drawing/🚫️refuses |
+      | delete-drawing-rejected | delete-drawing | rejected | 🧹delete-drawing/🚫️refuses |
+      | create-brep-rejected | create-brep | rejected | 🧊️create-brep/🚫️refuses |
+      | delete-brep-rejected | delete-brep | rejected | 🧹delete-brep/🚫️refuses |
+      | create-node-rejected | create-node | rejected | ➕create-node/🚫️refuses |
+      | delete-node-rejected | delete-node | rejected | 🗑️delete-node/🚫️refuses |
+      | rename-node-no-op | rename-node | no-op | 🏷️rename-node/🔁️warns |
+      | rename-node-rejected | rename-node | rejected | 🏷️rename-node/🚫️refuses |
+      | change-reference-hidden-no-op | change-reference-hidden | no-op | 👁️change-reference-hidden/🔁️warns |
+      | change-reference-hidden-rejected | change-reference-hidden | rejected | 👁️change-reference-hidden/🚫️refuses |
+      | change-reference-locked-no-op | change-reference-locked | no-op | 🔒change-reference-locked/🔁️warns |
+      | change-reference-locked-rejected | change-reference-locked | rejected | 🔒change-reference-locked/🚫️refuses |
+      | change-reference-width-no-op | change-reference-width | no-op | 📏change-reference-width/🔁️warns |
+      | change-reference-width-rejected | change-reference-width | rejected | 📏change-reference-width/🚫️refuses |
+      | move-reference-no-op | move-reference | no-op | 📍move-reference/🔁️warns |
+      | move-reference-rejected | move-reference | rejected | 📍move-reference/🚫️refuses |
+      | replace-reference-media-no-op | replace-reference-media | no-op | 🖇️replace-reference-media/🔁️warns |
+      | replace-reference-media-rejected | replace-reference-media | rejected | 🖇️replace-reference-media/🚫️refuses |
+      | replace-references-no-op | replace-references | no-op | 📎replace-references/🔁️warns |
 
   @id-identity-round-trip
   @level-long

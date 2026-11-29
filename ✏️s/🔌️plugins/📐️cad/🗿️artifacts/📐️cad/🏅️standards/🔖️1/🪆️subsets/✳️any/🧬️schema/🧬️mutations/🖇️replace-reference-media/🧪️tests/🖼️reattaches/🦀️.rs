@@ -94,8 +94,9 @@ async fn declared_outcome_holds() {
     assert!(produced.messages().is_empty(), "replace-reference-media/reattaches-the-shape-reference-to-a-new-plan: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let map = produced.diff().references_by_model_definition_id.as_ref().expect("replace-reference-media fills the references map");
     let rows = map.get("spatial.shape").expect("the addressed bucket is keyed by its model definition id");
-    assert_eq!(rows[0].media_kind, "drawing", "the emitted bucket carries the whole post-patch reference row");
-    assert_eq!(rows[0].width_world, 8.0, "the emitted row keeps the placement fields the media bundle does not own");
+    let patch = &rows.modified[0].patch;
+    assert_eq!(patch.media_kind.as_deref(), Some("drawing"), "the emitted patch carries the new media kind");
+    assert!(patch.width_world.is_none() && patch.origin.is_none() && patch.hidden.is_none() && patch.locked.is_none(), "the emitted patch leaves the placement fields the media bundle does not own untouched");
 }
 
 /// 🔺️ The sparse delta `replace-reference-media` produces is exactly the committed diff — the most load-bearing

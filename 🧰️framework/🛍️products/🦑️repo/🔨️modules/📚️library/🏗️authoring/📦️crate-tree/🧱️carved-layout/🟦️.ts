@@ -5,11 +5,11 @@ import { collectDecls } from "../🧱️decl-tree/🟦️.ts";
 import { parseRustSourceTree, type RustModuleNode, type RustSourceItem } from "../🌳️module-tree/🟦️.ts";
 import { crateIdent } from "../🗺️plan/🏷️naming/🟦️.ts";
 import { readCargoLib } from "../🗺️plan/📦️cargo-lib/🟦️.ts";
-import { rewriteMountPaths } from "../📝️render/🟦️.ts";
+import { rewriteMountPaths, rustRecursionLimit } from "../📝️render/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
 /** 📦️ A crate of a carved artifact: the declarations it owns by effective path and the sibling crates it depends on. `owned` are the declarations the mirror root attaches, `recorded` every declaration the carve recorded in the manifest (absent for crates carved before the record existed, whose nested mounts then count as owned); `signed` crates carry the carve's doc line and keep their identity on a re-carve, the others (hand-written) only contribute their mounts. */
-export type CarvedCrate = Readonly<{ name: string; ident: string; packageDir: string; description: string; owned: readonly string[]; recorded: readonly string[] | null; dependsOn: readonly string[]; signed: boolean }>;
+export type CarvedCrate = Readonly<{ name: string; ident: string; packageDir: string; description: string; owned: readonly string[]; recorded: readonly string[] | null; dependsOn: readonly string[]; signed: boolean; recursionLimit?: string }>;
 
 /** 🧬️ The declared state of a carved artifact: its crates, the root source and the file texts of the mount tree the carve was cut from, and the package manifest without the carve's wiring. */
 export type CarvedLayout = Readonly<{ crates: readonly CarvedCrate[]; rootSource: string; overlay: ReadonlyMap<string, string>; uncarvedManifest: string; notes: readonly string[] }>;
@@ -365,7 +365,8 @@ export function readCarvedLayout(repoRoot: string, packageDirRel: string): Carve
   const crates = providers.map((provider): CarvedCrate => {
     const derived = [...new Set(assigned.get(provider.name) ?? [])].sort();
     const parsed = runtimeParseTomlV1(readFileSync(provider.manifest, "utf8")) as { package?: { description?: string; metadata?: { semio?: { carve?: { owned?: string[] } } } }; dependencies?: Record<string, unknown> };
-    return { recorded: parsed.package?.metadata?.semio?.carve?.owned?.slice().sort() ?? (signed.has(provider.name) ? [...new Set([...derived, ...[...(collector.owned.get(provider.name) ?? [])].filter((eff) => !declaredElsewhere.has(eff))])].sort() : null), name: provider.name, ident: crateIdent(provider.name), packageDir: relativeTo(repoRoot, provider.dir), description: parsed.package?.description ?? "", owned: [...(collector.owned.get(provider.name) ?? [])].sort(), dependsOn: Object.keys(parsed.dependencies ?? {}).filter((key) => providers.some((other) => other.name === key)).sort(), signed: signed.has(provider.name) };
+    const recursionLimit = parseRustSourceTree(provider.text).innerAttributes.map(({ text }) => rustRecursionLimit(text)).find((limit) => limit !== undefined);
+    return { recorded: parsed.package?.metadata?.semio?.carve?.owned?.slice().sort() ?? (signed.has(provider.name) ? [...new Set([...derived, ...[...(collector.owned.get(provider.name) ?? [])].filter((eff) => !declaredElsewhere.has(eff))])].sort() : null), name: provider.name, ident: crateIdent(provider.name), packageDir: relativeTo(repoRoot, provider.dir), description: parsed.package?.description ?? "", owned: [...(collector.owned.get(provider.name) ?? [])].sort(), dependsOn: Object.keys(parsed.dependencies ?? {}).filter((key) => providers.some((other) => other.name === key)).sort(), signed: signed.has(provider.name), ...(recursionLimit === undefined ? {} : { recursionLimit }) };
   });
   return { crates, rootSource, overlay, uncarvedManifest: uncarvedManifestText(manifestText, new Set(providers.map((provider) => provider.name))), notes };
 }

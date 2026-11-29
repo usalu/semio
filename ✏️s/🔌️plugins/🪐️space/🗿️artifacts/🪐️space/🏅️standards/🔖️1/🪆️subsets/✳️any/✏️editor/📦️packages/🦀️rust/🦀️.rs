@@ -78,6 +78,12 @@ pub mod editor {
         #[path = "."]
         pub mod panels {
             #[path = "."]
+            pub mod artifact {
+                #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
             pub mod members {
                 #[path = "../../📌️panels/👥️members/🦀️.rs"]
                 mod component;

@@ -13,5 +13,5 @@ pub struct RemoveGripKind {
 }
 
 pub fn handle(payload: &RemoveGripKind, _doc: &ArtifactView<'_, Block5dSnapshot>, _cfg: &ConfigView<'_, Block5dConfig>) -> Result<Emit<Block5dMutation, Block5dConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![semio_s_artifact_block_5d_mut_grip_kinds::delete_grip_kind(payload.id.clone())]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_5d_mut_grip_kinds::delete_grip_kind::delete_grip_kind(payload.id.clone())]))
 }

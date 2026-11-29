@@ -23,6 +23,11 @@ export function compilerTemporaryArgumentsV1(directory:string,args:readonly stri
  mkdirSync(directory,{recursive:true});return["-Z","temps-dir="+directory];
 }
 
+/** 🗑️ The environment that sends every scratch file of a compile that carries no `-Z temps-dir` (a stable toolchain, the linker's `rustc*` directories, a killed compile's leftovers) to the lane's temporaries directory, where the temporaries collector owns and reclaims it. The three variables cover macOS and Linux (`TMPDIR`) and Windows (`TMP`, `TEMP`). */
+export function compilerTemporaryEnvironmentV1(directory:string):Readonly<Record<"TMPDIR"|"TMP"|"TEMP",string>>{
+ mkdirSync(directory,{recursive:true});return{TMPDIR:directory,TMP:directory,TEMP:directory};
+}
+
 /** 🔑️ The affinity key of a crate set: the same sorted, de-duplicated names always give the same key, an empty set (a whole-workspace command) gives `*`. */
 export function crateKeyV1(crates:readonly string[]):string{
  const names=[...new Set(crates)].sort();return names.length===0?"*":createHash("sha256").update(JSON.stringify(names)).digest("hex").slice(0,12);

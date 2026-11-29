@@ -9,46 +9,59 @@
     "AreaRule": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["prefix", "area", "slot"],
+      "required": ["prefix", "area", "cadence"],
       "properties": {
         "prefix": {"type": "string", "minLength": 1},
         "area": {"type": "string", "minLength": 1},
         "prefixLabel": {"type": "string"},
-        "slot": {"type": "boolean"}
+        "cadence": {"$ref": "#/definitions/Cadence"}
       }
     },
+    "Cadence": {"enum": ["closure", "fixed"]},
+    "Minutes": {"type": "integer", "minimum": 1, "maximum": 60},
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "areas", "fallbackArea", "slot", "locks", "landings", "overlay", "gates", "limits", "refusedSegments"],
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "overlay", "gates", "limits", "refusedSegments"],
       "properties": {
         "version": {"const": 1},
         "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
         "fallbackArea": {"$ref": "#/definitions/Area"},
-        "slot": {
+        "cadence": {
+          "description": "What a landing waits for, by class. `closure`: the landing is admitted when no running long operation (a graph read holding the door) has a staged path in the import closure it runs, else it waits for that operation to end or at most maximumWaitMinutes, and the waiting names the operations and their estimated end; when the running operations cannot be read it falls back to the class named by `unknown`. `fixed`: the landing is admitted in the first windowMinutes of every everyMinutes (local clock), a landing that began inside a window may finish within overrunMinutes after it. A path in no class (tests, documents) lands at any time. batch bounds how many file-disjoint changesets one `repo land batch` judges and applies together (maximumChangesets) and how many gate runs the judging may spend on bisecting a red (maximumRuns).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["startMinute", "endMinute", "overrunMinutes", "exemptSegments", "exemptExtensions", "boundBasenames"],
+          "required": ["exemptSegments", "exemptExtensions", "basenames", "fixed", "closure", "batch"],
           "properties": {
-            "startMinute": {"type": "integer", "minimum": 0, "maximum": 59},
-            "endMinute": {"type": "integer", "minimum": 0, "maximum": 59},
-            "overrunMinutes": {"type": "integer", "minimum": 0, "maximum": 59},
             "exemptSegments": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "exemptExtensions": {"type": "array", "items": {"type": "string", "pattern": "^\\."}},
-            "boundBasenames": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            "basenames": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Cadence"}},
+            "fixed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["everyMinutes", "windowMinutes", "overrunMinutes"],
+              "properties": {"everyMinutes": {"enum": [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]}, "windowMinutes": {"$ref": "#/definitions/Minutes"}, "overrunMinutes": {"type": "integer", "minimum": 0, "maximum": 60}}
+            },
+            "closure": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["maximumWaitMinutes", "pollSeconds", "unknown"],
+              "properties": {"maximumWaitMinutes": {"$ref": "#/definitions/Minutes"}, "pollSeconds": {"type": "integer", "minimum": 1, "maximum": 600}, "unknown": {"$ref": "#/definitions/Cadence"}}
+            },
+            "batch": {"type": "object", "additionalProperties": false, "required": ["maximumChangesets", "maximumRuns"], "properties": {"maximumChangesets": {"type": "integer", "minimum": 1, "maximum": 64}, "maximumRuns": {"type": "integer", "minimum": 1, "maximum": 64}}}
           }
         },
         "locks": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["root", "directoryPrefix", "ownerFile", "generationPrefix", "queuePrefix", "slotQueueFile", "waitMilliseconds", "pollMilliseconds", "staleMinutes"],
+          "required": ["root", "directoryPrefix", "ownerFile", "generationPrefix", "queuePrefix", "admissionQueueFile", "waitMilliseconds", "pollMilliseconds", "staleMinutes"],
           "properties": {
             "root": {"type": "string", "minLength": 1},
             "directoryPrefix": {"type": "string", "minLength": 1},
             "ownerFile": {"type": "string", "minLength": 1},
             "generationPrefix": {"type": "string", "minLength": 1},
             "queuePrefix": {"type": "string", "minLength": 1},
-            "slotQueueFile": {"type": "string", "minLength": 1},
+            "admissionQueueFile": {"type": "string", "minLength": 1},
             "waitMilliseconds": {"type": "integer", "minimum": 0},
             "pollMilliseconds": {"type": "integer", "minimum": 1},
             "staleMinutes": {"type": "integer", "minimum": 1}
@@ -63,7 +76,7 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "cacheDirectory", "variable"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "cacheDirectory", "variable", "removal"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -74,37 +87,48 @@
             "rootFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "links": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "cacheDirectory": {"type": "string", "minLength": 1},
-            "variable": {"type": "string", "minLength": 1}
+            "variable": {"type": "string", "minLength": 1},
+            "removal": {
+              "description": "How the removal of a scratch overlay treats a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code is in retryCodes is tried again up to `attempts` times with `retryMilliseconds` between them; the last refusal is reported and never thrown.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "retryMilliseconds", "retryCodes"],
+              "properties": {
+                "attempts": {"type": "integer", "minimum": 1, "maximum": 64},
+                "retryMilliseconds": {"type": "integer", "minimum": 0, "maximum": 60000},
+                "retryCodes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^E[A-Z0-9]+$"}}
+              }
+            }
           }
         },
         "gates": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["scriptExtensions", "rustExtensions", "suiteLawTriggers", "suiteLawTests", "maximumTests", "testBudgetMs", "offloadEnvironment", "workspaceBound", "debugMarker", "debugAllowPaths", "benchCommand"],
+          "required": ["scriptExtensions", "rustExtensions", "suiteLaw", "maximumTests", "testBudgetMs", "offloadEnvironment", "workspaceBound", "grantWait", "debugMarker", "debugAllowPaths", "benchCommand", "remote"],
           "properties": {
             "scriptExtensions": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^\\."}},
             "rustExtensions": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "suiteLawTriggers": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "suiteLawTests": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "suiteLaw": {"description": "Which landings put the suite laws (every test file routed by exactly one suite, every platform verdict following its evidence) under check: a staged path ending in one of `paths` (a route table, a project target file, the platform evidence rules), or a staged test file (a path holding `testSegment` and ending in `testExtension`) that is added, removed or changed, a move being a removal and an addition. `tests` are the law files they run.", "type": "object", "additionalProperties": false, "required": ["paths", "testSegment", "testExtension", "tests"], "properties": {"paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}}, "testSegment": {"type": "string", "pattern": "^/.+/$"}, "testExtension": {"type": "string", "pattern": "^\\."}, "tests": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
             "maximumTests": {"type": "integer", "minimum": 1},
             "testBudgetMs": {"type": "integer", "minimum": 1000},
             "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
+            "grantWait": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "waiting", "admitted"], "properties": {"milliseconds": {"type": "integer", "minimum": 1000}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
             "debugMarker": {"type": "string", "minLength": 3},
             "debugAllowPaths": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+            "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}}}
           }
         },
         "limits": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["maximumEntries", "maximumBytes", "maximumPathCharacters", "diagnosticCharacters", "maximumSlotWaitMinutes"],
+          "required": ["maximumEntries", "maximumBytes", "maximumPathCharacters", "diagnosticCharacters"],
           "properties": {
             "maximumEntries": {"type": "integer", "minimum": 1},
             "maximumBytes": {"type": "integer", "minimum": 1},
             "maximumPathCharacters": {"type": "integer", "minimum": 1},
-            "diagnosticCharacters": {"type": "integer", "minimum": 1},
-            "maximumSlotWaitMinutes": {"type": "integer", "minimum": 1}
+            "diagnosticCharacters": {"type": "integer", "minimum": 1}
           }
         },
         "refusedSegments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
@@ -120,8 +144,22 @@
         "lane": {"type": "string", "minLength": 1, "maxLength": 64},
         "title": {"type": "string", "maxLength": 200},
         "bases": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]}},
-        "deletes": {"type": "array", "items": {"$ref": "#/definitions/Path"}}
+        "deletes": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+        "after": {"description": "The ids of the stages of the same batch this stage needs landed before it: a batch judges the stage on the overlay that holds those stages, and leaves it out when one of them is left out.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
       }
+    },
+    "Waiting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "command", "paths", "etaMs"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "command": {"type": "string"}, "paths": {"type": "integer", "minimum": 1}, "etaMs": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}
+    },
+    "Admission": {
+      "description": "The cadence verdict of a landing: whether any of its paths is bound, whether it may apply now, the next opening (`now`, a local HH:MM or `when the operations end`) and the running operations it waits for.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bound", "open", "next", "waiting"],
+      "properties": {"bound": {"type": "boolean"}, "open": {"type": "boolean"}, "next": {"type": "string"}, "waiting": {"type": "array", "items": {"$ref": "#/definitions/Waiting"}}}
     },
     "Entry": {
       "type": "object",
@@ -141,15 +179,17 @@
       "required": ["id", "status", "seconds", "detail"],
       "properties": {
         "id": {"enum": ["debug-lines", "dangling-imports", "limits", "typecheck", "rust", "suite-law", "tests", "bench"]},
-        "status": {"enum": ["passed", "failed", "skipped"]},
+        "status": {"enum": ["passed", "failed", "skipped", "unverified"]},
         "seconds": {"type": "number", "minimum": 0},
-        "detail": {"type": "array", "items": {"type": "string"}}
+        "detail": {"type": "array", "items": {"type": "string"}},
+        "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
       }
     },
     "Result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "mode", "status", "id", "lane", "seconds", "areas", "slot", "entries", "gates", "rollback", "landings"],
+      "required": ["version", "mode", "status", "id", "lane", "seconds", "areas", "admission", "entries", "gates", "rollback", "landings"],
       "properties": {
         "version": {"const": 1},
         "mode": {"enum": ["land", "check", "rollback"]},
@@ -158,16 +198,27 @@
         "lane": {"type": "string"},
         "seconds": {"type": "number", "minimum": 0},
         "areas": {"type": "array", "items": {"type": "string"}},
-        "slot": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["bound", "open", "next"],
-          "properties": {"bound": {"type": "boolean"}, "open": {"type": "boolean"}, "next": {"type": "string"}}
-        },
+        "admission": {"$ref": "#/definitions/Admission"},
         "entries": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
         "gates": {"type": "array", "items": {"$ref": "#/definitions/Gate"}},
         "rollback": {"type": "string"},
         "landings": {"type": "boolean"},
+        "reason": {"type": "string"},
+        "deferred": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "BatchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "status", "results", "landed", "left", "runs", "admission"],
+      "properties": {
+        "version": {"const": 1},
+        "status": {"enum": ["landed", "failed", "refused", "queued"]},
+        "results": {"type": "array", "items": {"$ref": "#/definitions/Result"}},
+        "landed": {"type": "array", "items": {"type": "string"}},
+        "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},
+        "runs": {"description": "The gate runs of the judging in order: the stages each run held (the cumulative overlay of the stages in landing order) and whether it was green.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["ids", "passed"], "properties": {"ids": {"type": "array", "items": {"type": "string"}}, "passed": {"type": "boolean"}}}},
+        "admission": {"$ref": "#/definitions/Admission"},
         "reason": {"type": "string"}
       }
     },

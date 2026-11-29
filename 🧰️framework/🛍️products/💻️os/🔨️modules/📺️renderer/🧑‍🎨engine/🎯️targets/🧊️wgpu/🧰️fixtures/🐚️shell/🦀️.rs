@@ -63,7 +63,7 @@ pub fn host_test_shell() -> ShellState {
     let (home, studio) = host_test_apps();
     let manifest = semio_framework::PluginManifest {
         plugin_id: "space".into(),
-        label: "Space".into(),
+        label: LocalizedLabel::data("Space"),
         version: "1".into(),
         apps: vec![home, studio.clone()],
         examples: vec![],
@@ -655,7 +655,7 @@ pub fn boot_app(app_id: &str) -> AppDefinition {
 pub fn boot_manifest(plugin_id: &str, app_ids: &[&str]) -> PluginManifest {
     PluginManifest {
         plugin_id: plugin_id.into(),
-        label: plugin_id.into(),
+        label: LocalizedLabel::data(plugin_id),
         version: "1".into(),
         apps: app_ids.iter().map(|app_id| boot_app(app_id)).collect(),
         examples: vec![],

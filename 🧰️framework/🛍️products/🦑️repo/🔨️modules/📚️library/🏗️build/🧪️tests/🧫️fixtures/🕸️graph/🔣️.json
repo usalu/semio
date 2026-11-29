@@ -3003,6 +3003,7 @@
       "withRepositoryBuildGraphConsumerV1",
       "requireRepositoryBuildGraphObservationPathV1",
       "withRepositoryBuildGraphFactStoreV1",
+      "optionalEvictionCancelV1",
       "requireRepositoryBuildGraphWriterV1",
       "repositoryBuildGraphWriterDirectoryV1",
       "withRepositoryBuildGraphSelectionV1",

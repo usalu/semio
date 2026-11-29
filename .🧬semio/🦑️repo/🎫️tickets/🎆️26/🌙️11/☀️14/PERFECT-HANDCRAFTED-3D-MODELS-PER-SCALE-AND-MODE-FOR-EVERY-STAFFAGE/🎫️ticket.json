@@ -3,10 +3,14 @@
   "emoji": "🗿",
   "status": "closed",
   "description": "Completely have perfect handcrafted 3D models for every staffage, different and consistent for each scale and each mode (dark/light line and solid, thermodynamic, forces, moments), end to end: schema, kernel, authoring of all 152 assets, exports, viewer, tests with third-party oracles.",
-  "summary": "Closed on 2026-11-24 by the umbrella ticket 26/11/22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS. Acceptance measured on the catalog of 375 assets: catalog-silhouette 385/385 (was 183/385 on 2026-11-23; 202 assets repaired in 17 fixer batches, reports `silhouette-*.md` in the umbrella ticket), product check CLI 375/375, three-views 775/775, catalog-physics 840/840, breathing 290/290, asset-validation 83/83, asset-power 24/24, schema-conformance 43/43, plan-projection 13/13, manifest 0 issues. Two shared test edits in the silhouette oracle (reference rasteriser without the 10 MB input limit; polygon reference on an integer grid with retries), no threshold changed. Stated debt: bamboo-clump passes through raster-fitted squares; leaves of agave, hosta-clump, date-palm are slab stacks exact only in the default pose; several people and wheelchair-user pass exactly at the limit; weeping-willow file 9.5 MB; engine requests collected in the umbrella `requests.md`.",
+  "summary": "Finishing lane of 2026-11-29 on the stated debt, report `🧾️finish-2026-11-29.md`. Measured first: the weeping-willow GLB is 4.78 MiB at most (budget 8, cured earlier by CX-GLB/CX-FLOW/CX-JSON) and the SVGs are small (sectional-garage-door 147 kB at most over every pose, dairy-cow 168 kB, horse 165 kB, scots-pine 331 kB, english-oak 826 kB), so no writer change was made. Cured with the full chain (light proof, gate, scan, guard, validateAsset, sweep, check CLI, matrix 252 cells 0 fail, single-asset model-catalog 3 of 3, catalog-silhouette, three-views and catalog-physics by name): `bamboo-clump`, whose 1,140 raster-fitted squares are replaced by the geometric closing of its 236 flat outlines (gaps under 0.0094 mm on paper filled along their length; guard now at most 7.7 of 15 mm), and `wheelchair-user`, whose rear hubs are drawn as cap, flanges and barrel and whose 1:100 footplate has the thickness of its box (1:50 front and plan 15.0 -\u003e 8.0 mm, 1:100 front 30.0 -\u003e 22.5 mm). No test, budget, threshold, rule, engine, schema or writer file was touched. NOT cured, measured and explained: (a) the leaves of agave, hosta-clump and date-palm fail 81 guard checks in poses other than the default one (up to 345 mm); slab plates cannot be exact, it needs a third drawn-solid kind that names body solids (engine and schema change, design in the report); bamboo-clump (42 failing checks) and people have the same property outside the default pose; (b) 48 distance checks of 35 people sit exactly on the guard limit (78 checks of 45 people above 97 %); only wheelchair-user is cured, the other 34 are listed with where each is tight. Thin margins unchanged: lombardy-poplar 7.99 MiB, european-beech 7.61 MiB.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2811"
+  },
   "goal": "animate",
   "sessions": [
-    "811f4228-4005-4343-93ee-0589db33a675"
+    "811f4228-4005-4343-93ee-0589db33a675",
+    "78a2d0e8-3514-4d17-9f8c-2382a6750f62"
   ],
   "interactions": [
     {
@@ -28,6 +32,33 @@
       "client": "claude-code",
       "checkpoint": "3b15468f901294ad97d37119cf8ad8d2a2ca8663",
       "summary": "Closed on 2026-11-24 by the umbrella ticket 26/11/22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS. Acceptance measured on the catalog of 375 assets: catalog-silhouette 385/385 (was 183/385 on 2026-11-23; 202 assets repaired in 17 fixer batches, reports `silhouette-*.md` in the umbrella ticket), product check CLI 375/375, three-views 775/775, catalog-physics 840/840, breathing 290/290, asset-validation 83/83, asset-power 24/24, schema-conformance 43/43, plan-projection 13/13, manifest 0 issues. Two shared test edits in the silhouette oracle (reference rasteriser without the 10 MB input limit; polygon reference on an integer grid with retries), no threshold changed. Stated debt: bamboo-clump passes through raster-fitted squares; leaves of agave, hosta-clump, date-palm are slab stacks exact only in the default pose; several people and wheelchair-user pass exactly at the limit; weeping-willow file 9.5 MB; engine requests collected in the umbrella `requests.md`."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 08:48:53",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Cure the remaining debt: bamboo-clump culms as real geometry, agave/hosta-clump/date-palm leaves exact in every pose, real margin for at-limit people and wheelchair-user, weeping-willow GLB within budget, and cut the huge SVGs (sectional-garage-door, dairy-cow, horse, scots-pine, english-oak). Measure first, prove each touched asset with matrix and model-catalog, write finish-2026-11-29.md.",
+      "llm": "fable-5-2"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 10:56:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Finishing lane of 2026-11-29 on the stated debt, report `🧾️finish-2026-11-29.md`. Measured first: the weeping-willow GLB is 4.78 MiB at most (budget 8, cured earlier by CX-GLB/CX-FLOW/CX-JSON) and the SVGs are small (sectional-garage-door 147 kB at most over every pose, dairy-cow 168 kB, horse 165 kB, scots-pine 331 kB, english-oak 826 kB), so no writer change was made. Cured with the full chain (light proof, gate, scan, guard, validateAsset, sweep, check CLI, matrix 252 cells 0 fail, single-asset model-catalog 3 of 3, catalog-silhouette, three-views and catalog-physics by name): `bamboo-clump`, whose 1,140 raster-fitted squares are replaced by the geometric closing of its 236 flat outlines (gaps under 0.0094 mm on paper filled along their length; guard now at most 7.7 of 15 mm), and `wheelchair-user`, whose rear hubs are drawn as cap, flanges and barrel and whose 1:100 footplate has the thickness of its box (1:50 front and plan 15.0 -\u003e 8.0 mm, 1:100 front 30.0 -\u003e 22.5 mm). No test, budget, threshold, rule, engine, schema or writer file was touched. NOT cured, measured and explained: (a) the leaves of agave, hosta-clump and date-palm fail 81 guard checks in poses other than the default one (up to 345 mm); slab plates cannot be exact, it needs a third drawn-solid kind that names body solids (engine and schema change, design in the report); bamboo-clump (42 failing checks) and people have the same property outside the default pose; (b) 48 distance checks of 35 people sit exactly on the guard limit (78 checks of 45 people above 97 %); only wheelchair-user is cured, the other 34 are listed with where each is tight. Thin margins unchanged: lombardy-poplar 7.99 MiB, european-beech 7.61 MiB.",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🗂️catalog🗃️🌳️vegetation🗃️bambooclump⚙️🔣️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🗂️catalog🗃️👤️humans🗃️wheelchairuser⚙️🔣️"
+        }
+      ]
     }
   ]
 }

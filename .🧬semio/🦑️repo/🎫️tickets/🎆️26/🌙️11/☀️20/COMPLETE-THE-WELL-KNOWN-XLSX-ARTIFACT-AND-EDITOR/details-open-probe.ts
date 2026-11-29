@@ -1,0 +1,7 @@
+import {session} from "./e2e-harness.ts";
+import {formulaWorkbook} from "./e2e-fixture.ts";
+import {join} from "node:path";
+const s = await session("en", process.argv[2] ?? "http://127.0.0.1:6073/", join(import.meta.dir, "🗑️generated/details/open-probe"));
+s.page.on("console", m => { const t = m.text(); if (!t.startsWith("semio dev")) console.log("C", m.type(), t.slice(0, 500)); });
+s.page.on("pageerror", e => console.log("PAGEERROR", String(e).slice(0, 500)));
+try { await s.boot(); const r = await s.openViaPicker(formulaWorkbook(), "Formulas.xlsx"); console.log("OPENED", JSON.stringify(r).slice(0, 1500)); console.log("FAULTS", JSON.stringify(s.faults).slice(0, 2000)); await s.shot("after-open"); console.log("BUTTONS", JSON.stringify(await s.page.evaluate(() => { const root = [...document.querySelectorAll("*")].find(e => e.children.length > 3 && /Files on this device/.test((e as HTMLElement).innerText ?? "") && !/Workbook/.test((e as HTMLElement).innerText ?? "")); return root ? [...root.querySelectorAll("button,[role=button],input")].map(b => (b.tagName + ":" + ((b as HTMLElement).innerText ?? "").slice(0, 40) + ":" + (b.getAttribute("aria-label") ?? "") + ":" + (b.getAttribute("type") ?? ""))) : "noroot"; })).slice(0, 1500)); console.log("NOTICES", JSON.stringify((await s.notices()).slice(-5)).slice(0, 1500)); } catch (e) { console.log("ERR", String(e).slice(0, 400)); } finally { await s.browser.close().catch(() => undefined); }

@@ -201,7 +201,7 @@ export class Ctx {
   async findRow(re) {
     let loc = this.rowLoc(re);
     if (await loc.count()) return loc.first();
-    for (const d of [-9000, 3000, 3000, 3000, 3000]) { await this.scrollTree(d); loc = this.rowLoc(re); if (await loc.count()) return loc.first(); }
+    for (const d of [-9000, ...Array(40).fill(600)]) { await this.scrollTree(d); loc = this.rowLoc(re); if (await loc.count()) return loc.first(); }
     return null;
   }
   async expandGroup(name) {
@@ -393,11 +393,11 @@ export class Ctx {
   }
   async options(loc) { await loc.click({ timeout: 6000 }); await this.page.waitForTimeout(600); const o = (await this.page.getByRole("option").allTextContents()).map(s => s.trim()).filter(Boolean); return o; }
   async importFile(path) {
-    await this.openPalette();
-    const item = this.modelPanel().getByRole("button", { name: /^Import Document/ }).first();
-    if (!(await item.count())) return { ok: false, why: "no Import Document palette entry" };
+    const surf = await this.verbSurface("importDocument", "model");
+    if (!surf) return { ok: false, why: "no Import Document verb in the Actions palette or the Command panel" };
     const chooser = this.page.waitForEvent("filechooser", { timeout: 15000 }).catch(() => null);
-    await item.click(); const fc = await chooser;
+    await surf.item.click(); const fc = await chooser;
+    if (surf.kind === "command") await this.panel("Command", false);
     if (!fc) return { ok: false, why: "Import Document opened no file chooser" };
     await fc.setFiles(path); return { ok: true };
   }
@@ -437,26 +437,76 @@ export class Ctx {
   async openPalette(win = "model", probe = /^Clear Selection$/) {
     const panel = this.windowPanel(win), has = async () => (await panel.getByRole("button", { name: probe }).count()) > 0;
     if (await has()) return true;
-    await this.tap(panel.getByRole("button", { name: /^Actions/ }).first(), 8000); await this.page.waitForTimeout(1500);
-    return has();
+    if (win === "model" && (await this.paletteOpen())) return false;
+    await this.tap(panel.getByRole("button", { name: /^Actions/ }).first(), 8000);
+    return (await this.until(has, 4000, 200)) >= 0;
+  }
+  async commandRow(label) {
+    await this.panel("Command", true);
+    const shown = async () => (await this.until(async () => this.page.locator('[id^="command.category."]').first().isVisible().catch(() => false), 2500, 150)) >= 0;
+    for (let attempt = 0; attempt < 2 && !(await shown()); attempt++) await this.btn("Command").first().click({ timeout: 4000 }).catch(() => {});
+    const rows = () => this.page.locator('[id^="command."][role="treeitem"]').filter({ hasText: label });
+    const categories = () => this.page.evaluate(() => [...document.querySelectorAll('[id^="command.category."]')].map(e => e.id).filter(i => /^command\.category\.[a-z-]+$/.test(i) && i !== "command.category.list"));
+    await this.until(async () => (await categories()).length > 0, 6000, 150);
+    for (const c of [this.commandCategory, ...(await categories())].filter(Boolean)) {
+      if (!(await rows().count())) {
+        const tab = this.page.locator(`[id="${c}"]`).first();
+        if (!(await tab.count())) continue;
+        await tab.click({ timeout: 3000 }).catch(() => {});
+        await this.until(async () => (await rows().count()) > 0, 1500, 150);
+      }
+      if (await rows().count()) { this.commandCategory = c; await this.revealCommandList(rows().first()); return rows().first().getAttribute("id"); }
+    }
+    return null;
+  }
+  async revealCommandList(row) {
+    if (await row.isVisible().catch(() => false)) return;
+    await this.page.locator('[id="command.category.list"]').first().click({ timeout: 3000 }).catch(() => {});
+    await this.until(async () => row.isVisible().catch(() => false), 3000, 150);
+  }
+  async verbSurface(id, win, args = {}) {
+    const label = this.actionLabel(id);
+    this.verbKinds ??= new Map();
+    const known = this.verbKinds.get(id);
+    const viaPalette = async () => (known === undefined || known === "palette") && (await this.openPalette(win, label)) ? { kind: "palette", item: this.windowPanel(win).getByRole("button", { name: label }).first() } : null;
+    const palette = await viaPalette();
+    if (palette) { this.verbKinds.set(id, "palette"); return palette; }
+    if (win !== "model") return null;
+    const rowId = known === "history" ? null : await this.commandRow(new RegExp(label.source.replace(/\$$/, "")));
+    if (rowId) { this.verbKinds.set(id, "command"); return { kind: "command", rowId, item: this.page.locator(`[id="${rowId}"]`).first() }; }
+    await this.panel("History", true);
+    const historyRow = id === "switchAlternative" && args.alternativeId ? `framework.history.alternative.${args.alternativeId}` : `framework.history.${id}`;
+    const hist = this.page.locator(`[id="panel:framework.panel.history/${historyRow}"]`).first();
+    await this.until(async () => (await hist.count()) > 0, 4000, 150);
+    if (await hist.count()) this.verbKinds.set(id, "history");
+    if (await hist.count()) return { kind: "history", item: hist};
+    return null;
   }
   async actionPfx(id) { return (await this.page.evaluate(id => { const m = [...document.querySelectorAll("[id^='framework.window.']")].map(e => e.id.split(".")).find(p => p[3] === "action" && p[4] === id); return m ? m[2] : null; }, id)) ?? this.app.pfx; }
   async argIds(id) {
+    if (this.surf?.kind === "command") return this.page.evaluate(prefix => [...document.querySelectorAll(`[id^="${prefix}.arg."][id$=".input"]`)].map(e => ({ k: e.id.slice(prefix.length + 5).replace(/\.input$/, ""), tag: e.tagName, role: e.getAttribute("role") ?? "", type: e.type ?? "", value: e.value ?? "" })), this.surf.rowId);
+    if (this.surf?.kind === "history") return [];
     return this.page.evaluate(({ pfx, id }) => [...document.querySelectorAll(`[id^="framework.window.${pfx}.action.${id}.arg."][id$=".input"]`)].map(e => ({ k: e.id.split(".arg.")[1].replace(/\.input$/, ""), tag: e.tagName, role: e.getAttribute("role") ?? "", type: e.type ?? "", value: e.value ?? "" })), { pfx: this.pfxNow ?? this.app.pfx, id });
   }
-  argLoc(id, k) { return this.page.locator(`[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.arg.${k}.input"]`); }
-  execLoc(id) { return this.page.locator(`[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.execute"]`); }
-  async runAction(id, args = {}, { verify, timeout = 70000, after = 0, win = "model" } = {}) {
-    const note = []; this.pfxNow = null;
-    if (!(await this.openPalette(win, win === "model" ? undefined : this.actionLabel(id)))) return { pass: false, observed: `Actions palette of the ${win} window did not open` };
-    const item = this.windowPanel(win).getByRole("button", { name: this.actionLabel(id) }).first();
-    if (!(await item.count())) return { pass: false, observed: `palette item ${words(id)} missing in the ${win} window` };
+  argLoc(id, k) { return this.page.locator(this.surf?.kind === "command" ? `[id="${this.surf.rowId}.arg.${k}.input"]` : `[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.arg.${k}.input"]`); }
+  execLoc(id) { return this.page.locator(this.surf?.kind === "command" ? `[id="command-${this.surf.rowId.slice("command.".length)}-execute"]` : this.surf?.kind === "history" ? `[id="panel:framework.panel.history/framework.history.${id}/framework.history.${id}.run"]` : `[id="framework.window.${this.pfxNow ?? this.app.pfx}.action.${id}.execute"]`); }
+  async runAction(id, args = {}, opts = {}) {
+    try { return await this.performVerb(id, args, opts); } finally { if (this.surf?.kind === "command") await this.panel("Command", false).catch(() => {}); this.surf = null; }
+  }
+  async performVerb(id, given, { verify, timeout = 70000, after = 0, win = "model" }) {
+    const note = []; this.pfxNow = null; this.surf = null;
+    const args = {}; for (const [wants, source] of Object.entries(given)) args[wants] = typeof source === "function" ? await source(this) : source;
     const pre = verify?.pre ? await verify.pre() : null;
-    if (!(await this.execLoc(id).count())) { await item.click({ timeout: 8000 }); await this.page.waitForTimeout(1200); }
-    this.pfxNow = await this.actionPfx(id); const found = await this.argIds(id); note.push(`args=[${found.map(a => a.k).join(",")}]`);
-    const hasForm = (await this.execLoc(id).count()) > 0;
-    for (const [wants, given] of Object.entries(args)) {
-      const v = typeof given === "function" ? await given(this) : given;
+    let restore = null; for (const o of SIDE) if (o !== "Command" && (await this.isPressed(o)) === true) restore = o;
+    const surf = await this.verbSurface(id, win, args);
+    if (!surf) return { pass: false, observed: `${words(id)} is offered by neither the Actions palette of the ${win} window, the Command panel nor the History panel` };
+    this.surf = surf; const item = surf.item; note.push(`via ${surf.kind}`);
+    if (surf.kind === "history") await item.click({ timeout: 8000 });
+    else if (!(await this.execLoc(id).count())) { await item.click({ timeout: 8000 }); await this.until(async () => (await this.execLoc(id).count()) > 0, 1500, 150); }
+    if (surf.kind === "palette") this.pfxNow = await this.actionPfx(id);
+    const found = await this.argIds(id); note.push(`args=[${found.map(a => a.k).join(",")}]`);
+    const hasForm = surf.kind !== "history" && (await this.execLoc(id).count()) > 0;
+    for (const [wants, v] of Object.entries(args)) {
       if (v === undefined) { note.push(`arg ${wants} has no value`); continue; }
       const cands = wants.split("|"); let m, want = cands[0];
       for (const c of cands) { m = found.find(a => a.k === c) ?? found.find(a => a.k.toLowerCase() === c.toLowerCase()) ?? (c.length >= 3 ? found.find(a => a.k.toLowerCase().includes(c.toLowerCase())) : undefined); if (m) { want = c; break; } }
@@ -479,11 +529,12 @@ export class Ctx {
       if (dis === "true") { note.push("execute disabled"); await this.until(async () => (await ex.getAttribute("aria-disabled")) !== "true", 8000, 300); }
       await ex.click({ timeout: 8000 });
     }
+    if (surf.kind === "command") { await this.panel("Command", false).catch(() => {}); if (restore) await this.panel(restore, true).catch(() => {}); }
     let ok = true, why = "";
     if (verify) { const ms = await this.until(async () => verify.post(pre), timeout, 600); ok = ms >= 0; why = ok ? `effect after ${ms} ms` : "no effect before timeout"; }
     else await this.page.waitForTimeout(1500 + after);
     const con = this.consoleSince(mark);
-    if (hasForm && (await this.execLoc(id).count())) await item.click().catch(() => {});
+    if (hasForm && surf.kind === "palette" && (await this.execLoc(id).count())) await item.click({ timeout: 3000 }).catch(() => {});
     return { pass: ok && con.fatal === 0, observed: `${why}; ${note.join("; ")}; execute ${Date.now() - t} ms; console errors ${con.errors}${con.fatal ? ` fatal ${con.fatalFirst.join(" || ")}` : ""}`, pre };
   }
 

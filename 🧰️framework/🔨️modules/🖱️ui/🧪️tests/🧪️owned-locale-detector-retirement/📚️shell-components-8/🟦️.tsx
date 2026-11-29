@@ -300,6 +300,7 @@ describe("Shell components", () => {
       expect(normalizeEngagementActionText("b ")).toBe("B");
       expect(normalizeEngagementActionText("box")).toBe("Box");
       expect(normalizeEngagementActionText("SetHeight")).toBe("SetHeight");
+      expect(normalizeEngagementActionText("Bestätigen ändern")).toBe("BestätigenÄndern");
     });
 
     it("normalizeEngagementActionText preserves decimal points inside numbers", () => {

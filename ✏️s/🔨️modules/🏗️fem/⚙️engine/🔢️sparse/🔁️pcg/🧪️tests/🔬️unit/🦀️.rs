@@ -665,11 +665,13 @@ fn pcg_job_restore_every_cut_cancels_without_advancing_candidate() {
         let sticky = step_restore(&mut later, &mut restore, TEST_GRANT, 128, u64::MAX).err() == Some(NumericalCheckpointFault::Cancelled) && snapshot(&restore) == before;
         later.finish();
         let zero = matches!(restore_close(&mut original, grant_of(0, usize::MAX), |cx| restore.close_step(cx)), Ok(InteractiveJobCloseStep::Pending { progress }) if progress == RetainedCloneProgress::default()) && snapshot(&restore) == before;
-        let held = matches!(restore_close(&mut original, grant_of(1, semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES - 1), |cx| restore.close_step(cx)), Ok(InteractiveJobCloseStep::Pending { progress }) if progress.copied_items <= 1 && progress.released_bytes < semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES) && retained(&restore) == before.4;
+        let held_probe = restore_close(&mut original, grant_of(1, semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES - 1), |cx| restore.close_step(cx));
+        let held_released = match &held_probe { Ok(InteractiveJobCloseStep::Pending { progress }) => progress.released_bytes, _ => usize::MAX };
+        let held = matches!(held_probe, Ok(InteractiveJobCloseStep::Pending { progress }) if progress.copied_items <= 1) && held_released < semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES && retained(&restore) + held_released == before.4;
         let (released, exact, bounded, complete) = accounted_close(&mut restore, |restore| restore_close(&mut original, grant_of(1, semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES), |cx| restore.close_step(cx)).expect("REASON"), |restore| retained(restore));
         let terminal = restore.terminal_is_empty() && retained(&restore) == 0;
         original.finish();
-        if !(pending && cancelled && sticky && zero && held && bounded && exact && complete && terminal && released == before.4) {
+        if !(pending && cancelled && sticky && zero && held && bounded && exact && complete && terminal && released + held_released == before.4) {
             failures.push(format!("cut={cut}, pending={pending}, cancel={cancelled}, sticky={sticky}, zero={zero}, held={held}, bounded={bounded}, exact={exact}, complete={complete}, terminal={terminal}, physical={}/{released}", before.4));
         }
     }
@@ -1082,7 +1084,7 @@ fn solve_with_chunks(a: &Csr, b: &VecD, preconditioner: PcgPreconditioner, chunk
 }
 
 /// 🔺️ LAW: symmetric Gauss-Seidel preconditioning needs far fewer iterations than the diagonal on the same SPD system, reaches the solution a third-party sparse direct solver
-/// (SciPy `spsolve`, vector in `🔺️sgs-poisson`) computes, and stays bounded: no chunk spends more than its unit budget plus the one row that completes it.
+/// (SciPy `spsolve`, vector in `🔺️sgs-poisson`) computes, and stays bounded: no chunk spends more than its unit budget.
 #[test]
 fn symmetric_gauss_seidel_pcg_needs_far_fewer_iterations_and_matches_the_scipy_solution() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔺️sgs-poisson/🔣️.json")).unwrap();
@@ -1107,7 +1109,7 @@ fn symmetric_gauss_seidel_pcg_needs_far_fewer_iterations_and_matches_the_scipy_s
     let (gauss_seidel_iterations, gauss_seidel, most) = solve_with_chunks(&a, &b, PcgPreconditioner::SymmetricGaussSeidel, 37);
     eprintln!("[DEBUG] poisson {n}: Jacobi {jacobi_iterations} iterations, symmetric Gauss-Seidel {gauss_seidel_iterations}, most units in one chunk {most}");
     assert!(gauss_seidel_iterations * 3 <= jacobi_iterations * 2, "{gauss_seidel_iterations} against {jacobi_iterations} iterations");
-    assert!(most <= 38, "one chunk spent {most} units of 37");
+    assert!(most <= 37, "one chunk spent {most} units of 37");
     let maximum = fixture["maximum"].as_f64().unwrap();
     for sample in fixture["samples"].as_array().unwrap() {
         let index = sample["index"].as_u64().unwrap() as usize;

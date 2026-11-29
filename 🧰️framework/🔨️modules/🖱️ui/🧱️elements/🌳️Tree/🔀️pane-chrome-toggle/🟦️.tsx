@@ -20,10 +20,14 @@ export interface WindowPaneChromeToggleProps {
   readonly dragPointerProps?: Pick<React.HTMLAttributes<HTMLSpanElement>, "onPointerCancel" | "onPointerDown" | "onPointerMove" | "onPointerUp">;
   readonly showDragHandle?: boolean;
   readonly emphasized?: boolean;
+  /** 🔽️ Whether the controlled pane is open — exposed as `aria-expanded`. */
+  readonly expanded?: boolean;
+  /** 🔗️ Id of the pane this toggle opens — exposed as `aria-controls`. */
+  readonly controlsId?: string;
 }
 
 /** ⏯️ Pane chrome toggle matching panel toggles: leading semantic icon, label, trailing {@link DragHandle} — never a fold-direction chevron. */
-export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ id, icon, label, onClick, disabled, className, dragPointerProps, showDragHandle = true, emphasized = false }) => {
+export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ id, icon, label, onClick, disabled, className, dragPointerProps, showDragHandle = true, emphasized = false, expanded, controlsId }) => {
   const inlineText = useControlInlineText(id, label);
   const tooltipText = useControlTooltipText(id, label);
   const surfaceDrag = useUiDriverDragSurface();
@@ -36,6 +40,8 @@ export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ 
       data-hover-scope
       title={tooltipText}
       disabled={disabled}
+      aria-expanded={expanded}
+      aria-controls={controlsId}
       onClick={onClick}
       className={cn(windowPaneChromeToggleClass, className)}
       {...(canDrag && surfaceDrag ? dragPointerProps : {})}

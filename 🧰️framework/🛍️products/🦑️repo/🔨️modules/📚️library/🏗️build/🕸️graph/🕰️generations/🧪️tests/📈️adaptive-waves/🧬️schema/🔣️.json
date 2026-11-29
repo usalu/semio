@@ -3,9 +3,21 @@
   "title": "Adaptive wave cases / Fälle der anpassenden Wellen",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "cases"],
+  "required": ["version", "policy", "cases", "absorbed"],
   "properties": {
     "version": { "const": 1 },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ownerWave", "ownerWaveMaximum", "ownerWaveGrowth", "ownerWaveGrowthInferring", "ownerWaveBudgetMilliseconds"],
+      "properties": {
+        "ownerWave": { "type": "integer", "minimum": 1 },
+        "ownerWaveMaximum": { "type": "integer", "minimum": 1 },
+        "ownerWaveGrowth": { "type": "integer", "minimum": 1 },
+        "ownerWaveGrowthInferring": { "type": "integer", "minimum": 1 },
+        "ownerWaveBudgetMilliseconds": { "type": "integer", "minimum": 1 }
+      }
+    },
     "cases": {
       "type": "array",
       "minItems": 1,
@@ -17,9 +29,25 @@
           "name": { "type": "string", "minLength": 1 },
           "size": { "type": "integer", "minimum": 1 },
           "elapsedMilliseconds": { "type": "integer", "minimum": 0 },
+          "variableMilliseconds": { "type": "integer", "minimum": 0 },
           "inferred": { "type": "integer", "minimum": 0 },
           "basisPoints": { "type": "integer", "minimum": 1 },
           "expected": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "absorbed": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "paths", "waves", "expected"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "waves": { "type": "integer", "minimum": 0 },
+          "expected": { "type": "array", "items": { "type": "string", "minLength": 1 } }
         }
       }
     }

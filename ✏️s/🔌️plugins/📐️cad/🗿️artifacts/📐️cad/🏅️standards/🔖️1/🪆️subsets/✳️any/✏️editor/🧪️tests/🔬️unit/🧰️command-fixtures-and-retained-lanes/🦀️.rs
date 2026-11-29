@@ -56,10 +56,10 @@ pub(crate) fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
         CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0) }),
         CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None }),
-        CadCommand::ToggleSun(toggle_sun::ToggleSun {}),
-        CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: 45.0 }),
-        CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { value: 35.0 }),
-        CadCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { value: 0.85 }),
+        CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: None }),
+        CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: None, value: 45.0 }),
+        CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: None, value: 35.0 }),
+        CadCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { pane: None, value: 0.85 }),
         CadCommand::SetContributions(set_contributions::SetContributions { json: "[]".into() }),
         CadCommand::SaveSelected(save_selected::SaveSelected {}),
         CadCommand::SaveInPlay(save_in_play::SaveInPlay {}),
@@ -73,11 +73,11 @@ pub(crate) fn every_command() -> Vec<CadCommand> {
 /// that replaces the CAD document instead of falling through to the framework-only action path.
 #[semio_framework_async_macros::async_test]
 async fn production_action_bridge_loads_the_declared_example() {
-    let command = <CadPlayApp as ArtifactEditor>::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": CAD_EXAMPLE_FOREST_LEFT }))).clone()), None).expect("declared example action");
+    let command = <CadPlayApp as ArtifactEditor>::command_from_action("setActiveExample", &mut Some(semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": CAD_EXAMPLE_FOREST_LEFT }))), &mut None).expect("declared example action");
     assert!(matches!(command, CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id }) if example_id == CAD_EXAMPLE_FOREST_LEFT));
-    let contributions = <CadPlayApp as ArtifactEditor>::command_from_action("setContributions", Some((semio_framework_pack_json::to_dsl_value(&json!({ "json": "[{\"id\":\"cad\"}]" }))).clone()), None).expect("declared host command");
+    let contributions = <CadPlayApp as ArtifactEditor>::command_from_action("setContributions", &mut Some(semio_framework_pack_json::to_dsl_value(&json!({ "json": "[{\"id\":\"cad\"}]" }))), &mut None).expect("declared host command");
     assert!(matches!(contributions, CadCommand::SetContributions(set_contributions::SetContributions { json }) if json == "[{\"id\":\"cad\"}]"));
-    assert!(<CadPlayApp as ArtifactEditor>::command_from_action("notACadAction", None, None).is_err());
+    assert!(<CadPlayApp as ArtifactEditor>::command_from_action("notACadAction", &mut None, &mut None).is_err());
 }
 
 /// 🚪️ The React shell announces the first example by dispatching `setActiveExample` through the
@@ -103,10 +103,12 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
         for _ in 0..100_000 {
             PluginApp::maintenance_step(&mut app, scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("maintenance step");
             app.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("publication");
-            if let Some(page) = app.take_typed_operation_result_page(INSTANCE) {
+            let grant = semio_plugin::artifact_app_laws::fixture_close_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT);
+            if let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app, INSTANCE, grant).expect("result page") {
                 assert_ne!(page.lane, TypedOperationResultLane::Fault, "{}", String::from_utf8_lossy(page.bytes()));
                 terminal |= page.lane == TypedOperationResultLane::Terminal;
-                assert!(app.acknowledge_typed_operation_result(page.token).expect("acknowledge"));
+                let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, grant);
+                assert!(app.acknowledge_typed_operation_result(token).expect("acknowledge"));
             }
             if let Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) = app.take_typed_operation_effect() {
                 assert!(loaded.is_none(), "one example switch is one whole-document load");
@@ -122,20 +124,8 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
         assert!(terminal, "{example_id:?}: the retained operation reaches its terminal page");
         let (parent_pack, parent_spr) = loaded.expect("an example publishes one whole-document load");
         let expected = <CadSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&parent_pack).expect("the load carries a CAD document");
-        PluginApp::begin_document_archive_load(&mut app, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }).expect("archive admission");
-        let mut status = None;
-        for _ in 0..1_000_000 {
-            let polled = PluginApp::poll_document_archive_load(&mut app, archive_id, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.expect("archive status");
-            if matches!(polled.state, protocol::DocumentArchiveLoadState::Ready | protocol::DocumentArchiveLoadState::Cancelled | protocol::DocumentArchiveLoadState::Fault) {
-                status = Some(polled);
-                break;
-            }
-            PluginApp::maintenance_step(&mut app, scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("archive maintenance step");
-            std::thread::yield_now();
-        }
-        let status = status.expect("archive load reaches a terminal state");
-        assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{example_id:?}: {}", String::from_utf8_lossy(&status.fault));
-        PluginApp::acknowledge_document_archive_load(&mut app, archive_id).expect("archive acknowledgement");
+        semio_plugin::artifact_app_laws::admit_document_archive_load(&mut app, archive_id, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }, scope.cx()).expect("archive admission");
+        semio_plugin::artifact_app_laws::settle_document_archive_load(&mut app, archive_id, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|fault| panic!("{example_id:?}: archive load must settle Ready: {fault:?}"));
         let live = app.snapshot().expect("loaded snapshot");
         assert_eq!(live, expected, "{example_id:?} became the live document");
         for pane in CadPaneId::all() {
@@ -177,7 +167,7 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
     let maximum_items = fixture["grant"]["maximumItems"].as_u64().unwrap() as usize;
     let maximum_bytes = fixture["grant"]["maximumBytes"].as_u64().unwrap() as usize;
     let envelope = store::os_store::document_materialize::create_document_envelope::<NoDraft, NoDraftMutation>("draft.empty", "cad-draft-close", NoDraft::default(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
-    let mut draft = store::DraftStore::new(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
+    let mut draft = store::DraftStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
     let birth = <CadPlayApp as ArtifactEditor>::draft_store_owners_source_demands().expect("CAD draft owner source quote");
     let owners = store::os_store::document_store_owners::fund_document_store_owners(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: birth.capacity_bytes, depth: birth.depth.max(1) }, |grant| <CadPlayApp as ArtifactEditor>::build_draft_store_owners(grant).expect("CAD publishes a draft owner catalog")).expect("CAD draft owners are funded by their own quote");
     draft.install_document_store_owners_exact(owners).unwrap_or_else(|(error, _)| panic!("CAD draft store refused its exact owner catalog: {error}"));
@@ -185,7 +175,7 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
     let mut disposer = <CadPlayApp as ArtifactEditor>::build_draft_store_disposer().unwrap();
     for turn in 0..100_000 {
         let grant = quoted(disposer.retirement_demands(&draft, maximum_bytes).expect("CAD draft store close quote"), maximum_items);
-        match disposer.close_step(&mut draft, grant).unwrap() {
+        match semio_plugin::artifact_app_laws::run_fixture_effect(grant, |effect| disposer.close_step(&mut draft, effect)).expect("funded fixture effect").unwrap() {
             semio_plugin::PluginLifecycleStep::Progress(progress) => assert!(progress.copied_items <= maximum_items && progress.released_bytes <= grant.maximum_release_bytes),
             semio_plugin::PluginLifecycleStep::Blocked { reason } => panic!("empty CAD draft close blocked: {reason}"),
             semio_plugin::PluginLifecycleStep::AwaitingInput { reason } => panic!("fresh CAD fixture unexpectedly awaits external input: {reason}"),
@@ -197,10 +187,10 @@ async fn retained_cad_presence_close_empty_lanes_have_exact_owners() {
     let mut transient = store::TransientStore::new(semio_plugin::NoTransient::default());
     let mut disposer = <CadPlayApp as ArtifactEditor>::build_transient_store_disposer().unwrap();
     let demand = disposer.retirement_demands(&transient, maximum_bytes).expect("CAD transient store close quote");
-    assert_eq!(disposer.close_step(&mut transient, quoted(demand, 0)).unwrap(), semio_plugin::PluginLifecycleStep::Progress(Default::default()));
+    assert_eq!(semio_plugin::artifact_app_laws::run_fixture_effect(quoted(demand, 0), |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Progress(Default::default()));
     for turn in 0..100_000 {
         let grant = quoted(disposer.retirement_demands(&transient, maximum_bytes).expect("CAD transient store close quote"), maximum_items);
-        if matches!(disposer.close_step(&mut transient, grant).unwrap(), semio_plugin::PluginLifecycleStep::Complete(_)) {
+        if matches!(semio_plugin::artifact_app_laws::run_fixture_effect(grant, |effect| disposer.close_step(&mut transient, effect)).expect("funded fixture effect").unwrap(), semio_plugin::PluginLifecycleStep::Complete(_)) {
             break;
         }
         assert!(turn < 99_999);
@@ -244,9 +234,8 @@ fn retained_config_store_preparation_is_bounded_exact_and_reversible() {
     next.selected_node_ids.push("node-retained".into());
     let mutation = CadConfigMutation::Set(SetEdit { config: Box::new(next.clone()) });
     let footprint = admit_cad_config_mutation(&mutation).expect("bounded CAD config mutation");
-    let (post, inverse, forward) = prepare_cad_config(&base, mutation.clone()).expect("exact CAD config preparation");
+    let (post, inverse) = prepare_cad_config(&base, &mutation).expect("exact CAD config preparation");
     assert_eq!(post, next);
-    assert_eq!(forward, mutation);
     assert_eq!(inverse, vec![CadConfigMutation::Set(SetEdit { config: Box::new(base.clone()) })]);
     assert_eq!(footprint.work_items, 1 + inverse.len(), "config footprint must cover forward + inverse rows");
     assert_eq!(footprint, store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(&mutation, footprint.retained_bytes));
@@ -280,9 +269,8 @@ fn retained_artifact_store_preparation_is_bounded_exact_and_reversible() {
     let node = CadNode { id: "node-retained".into(), label: "Retained".into(), kind: "group".into() };
     let mutation = CadMutation::CreateNode(semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode { node: node.clone() , index: None });
     let footprint = admit_cad_artifact_mutation(&mutation).expect("bounded CAD Artifact mutation");
-    let (post, inverse, forward) = prepare_cad_artifact(&base, mutation.clone()).expect("exact CAD Artifact preparation");
+    let (post, inverse) = prepare_cad_artifact(&base, &mutation).expect("exact CAD Artifact preparation");
     assert_eq!(post.nodes, vec![node]);
-    assert_eq!(forward, mutation);
     assert_eq!(footprint.work_items, 1 + inverse.len(), "artifact footprint must cover forward + inverse rows");
     assert_eq!(footprint, store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(&mutation, footprint.retained_bytes));
     let mut restored = post;

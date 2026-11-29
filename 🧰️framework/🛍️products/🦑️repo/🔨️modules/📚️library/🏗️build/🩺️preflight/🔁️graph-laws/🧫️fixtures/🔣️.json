@@ -1,0 +1,1045 @@
+{
+ "cases": [
+  {
+   "id": "puzzle-preparation-cycle",
+   "description": "Reconstruction of the puzzle plugin shape: the crate has a graph-generate recipe, the graph-generate target is a cargo target itself, so the recipe waits for the target that waits for the recipe",
+   "world": {
+    "projects": [
+     {
+      "name": "puzzle-2d-rs",
+      "root": "p/2d",
+      "manifest": "p/2d/📋️project.json",
+      "targets": {
+       "build": {
+        "dependsOn": [
+         "graph-generate"
+        ],
+        "inputs": [
+         "cargoToolchain",
+         "{projectRoot}/src/**/*"
+        ],
+        "outputs": [
+         "{projectRoot}/.store/build.json"
+        ],
+        "command": "repo ./📜️script.ts build"
+       },
+       "graph-generate": {
+        "inputs": [
+         "cargoToolchain",
+         "{workspaceRoot}/p/2d/**/*manifest.json"
+        ],
+        "outputs": [
+         "{projectRoot}/../gen"
+        ],
+        "command": "repo ./📜️script.ts graph-generate"
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "p/2d/📜️script.ts",
+     "p/2d/Cargo.toml"
+    ],
+    "ignored": [
+     "p/2d/.store/build.json/x",
+     "p/gen/x"
+    ],
+    "recipes": [
+     {
+      "manifest": "p/2d/Cargo.toml",
+      "directory": "p/2d",
+      "script": "📜️script.ts",
+      "command": [
+       "graph-generate"
+      ]
+     }
+    ],
+    "scripts": {
+     "p/2d/📜️script.ts": [
+      "graph-generate",
+      "build"
+     ]
+    }
+   },
+   "expected": {
+    "edges": [
+     "p/2d#graph-generate|puzzle-2d-rs:graph-generate|preparation",
+     "puzzle-2d-rs:build|p/2d#graph-generate|preparation",
+     "puzzle-2d-rs:build|puzzle-2d-rs:graph-generate|dependsOn",
+     "puzzle-2d-rs:graph-generate|p/2d#graph-generate|preparation"
+    ],
+    "cycles": [
+     {
+      "component": [
+       "p/2d#graph-generate",
+       "puzzle-2d-rs:graph-generate"
+      ],
+      "length": 2
+     }
+    ],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "puzzle-acyclic-after-fix",
+   "description": "The same crate after the fix: the generator target is no cargo target, the recipe runs it first",
+   "world": {
+    "projects": [
+     {
+      "name": "puzzle-2d-rs",
+      "root": "p/2d",
+      "manifest": "p/2d/📋️project.json",
+      "targets": {
+       "build": {
+        "dependsOn": [
+         "graph-generate"
+        ],
+        "inputs": [
+         "cargoToolchain",
+         "{projectRoot}/src/**/*"
+        ],
+        "outputs": [
+         "{projectRoot}/.store/build.json"
+        ],
+        "command": "repo ./📜️script.ts build"
+       },
+       "graph-generate": {
+        "inputs": [
+         "{workspaceRoot}/p/2d/**/*manifest.json"
+        ],
+        "outputs": [
+         "{projectRoot}/../gen"
+        ],
+        "command": "repo ./📜️script.ts graph-generate"
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "p/2d/📜️script.ts",
+     "p/2d/Cargo.toml"
+    ],
+    "ignored": [
+     "p/2d/.store/build.json/x",
+     "p/gen/x"
+    ],
+    "recipes": [
+     {
+      "manifest": "p/2d/Cargo.toml",
+      "directory": "p/2d",
+      "script": "📜️script.ts",
+      "command": [
+       "graph-generate"
+      ]
+     }
+    ],
+    "scripts": {
+     "p/2d/📜️script.ts": [
+      "graph-generate",
+      "build"
+     ]
+    }
+   },
+   "expected": {
+    "edges": [
+     "p/2d#graph-generate|puzzle-2d-rs:graph-generate|preparation",
+     "puzzle-2d-rs:build|p/2d#graph-generate|preparation",
+     "puzzle-2d-rs:build|puzzle-2d-rs:graph-generate|dependsOn"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "explicit-cycle",
+   "description": "Two targets of one project depend on each other, a third hangs on them",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "x": {
+        "dependsOn": [
+         "y"
+        ]
+       },
+       "y": {
+        "dependsOn": [
+         "a:x"
+        ]
+       },
+       "z": {
+        "dependsOn": [
+         "x"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "a:x|a:y|dependsOn",
+     "a:y|a:x|dependsOn",
+     "a:z|a:x|dependsOn"
+    ],
+    "cycles": [
+     {
+      "component": [
+       "a:x",
+       "a:y"
+      ],
+      "length": 2
+     }
+    ],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "explicit-three-cycle-with-shortcut",
+   "description": "A three-task loop with a chord: the shortest cycle has length two",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "x": {
+        "dependsOn": [
+         "y"
+        ]
+       },
+       "y": {
+        "dependsOn": [
+         "z",
+         "x"
+        ]
+       },
+       "z": {
+        "dependsOn": [
+         "x"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "a:x|a:y|dependsOn",
+     "a:y|a:x|dependsOn",
+     "a:y|a:z|dependsOn",
+     "a:z|a:x|dependsOn"
+    ],
+    "cycles": [
+     {
+      "component": [
+       "a:x",
+       "a:y",
+       "a:z"
+      ],
+      "length": 2
+     }
+    ],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "caret-dependsOn-skips-projects-without-the-target",
+   "description": "^build walks past a project that has no build to the next one that has; the same relation back closes a cycle",
+   "world": {
+    "projects": [
+     {
+      "name": "app",
+      "root": "app",
+      "manifest": "app/📋️project.json",
+      "targets": {
+       "build": {
+        "dependsOn": [
+         "^build"
+        ]
+       }
+      },
+      "implicitDependencies": [
+       "mid"
+      ]
+     },
+     {
+      "name": "mid",
+      "root": "mid",
+      "manifest": "mid/📋️project.json",
+      "targets": {
+       "lint": {}
+      },
+      "implicitDependencies": [
+       "lib"
+      ]
+     },
+     {
+      "name": "lib",
+      "root": "lib",
+      "manifest": "lib/📋️project.json",
+      "targets": {
+       "build": {
+        "dependsOn": [
+         {
+          "target": "build",
+          "projects": [
+           "app"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "app:build|lib:build|dependsOn",
+     "lib:build|app:build|dependsOn"
+    ],
+    "cycles": [
+     {
+      "component": [
+       "app:build",
+       "lib:build"
+      ],
+      "length": 2
+     }
+    ],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "caret-over-cargo-path-dependencies",
+   "description": "The project relation of a crate comes from its path dependencies",
+   "world": {
+    "projects": [
+     {
+      "name": "app",
+      "root": "app",
+      "manifest": "app/📋️project.json",
+      "targets": {
+       "build": {
+        "dependsOn": [
+         "^build"
+        ]
+       }
+      }
+     },
+     {
+      "name": "lib",
+      "root": "lib",
+      "manifest": "lib/📋️project.json",
+      "targets": {
+       "build": {}
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [
+     {
+      "from": "app",
+      "to": "mid",
+      "file": "app/Cargo.toml",
+      "key": "dependencies.mid"
+     },
+     {
+      "from": "mid",
+      "to": "lib",
+      "file": "mid/Cargo.toml",
+      "key": "dependencies.lib"
+     }
+    ],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "app:build|lib:build|dependsOn"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "implicit-output-input-cycle",
+   "description": "Each target writes where the other reads",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "t1": {
+        "inputs": [
+         "{projectRoot}/in/**"
+        ],
+        "outputs": [
+         "{workspaceRoot}/b/in/out.txt"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "t2": {
+        "inputs": [
+         "{projectRoot}/in/**"
+        ],
+        "outputs": [
+         "{workspaceRoot}/a/in/out.txt"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "a:t1|b:t2|output-feeds-input",
+     "b:t2|a:t1|output-feeds-input"
+    ],
+    "cycles": [
+     {
+      "component": [
+       "a:t1",
+       "b:t2"
+      ],
+      "length": 2
+     }
+    ],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "hidden-outputs-make-no-edge",
+   "description": "The same outputs inside git-ignored locations are invisible to inputs",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "t1": {
+        "inputs": [
+         "{projectRoot}/in/**"
+        ],
+        "outputs": [
+         "{workspaceRoot}/b/in/out.txt"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "t2": {
+        "inputs": [
+         "{projectRoot}/in/**"
+        ],
+        "outputs": [
+         "{workspaceRoot}/a/in/out.txt"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [
+     "b/in/out.txt/x",
+     "a/in/out.txt/x"
+    ],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "file-versus-directory-shape",
+   "description": "A declared file with an extension is a file, a bare name is a directory, a tracked path is a file",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "w1": {
+        "outputs": [
+         "{projectRoot}/dist/build.json"
+        ]
+       },
+       "w2": {
+        "outputs": [
+         "{projectRoot}/dist/pkg"
+        ]
+       },
+       "w3": {
+        "outputs": [
+         "{projectRoot}/dist/tracked"
+        ]
+       },
+       "w4": {
+        "outputs": [
+         "{projectRoot}/dist/y"
+        ]
+       },
+       "w5": {
+        "outputs": [
+         "{projectRoot}/dist/x.json"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "r": {
+        "inputs": [
+         "{workspaceRoot}/a/dist/**/*manifest.json",
+         "{workspaceRoot}/a/dist/tracked/*.txt",
+         "{workspaceRoot}/a/dist/x.json/sub/*",
+         "{workspaceRoot}/a/dist/y/sub/*"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "a/dist/tracked"
+    ],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "b:r|a:w2|output-feeds-input",
+     "b:r|a:w4|output-feeds-input"
+    ],
+    "cycles": [],
+    "outputs": [
+     "output-wraps-inputs|a:w4|b:r"
+    ],
+    "preparation": []
+   }
+  },
+  {
+   "id": "negated-input-removes-the-edge",
+   "description": "A negated input pattern that covers the output removes the implicit edge",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "gen": {
+        "outputs": [
+         "{projectRoot}/src/gen/out.txt"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "use": {
+        "inputs": [
+         "{workspaceRoot}/a/src/**",
+         "!{workspaceRoot}/a/src/gen/**"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "named-inputs-and-braces",
+   "description": "Named inputs resolve through project and workspace tables, braces expand",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "gen": {
+        "outputs": [
+         "{projectRoot}/src/b/x.ts"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "use": {
+        "inputs": [
+         "sources"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {
+     "sources": [
+      "{workspaceRoot}/a/src/{a,b}/*.ts",
+      "shared"
+     ],
+     "shared": [
+      "!{workspaceRoot}/a/src/a/**"
+     ]
+    },
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "b:use|a:gen|output-feeds-input"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "overlapping-outputs",
+   "description": "Two targets of two projects publish into one folder; a third publishes one file inside it",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "t1": {
+        "outputs": [
+         "{workspaceRoot}/out/bin"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "t2": {
+        "outputs": [
+         "{workspaceRoot}/out/bin"
+        ]
+       }
+      }
+     },
+     {
+      "name": "c",
+      "root": "c",
+      "manifest": "c/📋️project.json",
+      "targets": {
+       "t3": {
+        "outputs": [
+         "{workspaceRoot}/out/bin/tool.exe"
+        ]
+       }
+      }
+     },
+     {
+      "name": "d",
+      "root": "d",
+      "manifest": "d/📋️project.json",
+      "targets": {
+       "t4": {
+        "outputs": [
+         "{workspaceRoot}/other/file.txt"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [],
+    "cycles": [],
+    "outputs": [
+     "output-overlaps-output|a:t1|b:t2",
+     "output-overlaps-output|a:t1|c:t3",
+     "output-overlaps-output|b:t2|c:t3"
+    ],
+    "preparation": []
+   }
+  },
+  {
+   "id": "output-wraps-inputs-and-covers-source",
+   "description": "An output folder holds another target's inputs and tracked sources; a tracked generated file is allowed",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "gen": {
+        "outputs": [
+         "{projectRoot}/lib",
+         "{projectRoot}/README.md"
+        ]
+       }
+      }
+     },
+     {
+      "name": "b",
+      "root": "b",
+      "manifest": "b/📋️project.json",
+      "targets": {
+       "use": {
+        "inputs": [
+         "{workspaceRoot}/a/lib/data/*.json"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "a/lib/data/one.json",
+     "a/lib/code.ts",
+     "a/README.md"
+    ],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "b:use|a:gen|output-feeds-input"
+    ],
+    "cycles": [],
+    "outputs": [
+     "output-parent-of-source|a:gen|",
+     "output-wraps-inputs|a:gen|b:use"
+    ],
+    "preparation": []
+   }
+  },
+  {
+   "id": "target-feeds-its-own-input",
+   "description": "A generator reads the file tree it writes into",
+   "world": {
+    "projects": [
+     {
+      "name": "a",
+      "root": "a",
+      "manifest": "a/📋️project.json",
+      "targets": {
+       "gen": {
+        "inputs": [
+         "{projectRoot}/**/*"
+        ],
+        "outputs": [
+         "{projectRoot}/gen/out.ts"
+        ]
+       },
+       "ok": {
+        "inputs": [
+         "{projectRoot}/**/*",
+         "!{projectRoot}/gen/**"
+        ],
+        "outputs": [
+         "{projectRoot}/gen/out2.ts"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [],
+    "ignored": [],
+    "recipes": [],
+    "scripts": {}
+   },
+   "expected": {
+    "edges": [
+     "a:gen|a:ok|output-feeds-input"
+    ],
+    "cycles": [],
+    "outputs": [
+     "output-feeds-own-input|a:gen|"
+    ],
+    "preparation": []
+   }
+  },
+  {
+   "id": "preparation-complete",
+   "description": "Every recipe is implemented, has a target with outputs and publishes exactly them",
+   "world": {
+    "projects": [
+     {
+      "name": "c",
+      "root": "c/rust",
+      "manifest": "c/rust/📋️project.json",
+      "targets": {
+       "graph-generate": {
+        "command": "repo ./📜️script.ts graph-generate",
+        "outputs": [
+         "{projectRoot}/../gen"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "c/rust/📜️script.ts",
+     "c/rust/Cargo.toml"
+    ],
+    "ignored": [],
+    "recipes": [
+     {
+      "manifest": "c/rust/Cargo.toml",
+      "directory": "c/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "graph-generate"
+      ]
+     }
+    ],
+    "scripts": {
+     "c/rust/📜️script.ts": [
+      "graph-generate"
+     ]
+    }
+   },
+   "expected": {
+    "edges": [
+     "c/rust#graph-generate|c:graph-generate|preparation"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": []
+   }
+  },
+  {
+   "id": "preparation-half-added",
+   "description": "Five recipes, each missing exactly one part",
+   "world": {
+    "projects": [
+     {
+      "name": "c",
+      "root": "c/rust",
+      "manifest": "c/rust/📋️project.json",
+      "targets": {
+       "present": {
+        "command": "repo ./📜️script.ts present",
+        "outputs": [
+         "{projectRoot}/gen"
+        ]
+       },
+       "nowhere": {
+        "command": "repo ./📜️script.ts noresult"
+       },
+       "mismatch": {
+        "command": "repo ./📜️script.ts mismatch",
+        "outputs": [
+         "{projectRoot}/m"
+        ]
+       }
+      }
+     },
+     {
+      "name": "d",
+      "root": "d/rust",
+      "manifest": "d/rust/📋️project.json",
+      "targets": {
+       "only": {
+        "command": "repo ./📜️script.ts only",
+        "outputs": [
+         "{projectRoot}/o"
+        ]
+       }
+      }
+     }
+    ],
+    "namedInputs": {},
+    "dependencies": [],
+    "files": [
+     "c/rust/📜️script.ts",
+     "d/rust/📜️script.ts",
+     "e/rust/Cargo.toml"
+    ],
+    "ignored": [],
+    "recipes": [
+     {
+      "manifest": "c/rust/Cargo.toml",
+      "directory": "c/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "present"
+      ]
+     },
+     {
+      "manifest": "c/rust/Cargo.toml",
+      "directory": "c/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "unregistered"
+      ]
+     },
+     {
+      "manifest": "c/rust/Cargo.toml",
+      "directory": "c/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "noresult"
+      ]
+     },
+     {
+      "manifest": "c/rust/Cargo.toml",
+      "directory": "c/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "mismatch"
+      ]
+     },
+     {
+      "manifest": "e/rust/Cargo.toml",
+      "directory": "e/rust",
+      "script": "missing/📜️script.ts",
+      "command": [
+       "gone"
+      ]
+     },
+     {
+      "manifest": "d/rust/Cargo.toml",
+      "directory": "d/rust",
+      "script": "📜️script.ts",
+      "command": [
+       "absent"
+      ]
+     }
+    ],
+    "scripts": {
+     "c/rust/📜️script.ts": [
+      "present",
+      "noresult",
+      "mismatch"
+     ],
+     "d/rust/📜️script.ts": [
+      "only",
+      "absent"
+     ]
+    }
+   },
+   "executor": {
+    "c/rust#mismatch": [
+     "c/rust/other"
+    ]
+   },
+   "expected": {
+    "edges": [
+     "c/rust#mismatch|c:mismatch|preparation",
+     "c/rust#noresult|c:nowhere|preparation",
+     "c/rust#present|c:present|preparation"
+    ],
+    "cycles": [],
+    "outputs": [],
+    "preparation": [
+     "preparation-command-unregistered|c/rust#unregistered",
+     "preparation-result-mismatch|c/rust#mismatch",
+     "preparation-result-undeclared|c/rust#noresult",
+     "preparation-script-missing|e/rust#gone",
+     "preparation-target-missing|d/rust#absent"
+    ]
+   }
+  }
+ ]
+}

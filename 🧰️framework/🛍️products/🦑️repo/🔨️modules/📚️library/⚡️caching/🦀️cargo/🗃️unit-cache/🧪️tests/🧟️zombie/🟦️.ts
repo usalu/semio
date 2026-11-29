@@ -21,6 +21,7 @@ test("a process that exited but was never reaped is a zombie, not alive; a runni
  expect(processZombieV1(1,{platform:"win32",state:()=>"Z"})).toBe(false);
  expect(processZombieV1(1,{platform:"linux",state:()=>"Z"})).toBe(true);
  expect(processZombieV1(1,{platform:"darwin",state:()=>"S"})).toBe(false);
+ expect(processZombieV1(1,{platform:"darwin",state:()=>"?E"})).toBe(true);
  expect(processZombieV1(1,{platform:"darwin",state:()=>undefined})).toBe(false);
  expect(processAliveV1(ownProcessIdentityV1())).toBe(true);
 });

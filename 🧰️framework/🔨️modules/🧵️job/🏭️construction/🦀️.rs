@@ -87,8 +87,10 @@ impl OriginalConstructionAdmission{
  pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&!self.complete&&!self.failed_taken&&self.frame.phase()==semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
  /// 📏️ Quotes the next single metadata slot, leaving a producer refusal in its original receiver.
  pub fn close_demand(&self) -> RetirementDemand {
-  let copy_bytes = if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty || self.failure_untaken() {
+  let copy_bytes = if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty {
    0
+  } else if self.failure_untaken() {
+   self.take_failure_bytes()
   } else if self.source.is_some() {
    std::mem::size_of_val(&self.source)
   } else if self.child.is_some() {
@@ -104,14 +106,22 @@ impl OriginalConstructionAdmission{
   };
   RetirementDemand { copy_bytes, depth: 1, ..Default::default() }
  }
- /// 🧮️ The next constructor close can spend one retained item.
- pub fn close_items(&self) -> usize { 1 }
+ /// 🧮️ The next constructor close can spend one retained item, or the failure transfer's items while its causes were never taken.
+ pub fn close_items(&self) -> usize { if self.failure_untaken() { ORIGINAL_CONSTRUCTION_FAILURE_ITEMS } else { 1 } }
 
  /// ♻️ Retires one settled control slot, preserving original Source identity until the last slot.
  pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
   self.validate(cx)?;
   if self.terminal_is_empty() { return Ok(true); }
-  if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty || self.failure_untaken() {
+  if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty {
+   return Ok(false);
+  }
+  if self.failure_untaken() {
+   if construction_metadata(cx, self.take_failure_bytes(), ORIGINAL_CONSTRUCTION_FAILURE_ITEMS)? {
+    drop(self.source.take());
+    drop(self.child.take());
+    self.failed_taken = true;
+   }
    return Ok(false);
   }
   if !construction_metadata(cx, self.close_demand().copy_bytes, self.close_items())? {
@@ -207,14 +217,17 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
  if context.is_cancelled()||context.should_yield(){return Ok(OriginalConstructionStatus::Pending)}
  if admission.binding.is_none(){if construction_metadata(context,std::mem::size_of_val(&admission.binding),1)?{admission.binding=Some(super::OriginalSourceBinding::borrow(context))}return Ok(OriginalConstructionStatus::Pending)}
  let candidate=std::mem::size_of::<Option<O>>();let capture=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&admission.child),..Default::default()};let(complete,total_work)=original_construction_reserve::<O>(demand,work)?;
- if work==0||!complete.fits(context.retained_grant())||context.fuel_remaining()<total_work{return Ok(OriginalConstructionStatus::Pending)}
+ let owed=if admission.authority.is_none(){OriginalConstructionDemand{items:complete.items.saturating_add(capture.copied_items),copy_bytes:complete.copy_bytes.saturating_add(capture.copied_bytes),..complete}}else{complete};
+ let(ceiling,_)=context.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{context.retained_grant()}else{ceiling};
+ if work>0&&!owed.fits(ceiling){return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("original construction needs {} items, {} copy bytes, {} capacity bytes, {} release bytes at depth {} beyond what the turn ceiling can ever issue",owed.items,owed.copy_bytes,owed.capacity_bytes,owed.release_bytes,owed.depth)).with_retained_progress(RetainedCloneProgress::default()).into())}
+ if work==0||!owed.fits(context.retained_grant())||context.fuel_remaining()<total_work{return Ok(OriginalConstructionStatus::Pending)}
  // The resident authority keeps the capture reservation across retries until
  // this attempt is settled or closed. A new attempt pays for its own capture.
  if admission.authority.is_none(){context.consume_retained(capture)?;context.consume_fuel(1);}
  let mut physical=demand.physical();physical.copy_bytes+=candidate;let body_grant=RetainedCloneGrant{maximum_items:demand.items,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
  let OriginalConstructionAdmission{frame,source,child,authority,..}=admission;let authority=authority.get_or_insert_with(||semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority::new(ConstructionProducer::default()));
  let quote=RetainedCloneGrant{maximum_items:complete.items,maximum_copy_bytes:complete.copy_bytes,maximum_capacity_bytes:complete.capacity_bytes,maximum_release_bytes:complete.release_bytes,maximum_depth:complete.depth};
- context.with_native_receiving_quoted(source,(quote,total_work),|native,_body_grant|{
+ context.with_native_receiving_exact(source,(quote,total_work),|native,_body_grant|{
   let witness=native.source_witness()?;let mut construct=Some(construct);
   let poll=native.receive_prepared_construction(physical,frame,work+1,authority,|scope,effect,authority,action|{
    let mut run=|effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>|->Result<RetainedCloneStep,ValueError>{

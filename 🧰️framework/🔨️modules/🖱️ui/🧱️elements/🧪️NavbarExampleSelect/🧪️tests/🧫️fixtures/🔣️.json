@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "layout": { "joinsAdjacentCells": true, "cellCount": 3 },
   "cases": [
     {
       "id": "default-en",

@@ -160,7 +160,6 @@ export type UiTranslationSchema = {
       readonly inspection: UiLabelValue;
       readonly parameters: UiLabelValue;
       readonly artifactEmpty: UiLabelValue;
-      readonly spawnedAppsSuffix: UiLabelValue;
       readonly sync: UiLabelValue;
       readonly actions: UiLabelValue;
       readonly history: UiLabelValue;
@@ -172,6 +171,7 @@ export type UiTranslationSchema = {
         readonly transfer: UiLabelValue;
         readonly transferTarget: UiLabelValue;
       };
+      readonly tabGroups: UiLabelValue;
     };
     readonly find: {
       readonly toggle: UiLabelValue;
@@ -316,6 +316,7 @@ export type UiTranslationSchema = {
       readonly unavailable: UiLabelValue;
       readonly source: UiLabelValue;
       /** 🛒️ The Marketplace panel tab and its extension-install section (`createFrameworkMarketplacePanelTab`). */
+      readonly extensions: UiLabelValue;
       readonly marketplace: UiLabelValue;
       readonly marketplaceUnavailable: UiLabelValue;
       readonly extension: {
@@ -508,6 +509,7 @@ export type UiTranslationSchema = {
     };
     readonly host: {
       readonly emptyScene: UiLabelValue;
+      readonly viewport3d: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
       readonly sourceTextTooLong: UiLabelValue;

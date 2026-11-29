@@ -1,0 +1,31 @@
+--- /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh	2026-11-20 02:14:10
++++ stage-image-need/tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh	2026-11-29 03:11:31
+@@ -789,12 +789,17 @@
+     esac
+     install_pinned_rust_toolchain
+   ) 9< "$lock"
++}
++
++installed_rustup_version() {
++  command -v rustup >/dev/null 2>&1 || return 0
++  rustup --version 2>/dev/null | sed -n 's/^rustup \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | sed -n 1p
+ }
+ 
+ install_pinned_rust_toolchain() {
+-  if ! command -v rustup >/dev/null 2>&1; then
+-    local row download
+-    row="$(host_pin rustup)" || return 1
++  local row download
++  row="$(host_pin rustup)" || return 1
++  if [ "$(installed_rustup_version)" != "$(pin_field "$row" version)" ]; then
+     log "Installing rustup $(pin_field "$row" version)…"
+     download="$(mktemp -d)"
+     fetch_pinned "$row" "$download/rustup-init" && chmod 755 "$download/rustup-init" && RUSTUP_INIT_SKIP_PATH_CHECK=yes "$download/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none || {
+@@ -803,6 +808,7 @@
+     }
+     rm -rf "$download"
+   fi
++  rustup set auto-self-update disable >/dev/null 2>&1 || return 1
+   log "Installing the rust-toolchain.toml toolchain…"
+   unset RUSTUP_TOOLCHAIN
+   cd "$REPO_ROOT" || return 1

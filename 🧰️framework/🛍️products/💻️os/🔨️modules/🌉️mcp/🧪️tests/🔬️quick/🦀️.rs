@@ -95,7 +95,7 @@ fn capabilities_search_tool_call_finds_translate_selection() {
     let result = server.tools.call("capabilities_search", serde_json::json!({ "query": "move the selection" })).expect("known tool name resolves");
     assert!(!result.is_error);
     let structured = result.structured_content.expect("structured content");
-    assert_eq!(structured["results"][0]["capabilityId"], "cad.editor.translateSelection");
+    assert_eq!(structured["results"][0]["capabilityId"], "cad.editor.cmd.translateSelection");
 }
 
 #[test]
@@ -134,9 +134,9 @@ fn every_gateway_capability_description_carries_english_and_german() {
 #[test]
 fn capabilities_describe_tool_call_returns_the_full_definition() {
     let server = fixture_server();
-    let result = server.tools.call("capabilities_describe", serde_json::json!({ "capabilityId": "cad.editor.translateSelection" })).expect("known tool name resolves");
+    let result = server.tools.call("capabilities_describe", serde_json::json!({ "capabilityId": "cad.editor.cmd.translateSelection" })).expect("known tool name resolves");
     assert!(!result.is_error);
-    assert_eq!(result.structured_content.unwrap()["id"], "cad.editor.translateSelection");
+    assert_eq!(result.structured_content.unwrap()["id"], "cad.editor.cmd.translateSelection");
 }
 
 #[test]
@@ -172,11 +172,11 @@ fn the_tool_census_matches_the_registry_exactly() {
 fn action_prepare_tool_call_returns_a_prepared_action_report_for_a_granted_scope() {
     let principal = AgentPrincipal::from_scope_names("agent:demo", "demo", &["artifact.write".to_string()], None);
     let server = build_server_from_catalog(fixture_catalog(), principal, std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
-    let result = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).expect("known tool name resolves");
+    let result = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.cmd.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).expect("known tool name resolves");
     assert!(!result.is_error, "{result:?}");
     let structured = result.structured_content.expect("structured content");
     assert!(structured["preparedHandle"].as_str().unwrap().starts_with("prep_"));
-    assert_eq!(structured["capabilityId"], "cad.editor.translateSelection");
+    assert_eq!(structured["capabilityId"], "cad.editor.cmd.translateSelection");
 }
 
 /// 🎬️ action prepare tool call is permission denied for a scope the principal lacks.
@@ -184,7 +184,7 @@ fn action_prepare_tool_call_returns_a_prepared_action_report_for_a_granted_scope
 fn action_prepare_tool_call_is_permission_denied_for_a_scope_the_principal_lacks() {
     let principal = AgentPrincipal::from_scope_names("agent:demo", "demo", &[], None);
     let server = build_server_from_catalog(fixture_catalog(), principal, std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
-    let result = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).expect("known tool name resolves");
+    let result = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.cmd.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).expect("known tool name resolves");
     assert!(result.is_error);
     assert_eq!(result.structured_content.as_ref().unwrap()["code"], "PERMISSION_DENIED");
 }
@@ -193,7 +193,7 @@ fn action_prepare_tool_call_is_permission_denied_for_a_scope_the_principal_lacks
 fn action_invoke_tool_call_commits_a_prepared_capability_end_to_end() {
     let principal = AgentPrincipal::from_scope_names("agent:demo", "demo", &["artifact.write".to_string()], None);
     let server = build_server_from_catalog(fixture_catalog(), principal, std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), Box::new(ArtifactChannels::Mock(MockArtifactChannel::new())), GatewayRuntime::default());
-    let prepared = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).unwrap();
+    let prepared = server.tools.call("action_prepare", serde_json::json!({ "capabilityId": "cad.editor.cmd.translateSelection", "input": { "dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"] } })).unwrap();
     let handle = prepared.structured_content.unwrap()["preparedHandle"].as_str().unwrap().to_string();
     let invoked = server.tools.call("action_invoke", serde_json::json!({ "preparedActionHandle": handle })).expect("known tool name resolves");
     assert!(!invoked.is_error, "{invoked:?}");

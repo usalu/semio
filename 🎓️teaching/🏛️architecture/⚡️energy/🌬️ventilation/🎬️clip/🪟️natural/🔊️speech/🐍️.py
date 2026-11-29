@@ -96,7 +96,7 @@ def cmd_synth(beat_arg: int | None) -> int:
     for index, cls in _selected(beat_arg):
         print(f"Beat {index}: {cls.__name__}")
         print(f"  {subtitle_narration_text(cls.NARRATION)[:70]}…")
-        clauses = synthesize_clause_audio(cls.NARRATION, _clause_dir(index))
+        clauses = synthesize_clause_audio(cls.NARRATION, _clause_dir(index), language="de")
         spoken = [(section, path, seconds) for section, path, seconds in clauses if path]
         if not spoken:
             print("  ✗ No audio produced (missing TTS key?)\n")

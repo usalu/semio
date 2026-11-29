@@ -241,6 +241,7 @@ struct Block5dStorePreparation {
     owners: store::OneItemOwners<Block5dSnapshot, Block5dMutation>,
     checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
     cancelled: bool,
+    last_work: u64,
 }
 
 impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Block5dSnapshot, Block5dMutation> for Block5dStorePreparationFactory {
@@ -255,6 +256,13 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFacto
 
     fn begin_demand(&self, _mutation: &Block5dMutation, _lane: store::os_store::store_schema::HistoryLane) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: size_of::<Block5dStorePreparation>(), depth: 1 })
+    }
+
+    fn begin_copy_byte_demand(&self, mutation: &Block5dMutation, lane: store::os_store::store_schema::HistoryLane) -> Result<usize, semio_framework_value::ValueError> {
+        let demand = self.begin_demand(mutation, lane)?;
+        size_of::<store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block5dSnapshot, Block5dMutation, Block5dMutation>>()
+            .checked_add(demand.capacity_bytes)
+            .ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "Block5d preparation header quote overflow"))
     }
 
     fn begin(&self, request: store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block5dSnapshot, Block5dMutation, Block5dMutation>, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<(Box<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block5dSnapshot, Block5dMutation>>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block5dSnapshot, Block5dMutation, Block5dMutation>)> {
@@ -284,22 +292,14 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFacto
 
             checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(),
             cancelled: false,
+            last_work: 0,
         }), progress))
     }
 }
 
-impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block5dSnapshot, Block5dMutation> for Block5dStorePreparation {
-    fn advance(&mut self, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
-        use protocol::Mutation as _;
-        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
-            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
-        if self.owners.refused.is_some() {
-            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal"));
-        }
-        if self.owners.prepared.is_some() {
-            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
-        }
+impl Block5dStorePreparation {
+    fn advance_owned(&mut self) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
+        use protocol::ColdMutation as _;
         let base = self.owners.base.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Block5d preparation lost its exact base root"))?;
         let mutation = self.owners.mutation.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Block5d preparation lost its mutation owner"))?;
         let inverse = mutation.inverse(base.get())?;
@@ -318,13 +318,43 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Bloc
         *self.owners.prepared = Some(prepared);
         Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: 0, ..Default::default() }))
     }
+}
+
+impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block5dSnapshot, Block5dMutation> for Block5dStorePreparation {
+    fn advance(&mut self, _body: usize, grant: store::os_store::one_item::ArtifactStoreOneItemGrant, receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+        self.last_work = 0;
+        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        if self.owners.refused.is_some() {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal").into());
+        }
+        if self.owners.prepared.is_some() {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
+        }
+        if !receiving.prepare_work(1)? {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        self.last_work = 1;
+        let outcome = self.advance_owned();
+        receiving.commit_work(u128::from(self.last_work))?;
+        outcome.map_err(Into::into)
+    }
+
+    fn last_turn_work(&self) -> u64 { self.last_work }
+    fn has_pending_receiving_recovery(&self) -> bool { false }
+    fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
+    fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
+    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Block5d preparation has no pending receiving recovery").into()), work: 0 }
+    }
 
     fn checkpoint(&self) -> store::os_store::one_item::ArtifactStoreOneItemCheckpoint { self.checkpoint }
     fn prepared(&self) -> Option<&store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block5dSnapshot, Block5dMutation>> { self.owners.prepared.as_ref() }
     fn take_prepared(&mut self) -> Option<store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block5dSnapshot, Block5dMutation>> { self.owners.prepared.take() }
     fn cancel(&mut self) { self.cancelled = true; }
     fn begin_close(&mut self) { self.owners.begin_close(); }
-    fn close_step(&mut self, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError> { self.owners.close_step(grant.retained_grant()) }
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { self.owners.close_step(effect) }
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.copy_bytes) }
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(maximum_copy_bytes)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.release_bytes) }
@@ -567,16 +597,16 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(world::BLOCK5D_WINDOW_WORLD, vec![InteractionRef::new(BLOCK5D_INTERACTION_GRIP)])
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("patchPartKind", LocalizedLabel::native("Patch Part Kind", "Teilart bearbeiten"))
-            .mutation("addGripKind", LocalizedLabel::native("Add Grip Kind", "Griffart hinzufügen"))
-            .mutation("removeGripKind", LocalizedLabel::native("Remove Grip Kind", "Griffart entfernen"))
+            .app_command("patchPartKind", LocalizedLabel::native("Patch Part Kind", "Teilart bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("addGripKind", LocalizedLabel::native("Add Grip Kind", "Griffart hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("removeGripKind", LocalizedLabel::native("Remove Grip Kind", "Griffart entfernen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("removeGripKind")
-            .mutation("addGrip", LocalizedLabel::native("Add Grip", "Griff hinzufügen"))
-            .mutation("removeGrip", LocalizedLabel::native("Remove Grip", "Griff entfernen"))
+            .app_command("addGrip", LocalizedLabel::native("Add Grip", "Griff hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("removeGrip", LocalizedLabel::native("Remove Grip", "Griff entfernen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("removeGrip")
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), semio_plugin::ActionKind::Mutation, "panel-left"))
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .mutation("edit", LocalizedLabel::native("Edit", "Bearbeiten"))
+            .app_command("edit", LocalizedLabel::native("Edit", "Bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
             .action_interactive_job("patchPartKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("addGripKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("removeGripKind", InteractiveJobClassification::Migrated)

@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "forms",
-    "label": "Forms",
+    "label": {
+      "native": { "en": "Forms", "de": "Formulare" },
+      "reuse": { "en": "Forms", "de": "Formulare" }
+    },
     "version": "0.1.0",
     "apps": [
       {

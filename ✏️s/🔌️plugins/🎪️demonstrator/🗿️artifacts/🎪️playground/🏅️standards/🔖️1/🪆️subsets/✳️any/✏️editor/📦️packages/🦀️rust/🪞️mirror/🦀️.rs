@@ -145,6 +145,15 @@ pub mod editor {
             pub use semio_s_artifact_demonstrator_playground_inferences::editor::playground::commands::set_active_example;
         }
         #[path = "."]
+        pub mod panels {
+            #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+
+            #[cfg(test)]
+            #[path = "../../../📌️panels/🧪️tests/🔬️unit/🦀️.rs"]
+            mod leaf_tests;
+        }
+        #[path = "."]
         pub mod modes {
             #[path = "."]
             pub mod edit {

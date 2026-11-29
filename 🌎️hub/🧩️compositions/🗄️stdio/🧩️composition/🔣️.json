@@ -100,6 +100,26 @@
             "Pdf14Viewer",
             "Pdf14XEditor",
             "Pdf14XViewer"
+          ],
+          "appLibraries": [
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/🦀️.rs",
+              "enum": "StdioPdf14EditorApps",
+              "variants": [
+                "Pdf14AEditor",
+                "Pdf14Editor",
+                "Pdf14XEditor"
+              ]
+            },
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/🦀️.rs",
+              "enum": "StdioPdf14ViewerApps",
+              "variants": [
+                "Pdf14AViewer",
+                "Pdf14Viewer",
+                "Pdf14XViewer"
+              ]
+            }
           ]
         },
         {
@@ -113,6 +133,27 @@
             "Pdf17UaEditor",
             "Pdf17VtEditor",
             "Pdf17XEditor"
+          ],
+          "appLibraries": [
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️base-a-e-h/🦀️.rs",
+              "enum": "StdioPdf17BaseEditorApps",
+              "variants": [
+                "Pdf17AEditor",
+                "Pdf17Editor",
+                "Pdf17EEditor",
+                "Pdf17HEditor"
+              ]
+            },
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️ua-vt-x/🦀️.rs",
+              "enum": "StdioPdf17ProfileEditorApps",
+              "variants": [
+                "Pdf17UaEditor",
+                "Pdf17VtEditor",
+                "Pdf17XEditor"
+              ]
+            }
           ]
         },
         {
@@ -126,6 +167,27 @@
             "Pdf17UaViewer",
             "Pdf17VtViewer",
             "Pdf17XViewer"
+          ],
+          "appLibraries": [
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️base-a-e-h/🦀️.rs",
+              "enum": "StdioPdf17BaseViewerApps",
+              "variants": [
+                "Pdf17AViewer",
+                "Pdf17Viewer",
+                "Pdf17EViewer",
+                "Pdf17HViewer"
+              ]
+            },
+            {
+              "root": "🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️ua-vt-x/🦀️.rs",
+              "enum": "StdioPdf17ProfileViewerApps",
+              "variants": [
+                "Pdf17UaViewer",
+                "Pdf17VtViewer",
+                "Pdf17XViewer"
+              ]
+            }
           ]
         }
       ]

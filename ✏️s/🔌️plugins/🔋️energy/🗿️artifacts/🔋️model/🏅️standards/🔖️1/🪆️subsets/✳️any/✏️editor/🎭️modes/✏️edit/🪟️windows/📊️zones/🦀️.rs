@@ -6,7 +6,7 @@
 use crate::snapshot::EnergyModelSnapshot;
 use semio_plugin::app::{TableView, TableWindowKit, WindowKit};
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -19,17 +19,13 @@ pub const BODY_KEY: &str = TableWindowKit::KIND_ID;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-fn action(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> ActionDefinition {
-    ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args)
+fn command(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> CommandDefinition {
+    CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args)
 }
 
-/// 📊️ The three verbs the generic `set-cell` kit action structurally cannot express — a table cell
-/// can retarget an existing row but can never add or remove one.
-/// 🆕️ `create-zone` — exported for the APP-level roster rather than listed in [`actions`], because
-/// the `mod+shift+n` keybinding that reaches it must fire while ANY window is active and an action a
-/// window kind declares stops being copied onto the others.
-pub fn create_zone_action() -> ActionDefinition {
-    action(
+/// 🆕️ `create-zone` — a command of the artifact: a table cell can retarget an existing row but can never add one, and the `mod+shift+n` keybinding that reaches it fires whichever window is active.
+pub fn create_zone_command() -> CommandDefinition {
+    command(
         "create-zone",
         "Create zone",
         "Zone anlegen",
@@ -42,23 +38,19 @@ pub fn create_zone_action() -> ActionDefinition {
     )
 }
 
-/// ✏️ `rename-zone` — likewise app-level: the inspector's zone form patches a name through
-/// `set-zone-property`, but the palette's own rename verb has to stay reachable everywhere too.
-pub fn rename_zone_action() -> ActionDefinition {
-    action("rename-zone", "Rename zone", "Zone umbenennen", vec![ActionArgDef::number("zone", LocalizedLabel::native("Zone id", "Zonen-Id")).required(), ActionArgDef::text("newName", LocalizedLabel::native("New name", "Neuer Name")).required()])
+/// ✏️ `rename-zone` — likewise a command of the artifact, reachable from every window.
+pub fn rename_zone_command() -> CommandDefinition {
+    command("rename-zone", "Rename zone", "Zone umbenennen", vec![ActionArgDef::number("zone", LocalizedLabel::native("Zone id", "Zonen-Id")).required(), ActionArgDef::text("newName", LocalizedLabel::native("New name", "Neuer Name")).required()])
 }
 
-/// 📊️ Nothing left: both authored verbs are app-level (see above), and the kit's own `set-cell` is
+/// 📊️ Nothing left: both authored verbs are commands of the artifact (see above), and the kit's own `set-cell` is
 /// this window's by construction. The list stays as the seam a future table-only verb would use.
 pub fn actions() -> Vec<ActionDefinition> {
     Vec::new()
 }
 
 /// 🧱️ Stitched into the editor manifest by `crate::editor::model::create_energy_model_editor` — the
-/// kit's own `set-cell` action is kept and this window's authored verbs appended. `delete-zone` is
-/// NOT one of them any more: the inspector panel dispatches it from whatever window is active, and
-/// an action declared on a window kind stops being copied onto every other one, so it lives
-/// app-level in `crate::editor::model::inspector_action_definitions`.
+/// kit's own `set-cell` action is kept and this window's authored verbs appended; `delete-zone` is a command of the artifact.
 pub fn definition() -> WindowKindDefinition {
     let kit = TableWindowKit::editable_window_kind();
     let mut actions = kit.actions.clone();

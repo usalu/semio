@@ -4,8 +4,9 @@ import{afterAll,expect,test}from"bun:test";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyImageFullFieldsV1,readyImageFullLineV1,readyImageShortRefusalV1,readyRefusalV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../../🟦️.ts";
-import{READY_IMAGE_POLICY_V1,readyImageHostLimitedV1,readyImageShortV1,readyImageWritersV1}from"../../🖼️image-guard/🟦️.ts";
+import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyImageFullFieldsV1,readyImageFullLineV1,readyImageShortRefusalV1,readyImageSmallRefusalV1,readyRefusalV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../../🟦️.ts";
+import{READY_IMAGE_POLICY_V1,readyImageHostLimitedV1,readyImageShortV1,readyImageSmallFindingV1,readyImageWritersV1}from"../../🖼️image-guard/🟦️.ts";
+import budget from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json"with{type:"json"};
 import{DISK_WRITERS_V1,recoverNeedV1,type DiskWriterV1}from"../../../../../🌡️host-capacity/🧹️disk-recovery/🟦️.ts";
 
 import{readyImageReliefV1}from"../../🖼️image-guard/🟦️.ts";
@@ -120,4 +121,30 @@ test("an image below its low-water mark but above its need is collected in place
  expect(w.calls).toContain("workspace");
  expect(w.said.some(line=>line.includes("low-water mark")&&line.includes("Untergrenze"))).toBe(true);
  expect(w.updates.some(update=>update.refusal?.code==="image-short")).toBe(false);
+});
+
+test("every stage that writes into a partition with a declared need is a heal stage, so an image that is too small is named before the stage starts",()=>{
+ const letterOf=(id:string)=>(budget.partitions as Record<string,{directory:string}>)[id]!.directory.split("/").at(-1)!,withNeed=Object.entries(budget.partitions as Record<string,{needBytes?:unknown}>).filter(([,row])=>row.needBytes!==undefined).map(([id])=>letterOf(id));
+ const writing=Object.entries(READY_IMAGE_POLICY_V1.stages as Record<string,readonly string[]>).filter(([,letters])=>letters.some(letter=>withNeed.includes(letter))).map(([stage])=>stage);
+ expect(withNeed.length).toBeGreaterThan(0);expect(writing.length).toBeGreaterThan(0);
+ expect((READY_IMAGE_POLICY_V1.healStages as readonly string[]).filter(stage=>writing.includes(stage)).sort()).toEqual([...writing].sort());
+});
+
+test("the refusal of an image born too small names stage, image, size, need and host free space in both languages and says when it is looked at again",()=>{
+ const refusal=readyImageSmallRefusalV1("tools",{image:"tools",partition:"t",path:"/ws/.cache/b/t",sizeMegabytes:1417,neededMegabytes:6144,freeMegabytes:30_100});
+ expect(refusal.code).toBe("image-small");
+ for(const text of[refusal.en,refusal.de]){for(const part of["tools","/ws/.cache/b/t","1417","6144","30100","10"])expect(text).toContain(part);expect(text).not.toContain("{");}
+ expect(refusal.en).toContain("grows by itself");expect(refusal.de).toContain("wächst zwischen den Stufen von selbst");
+ expect(readyImageSmallRefusalV1("tools",{image:"tools",partition:"t",path:"/p",sizeMegabytes:1,neededMegabytes:2,freeMegabytes:null}).en).toContain("? MiB free");
+});
+
+test("an image born too small blocks only the stages that write into its partition, found by the folder letter of its declared name",()=>{
+ const letterOf=(image:string)=>(budget.partitions as Record<string,{directory:string}>)[image]!.directory.split("/").at(-1)!;
+ const small={id:"tools",state:"skipped",kind:"small",values:{image:"tools",from:1417,needed:6144,free:30_100}},held={id:"dependencies",state:"skipped",kind:"held",values:{image:"dependencies"}},unmeasured={...small,values:{image:"tools",from:1,needed:2,free:"?"}};
+ expect(readyImageSmallFindingV1("tools",[held,small],letterOf)).toEqual({image:"tools",partition:"t",sizeMegabytes:1417,neededMegabytes:6144,freeMegabytes:30_100});
+ expect(readyImageSmallFindingV1("dependencies",[held,small],letterOf)).toBeNull();
+ expect(readyImageSmallFindingV1("workspace",[small],letterOf)).toBeNull();
+ expect(readyImageSmallFindingV1("tools",[{id:"tools",state:"grown"},{id:"tools",state:"failed"}],letterOf)).toBeNull();
+ expect(readyImageSmallFindingV1("tools",[unmeasured],letterOf)?.freeMegabytes).toBeNull();
+ expect(readyImageSmallFindingV1("unknown-stage",[small],letterOf)).toBeNull();
 });

@@ -53,7 +53,7 @@
     "IfcProjectLibrary": 1,
     "IfcPropertySetTemplate": 8,
     "IfcRelDeclares": 2,
-    "IfcRelDefinesByTemplate": 6
+    "IfcRelDefinesByTemplate": 7
   },
   "containment": {
     "st-0": [
@@ -776,7 +776,7 @@
     "bm-2-y-F1": 0.839999999999,
     "bm-2-y-F2": 0.839999999997,
     "bm-2-y-F3": 0.839999999998,
-    "bm-3-incline-E3-F4": 1.191313626384,
+    "bm-3-incline-E3-F4": 1.191313626385,
     "bm-3-x-A1": 1.344,
     "bm-3-x-A2": 1.344,
     "bm-3-x-A3": 1.344,

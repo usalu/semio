@@ -6,7 +6,7 @@ use semio_framework::kernel::ActorId;
 use semio_framework::kernel::Rights;
 use semio_plugin_window_kits::AppActionRegistry;
 use semio_plugin_reactor_app::PluginApp;
-use semio_plugin_decl_app::mount_natural_file_actions;
+use semio_plugin_decl_app::mount_natural_file_commands;
 use semio_plugin_instance_app::VcsArtifactApp;
 use semio_plugin_decl_surface::ArtifactEditor;
 use semio_plugin_decl_surface::ArtifactViewer;
@@ -40,7 +40,7 @@ pub fn editor_surface<E: ArtifactEditor, PA: PluginApp + From<VcsArtifactApp<Edi
         def.io.artifact_schema = E::DOCUMENT_SCHEMA.to_string();
     }
     if let Some(codec) = E::natural_file_codec() {
-        mount_natural_file_actions(&mut def, codec);
+        mount_natural_file_commands(&mut def, codec);
     }
     stamp_app_contracts::<EditorApp<E>>(&mut def);
     SurfaceDeclaration { definition: def,original_factory:None, factory: Some(factory::<E, PA>), app_schema: app_schema::<E>, document_schema: E::DOCUMENT_SCHEMA, codec: artifact_codec_table::<EditorApp<E>>(), mutation_roster: None, rights: Rights::Write }
@@ -86,7 +86,7 @@ pub type ViewerSurfaceApp<V> = VcsArtifactApp<ViewerApp<V>, <V as ArtifactViewer
 /// 🌱️ Declares an editor whose only mounted constructor is its original retained producer.
 pub fn native_editor_surface<E:semio_plugin_decl_surface::OriginalArtifactEditorBirth,PA:PluginApp>(mut definition:AppDefinition,factory:semio_plugin_reactor_app::OriginalPluginAppFactory<PA>)->SurfaceDeclaration<PA>{
  if definition.io.artifact_schema.is_empty(){definition.io.artifact_schema=E::DOCUMENT_SCHEMA.into()}
- if let Some(codec)=E::natural_file_codec(){mount_natural_file_actions(&mut definition,codec)}
+ if let Some(codec)=E::natural_file_codec(){mount_natural_file_commands(&mut definition,codec)}
  stamp_app_contracts::<EditorApp<E>>(&mut definition);
  SurfaceDeclaration{definition,original_factory:Some(factory),factory:None,app_schema:E::app_schema,document_schema:E::DOCUMENT_SCHEMA,codec:artifact_codec_table::<EditorApp<E>>(),mutation_roster:None,rights:Rights::Write}
 }

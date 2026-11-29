@@ -8,7 +8,7 @@ export function assessCoverage(features, verdicts) {
     });
     const failing = patterns.flatMap(pattern => pattern.failing);
     const missing = patterns.filter(pattern => pattern.matched === 0).map(pattern => pattern.pattern);
-    const status = excluded ? "excluded" : failing.length > 0 ? "failed" : missing.length > 0 || gap || steps.length === 0 ? "unproven" : "passed";
+    const status = failing.length > 0 ? "failed" : missing.length > 0 || gap || (!excluded && steps.length === 0) ? "unproven" : excluded ? "excluded" : "passed";
     return { id, feature, verdicts: patterns.reduce((total, pattern) => total + pattern.matched, 0), failing, missing, gap, excluded, status, pass: status === "passed" || status === "excluded" };
   });
 }

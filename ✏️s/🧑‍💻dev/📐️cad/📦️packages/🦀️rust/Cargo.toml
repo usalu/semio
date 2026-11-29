@@ -35,4 +35,6 @@ path = "../../🧪️tests/📐️step-session/🦀️.rs"
 
 [dev-dependencies]
 parry3d = "0.17"
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }
 serde_json.workspace = true

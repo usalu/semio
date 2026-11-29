@@ -85,7 +85,7 @@ async fn action_patches_coalesce_by_id() {
     let sum = law(&base, &set(1000.0), |_| set(2000.0)).await;
     let patches = sum.beams.expect("beams").modified;
     assert_eq!(patches.len(), 1);
-    assert_eq!(patches[0].actions.as_ref().expect("actions").modified.len(), 1);
+    assert_eq!(patches[0].patch.actions.as_ref().expect("actions").modified.len(), 1);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -172,12 +172,12 @@ async fn nested_action_rows_obey_the_absorb_laws() {
     let remove_again = beam_actions(&base, En1994BeamsActionsRows { removed: vec![En1994BeamsActionsRemoved { id: "G-new".into(), index: 1 }], ..Default::default() });
     let mut cancelled = insert.clone();
     cancelled.absorb(remove_again.clone());
-    assert!(cancelled.beams.as_ref().expect("beams").modified[0].actions.is_none(), "insert then remove of the same action cancels: {cancelled:?}");
+    assert!(cancelled.beams.as_ref().expect("beams").modified[0].patch.actions.is_none(), "insert then remove of the same action cancels: {cancelled:?}");
     protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, insert.clone(), remove_again).await;
     let retouch = beam_actions(&base, En1994BeamsActionsRows { modified: vec![En1994BeamsActionsModified { id: "G-new".into(), patch: En1994BeamsActionsPatch { kind: Some(semio_s_artifact_norm_en1994_model::ActionKind::Imposed), ..Default::default() } }], ..Default::default() });
     let mut folded = insert.clone();
     folded.absorb(retouch.clone());
-    let lane = folded.beams.as_ref().expect("beams").modified[0].actions.as_ref().expect("actions");
+    let lane = folded.beams.as_ref().expect("beams").modified[0].patch.actions.as_ref().expect("actions");
     assert_eq!(lane.inserted[0].row.kind, semio_s_artifact_norm_en1994_model::ActionKind::Imposed);
     assert!(lane.modified.is_empty());
     protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, insert, retouch).await;

@@ -219,4 +219,3 @@ pub struct ContractApp(pub VcsArtifactApp<TestApp>, pub semio_plugin_mounted_own
             assert!(std::thread::panicking() || self.0.close_terminal_is_empty(), "original contract fixture requires explicit funded closure before Drop");
         }
     }
-//#endregion 🗝️RegisteredKeyedDispatchFixture

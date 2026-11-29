@@ -1,8 +1,8 @@
 //! 🗜️ A retained extruded boundary for simple planar polygon faces.
 
 use super::*;
-use semio_framework_3d_brep_construction::prism_boundary::MAX_PRISM_CORNERS as MAX_CORNERS;
-pub(super) use semio_framework_3d_brep_construction::prism_boundary::PrismBoundary;
+use semio_framework_3d_brep_solid_boundaries::prism_boundary::MAX_PRISM_CORNERS as MAX_CORNERS;
+pub(super) use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
 use semio_framework_3d_brep_representation::arena::{CoedgeId, LoopId};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;

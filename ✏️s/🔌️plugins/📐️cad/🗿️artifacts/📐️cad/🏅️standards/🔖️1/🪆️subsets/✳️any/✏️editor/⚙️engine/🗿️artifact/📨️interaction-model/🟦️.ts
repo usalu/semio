@@ -1,5 +1,6 @@
 /** 📨️ CAD editor artifact: the model document, the interaction messages and responses, the document history, the interaction snapshot and the runtime options. */
 import { SolidRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
+import type { LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { DisplayModel } from "../../🎬️actions/🖼️display-model/🟦️.ts";
@@ -28,7 +29,7 @@ export interface ModelDocument {
 /** 📨️ Portable command outcome envelope (`diff` + `data` + messages). */
 export interface InteractionMessage {
   readonly code: string;
-  readonly message: string;
+  readonly message: LocalizedLabel;
   readonly path?: string;
 }
 
@@ -59,7 +60,7 @@ export const EMPTY_INTERACTION_RESPONSE: InteractionResponse<null> = {
 export interface Modification {
   readonly id: string;
   readonly interactionId: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly result: InteractionResponse;
   readonly backwardsDiff: ModelDiff;
 }
@@ -119,7 +120,7 @@ export class DocumentHistory {
 export interface Diagnostic {
   readonly severity: "info" | "warning" | "error";
   readonly code: string;
-  readonly message: string;
+  readonly message: LocalizedLabel;
 }
 
 /** 📜️ Host frame while a nested interaction session is active (chain via `outer`). */

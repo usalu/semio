@@ -12,6 +12,7 @@ pub const INSTANCE_SOURCE: &str = concat!(
     include_str!("🦀️.rs"),
     include_str!("▶️invocation/🦀️.rs"),
     include_str!("▶️invocation/🚀️burst/🦀️.rs"),
+    include_str!("▶️invocation/🚀️burst/🧭️control/🦀️.rs"),
     include_str!("▶️invocation/🧭️control/🦀️.rs"),
     include_str!("▶️invocation/💾️memory/🦀️.rs"),
     include_str!("▶️invocation/📞️host/🦀️.rs"),

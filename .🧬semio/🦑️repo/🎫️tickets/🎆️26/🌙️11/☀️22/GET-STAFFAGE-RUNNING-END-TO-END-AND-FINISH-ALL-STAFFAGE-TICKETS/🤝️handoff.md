@@ -243,3 +243,8 @@ Goal of the dev: "Get staffage running end to end. Many assets were interrupted 
 - Between 04:05 and 11:48, every `🗑️generated` folder under `🎫️tickets/🎆️26/🌙️11/*/*` was deleted by someone outside this lane, and the runner processes of this ticket ended. That lost the model-catalog rerun (15 of 36 shards green at 04:04), the suite round results (111 suites green, recorded in `📈️progress-2026-11-28-0130.md`) and the matrix-final summary (94,038 cells, 0 fail, 375 assets, same report).
 - Restarted 11:50: `final-lane.sh all 12 final2` (3 lanes, claim lock) and `verify.sh 0|1 2` (all suites again).
 - All lane reports are FINAL: CL-T4, CL-T5, CL-T6, CX-JSON, CX-FLOW, CL-B, CL-P, CX-PM. Every known model-catalog red is cured.
+
+## 2026-11-29 00:25 coordinator: FINAL
+
+- Final proofs on the final code, all green: full matrix 94,038 cells with 0 fail (375 assets); `🧊️model-catalog` 36 of 36 shards; 128 of 128 staffage suites with 4,798 tests passed and 0 failed. Summary: `🏁️closing-final.md`.
+- `🗑️generated` deleted; inputs and reports kept. Tickets K and U closed.

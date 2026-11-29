@@ -18,7 +18,7 @@ fn definition_declares_the_page_canvas() {
     assert_eq!(def.id, WINDOW_KIND_ID);
     assert_eq!(def.body_key, BODY_KEY);
     assert!(def.actions.iter().any(|action| action.id == "canvasPointerDown"));
-    let edits = page::edit_action_definitions();
+    let edits = page::edit_command_definitions();
     for id in ["insert-text", "insert-rectangle", "insert-image"] {
         assert!(edits.iter().any(|action| action.id == id), "{id} is an app-roster edit verb");
         assert!(!def.actions.iter().any(|action| action.id == id), "the page canvas does not claim the shared edit verb {id}");

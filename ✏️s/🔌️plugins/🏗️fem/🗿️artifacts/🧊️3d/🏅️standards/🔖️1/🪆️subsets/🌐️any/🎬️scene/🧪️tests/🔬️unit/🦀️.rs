@@ -95,7 +95,7 @@ fn solid_surfaces_share_positions_and_preserve_every_boundary_face() {
         assert_eq!(Some(positions.len() as u64 / 3), fixture.get("boundaryVertices").and_then(Value::as_u64));
         assert_eq!(Some(indices.len() as u64), fixture.get("expandedVertices").and_then(Value::as_u64));
         assert_eq!(Some(indices.len() as u64 / 3), fixture.get("faces").and_then(Value::as_u64));
-        let mut expected: Vec<_> = solid.boundary_tris.iter().map(|face| oriented_face(face.map(|index| solid.points[index as usize]))).collect();
+        let mut expected: Vec<_> = solid.boundary_tris.iter().map(|face| oriented_face(face.map(|index| solid.points[index as usize].map(fem3d_mesh_number)))).collect();
         let mut actual: Vec<_> = indices.chunks_exact(3).map(|face| oriented_face(std::array::from_fn(|corner| {
             let offset = face[corner].as_u64().unwrap() as usize * 3;
             std::array::from_fn(|axis| positions[offset + axis].as_f64().unwrap())
@@ -185,5 +185,35 @@ fn an_unmeshable_solid_is_marked_and_the_others_still_draw() {
         let label = find(&all, &fem3d_entity_target("solid", "bad").unwrap()).get("label").and_then(Value::as_str).unwrap().to_owned();
         assert!(label.starts_with(present) && !label.contains(absent) && !label.contains(" | "), "{locale:?}: {label}");
     }
+    retire(doc);
+}
+
+/// 🔢️ The significant digits of every number token of `json` (leading and trailing zeros and the exponent excluded), the widest first.
+fn widest_number_digits(json: &str) -> usize {
+    json.split(|character: char| !(character.is_ascii_digit() || matches!(character, '.' | '-' | '+' | 'e' | 'E')))
+        .filter(|token| token.chars().any(|character| character.is_ascii_digit()))
+        .map(|token| {
+            let mantissa = token.split(['e', 'E']).next().unwrap_or(token);
+            let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+            digits.trim_start_matches('0').trim_end_matches('0').len()
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// 📏️ LAW: every number of a solid mesh entry carries at most [`FEM3D_MESH_SIGNIFICANT_DIGITS`] significant digits and a deformed, stress-coloured House scene stays within twice the bytes of the plain one. The House results surface faulted at `items 4098 > 4097` when full-precision deformed coordinates inflated its meshes to 7 MB.
+#[test]
+fn deformation_does_not_inflate_the_emitted_mesh_bytes() {
+    let doc = semio_s_artifact_fem_3d_io::examples::house::build().expect("house");
+    let mesh_nodes: Vec<(usize, String)> = mesh_preview::fem3d_mesh_preview(&doc).expect("mesh").iter().flat_map(|solid| solid.node_ids.iter().map(|id| id.as_str().to_owned())).enumerate().collect();
+    let displacements: HashMap<String, [f64; 6]> = mesh_nodes.iter().map(|(index, id)| (id.clone(), [(*index as f64 * 0.7311).sin() * 0.00123456789, (*index as f64 * 1.37).cos() * 0.00098765432, (*index as f64 * 0.31).sin() * 0.0021357911, 0.0, 0.0, 0.0])).collect();
+    let stress: HashMap<String, f64> = mesh_nodes.iter().map(|(index, id)| (id.clone(), (*index as f64 * 0.918273645).sin().abs() * 3.1415926e6)).collect();
+    let (plain, _) = fem3d_scene_parts(&doc, None, doc.analysis.deformation_scale, None, semio_plugin::Locale::En).unwrap();
+    let (deformed, _) = fem3d_scene_parts(&doc, Some(&displacements), doc.analysis.deformation_scale, Some(&stress), semio_plugin::Locale::En).unwrap();
+    let solids = |json: &str| semio_framework_pack_json::parse(json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("meshes").as_array().expect("array").iter().filter(|mesh| mesh.get("id").and_then(Value::as_str).is_some_and(|id| id.starts_with("solid-"))).map(|mesh| semio_framework_pack_json::to_string(mesh)).collect::<Vec<_>>().concat();
+    let (plain_solids, deformed_solids) = (solids(&plain), solids(&deformed));
+    eprintln!("MESHBYTES plain={} deformed={}", plain_solids.len(), deformed_solids.len());
+    assert!(widest_number_digits(&deformed_solids) <= FEM3D_MESH_SIGNIFICANT_DIGITS, "{} digits", widest_number_digits(&deformed_solids));
+    assert!(deformed_solids.len() <= 2 * plain_solids.len(), "{} > 2 * {}", deformed_solids.len(), plain_solids.len());
     retire(doc);
 }

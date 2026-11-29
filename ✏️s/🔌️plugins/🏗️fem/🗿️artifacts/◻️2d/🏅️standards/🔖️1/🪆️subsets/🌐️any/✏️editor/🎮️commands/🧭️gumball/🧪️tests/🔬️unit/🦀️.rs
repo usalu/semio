@@ -149,3 +149,61 @@ async fn stream_ticks_in_flight_together_never_lose_the_gesture() {
     assert_eq!(x_of(&app, "n1"), before, "and undo restores it exactly");
     close(&mut app);
 }
+
+fn node_target(id: &str) -> String {
+    semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_target_id(semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_NODE, id).expect("node identity")
+}
+
+fn panel_projection(app: &mut Fem2dApp) -> String {
+    use semio_s_artifact_fem_2d_editor_panels::editor::fem2d::panels::artifact::{BODY_KEY, TREE_NAMESPACE};
+    let opened = ["materials", "sections"].into_iter().map(|suffix| semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: format!("{TREE_NAMESPACE}.{suffix}"), open: Some(true), offset: 0, rows: 8 }).collect();
+    let view = semio_plugin::ViewModel { tree_windows: opened, tree_viewport_rows: Some(512), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, BODY_KEY, &view, app.1.cx())).expect("the artifact tree window refreshes without a receipt fault")
+}
+
+/// 🌳️ LAW: a streamed gumball translate or axis scale commits exactly one history row, and the artifact tree window still refreshes after it, after the next gesture and after its undo; a refresh never faults on a semantic receipt that differs from its original receiving grant, so the instance keeps its history.
+#[semio_framework_async_macros::async_test]
+async fn a_streamed_translate_or_axis_scale_keeps_the_artifact_tree_window_refreshable() {
+    let mut app = fem2d_mounted_app();
+    streamed_translate_and_axis_scale_refresh_roundtrip(&mut app).await;
+    close(&mut app);
+}
+
+/// 🌐️ LAW: the same streamed translate and axis scale commit followed by tree window refreshes terminates, one history row per gesture, on the route that carries the browser's real issued grant (the interactive component's per-turn grant, the browser shard's turn fuel, the host lifetime), where a quote above that grant faults on its semantic receipt.
+#[semio_framework_async_macros::async_test]
+async fn a_streamed_translate_or_axis_scale_refreshes_the_tree_under_the_browsers_issued_grant() {
+    let mut app = fem2d_mounted_app();
+    let _fuel = semio_plugin::artifact_app_laws::arm_host_turn_fuel(50_000_000);
+    let _grant = semio_plugin::artifact_app_laws::arm_host_turn_grant(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+    let _lifetime = semio_plugin::artifact_app_laws::arm_host_lifetime(app.1.cx());
+    streamed_translate_and_axis_scale_refresh_roundtrip(&mut app).await;
+    close(&mut app);
+}
+
+async fn streamed_translate_and_axis_scale_refresh_roundtrip(app: &mut Fem2dApp) {
+    let idle = panel_projection(app);
+    let ridge = node_target("ridge");
+    let pair = vec![node_target("n1"), node_target("ridge")];
+    let before = x_of(&*app, "ridge");
+    let translate = |dx: f64, phase: &str| Fem2dCommand::TranslateSelection(TranslateSelection { ids: vec![ridge.clone()], dx, dy: 0.0, dz: 0.0, phase: Some(phase.into()), reason: None });
+    for (dx, phase) in [(0.25, "stream"), (0.75, "stream")] {
+        assert!(dispatch_rows(app, translate(dx, phase)).await.is_empty(), "a stream tick is no history");
+        panel_projection(app);
+    }
+    let rows = dispatch_rows(app, translate(0.75, "commit")).await;
+    assert_eq!(rows.len(), 1, "the translate commit is one history row: {rows:?}");
+    assert_ne!(panel_projection(app), idle, "the tree shows the moved node");
+    assert_eq!(x_of(&*app, "ridge"), before + 0.75);
+    let scale = |sx: f64, phase: &str| Fem2dCommand::ScaleSelection(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::gumball::scale_selection::ScaleSelection { ids: pair.clone(), sx, sy: 1.0, sz: 1.0, phase: Some(phase.into()), reason: None });
+    for (sx, phase) in [(1.1, "stream"), (1.4, "stream")] {
+        assert!(dispatch_rows(app, scale(sx, phase)).await.is_empty(), "a stream tick is no history");
+        panel_projection(app);
+    }
+    let rows = dispatch_rows(app, scale(1.4, "commit")).await;
+    assert_eq!(rows.len(), 1, "the axis scale commit is one history row: {rows:?}");
+    panel_projection(app);
+    history_verb(app, "undo").await;
+    history_verb(app, "undo").await;
+    panel_projection(app);
+    assert_eq!(x_of(&*app, "ridge"), before, "both gestures undo exactly");
+}

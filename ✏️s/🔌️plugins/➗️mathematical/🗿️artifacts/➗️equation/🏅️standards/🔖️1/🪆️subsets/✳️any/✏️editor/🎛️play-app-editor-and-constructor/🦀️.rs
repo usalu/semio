@@ -197,6 +197,10 @@ impl ArtifactEditor for EquationPlayApp {
         command.dispatch(doc, cfg)
     }
 
+    fn interaction_topology(doc: &ArtifactView<'_, EquationSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(artifact_panel::interaction_topology(&doc.snapshot.graph, &doc.snapshot.geometry))
+    }
+
     /// 🎞️ `"result:out"` exports the active algorithm's per-node overlay (topo order/connected
     /// components/SCC group/BFS distance — the port recipe's `computation.equation`-kinded output);
     /// `"artifact:out"` replicates `ArtifactApp::export_media`'s default whole-document-pack behavior
@@ -221,6 +225,7 @@ impl ArtifactEditor for EquationPlayApp {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, EquationSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let node = match body_key {
+            MATH_PLAY_BODY_ARTIFACT => artifact_panel::render(&doc.snapshot.graph, &doc.snapshot.geometry, artifact_panel::labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, MATH_PLAY_BODY_ARTIFACT)),
             MATH_PLAY_BODY_GRAPH => graph_window::render(&doc.snapshot.graph.clone(), &graph_window::config::current(cfg).cloned().unwrap_or_default().camera, view_state.locale),
             MATH_PLAY_BODY_GEOMETRY => geometry_window::render(&doc.snapshot.geometry.clone(), view_state.locale),
             _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -252,13 +257,15 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
         .window_kind_def(graph_window::definition())
         .window_kind_def(geometry_window::definition())
         .default_layout(edit::layout())
-        .mutation("editEquation", LocalizedLabel::native("Edit Equation", "Gleichung bearbeiten"))
-        .mutation("setAlgorithm", LocalizedLabel::native("Set Algorithm", "Algorithmus festlegen"))
-        .mutation("setDirected", LocalizedLabel::native("Set Directed", "Gerichtet festlegen"))
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction_definition())
+        .mutation_command("editEquation", LocalizedLabel::native("Edit Equation", "Gleichung bearbeiten"), "document")
+        .mutation_command("setAlgorithm", LocalizedLabel::native("Set Algorithm", "Algorithmus festlegen"), "document")
+        .mutation_command("setDirected", LocalizedLabel::native("Set Directed", "Gerichtet festlegen"), "document")
         .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
-        .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
+        .mutation_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document")
         .action_with(semio_plugin::ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), semio_plugin::ActionKind::View, "camera"))
-        .mutation("editPoints", LocalizedLabel::native("Edit Points", "Punkte bearbeiten"))
+        .mutation_command("editPoints", LocalizedLabel::native("Edit Points", "Punkte bearbeiten"), "document")
         .action_interactive_job("editEquation", InteractiveJobClassification::Migrated)
         .action_interactive_job("setAlgorithm", InteractiveJobClassification::Migrated)
         .action_interactive_job("setDirected", InteractiveJobClassification::Migrated)
@@ -266,15 +273,15 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("addNode", InteractiveJobClassification::Migrated)
         .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
         .action_interactive_job("editPoints", InteractiveJobClassification::Migrated)
-        .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), semio_plugin::ActionKind::Mutation, "panel-left"))
+        .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
-        .action_args("setActiveExample", vec![
+        .command_args("setActiveExample", vec![
             ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])
                 .required()
                 .default_value(&crate::examples::demo::ID),
         ])
-        .action_args("setAlgorithm", vec![
+        .command_args("setAlgorithm", vec![
             ActionArgDef::select("algorithm", LocalizedLabel::native("Algorithm", "Algorithmus"), vec![
                 ActionArgOption::new("topo", LocalizedLabel::native("Topological Order", "Topologische Ordnung")),
                 ActionArgOption::new("components", LocalizedLabel::native("Connected Components", "Zusammenhangskomponenten")),
@@ -282,10 +289,10 @@ pub fn create_equation_app() -> semio_plugin::AppDefinition {
                 ActionArgOption::new("bfs", LocalizedLabel::native("Breadth-First Distances", "Breitensuche-Distanzen")),
             ]).required(),
         ])
-        .action_args("setDirected", vec![
+        .command_args("setDirected", vec![
             ActionArgDef::toggle("directed", LocalizedLabel::native("Directed", "Gerichtet")).default_value(&true),
         ])
-        .action_args("addNode", vec![
+        .command_args("addNode", vec![
             ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&120.0),
             ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&80.0),
         ])

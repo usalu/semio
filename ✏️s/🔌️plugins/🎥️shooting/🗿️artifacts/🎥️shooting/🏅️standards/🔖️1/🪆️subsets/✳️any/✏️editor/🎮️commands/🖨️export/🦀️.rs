@@ -1,7 +1,7 @@
 //! 🖨️ Shooting play app commands — export the active shot (`exportActiveShot`) or every shot
 //! (`exportAllShots`) as icon-render requests. Shell effects, no operations either way. Two rows with
 //! one shared body: `app_commands!`'s `command_id()` is a static row→literal mapping, so each manifest
-//! `.shell_action(...)` owns its own payload (ticket 26/09/16/SHOOTING-PLUGIN-END-TO-END retired the
+//! `.shell_command(...)` owns its own payload (ticket 26/09/16/SHOOTING-PLUGIN-END-TO-END retired the
 //! payload-dependent `command_id` override this pair replaced).
 
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};

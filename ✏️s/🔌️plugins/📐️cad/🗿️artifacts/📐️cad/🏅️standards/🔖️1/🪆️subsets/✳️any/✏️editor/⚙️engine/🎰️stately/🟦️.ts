@@ -10,6 +10,7 @@ import { emptyMeshTransfer, solidRef } from "@semio-tech/framework/3d";
 import { type EdgeRef, type FaceRef, type VertexRef, type WireRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { initialContextForSpec, type InteractionSpec } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
 import { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { type LocalizedLabel, localizedLabelAssetName } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { listSpatialInteractionsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { type InteractionEvent } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
@@ -91,7 +92,7 @@ export function collectSpatialStatelyMachineTransitions(spec: InteractionSpec): 
           guard: tr.guard ?? null,
           transient: Boolean(tr.transient),
           ...(typeof tr.key === "string" && tr.key.length > 0 ? { key: tr.key } : {}),
-          ...(typeof tr.label === "string" && tr.label.length > 0 ? { label: tr.label } : {}),
+          ...(tr.label ? { label: tr.label } : {}),
         });
       }
     }
@@ -131,7 +132,7 @@ function mermaidForSpatialInteraction(spec: InteractionSpec, title: string): str
 }
 
 /** 📊️ Builds one view document for a loaded `InteractionSpec` (interaction metadata for labels/keys). */
-export function buildSpatialStatelyMachineViewForSpec(spec: InteractionSpec, meta: { readonly hostKey: string; readonly interactionLabel: string }): SpatialStatelyMachineView {
+export function buildSpatialStatelyMachineViewForSpec(spec: InteractionSpec, meta: { readonly hostKey: string; readonly interactionLabel: LocalizedLabel }): SpatialStatelyMachineView {
   const edges = collectSpatialStatelyMachineTransitions(spec);
   return {
     interactionId: spec.id,
@@ -141,7 +142,7 @@ export function buildSpatialStatelyMachineViewForSpec(spec: InteractionSpec, met
     initial: spec.machine.initial,
     states: buildSpatialStatelyStateViews(spec),
     edges,
-    mermaid: mermaidForSpatialInteraction(spec, `${meta.interactionLabel} (${spec.id})`),
+    mermaid: mermaidForSpatialInteraction(spec, `${localizedLabelAssetName(meta.interactionLabel)} (${spec.id})`),
     statelyRoutingNote:
       "Runtime applies `applyTransition` (guards/effects) in core; `StatelyStateEngine` then sends `{ type: '__advance', interactionKind, branch }` where `branch` is the transition index for that `from` state and `on` event (same order as `edges`).",
   };

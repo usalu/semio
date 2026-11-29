@@ -159,7 +159,11 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
         };(declaration,quote!(#value_crate::retirement::ShellCursor<#cursor_name #ty_generics>),quote!(match self{#(#arms),*}))
     };
     let components = field_types(input);
-    let ready = match &input.data {
+    let mut recursive = false;
+    for attribute in input.attrs.iter().filter(|attribute| attribute.path().is_ident("retire_owned")) {
+        attribute.parse_nested_meta(|meta| if meta.path.is_ident("recursive") { recursive = true; Ok(()) } else { Err(meta.error("expected `recursive`")) })?;
+    }
+    let ready = if recursive { quote! { true } } else { match &input.data {
         Data::Struct(data) => {
             let fields = data.fields.iter().enumerate().map(|(index,_)| field_access(&data.fields,index));
             quote! { true #(&& #value_crate::retirement::RetireOwned::retirement_ready(&self.#fields))* }
@@ -173,8 +177,8 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
             quote! { match self { #(#arms),* } }
         }
         Data::Union(_) => unreachable!(),
-    };
-    let cold = match &input.data {
+    } };
+    let cold_plain = match &input.data {
         Data::Struct(data) => {
             let fields = data.fields.iter().enumerate().map(|(index,_)| field_access(&data.fields,index));
             quote! { Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_bytes(&self.#fields)?)))* }
@@ -189,6 +193,15 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
         }
         Data::Union(_) => unreachable!(),
     };
+    let cold = if recursive { quote! {
+        thread_local! { static DEPTH: ::std::cell::Cell<usize> = const { ::std::cell::Cell::new(0) }; }
+        struct Guard;
+        impl Drop for Guard { fn drop(&mut self) { DEPTH.with(|depth| depth.set(depth.get() - 1)); } }
+        if DEPTH.with(|depth| depth.get()) >= 64 { return None }
+        DEPTH.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        #cold_plain
+    } } else { cold_plain };
     let release = match &input.data {
         Data::Struct(data) => {
             let (pattern, values) = destructure_fields(name,&data.fields,None);

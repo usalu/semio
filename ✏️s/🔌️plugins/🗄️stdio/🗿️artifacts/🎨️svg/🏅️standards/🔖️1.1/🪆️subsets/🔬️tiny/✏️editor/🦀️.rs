@@ -268,6 +268,7 @@ impl ArtifactEditor for SvgTinyEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => main::render(doc.snapshot).map(semio_plugin::built_to_component_tree),
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.svg@1.1/tiny#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.svg@1.1/tiny#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
@@ -291,23 +292,23 @@ impl editing::SnapshotEditingEditor for SvgTinyEditor {
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_svg_tiny_editor() -> semio_plugin::AppDefinition {
-    let builder = Editor::builder(SVG_TINY_DIALECT).document(["semio", "svg"]).icon_id("image").mode_def(edit::definition()).default_mode_id(edit::MODE_ID).window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID)).action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
+    let builder = Editor::builder(SVG_TINY_DIALECT).document(["semio", "svg"]).icon_id("image").mode_def(edit::definition()).default_mode_id(edit::MODE_ID).window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID)).command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(semio_plugin::ActionDefinition::new(STRIP_NON_TINY_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Strip to SVG Tiny", "Auf SVG Tiny reduzieren"), semio_plugin::ActionKind::Mutation, "scissors"))
+        .command(semio_plugin::CommandDefinition::new(STRIP_NON_TINY_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Strip to SVG Tiny", "Auf SVG Tiny reduzieren"), "document", "scissors", semio_plugin::ActionKind::Mutation))
         .action_describe(STRIP_NON_TINY_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Removes every element and presentation attribute that SVG Tiny 1.1 excludes; undo restores them at their exact positions.", "Entfernt jedes Element und Darstellungsattribut, das SVG Tiny 1.1 ausschließt; Rückgängig stellt sie an ihren genauen Positionen wieder her."))
         .action_interactive_job(STRIP_NON_TINY_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(semio_plugin::ActionDefinition::new(STAMP_BASE_PROFILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Stamp Base Profile", "Basisprofil stempeln"), semio_plugin::ActionKind::Mutation, "tag"))
-        .action_args(STAMP_BASE_PROFILE_ACTION_ID, vec![
+        .command(semio_plugin::CommandDefinition::new(STAMP_BASE_PROFILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Stamp Base Profile", "Basisprofil stempeln"), "document", "tag", semio_plugin::ActionKind::Mutation))
+        .command_args(STAMP_BASE_PROFILE_ACTION_ID, vec![
             semio_plugin::ActionArgDef::text("baseProfile", semio_ui_locale::LocalizedLabel::native("Base profile", "Basisprofil")).min_length(0),
             semio_plugin::ActionArgDef::text("version", semio_ui_locale::LocalizedLabel::native("Version", "Version")).min_length(0),
         ])
         .action_describe(STAMP_BASE_PROFILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Sets the root element's baseProfile and version declaration; an empty value clears it.", "Setzt die baseProfile- und version-Angabe des Wurzelelements; ein leerer Wert löscht sie."))
         .action_interactive_job(STAMP_BASE_PROFILE_ACTION_ID, InteractiveJobClassification::Migrated)
         ;
-    editing::snapshot_edit_actions_with(builder).build_definition()
+    editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest
 
@@ -316,3 +317,16 @@ pub fn create_svg_tiny_editor() -> semio_plugin::AppDefinition {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_svg_tiny_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::SvgTinyEditor>(&definition, &(<super::SvgTinyEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

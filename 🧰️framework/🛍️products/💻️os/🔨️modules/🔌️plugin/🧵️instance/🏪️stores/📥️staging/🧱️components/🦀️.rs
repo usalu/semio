@@ -278,6 +278,8 @@ pub struct LocalInteraction<A: ArtifactApp> {
     /// overlay still names the picked id — Inspection reads this when the store does not.
     pub interaction_leftover_selection: Option<protocol::InteractionState>,
     pub interaction_leftover_ids: Vec<String>,
+    /// ↩️ The selection a document change pruned (a delete), held until the document names those ids again (its undo) so the restored layers are reselected; any pick or clear drops it.
+    pub interaction_pruned_selection: Option<BTreeMap<String, protocol::DomainSelection>>,
     /// 🌳️ One `DomainTopology` per `HierarchyProvider::UiTree` domain, derived from the LAST
     /// rendered `UiNode::Tree` carrying that `interaction_domain` (see `render`'s post-processing
     /// pass) — `resolve_domain_topology`'s cache for domains the app itself never supplies a
@@ -316,6 +318,7 @@ impl<A: ArtifactApp> LocalInteraction<A> {
             interaction_hover_owners: BTreeMap::new(),
             interaction_leftover_selection: None,
             interaction_leftover_ids: Vec::new(),
+            interaction_pruned_selection: None,
             interaction_ui_topology: HashMap::new(),
             interaction_topology_memo: None,
         }

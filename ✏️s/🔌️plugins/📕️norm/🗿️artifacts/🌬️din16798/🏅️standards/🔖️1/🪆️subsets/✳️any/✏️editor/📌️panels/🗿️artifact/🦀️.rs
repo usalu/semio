@@ -1,7 +1,9 @@
-//! 📄️ DIN EN 16798 play app panel — the document headline: family, check count, worst utilization, verdict.
+//! 📄️ DIN EN 16798 play app panel — the artifact tree: only the document's entity rows, groups and per-entity actions; the verdict and summary live in the checks window and the inspection panel.
 
-use semio_s_plugin_norm_compliance::NormHost;
-use crate::DinEn16798Family;
+use crate::modes::edit::windows::{checks, outliner};
+use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
+use semio_s_plugin_norm_app_surface::{render_artifact_tree, NormSelection, OutlinerContext};
+use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
@@ -19,8 +21,10 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-pub fn render(host: &NormHost<DinEn16798Family>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_summary(host, locale)
+/// 🗿️ The entity tree of the document, selection driven by the artifact's interaction domain.
+pub fn render(host: &crate::Host, selection: &NormSelection, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let state = selection.outliner_state_in(checks::INTERACTION_DOMAIN);
+    render_artifact_tree(&outliner::tree(host), &outliner::collections(), Some(crate::field_meta::din16798_field_meta), &OutlinerContext { report: host.report(), locale, controller_id, windows, state: &state })
 }
 //#endregion 🔖️Render
 

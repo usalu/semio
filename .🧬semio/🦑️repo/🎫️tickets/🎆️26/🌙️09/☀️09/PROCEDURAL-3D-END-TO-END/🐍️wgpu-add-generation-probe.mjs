@@ -22,7 +22,7 @@ const origin = process.env.SEMIO_PROBE_ORIGIN ?? "http://127.0.0.1:6118";
 const outRoot = join(import.meta.dir, "🗑️generated", process.env.SEMIO_PROBE_OUT ?? "wgpu-examples/generate");
 const settleSeconds = Number(process.env.SEMIO_PROBE_SETTLE ?? 60);
 const afterSeconds = Number(process.env.SEMIO_PROBE_AFTER ?? 120);
-const rowNeedle = process.env.SEMIO_PROBE_ROW ?? "addGeneration";
+const rowNeedle = process.env.SEMIO_PROBE_ROW ?? "add-generation";
 const examples = (process.env.SEMIO_PROBE_EXAMPLES ?? "hexagonal-mushroom-column").split(",").filter(Boolean);
 const viewport = { width: 1440, height: 900 };
 mkdirSync(outRoot, { recursive: true });
@@ -49,11 +49,19 @@ for (const example of examples) {
   const outDir = join(outRoot, example);
   mkdirSync(outDir, { recursive: true });
   const lines = [];
+  const packageLoads = [];
   const t0 = Date.now();
   const at = () => Date.now() - t0;
   const page = await browser.newPage({ viewport });
+  if (process.env.SEMIO_PROBE_DIAGNOSTICS === "1") await page.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   page.on("console", (m) => lines.push(`${at()} ${m.type()} ${m.text().slice(0, 4000)}`));
   page.on("pageerror", (e) => lines.push(`${at()} pageerror ${String(e).slice(0, 1200)}`));
+  page.on("response", response => {
+    const filename = new URL(response.url()).pathname.split("/").at(-1);
+    if (/^(?:semio_hub_(?:flow|procedural)_component|semio_s_plugin_flow_(?:brep|math)_component)\.core[0-9]*\.wasm$/.test(filename ?? "")) {
+      packageLoads.push({ path: response.url(), status: response.status(), bytes: Number(response.headers()["content-length"]) || null });
+    }
+  });
   const has = (needle) => lines.filter((line) => line.includes(needle));
 
   const dump = (windowId) =>
@@ -106,27 +114,27 @@ for (const example of examples) {
     return null;
   };
 
-  const pump = async (seconds, park = [3, 3]) => {
-    for (let tick = 0; tick < seconds * 5; tick += 1) {
-      await page.waitForTimeout(200);
-      await page.mouse.move(park[0] + (tick % 2), park[1]).catch(() => {});
-    }
-  };
-
   const converged = async (surfaceNeedle) => {
     const ids = (await dump(undefined))?.structure?.windowIds ?? [];
     let scenePasses = 0;
-    for (const id of ids) scenePasses = Math.max(scenePasses, (await dump(id))?.stats?.scenePasses ?? 0);
+    let generations = null;
+    for (const id of ids) {
+      const snapshot = await dump(id);
+      scenePasses = Math.max(scenePasses, snapshot?.stats?.scenePasses ?? 0);
+      if (id === "generation3d-generations" && Array.isArray(snapshot?.structure?.nodes)) {
+        generations = snapshot.structure.nodes.map(node => String(node.path ?? "")).filter(path => /generation\.generation-\d+$/u.test(path));
+      }
+    }
     const traces = world3dTraces();
     const meshy = Object.entries(traces).filter(([id, trace]) => (!surfaceNeedle || id.includes(surfaceNeedle)) && trace.stateMeshes > 0 && (trace.instances > 0 || trace.lines > 0));
     const geometry = geometryEvidence(surfaceNeedle);
     const alert = await page.evaluate(() => document.querySelector('[role="alert"]')?.textContent?.trim()?.slice(0, 200) ?? null).catch(() => null);
-    return { scenePasses, meshy: meshy.map(([id, trace]) => ({ surface: id, ...trace })), geometry, alert, ok: scenePasses > 0 && meshy.length > 0 && geometry !== null && !alert };
+    return { generations, scenePasses, meshy: meshy.map(([id, trace]) => ({ surface: id, ...trace })), geometry, alert, ok: scenePasses > 0 && meshy.length > 0 && geometry !== null && !alert };
   };
 
   const url = `${origin}/?plugin=generation3d&mode=generate&example=${encodeURIComponent(example)}`;
   await page.goto(url, { waitUntil: "domcontentloaded" }).catch((error) => lines.push(`${at()} gotoerror ${String(error).slice(0, 300)}`));
-  await pump(settleSeconds);
+  await page.waitForTimeout(settleSeconds * 1000);
 
   const windowIds = (await dump(undefined))?.structure?.windowIds ?? [];
   const plan = dockPlan();
@@ -181,6 +189,7 @@ for (const example of examples) {
   const before = await converged("generate-preview");
   const generationsBefore = has("addGeneration").length;
   let clicked = null;
+  let clickStartedMs = null;
   if (targets.length > 0) {
     const point = targets[0].page;
     const downsBefore = await page.evaluate(() => globalThis.__semioProbePointer?.downs ?? 0).catch(() => 0);
@@ -202,6 +211,7 @@ for (const example of examples) {
     }
     const hitUnderPointer = has("os_host pointer hit").at(-1) ?? null;
     lines.push(`${at()} PROBE settled samples=${settled}`);
+    clickStartedMs = at();
     await page.mouse.click(point[0], point[1]);
     await page.waitForTimeout(600);
     const downsAfter = await page.evaluate(() => globalThis.__semioProbePointer?.downs ?? 0).catch(() => 0);
@@ -212,10 +222,10 @@ for (const example of examples) {
   let after = before;
   let firstMs = null;
   let stable = 0;
-  for (let second = 0; second < afterSeconds && stable < 2; second += 1) {
-    await pump(1);
+  for (let second = 0; clicked?.delivered > 0 && second < afterSeconds && stable < 2; second += 1) {
+    await page.waitForTimeout(1000);
     after = await converged("generate-preview");
-    if (after.ok) {
+    if (after.ok && before.generations && after.generations?.some(path => !before.generations.includes(path))) {
       firstMs ??= at();
       stable += 1;
     } else stable = 0;
@@ -229,10 +239,12 @@ for (const example of examples) {
     found,
     clicked,
     dispatched: has("addGeneration").length - generationsBefore,
-    verdict: after.ok ? "pass" : targets.length === 0 ? blockedVerdict(found) : clicked && clicked.delivered === 0 ? "blocked-no-pointer" : "fail",
+    verdict: stable >= 2 ? "pass" : targets.length === 0 ? blockedVerdict(found) : clicked?.delivered === 0 ? "blocked-no-pointer" : "fail",
     timeToMeshSeconds: firstMs === null ? null : Math.round(firstMs / 10) / 100,
-    before: { ok: before.ok, meshy: before.meshy },
-    after: { ok: after.ok, meshy: after.meshy, geometry: after.geometry, alert: after.alert },
+    clickToMeshSeconds: firstMs === null || clickStartedMs === null ? null : Math.round((firstMs - clickStartedMs) / 10) / 100,
+    before: { ok: before.ok, meshy: before.meshy, generations: before.generations },
+    after: { ok: after.ok, meshy: after.meshy, geometry: after.geometry, alert: after.alert, generations: after.generations },
+    packageLoads,
     windowIds,
   };
   results.push(row);
@@ -245,4 +257,5 @@ for (const example of examples) {
 
 writeFileSync(join(outRoot, "results.json"), JSON.stringify({ origin, results }, null, 2));
 await browser.close();
+if (!results.length || results.some(row => row.verdict !== "pass")) process.exitCode = 1;
 console.log("DONE", JSON.stringify({ pass: results.filter((row) => row.verdict === "pass").length, total: results.length, out: outRoot }, null, 2));

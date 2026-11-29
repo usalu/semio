@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.structure",
   "version": "1.0.0",
-  "label": "Structure",
-  "description": "Structural analysis base model definition assets.",
+  "label": {
+    "native": { "en": "Structure", "de": "Tragwerk" },
+    "reuse": { "en": "Structure", "de": "Tragwerk" }
+  },
+  "description": {
+    "native": { "en": "Structural analysis base model definition assets.", "de": "Basis-Assets der Modelldefinition für die Tragwerksanalyse." },
+    "reuse": { "en": "Structural analysis base model definition assets.", "de": "Basis-Assets der Modelldefinition für die Tragwerksanalyse." }
+  },
   "kinds": ["attribute", "property", "stat", "transformation", "typology"]
 }

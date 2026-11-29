@@ -60,9 +60,9 @@ try {
   const dependents = {B1: await shownCache("B1"), B2: await shownCache("B2"), C1: await shownCache("C1"), F1: await shownCache("F1")};
   record("recalc:dependents-shown-before-save", dependents.B1 === "8" && dependents.B2 === "6" && dependents.C1 === "4" && dependents.F1 === "7", `after A1=4 the Details pane shows cached B1=${dependents.B1} (want 8) B2=${dependents.B2} (want 6) C1=${dependents.C1} (want 4) F1=${dependents.F1} (want 7)`);
 
-  await s.clickAction("undo");
+  await press(`${mod}+z`);
   const undone = await waitFor(20_000, async () => (await value("Calc", "A1")) === "2");
-  await s.clickAction("redo");
+  await press(`${mod}+Shift+z`);
   const redone = await waitFor(20_000, async () => (await value("Calc", "A1")) === "4");
   record("undo-redo:A1", !!undone && !!redone, `undo→2 ${!!undone}, redo→4 ${!!redone}`);
 
@@ -140,6 +140,14 @@ try {
   await waitFor(60_000, async () => page.evaluate(() => [...document.querySelectorAll('[role="grid"] input[aria-label="A1"]')].some(e => (e as HTMLInputElement).value === "ID")));
   const strictA1 = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] input[aria-label="A1"]')].map(e => (e as HTMLInputElement).value));
   record("open:strict", strictOpen.opened.length > 0 && (await owners()).includes("s.stdio.xlsx@ecma-376/strict#editor") && strictA1.includes("ID"), `windows=${strictOpen.opened.length} A1=${JSON.stringify(strictA1)} owners=${JSON.stringify(await owners())}`);
+  const gridNode = () => page.evaluate(() => { const g = document.querySelector('[role="grid"]'); const w = window as unknown as {__d1Grid?: Element}; if (g && !w.__d1Grid) w.__d1Grid = g; return g ? g === w.__d1Grid : null; });
+  await gridNode();
+  const stable: Array<boolean | null> = [];
+  for (let i = 0; i < 12; i++) { await page.waitForTimeout(500); stable.push(await gridNode()); }
+  record("large-sheet:stays-mounted", stable.every(v => v === true), `samples=${JSON.stringify(stable)}`);
+  const scrollTo = (top: number) => page.evaluate(top => { const e = document.querySelector<HTMLElement>('[role="grid"] [data-slot="table-window-scroll"]'); if (e) e.scrollTop = top < 0 ? e.scrollHeight : top; return !!e; }, top);
+  const bottomReached = (await waitFor(30_000, async () => { await scrollTo(-1); return page.evaluate(() => [...document.querySelectorAll('[role="grid"] input[aria-label]')].some(e => Number(/^A(\d+)$/.exec(e.getAttribute("aria-label") ?? "")?.[1] ?? 0) >= 90)); })) !== null;
+  record("large-sheet:bottom-row-reachable", bottomReached, `scrolling the 51-row sheet to the bottom materialises its last grid rows (A90 or beyond)`);
   await shot("03-strict");
   await s.closeWindows(strictOpen.opened);
 

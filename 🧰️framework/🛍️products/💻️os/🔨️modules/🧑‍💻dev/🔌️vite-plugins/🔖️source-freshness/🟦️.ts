@@ -1,6 +1,7 @@
 /** 🔖️ The source freshness Vite plugins of the dev server: the unwatched segments, the react refresh coherence plugin, the freshness registry and the source watch and transform freshness plugins. */
 import { readdirSync, realpathSync, statSync, watch } from "node:fs";
 import { dirname, isAbsolute, join, normalize } from "node:path";
+import { unwatchedSegmentsV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import { filesystemBusyErrorV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 //#region 🔖️SourceFreshnessVitePlugins
@@ -12,8 +13,9 @@ import { filesystemBusyErrorV1 } from "../../../../../../🔨️modules/📁️f
  * `🤖️generated` and `.vscode` stay listed for the reason Vite's own `server.watch.ignored` once carried:
  * those files are config dependencies, so reacting to a registry or editor-settings rewrite restarts the
  * server in a loop.
+ * The list is derived from the watch policy (`🔨️modules/📁️filesystem/👁️watch-policy`), the one declaration the replica and the Nx watcher derive from too.
  * @see https://github.com/paulmillr/chokidar/blob/3.6.0/lib/fsevents-handler.js */
-export const UNWATCHED_REPOSITORY_SEGMENTS: readonly string[] = [".git", ".nx", ".vscode", ".🧬semio", ".cache", "node_modules", "dist", "target", "🤖️generated", "🗑️generated"];
+export const UNWATCHED_REPOSITORY_SEGMENTS: readonly string[] = unwatchedSegmentsV1("vite");
 
 /** 👁️ The repository's top-level source directories — every place a dev server's module graph can
  * legitimately import from, with the unwatchable stores above removed. Read from disk rather than

@@ -32,7 +32,7 @@ pub mod curve_ops;
 
 use semio_framework_3d_brep_vector::matrix::Frame3;
 use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
-use bspline::{curve_derivatives_rational, de_boor, KnotVector};
+use bspline::{basis_functions, curve_derivatives_rational_with, KnotVector};
 
 // #region 🔖️Curve3
 
@@ -211,8 +211,7 @@ impl Curve3 {
     pub fn derivatives(&self, t: f64, order: usize) -> Vec<Vec3> {
         match self {
             Curve3::Nurbs { knots, controls, weights } => {
-                let controls_h: Vec<Vec<f64>> = controls.iter().zip(weights).map(|(p, &w)| vec![p.x * w, p.y * w, p.z * w, w]).collect();
-                curve_derivatives_rational(knots, &controls_h, t, order).into_iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect()
+                curve_derivatives_rational_with(knots, t, order, 3, |i| vec![controls[i].x * weights[i], controls[i].y * weights[i], controls[i].z * weights[i], weights[i]]).into_iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect()
             }
             _ => (0..=order)
                 .map(|k| match k {
@@ -281,11 +280,15 @@ impl Curve3 {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn eval_nurbs_curve(knots: &KnotVector, controls: &[Pnt3], weights: &[f64], t: f64) -> Pnt3 {
-    let hx: Vec<f64> = controls.iter().zip(weights).map(|(p, w)| p.x * w).collect();
-    let hy: Vec<f64> = controls.iter().zip(weights).map(|(p, w)| p.y * w).collect();
-    let hz: Vec<f64> = controls.iter().zip(weights).map(|(p, w)| p.z * w).collect();
-    let w = de_boor(knots, weights, t);
-    Pnt3::new(de_boor(knots, &hx, t) / w, de_boor(knots, &hy, t) / w, de_boor(knots, &hz, t) / w)
+    let (span, p) = (knots.find_span(t), knots.degree);
+    let basis = basis_functions(knots, span, t);
+    let (mut x, mut y, mut z, mut w) = (0.0, 0.0, 0.0, 0.0);
+    for (j, n) in basis.iter().enumerate().take(p + 1) {
+        let (point, weight) = (controls[span - p + j], weights[span - p + j]);
+        let nw = n * weight;
+        (x, y, z, w) = (x + nw * point.x, y + nw * point.y, z + nw * point.z, w + nw);
+    }
+    Pnt3::new(x / w, y / w, z / w)
 }
 
 /// 🌀️ Converts a circular/elliptical arc over `domain` into an exact rational-quadratic NURBS,
@@ -440,8 +443,7 @@ impl Curve2 {
                 x * (-major_radius * t.sin()) + y * (minor_radius * t.cos())
             }
             Curve2::Nurbs { knots, controls, weights } => {
-                let controls_h: Vec<Vec<f64>> = controls.iter().zip(weights).map(|(p, &w)| vec![p.x * w, p.y * w, w]).collect();
-                let derivs = curve_derivatives_rational(knots, &controls_h, t, 1);
+                let derivs = curve_derivatives_rational_with(knots, t, 1, 2, |i| vec![controls[i].x * weights[i], controls[i].y * weights[i], weights[i]]);
                 Vec2::new(derivs[1][0], derivs[1][1])
             }
         }
@@ -458,8 +460,7 @@ impl Curve2 {
                 x * (-major_radius * t.cos()) + y * (-minor_radius * t.sin())
             }
             Curve2::Nurbs { knots, controls, weights } => {
-                let controls_h: Vec<Vec<f64>> = controls.iter().zip(weights).map(|(p, &w)| vec![p.x * w, p.y * w, w]).collect();
-                let derivs = curve_derivatives_rational(knots, &controls_h, t, 2);
+                let derivs = curve_derivatives_rational_with(knots, t, 2, 2, |i| vec![controls[i].x * weights[i], controls[i].y * weights[i], weights[i]]);
                 Vec2::new(derivs[2][0], derivs[2][1])
             }
         }
@@ -468,10 +469,15 @@ impl Curve2 {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn eval_nurbs_curve2(knots: &KnotVector, controls: &[Pnt2], weights: &[f64], t: f64) -> Pnt2 {
-    let hx: Vec<f64> = controls.iter().zip(weights).map(|(p, w)| p.x * w).collect();
-    let hy: Vec<f64> = controls.iter().zip(weights).map(|(p, w)| p.y * w).collect();
-    let w = de_boor(knots, weights, t);
-    Pnt2::new(de_boor(knots, &hx, t) / w, de_boor(knots, &hy, t) / w)
+    let (span, p) = (knots.find_span(t), knots.degree);
+    let basis = basis_functions(knots, span, t);
+    let (mut x, mut y, mut w) = (0.0, 0.0, 0.0);
+    for (j, n) in basis.iter().enumerate().take(p + 1) {
+        let (point, weight) = (controls[span - p + j], weights[span - p + j]);
+        let nw = n * weight;
+        (x, y, w) = (x + nw * point.x, y + nw * point.y, w + nw);
+    }
+    Pnt2::new(x / w, y / w)
 }
 
 // #endregion 🔖️Curve2

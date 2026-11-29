@@ -1,0 +1,14 @@
+[
+  {"op": "loft", "scale": "100", "solid": "chain-guard-strap-front", "like": "tube-head", "z": {"elevation": 4.9995, "front": 4.9995, "plan": 8.5995}},
+  {"op": "discs", "scale": "50", "solid": "rear-hub", "z": {"plan": 5.001}},
+  {"op": "loft", "scale": "50", "solid": "forearm-l"},
+  {"op": "loft", "scale": "50", "solid": "forearm-r"},
+  {"op": "loft", "scale": "50", "solid": "fingers-r-3", "like": "glove-r", "z": {"elevation": 8.0085, "front": 14.6145, "plan": 16.9265}},
+  {"op": "loft", "scale": "50", "solid": "fingers-l-3", "like": "glove-l", "z": {"elevation": 1.9905, "front": 14.6145, "plan": 16.9265}},
+  {"op": "discs", "scale": "50", "solid": "front-hub", "z": {"plan": 5.001}},
+  {"op": "loft", "scale": "50", "solid": "helmet"},
+  {"op": "trace", "scale": "100", "view": "elevation", "solids": ["tail-lamp"], "like": "chain-guard-strap-front", "z": 4.999},
+  {"op": "loft", "scale": "100", "solid": "thigh-r"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: forearm-l, forearm-r, fingers-r-3, fingers-l-3, helmet. Drawn in the lengths of their body of revolution, one disc per length of the profile: rear-hub, front-hub.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: forearm-l, forearm-r, fingers-r-3, fingers-l-3, helmet. In den Längen ihres Drehkörpers gezeichnet, eine Scheibe je Länge des Profils: rear-hub, front-hub."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: chain-guard-strap-front, thigh-r. Drawn as the outline of their body solids in the default pose: tail-lamp (side elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: chain-guard-strap-front, thigh-r. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: tail-lamp (Seitenansicht)."}
+]

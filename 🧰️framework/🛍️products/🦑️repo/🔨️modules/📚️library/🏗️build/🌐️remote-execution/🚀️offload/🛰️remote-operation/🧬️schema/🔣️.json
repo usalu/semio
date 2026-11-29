@@ -1,0 +1,238 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/remote-operation/v1",
+  "title": "Remote catalogue operation",
+  "description": "A requester hands one catalogue operation of `repo` (its catalogue id and typed arguments, never a shell string) to a named fleet worker or to any idle worker that has the capability and the memory headroom. It travels as the one input file of the same scheduler action as a checkout test (`@checkout-test:v1`, `checkout-test/request.json`, told apart by `kind: operation`), optionally on the replica plus the changeset delta of the checkout test overlay (`checkout-test/overlay/<digest>` input files). The worker runs it only when its own catalogue marks the operation `remote.mode: allowed`, builds the command line from the declared prefix and the declared argument kinds, runs it with the budget of the request, streams its output as the live pieces of the checkout test stream, records its pids so a cancel stops the whole tree, and answers on the standard output of the action with `Result`: a structured result or a typed bilingual fault. A sealed graph generation is never copied through the answer: the worker publishes it to the fleet store and answers its head (`adoption`), the requester adopts it by that digest.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "limits", "budget", "headroom", "cancel", "registry", "clean", "capabilities", "faults"],
+      "properties": {
+        "version": {"const": 1},
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maximumRequestBytes", "maximumTailCharacters", "maximumResultBytes", "maximumArgumentCharacters", "maximumWords", "maximumPaths"],
+          "properties": {
+            "maximumRequestBytes": {"type": "integer", "minimum": 1},
+            "maximumTailCharacters": {"type": "integer", "minimum": 1},
+            "maximumResultBytes": {"type": "integer", "minimum": 1},
+            "maximumArgumentCharacters": {"type": "integer", "minimum": 1},
+            "maximumWords": {"type": "integer", "minimum": 1},
+            "maximumPaths": {"type": "integer", "minimum": 1}
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["defaultSeconds", "maximumSeconds", "defaultMemoryMegabytes", "maximumMemoryMegabytes"],
+          "properties": {
+            "defaultSeconds": {"type": "integer", "minimum": 1},
+            "maximumSeconds": {"type": "integer", "minimum": 1},
+            "defaultMemoryMegabytes": {"type": "integer", "minimum": 1},
+            "maximumMemoryMegabytes": {"type": "integer", "minimum": 1}
+          }
+        },
+        "headroom": {"type": "object", "additionalProperties": false, "required": ["reserveMegabytes"], "properties": {"reserveMegabytes": {"type": "integer", "minimum": 0}}},
+        "cancel": {"type": "object", "additionalProperties": false, "required": ["graceMilliseconds"], "properties": {"graceMilliseconds": {"type": "integer", "minimum": 0}}},
+        "registry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["directory", "maximumAgeSeconds", "watchKind"],
+          "properties": {"directory": {"type": "string", "minLength": 1}, "maximumAgeSeconds": {"type": "integer", "minimum": 1}, "watchKind": {"type": "string", "minLength": 1}}
+        },
+        "clean": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namePattern", "maximumNames"],
+          "properties": {"namePattern": {"type": "string", "minLength": 1}, "maximumNames": {"type": "integer", "minimum": 1}}
+        },
+        "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"}},
+        "faults": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"}}
+      }
+    },
+    "Value": {
+      "anyOf": [
+        {"type": "boolean"},
+        {"type": "integer"},
+        {"type": "string", "maxLength": 1024},
+        {"type": "array", "maxItems": 512, "items": {"type": "string", "maxLength": 1024}}
+      ]
+    },
+    "Target": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": false, "required": ["kind", "name"], "properties": {"kind": {"const": "worker"}, "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}},
+        {"type": "object", "additionalProperties": false, "required": ["kind", "capability", "headroomMegabytes"], "properties": {"kind": {"const": "any"}, "capability": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"}, "headroomMegabytes": {"type": "integer", "minimum": 0}}}
+      ]
+    },
+    "OverlayEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "op"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "op": {"enum": ["write", "delete"]},
+        "base": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "after": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "nonce", "operation", "target", "cut", "language", "budget"],
+      "properties": {
+        "version": {"const": 1},
+        "kind": {"const": "operation"},
+        "nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "operation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "arguments"],
+          "properties": {"id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)?$", "maxLength": 80}, "arguments": {"type": "object", "maxProperties": 32, "additionalProperties": {"$ref": "#/definitions/Value"}}}
+        },
+        "target": {"$ref": "#/definitions/Target"},
+        "cut": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["segment", "bytes"], "properties": {"segment": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}}},
+        "language": {"enum": ["en", "de"]},
+        "budget": {"type": "object", "additionalProperties": false, "required": ["seconds", "memoryMegabytes"], "properties": {"seconds": {"type": "integer", "minimum": 1}, "memoryMegabytes": {"type": "integer", "minimum": 1}}},
+        "overlay": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"$ref": "#/definitions/OverlayEntry"}}
+      }
+    },
+    "Fault": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "en", "de"],
+      "properties": {"code": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"}, "en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    },
+    "Adoption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest", "origin", "generation", "scope", "identity", "platform", "implementation"],
+      "properties": {
+        "manifest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "origin": {"type": "string", "minLength": 1},
+        "generation": {"type": "integer", "minimum": 0},
+        "scope": {"type": "string", "minLength": 1},
+        "identity": {"type": "string", "minLength": 1},
+        "platform": {"type": "string", "minLength": 1},
+        "implementation": {"type": "string", "minLength": 1},
+        "owners": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "origin", "operation", "status", "exitCode", "seconds", "tail"],
+      "properties": {
+        "version": {"const": 1},
+        "kind": {"const": "operation"},
+        "origin": {"type": "string", "minLength": 1},
+        "operation": {"type": "string", "minLength": 1},
+        "status": {"enum": ["done", "failed"]},
+        "exitCode": {"type": "integer"},
+        "seconds": {"type": "number", "minimum": 0},
+        "tail": {"type": "object", "additionalProperties": false, "required": ["stdout", "stderr"], "properties": {"stdout": {"type": "string"}, "stderr": {"type": "string"}}},
+        "result": {"type": "object"},
+        "adoption": {"$ref": "#/definitions/Adoption"},
+        "fault": {"$ref": "#/definitions/Fault"}
+      }
+    },
+    "Progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["done", "total", "ratePerMinute", "etaSeconds"],
+      "properties": {"done": {"type": "integer", "minimum": 0}, "total": {"type": ["integer", "null"], "minimum": 0}, "ratePerMinute": {"type": ["number", "null"], "minimum": 0}, "etaSeconds": {"type": ["integer", "null"], "minimum": 0}}
+    },
+    "Running": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "nonce", "operation", "worker", "startedAtMilliseconds", "requesterPid", "progress"],
+      "properties": {
+        "version": {"const": 1},
+        "nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "operation": {"type": "string", "minLength": 1},
+        "worker": {"type": "string", "minLength": 1},
+        "startedAtMilliseconds": {"type": "integer", "minimum": 0},
+        "requesterPid": {"type": "integer", "minimum": 1},
+        "progress": {"anyOf": [{"$ref": "#/definitions/Progress"}, {"type": "null"}]}
+      }
+    },
+    "Spawned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "nonce", "operation", "pid", "startedAtMilliseconds", "budgetSeconds"],
+      "properties": {"version": {"const": 1}, "nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "operation": {"type": "string"}, "pid": {"type": "integer", "minimum": 1}, "startedAtMilliseconds": {"type": "integer", "minimum": 0}, "budgetSeconds": {"type": "integer", "minimum": 1}}
+    }
+  },
+  "policy": {
+    "version": 1,
+    "limits": {"maximumRequestBytes": 65536, "maximumTailCharacters": 6000, "maximumResultBytes": 8388608, "maximumArgumentCharacters": 1024, "maximumWords": 64, "maximumPaths": 512},
+    "budget": {"defaultSeconds": 1800, "maximumSeconds": 86400, "defaultMemoryMegabytes": 1024, "maximumMemoryMegabytes": 65536},
+    "headroom": {"reserveMegabytes": 1024},
+    "cancel": {"graceMilliseconds": 2000},
+    "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
+    "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
+    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "cancelled", "timeout", "too-large", "adoption", "unavailable"]
+  },
+  "messages": {
+    "en": {
+      "fault.refused-operation": "the operation {operation} is not marked remote: allowed in the catalogue of this worker",
+      "fault.refused-argument": "the argument is not allowed for {operation}: {detail}",
+      "fault.refused-overlay": "the changeset overlay is not allowed: {detail}",
+      "fault.no-capability": "this machine lacks the capability {capability}",
+      "fault.no-headroom": "this machine has {available} MB free, the operation needs {needed} MB",
+      "fault.not-ready": "this machine is not Ready ({detail})",
+      "fault.behind": "the replica of this machine does not hold the revision of the requester: {detail}",
+      "fault.base": "the replica of this machine differs from the base of the changeset at: {detail}",
+      "fault.failed": "the operation {operation} ended with status {code}: {tail}",
+      "fault.cancelled": "the operation {operation} was cancelled and its processes were stopped",
+      "fault.timeout": "the operation {operation} exceeded its budget of {seconds} s and its processes were stopped",
+      "fault.too-large": "the result is larger than {maximum} bytes",
+      "fault.adoption": "the sealed generation could not be adopted: {detail}",
+      "fault.unavailable": "no worker could take the operation: {detail}",
+      "line.accepted": "{operation} accepted by {worker}.",
+      "line.progress": "{operation} on {worker}: {done} of {total}{rate}{eta}",
+      "line.progress-open": "{operation} on {worker}: {done} done{rate}",
+      "line.rate": ", {rate} per minute",
+      "line.eta": ", about {eta} left",
+      "line.done": "{operation} finished on {worker} in {seconds} s.",
+      "line.adopted": "Sealed graph generation {generation} ({owners} owners) adopted from {worker} by digest {digest}.",
+      "line.cleaned": "Removed {count} folder(s) of {base}: {names}.",
+      "line.kept": "Kept {name}: {reason}.",
+      "error.syntax": "usage: repo fleet run --on <worker|any> [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [--<argument>[=<value>]]... | repo fleet clean <name>...",
+      "error.target": "--on names a worker or any",
+      "reason.protected": "it holds the checkout, the machine store or is not a plain folder",
+      "reason.absent": "it does not exist"
+    },
+    "de": {
+      "fault.refused-operation": "die Operation {operation} ist im Katalog dieses Workers nicht als remote: allowed markiert",
+      "fault.refused-argument": "das Argument ist für {operation} nicht erlaubt: {detail}",
+      "fault.refused-overlay": "das Overlay des Änderungssatzes ist nicht erlaubt: {detail}",
+      "fault.no-capability": "diesem Rechner fehlt die Fähigkeit {capability}",
+      "fault.no-headroom": "dieser Rechner hat {available} MB frei, die Operation braucht {needed} MB",
+      "fault.not-ready": "dieser Rechner ist nicht Ready ({detail})",
+      "fault.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht: {detail}",
+      "fault.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
+      "fault.failed": "die Operation {operation} endete mit Status {code}: {tail}",
+      "fault.cancelled": "die Operation {operation} wurde abgebrochen und ihre Prozesse wurden beendet",
+      "fault.timeout": "die Operation {operation} überschritt ihr Budget von {seconds} s und ihre Prozesse wurden beendet",
+      "fault.too-large": "das Ergebnis ist größer als {maximum} Bytes",
+      "fault.adoption": "die versiegelte Generation konnte nicht übernommen werden: {detail}",
+      "fault.unavailable": "kein Worker konnte die Operation übernehmen: {detail}",
+      "line.accepted": "{operation} von {worker} angenommen.",
+      "line.progress": "{operation} auf {worker}: {done} von {total}{rate}{eta}",
+      "line.progress-open": "{operation} auf {worker}: {done} erledigt{rate}",
+      "line.rate": ", {rate} pro Minute",
+      "line.eta": ", noch etwa {eta}",
+      "line.done": "{operation} auf {worker} in {seconds} s beendet.",
+      "line.adopted": "Versiegelte Graph-Generation {generation} ({owners} Owner) von {worker} über den Digest {digest} übernommen.",
+      "line.cleaned": "{count} Ordner von {base} entfernt: {names}.",
+      "line.kept": "{name} behalten: {reason}.",
+      "error.syntax": "Verwendung: repo fleet run --on <Worker|any> [--capability <Name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <Operation> [--<Argument>[=<Wert>]]... | repo fleet clean <Name>...",
+      "error.target": "--on nennt einen Worker oder any",
+      "reason.protected": "er enthält den Checkout, den Maschinenspeicher oder ist kein einfacher Ordner",
+      "reason.absent": "er existiert nicht"
+    }
+  }
+}

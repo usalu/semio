@@ -20,7 +20,7 @@ fn move_the_selection_finds_cad_translate_selection_as_top_hit() {
     let catalog = compile(&source, Locale::En, Terminology::Native).expect("compiles");
     let hits = search(&catalog, "move the selection", &SearchFilters::default());
     assert!(!hits.is_empty(), "expected at least one hit");
-    assert_eq!(hits[0].capability_id, "cad.editor.translateSelection");
+    assert_eq!(hits[0].capability_id, "cad.editor.cmd.translateSelection");
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn rectangle_query_ranks_the_intent_verb_first_and_spreads_the_scores() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
     let hits = search(&catalog, "draw rectangle", &SearchFilters::default());
     assert!(!hits.is_empty(), "expected hits for `draw rectangle`");
-    assert_eq!(hits[0].capability_id, "draw.s.draw.drawing@1/*#editor.addLayer");
+    assert_eq!(hits[0].capability_id, "draw.s.draw.drawing@1/*#editor.cmd.addLayer");
     let top: Vec<&RankedHit> = hits.iter().take(5).collect();
     let distinct: std::collections::BTreeSet<String> = top.iter().map(|hit| format!("{:.4}", hit.score)).collect();
     assert_eq!(distinct.len(), top.len(), "no two of the top five may tie on score (the pre-M5a defect was 16 verbs at 6.9096): {top:?}");
@@ -86,9 +86,9 @@ fn rectangle_query_ranks_the_intent_verb_first_and_spreads_the_scores() {
 fn layer_and_export_pdf_queries_discriminate() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
     let layer = search(&catalog, "rename a layer", &SearchFilters::default());
-    assert_eq!(layer[0].capability_id, "draw.s.draw.drawing@1/*#editor.patchLayer");
+    assert_eq!(layer[0].capability_id, "draw.s.draw.drawing@1/*#editor.cmd.patchLayer");
     let export = search(&catalog, "export the document as pdf", &SearchFilters::default());
-    assert_eq!(export[0].capability_id, "draw.s.draw.drawing@1/*#editor.exportDocument");
+    assert_eq!(export[0].capability_id, "draw.s.draw.drawing@1/*#editor.cmd.exportDocument");
 }
 
 /// 🖱️ M5a law 3 — no raw input event is reachable from the agent catalog at all, whatever the query.
@@ -123,7 +123,7 @@ fn every_published_draw_verb_has_a_description_in_both_locales() {
 #[test]
 fn add_layer_publishes_its_real_input_schema() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
-    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.addLayer").expect("addLayer is published");
+    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.cmd.addLayer").expect("addLayer is published");
     let schema = &capability.input_schema;
     assert_eq!(schema["type"], "object");
     let kind = &schema["properties"]["kind"];
@@ -137,7 +137,7 @@ fn add_layer_publishes_its_real_input_schema() {
 #[test]
 fn plugin_display_name_is_searchable() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
-    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.addLayer").expect("addLayer is published");
+    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.cmd.addLayer").expect("addLayer is published");
     assert!(matches!(&capability.owner, CapabilityOwner::Plugin { label, .. } if label.as_deref() == Some("Draw")));
     assert_eq!(capability.artifact_kind.as_deref(), Some("s.draw.drawing"));
 }
@@ -152,10 +152,10 @@ fn plugin_display_name_is_searchable() {
 #[test]
 fn a_delete_class_verb_is_marked_destructive_and_gates_on_approval() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
-    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.deleteLayer").expect("deleteLayer is published");
+    let capability = catalog.get("draw.s.draw.drawing@1/*#editor.cmd.deleteLayer").expect("deleteLayer is published");
     assert!(capability.effects.destructive, "deleteLayer must declare itself destructive");
     assert_eq!(capability.policy.approval, semio_framework::manifest::ApprovalMode::WhenDestructive);
-    let add = catalog.get("draw.s.draw.drawing@1/*#editor.addLayer").expect("addLayer is published");
+    let add = catalog.get("draw.s.draw.drawing@1/*#editor.cmd.addLayer").expect("addLayer is published");
     assert!(!add.effects.destructive, "an additive verb must not ask for approval");
     assert_eq!(add.policy.approval, semio_framework::manifest::ApprovalMode::WhenDestructive, "the kind default is unchanged — it is `destructive` that decides");
 }
@@ -178,9 +178,11 @@ fn the_capability_audit_catches_an_undeclared_gesture_route_and_an_unmarked_dest
                         action.semantics.audience = None;
                         action.in_palette = true;
                     }
-                    if action.id == "deleteLayer" || action.id == "exportDocument" {
-                        action.semantics.effects.destructive = false;
-                    }
+                }
+            }
+            for command in app.commands.iter_mut() {
+                if command.id == "deleteLayer" || command.id == "exportDocument" {
+                    command.semantics.effects.destructive = false;
                 }
             }
         }
@@ -191,11 +193,11 @@ fn the_capability_audit_catches_an_undeclared_gesture_route_and_an_unmarked_dest
         "the undeclared pointer route must be a finding: {findings:?}"
     );
     assert!(
-        findings.contains(&CatalogAuditFinding::UnmarkedDestructiveVerb { capability_id: "draw.s.draw.drawing@1/*#editor.deleteLayer".into(), matched: "delete" }),
+        findings.contains(&CatalogAuditFinding::UnmarkedDestructiveVerb { capability_id: "draw.s.draw.drawing@1/*#editor.cmd.deleteLayer".into(), matched: "delete" }),
         "the unmarked destructive verb must be a finding: {findings:?}"
     );
     assert!(
-        findings.contains(&CatalogAuditFinding::UnmarkedUserPathWrite { capability_id: "draw.s.draw.drawing@1/*#editor.exportDocument".into(), matched: "export" }),
+        findings.contains(&CatalogAuditFinding::UnmarkedUserPathWrite { capability_id: "draw.s.draw.drawing@1/*#editor.cmd.exportDocument".into(), matched: "export" }),
         "an export to a user path that asks nobody must be a finding: {findings:?}"
     );
 }
@@ -205,7 +207,7 @@ fn the_capability_audit_catches_an_undeclared_gesture_route_and_an_unmarked_dest
 #[test]
 fn user_path_writes_and_document_replacement_gate_on_approval() {
     let catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).expect("compiles");
-    for id in ["draw.s.draw.drawing@1/*#editor.exportDocument", "note.editor.saveDownload", "note.editor.loadDocumentJson"] {
+    for id in ["draw.s.draw.drawing@1/*#editor.cmd.exportDocument", "note.editor.cmd.saveDownload", "note.editor.cmd.loadDocumentJson"] {
         let capability = catalog.get(id).unwrap_or_else(|| panic!("{id} is published"));
         assert!(capability.effects.destructive, "{id} must be destructive");
         assert_eq!(capability.policy.approval, semio_framework::manifest::ApprovalMode::WhenDestructive, "{id} must gate on approval");

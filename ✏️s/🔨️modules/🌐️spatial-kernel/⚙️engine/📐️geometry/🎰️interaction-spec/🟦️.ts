@@ -6,6 +6,7 @@ import { MODEL_ENTITY_KINDS, type SelectionSpec } from "../🪪️selection/🟦
 import type { PathTarget } from "../🗺️paths/🟦️.ts";
 import { readPathTarget, writePathTarget, clearPathTarget, type Expr, type ExprEnv, evalExpr, evalGuard } from "../🧮️expressions/🟦️.ts";
 import type { ModelEntityKind } from "../🟦️.ts";
+import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 //#region 🪪️Selection
 /** 🧭️ Active `selection` block for `state`, or `null` when unrestricted. */
@@ -59,7 +60,7 @@ export interface TransitionSpec {
   readonly transient?: boolean;
   readonly effects?: readonly EffectSpec[];
   readonly key?: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
 }
 
 export type EffectSpec =
@@ -113,7 +114,7 @@ export interface StateDefSpec {
 
 export type DisplayItemSpec =
   | { readonly kind: "point"; readonly id: string; readonly role?: string; readonly position: Expr }
-  | { readonly kind: "label"; readonly id: string; readonly role?: string; readonly text: string; readonly position: Expr }
+  | { readonly kind: "label"; readonly id: string; readonly role?: string; readonly text: LocalizedLabel; readonly position: Expr }
   | { readonly kind: "segment"; readonly id: string; readonly role?: string; readonly from: Expr; readonly to: Expr }
   | { readonly kind: "linear-handle"; readonly id: string; readonly role?: string; readonly axis: Vec3; readonly origin: Expr }
   | { readonly kind: "box-preview"; readonly id: string; readonly role?: string; readonly cornerA: Expr; readonly cornerB: Expr; readonly height: Expr }
@@ -145,7 +146,7 @@ export interface InteractionSpec {
   readonly schema: "spatial.interaction";
   readonly id: string;
   readonly version: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
   readonly context?: { readonly fields: readonly ContextFieldDecl[] };
   readonly requires?: Record<string, unknown>;
   readonly guards?: readonly NamedGuard[];
@@ -211,7 +212,7 @@ export interface InteractionScalarEntrySpec extends InteractionEngagementEntryCo
 /** 🎚️ Resolved numeric engagement control for one interaction state. */
 export interface ResolvedInteractionEngagementNumericControl {
   readonly kind: "slider" | "stepper";
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly value: number;
   readonly min: number;
   readonly max?: number;
@@ -222,9 +223,9 @@ export interface ResolvedInteractionEngagementNumericControl {
 /** 🧫️ Resolved ring engagement control for one interaction state. */
 export interface ResolvedInteractionEngagementRingControl {
   readonly kind: "ring";
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly value?: string;
-  readonly options: readonly { readonly id: string; readonly label: string }[];
+  readonly options: readonly { readonly id: string; readonly label: LocalizedLabel }[];
   readonly min: number;
   readonly max: number;
   readonly step: number;
@@ -341,6 +342,7 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
   const r = structuredClone(raw) as Record<string, unknown>;
   if (r.schema !== "spatial.interaction") return null;
   if (typeof r.id !== "string" || typeof r.version !== "string") return null;
+  if (r.label !== undefined && parseLocalizedLabel(r.label) === null) return null;
   const machine = r.machine;
   if (!machine || typeof machine !== "object") return null;
   const m = machine as Record<string, unknown>;
@@ -486,7 +488,7 @@ export interface ActionSpec {
   readonly schema: "spatial.action";
   readonly id: string;
   readonly version: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
   readonly args?: Record<string, unknown>;
   readonly parameters?: Record<string, ActionParameterSpec>;
   readonly variables?: readonly { readonly name: string; readonly value: Expr }[];
@@ -520,6 +522,7 @@ export function parseActionSpec(raw: unknown): ActionSpec | null {
   if (hasExecutableActionField(r)) return null;
   if (r.schema !== "spatial.action") return null;
   if (typeof r.id !== "string" || r.id.length === 0 || typeof r.version !== "string") return null;
+  if (r.label !== undefined && parseLocalizedLabel(r.label) === null) return null;
   if (r.args !== undefined && (!r.args || typeof r.args !== "object" || Array.isArray(r.args))) return null;
   if (!Array.isArray(r.steps) || r.steps.length === 0 || !r.steps.every(isActionStepSpec)) return null;
   const variables = r.variables;

@@ -51,7 +51,7 @@ describe("Shell components", () => {
       expect(bottomMarkup).toContain('data-direction="up"');
     });
 
-    it("Layout on mobile fills the mobile panel to the available space and hides (not unmounts) the canvas while it's open", () => {
+    it("Layout on mobile overlays the available canvas and suspends interaction underneath the open panel", () => {
       const StubIcon = (): null => null;
       const tabs: PanelTabNode[] = [
         singleTreeLeaf({
@@ -64,10 +64,11 @@ describe("Shell components", () => {
       const { container, rerender } = render(<Layout mobile mobilePanel={{ visible: true, tabs, activeTabPath: ["mobile-tab"] }} canvas={<div data-testid="canvas">Canvas</div>} />);
       const mobilePanel = container.querySelector('[data-panel="mobilePanel"]');
       expect(mobilePanel).toBeTruthy();
-      expect(mobilePanel?.className).toContain("flex-1");
+      expect(mobilePanel?.className).toContain("absolute");
       expect(screen.getByTestId("mobile-tab-content")).toBeTruthy();
       const canvasWrapper = screen.getByTestId("canvas").parentElement;
-      expect(canvasWrapper?.className).toContain("hidden");
+      expect(canvasWrapper?.className).not.toContain("hidden");
+      expect(canvasWrapper?.hasAttribute("inert")).toBe(true);
 
       rerender(<Layout mobile mobilePanel={{ visible: false, tabs, activeTabPath: ["mobile-tab"] }} canvas={<div data-testid="canvas">Canvas</div>} />);
       expect(container.querySelector('[data-panel="mobilePanel"]')).toBeNull();

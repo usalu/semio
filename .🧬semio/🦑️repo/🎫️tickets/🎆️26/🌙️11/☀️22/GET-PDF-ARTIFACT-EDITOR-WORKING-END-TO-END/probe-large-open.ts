@@ -10,7 +10,7 @@ const locale = (process.argv[2] ?? "en-US") as "en-US" | "de-DE";
 const browser = await chromium.launch();
 const s = await session(browser, locale, `large-${locale}`);
 const started = Date.now();
-const result = await s.open(thesis);
+const result = await s.open(process.argv[3] ?? thesis);
 console.log("notice", JSON.stringify(result.notice), "after ms", Date.now() - started);
 console.log("rows", JSON.stringify((await s.pageRows()).slice(0, 5)));
 console.log("alerts", JSON.stringify(await s.alerts()));

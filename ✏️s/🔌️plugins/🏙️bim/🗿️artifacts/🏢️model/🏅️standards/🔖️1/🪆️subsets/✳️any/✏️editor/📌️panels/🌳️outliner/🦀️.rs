@@ -6,7 +6,7 @@ use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, kind
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::EntityKind;
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_action, tree_item_with_icon, ui_label, ui_text, ui_value_map, ui_value_text, BIM_EDITOR_CONTROLLER_ID};
+use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_action, ui_label, ui_text, ui_value_map, ui_value_text, BIM_EDITOR_CONTROLLER_ID};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -24,13 +24,11 @@ use semio_plugin::UiFixedMap;
 use semio_plugin::UiText;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
-use semio_ui_locale::Label;
 
 //#region 🔖️Constants
 pub const BODY_KEY: &str = "bim.edit.outliner";
 const ROOT: &str = "bim-outliner";
 const SECTION: &str = "bim-outliner.model";
-const ADD_SECTION: &str = "bim-outliner.add-rows";
 /// 📂️ A group of at most this many elements opens on first paint; a larger one waits for the host to open it and then streams its slice.
 const OPEN_GROUP_LIMIT: usize = 12;
 /// 🏘️ The kinds that belong to the project, not to a storey: they are one group each under the sites.
@@ -56,19 +54,8 @@ pub fn definition() -> PanelTabDefinition {
 pub mod views;
 
 //#region 🔖️Rows
-/// 🔭️ The kinds of view the outliner offers to add besides the plan of an entity row: what `createView` makes for the building, with the label of the row.
-const VIEW_ADDS: [(&str, fn(&BimLabels) -> semio_ui_locale::LabelText); 5] = [
-    ("ceiling-plan", |labels| labels.name_ceiling_plan),
-    ("section", |labels| labels.name_section),
-    ("elevation", |labels| labels.name_elevation),
-    ("elevations", |labels| labels.name_elevations),
-    ("perspective", |labels| labels.name_camera),
-];
-
-/// 🌳️ One row of the outliner's logical roster: the model tree first, then the rows that add to it, each in its own windowed section so the add rows never starve the tree of the first-paint budget.
+/// 🌳️ One row of the outliner's logical roster: the model tree and nothing else.
 enum Row<'a> {
-    Add(&'static EntityKind),
-    AddView(usize),
     Empty,
     Site(&'a str),
     Project(&'static str),
@@ -80,10 +67,6 @@ fn roster<'a>(snapshot: &'a ModelSnapshot) -> Vec<Row<'a>> {
         rows.push(Row::Empty);
     }
     rows.extend(PROJECT_KINDS.into_iter().filter(|kind| kind_of(kind).is_some_and(|row| !(row.ids)(snapshot).is_empty())).map(Row::Project));
-    rows.extend(ENTITIES.iter().filter(|row| !row.library && row.create.is_some()).map(Row::Add));
-    if !snapshot.buildings.is_empty() {
-        rows.extend((0..VIEW_ADDS.len()).map(Row::AddView));
-    }
     rows
 }
 
@@ -164,10 +147,6 @@ fn element_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference: &
         }
         return semio_plugin::tree_window_indexed_item(windows, builder, id, true, nested.len(), |index| leaf(entity_item(snapshot, nested[index].0, &nested[index].1, None)?));
     }
-    if let (true, Some(conditions)) = (row.kind == "space", snapshot.space_conditions.get(id)) {
-        let summary = semio_s_artifact_bim_model_entities::editor::bim::entities::energy::summary(conditions);
-        return semio_plugin::tree_window_indexed_item(windows, builder, id, false, 1, |_| leaf(item(&format!("{id}::conditions"), labels.env_conditions_row.as_str(), "thermometer", None, Some(&summary))?));
-    }
     if hosted.is_empty() {
         return leaf(builder);
     }
@@ -229,17 +208,6 @@ fn project_group(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, inference:
     group_row(windows, snapshot, inference, labels, "project", row, &(row.ids)(snapshot))
 }
 
-fn add_row(row: &EntityKind, labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
-    let args = ui_value_map([("kind", ui_value_text(row.kind)?), ("parent", ui_value_text("")?), ("name", ui_value_text("")?)])?;
-    tree_item_with_icon(format!("{ROOT}.add.{}", row.kind), Label::data(BimLabels::named(labels.action_add_named, (row.label)(labels).as_str())), "plus", bim_action("createEntity", Some(args)))
-}
-
-fn add_view_row(index: usize, labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
-    let (kind, name) = VIEW_ADDS[index];
-    let args = ui_value_map([("kind", ui_value_text(kind)?), ("parent", ui_value_text("")?), ("name", ui_value_text("")?)])?;
-    tree_item_with_icon(format!("{ROOT}.add-view.{kind}"), Label::data(BimLabels::named(labels.action_add_named, name(labels).as_str())), "plus", bim_action("createView", Some(args)))
-}
-
 fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
     leaf(item(&format!("{ROOT}.empty"), labels.empty_outliner.as_str(), "info", None, None)?)
 }
@@ -248,11 +216,9 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
 //#region 🔖️Render
 /// 🌳️ Renders the outliner.
 pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let (adds, model): (Vec<Row<'_>>, Vec<Row<'_>>) = roster(snapshot).into_iter().partition(|row| matches!(row, Row::Add(_) | Row::AddView(_)));
+    let model = roster(snapshot);
     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
     let build = |row: &Row<'_>| match row {
-        Row::Add(kind) => add_row(kind, labels),
-        Row::AddView(index) => add_view_row(*index, labels),
         Row::Empty => empty_row(labels),
         Row::Site(id) => site_row(windows, snapshot, inference, labels, id),
         Row::Project(kind) => project_group(windows, snapshot, inference, labels, kind),
@@ -260,9 +226,6 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &Bim
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if !model.is_empty() {
         builder = builder.window_section(windows, SECTION, Some(ui_label(title)?), true, &model, &build)?;
-    }
-    if !adds.is_empty() {
-        builder = builder.window_section(windows, ADD_SECTION, None, true, &adds, &build)?;
     }
     builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_ELEMENT_DOMAIN)?.build()
 }

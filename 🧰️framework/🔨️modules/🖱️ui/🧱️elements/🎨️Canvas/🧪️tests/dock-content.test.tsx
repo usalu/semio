@@ -1,0 +1,59 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { compile } from "@tailwindcss/node";
+import { chromiumProvisioned, launchChromium } from "../../../🧪️tests/🌐️chromium-launch/🟦️";
+import { expect, it } from "vitest";
+import { Canvas, Layout, Mode, Panel, Tabs, TabsList, TabsTrigger } from "@semio-tech/ui-react";
+import rows from "./dock-content.cases.json";
+
+it("keeps the mounted app window, tab strips and active content inside their frame", async context => {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  if (!executablePath && !(await chromiumProvisioned())) context.skip("Chromium is unavailable");
+  const stylesheet = resolve("🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css");
+  const compiler = await compile(await readFile(stylesheet, "utf8"), { base: dirname(stylesheet), onDependency() {} });
+  const browser = await launchChromium({ executablePath });
+  try {
+    const page = await browser.newPage();
+    async function show(markup: string, layout = "") {
+      const classes = [...markup.matchAll(/class="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/));
+      await page.setContent(`<style>${compiler.build(classes)} ${layout}</style>${markup}`);
+    }
+    for (const row of rows) {
+      const content = row.layout === "scroll" ? <div data-slot="window-dead-line-scroll" /> : <div data-window-content-layout={row.layout} />;
+      const windows = [{id: "scene", iconId: "app-window" as const, children: content}, {id: "other", iconId: "app-window" as const, children: <div />}];
+      const layout = {kind: "stack" as const, activeWindowId: "scene", children: windows.map(({id}, i) => ({kind: "window" as const, windowKindId: id, corner: i ? "bottomRight" as const : "topLeft" as const}))};
+      const markup = renderToStaticMarkup(<Canvas><Mode windows={windows} activeWindowId="scene" layout={layout} /></Canvas>);
+      await show(markup, '[data-slot="mode-dock-stack"]{height:180px;width:240px;--window-frame-top-clearance:24px!important;--window-frame-bottom-clearance:18px!important}');
+      const frame = await page.locator('[data-slot="mode-dock-stack"]').boundingBox();
+      const win = await page.locator('[data-slot="window"]').boundingBox();
+      const pane = await page.locator('[data-slot="window-body"] > [data-slot="pane-host-root"]').boundingBox();
+      expect(win, row.layout).toEqual(frame);
+      expect(pane!.y - frame!.y).toBe(row.start);
+      expect(frame!.y + frame!.height - pane!.y - pane!.height).toBe(row.end);
+    }
+    const tabs = Array.from({length: 8}, (_, i) => ({kind: "leaf" as const, id: String(i), name: "Inspection " + i, icon: () => <span />, trees: []}));
+    const panelMarkup = renderToStaticMarkup(<Panel anchor="top-right" visible size={150} tabBarHost="chrome" tabs={tabs} />);
+    await show(panelMarkup);
+    const box = await page.locator('[data-slot="panel"]').boundingBox();
+    const chip = await page.locator('[data-slot="panel"] [data-window-frame-chip]').first().boundingBox();
+    expect(chip!.x).toBeGreaterThanOrEqual(box!.x);
+    expect(chip!.x + chip!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    await show(renderToStaticMarkup(<Layout mobile mobilePanel={{ visible: true, tabs }} canvas={<div />} />),
+      '[data-panel="mobilePanel"]{width:240px;height:180px}');
+    const mobile = page.locator('[data-panel="mobilePanel"]');
+    const mobileFrame = await mobile.locator("[data-window-frame]").first().boundingBox();
+    expect(await mobile.locator('[data-slot="scroll-area"]').first().boundingBox()).toEqual(mobileFrame);
+    expect(await mobile.locator("[data-window-frame-chip] [data-tab-id]").count()).toBe(tabs.length);
+    for (const orientation of ["horizontal", "vertical"] as const) {
+      const markup = renderToStaticMarkup(<Tabs orientation={orientation}><TabsList>{Array.from({length: 8}, (_, i) => <TabsTrigger key={i} value={String(i)}>Window {i}</TabsTrigger>)}</TabsList></Tabs>);
+      await show(markup, '[data-slot="tabs"]{width:120px;max-height:100px}');
+      const frame = await page.locator('[data-slot="tabs"]').boundingBox();
+      const tabs = await page.getByRole("tablist").boundingBox();
+      expect(tabs!.height).toBeGreaterThan(0);
+      expect(tabs!.height).toBeLessThanOrEqual(frame!.height);
+      expect(tabs!.width).toBeLessThanOrEqual(frame!.width);
+    }
+  } finally { await browser.close(); }
+}, 60000);

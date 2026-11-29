@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.cornerFromLengthWidth",
   "version": "1.0.0",
-  "label": "BoxCornerFromLengthWidth",
+  "label": {
+    "native": { "en": "Box Corner From Length Width", "de": "Quaderecke aus Länge und Breite berechnen" },
+    "reuse": { "en": "Box Corner From Length Width", "de": "Quaderecke aus Länge und Breite berechnen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -31,6 +31,7 @@ use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetaine
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionFactory;
 use semio_plugin::ActionKind;
 use semio_plugin::AppActionRegistry;
@@ -842,23 +843,23 @@ pub fn create_dag_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .action_with(ActionDefinition::bounded_catalog("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), ActionKind::Mutation).with_category("create"))
-            .mutation("removeNode", LocalizedLabel::native("Remove Node", "Knoten entfernen"))
+            .command(CommandDefinition::bounded_catalog("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", ActionKind::Mutation))
+            .mutation_command("removeNode", LocalizedLabel::native("Remove Node", "Knoten entfernen"), "document")
             .action_destructive("removeNode")
-            .action_with(ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection"))
+            .command(CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation))
             .action_destructive("deleteSelection")
             .action_with(ActionDefinition::bounded_catalog("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"), ActionKind::Mutation).with_category("selection"))
-            .mutation("connectMediaPorts", LocalizedLabel::native("Connect Ports", "Ports verbinden"))
-            .action_with(ActionDefinition::bounded_catalog("disconnect", LocalizedLabel::native("Disconnect", "Trennen"), ActionKind::Mutation).with_category("transfer"))
+            .mutation_command("connectMediaPorts", LocalizedLabel::native("Connect Ports", "Ports verbinden"), "document")
+            .mutation_command("disconnect", LocalizedLabel::native("Disconnect", "Trennen"), "document")
             .mutation("moveMediaNode", LocalizedLabel::native("Move Node", "Knoten verschieben"))
-            .action_with(ActionDefinition::bounded_catalog("renameDagNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"), ActionKind::Mutation).with_category("actions"))
-            .mutation("patchDagNodes", LocalizedLabel::native("Patch Nodes", "Knoten patchen"))
+            .mutation_command("renameDagNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"), "document")
+            .mutation_command("patchDagNodes", LocalizedLabel::native("Patch Nodes", "Knoten patchen"), "document")
             .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), ActionKind::View, "camera"))
             .action_with(ActionDefinition::new("graphPointerDown", LocalizedLabel::native("Graph Pointer Down", "Graph-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))
             .action_audience("graphPointerDown", semio_plugin::CapabilityAudience::Input)
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), ActionKind::View, "file").with_args(vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&crate::examples::demo::ID)]))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document", "file", ActionKind::View).with_args(vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&crate::examples::demo::ID)]))
             .keybinding("delete,backspace", "deleteSelection")
-            .action_args("addNode", vec![
+            .command_args("addNode", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Typ"), vec![
                     ActionArgOption::new("computation", LocalizedLabel::native("Computation", "Berechnung")),
                     ActionArgOption::new("slider", LocalizedLabel::native("Slider", "Schieberegler")),

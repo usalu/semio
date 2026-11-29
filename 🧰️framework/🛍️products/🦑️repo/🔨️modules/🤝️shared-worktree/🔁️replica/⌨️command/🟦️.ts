@@ -3,7 +3,8 @@ import {readFile,stat} from "node:fs/promises";
 import {join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {compactV1,dryOpenReplicaV1,fleetCompactV1,homedOriginsV1,joinV1,JoinRefusedV1,OriginTakenV1,relayOnceV1,relayV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+import {compactV1,dryOpenReplicaV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
 import {attestPathV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
 import {formatHlcV1,listOriginsV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
@@ -196,7 +197,7 @@ function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=
   if(report.store.reclaimable.blobs!==null)say("status.store.blobs",{blobs:report.store.reclaimable.blobs.count,bytes:formatReplicaBytesV1(report.store.reclaimable.blobs.bytes),pending:report.store.reclaimable.blobs.pending,pendingbytes:formatReplicaBytesV1(report.store.reclaimable.blobs.pendingBytes)});
   if(report.store.last!==null)say("status.store.last",{age:`${Math.max(0,Math.floor((Date.now()-report.store.last.wallMs)/1000))}s`,blobs:report.store.last.blobs,bytes:formatReplicaBytesV1(report.store.last.blobBytes),pending:report.store.last.pending,pendingbytes:formatReplicaBytesV1(report.store.last.pendingBytes)});
  }
- say(`status.git.${report.git.reason}`,{tree:report.git.indexTree??"-"});
+ say(`status.git.${report.git.reason}`,{tree:report.git.indexTree??"-",objects:(report.git.waitingFor??[]).map(oid=>oid.slice(0,12)).join(", ")||"-"});
  if(report.latency!==null){const tier=(row:Readonly<{passes:number;lastMs:number|null;dutyPercent:number|null}>):string=>row.lastMs===null?"-":`${row.lastMs} ms ${row.dutyPercent}%`,rows=report.latency.tiers;say("status.tiers",{hot:tier(rows.hot),sweep:tier(rows.sweep),file:tier(rows.file),walk:tier(rows.walk),view:tier(rows.view)});}
  if(report.latency!==null)say("status.latency",{publish:report.latency.samples.publish,apply:report.latency.samples.apply,publishp50:report.latency.publishMs.p50??"-",publishp95:report.latency.publishMs.p95??"-",applyp50:report.latency.applyMs.p50??"-",applyp95:report.latency.applyMs.p95??"-"});
  for(const lag of report.origins){

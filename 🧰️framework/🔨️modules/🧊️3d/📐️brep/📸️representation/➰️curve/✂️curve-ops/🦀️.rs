@@ -346,6 +346,27 @@ fn bezier_spans(curve: &NurbsCurve3) -> Vec<(f64, f64, RationalBezier3)> {
     spans
 }
 
+/// 📏️ The Bézier spans of `curve` that overlap `domain`. A curve whose interior knots all have full multiplicity (a chain of Bézier segments, as the intersection tracer emits) is read straight off its control polygon in `O(spans)`; any other curve is split knot by knot through [`bezier_spans`], which costs `O(spans²)`.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn bezier_spans_within(curve: &NurbsCurve3, domain: (f64, f64)) -> Vec<(f64, f64, RationalBezier3)> {
+    let degree = curve.knots.degree;
+    let mut breaks: Vec<(f64, usize)> = Vec::new();
+    for &k in &curve.knots.knots {
+        match breaks.last_mut() {
+            Some((last, count)) if (k - *last).abs() < 1e-12 => *count += 1,
+            _ => breaks.push((k, 1)),
+        }
+    }
+    let chain = breaks.len() >= 2 && breaks[1..breaks.len() - 1].iter().all(|&(_, count)| count == degree) && curve.controls.len() == degree * (breaks.len() - 1) + 1 && curve.weights.len() == curve.controls.len();
+    if !chain {
+        return bezier_spans(curve).into_iter().filter(|(t0, t1, _)| *t1 > domain.0 - 1e-12 && *t0 < domain.1 + 1e-12).collect();
+    }
+    (0..breaks.len() - 1)
+        .filter(|&i| breaks[i + 1].0 > domain.0 - 1e-12 && breaks[i].0 < domain.1 + 1e-12)
+        .map(|i| (breaks[i].0, breaks[i + 1].0, RationalBezier3::new(curve.controls[i * degree..=(i + 1) * degree].to_vec(), curve.weights[i * degree..=(i + 1) * degree].to_vec())))
+        .collect()
+}
+
 /// 📏️ Exact (certified) distance from `target` to the axis-aligned box `[lo, hi]` — `0` when
 /// `target` is inside, otherwise the distance to the nearest clamped point on its boundary.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -371,9 +392,8 @@ fn span_seeds(t0: f64, t1: f64) -> [f64; 5] {
 fn closest_on_nurbs(curve: &Curve3, domain: (f64, f64), target: Pnt3, tol: f64) -> ClosestParam {
     let Curve3::Nurbs { knots, controls, weights } = curve else { unreachable!("closest_on_nurbs called on a non-NURBS curve") };
     let nurbs = NurbsCurve3 { knots: knots.clone(), controls: controls.clone(), weights: weights.clone() };
-    let mut spans: Vec<(f64, f64, f64)> = bezier_spans(&nurbs)
+    let mut spans: Vec<(f64, f64, f64)> = bezier_spans_within(&nurbs, domain)
         .into_iter()
-        .filter(|(t0, t1, _)| *t1 > domain.0 - 1e-12 && *t0 < domain.1 + 1e-12)
         .map(|(t0, t1, b)| {
             let (lo, hi) = b.control_hull_box();
             (t0, t1, point_to_box_distance(target, lo, hi))
@@ -406,7 +426,7 @@ fn all_local_minima_nurbs(curve: &Curve3, domain: (f64, f64), target: Pnt3, tol:
     let Curve3::Nurbs { knots, controls, weights } = curve else { unreachable!("all_local_minima_nurbs called on a non-NURBS curve") };
     let nurbs = NurbsCurve3 { knots: knots.clone(), controls: controls.clone(), weights: weights.clone() };
     let mut results: Vec<ClosestParam> = Vec::new();
-    for (t0, t1, _) in bezier_spans(&nurbs) {
+    for (t0, t1, _) in bezier_spans_within(&nurbs, domain) {
         if t1 <= domain.0 || t0 >= domain.1 {
             continue;
         }

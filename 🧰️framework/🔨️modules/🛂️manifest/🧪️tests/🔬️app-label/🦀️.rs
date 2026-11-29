@@ -257,8 +257,7 @@ async fn missing_required_args_treats_unset_select_as_missing() {
     let empty = semio_framework_value::DslValue::Object(Vec::new());
     let effective = effective_action_args(&defs, &empty, None);
     let missing = missing_required_args(&defs, &effective);
-    assert!(missing.contains(&"mode".to_string()));
-    assert!(missing.contains(&"flag".to_string()));
+    assert_eq!(missing, vec!["mode".to_string()], "an untouched toggle is effectively false, never missing");
 
     let effective = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "mode": "", "flag": false }));
     let missing = missing_required_args(&defs, &effective);

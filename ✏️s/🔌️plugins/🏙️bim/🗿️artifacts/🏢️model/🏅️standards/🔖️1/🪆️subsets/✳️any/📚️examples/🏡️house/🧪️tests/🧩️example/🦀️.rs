@@ -1,5 +1,5 @@
 use semio_s_artifact_bim_model_examples::examples::house::{ASSET_DIR, PRIMARY_TEXT};
-use crate::examples::checks::Asset;
+use crate::examples::checks::{Asset, Example};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, OpeningKind, SpaceBoundary};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_framework_test_fixtures::fixture_text;
@@ -7,6 +7,7 @@ static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::n
 static DERIVATIONS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🏡️house/🧬️derivations.json"));
 
 static ASSET: std::sync::LazyLock<Asset> = std::sync::LazyLock::new(|| Asset { dir: ASSET_DIR, text: PRIMARY_TEXT, json: *SNAPSHOT_JSON });
+static EXAMPLE: std::sync::LazyLock<Example> = std::sync::LazyLock::new(|| Example::of(&ASSET));
 
 fn walls_on(model: &ModelSnapshot, storey: &str) -> usize {
     model.walls.values().filter(|wall| wall.storey == storey).count()
@@ -42,8 +43,8 @@ async fn the_house_is_the_documented_building() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_schedules_list_every_door_window_room_and_finish_of_the_building() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let items = |id: &str| inferred.schedules[id].items as usize;
     assert_eq!((items("sch-doors"), items("sch-windows"), items("sch-rooms")), (9, 25, 12), "a door, a window and a room schedule list every one of them");
     assert_eq!(items("sch-finishes"), 3 * model.spaces.len(), "a floor, a wall and a ceiling row for every room");
@@ -65,8 +66,8 @@ async fn the_house_round_trips_and_validates() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_infers_levels_heights_and_valid_openings() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let level = |id: &str| inferred.storey_levels[id];
     assert!(near(level("st-basement").elevation, -2.6) && near(level("st-basement").top_elevation, 0.0));
     assert!(near(level("st-ground").elevation, 0.0) && near(level("st-ground").top_elevation, 2.8));
@@ -80,8 +81,13 @@ async fn the_house_infers_levels_heights_and_valid_openings() {
     let attic: Vec<_> = model.walls.iter().filter(|(_, wall)| wall.storey == "st-attic").collect();
     assert_eq!(attic.len(), 4, "the attic is walled by four walls");
     assert!(attic.iter().all(|(_, wall)| matches!(&wall.top, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TopConstraint::Roof { roof, .. } if roof == "rf-main")), "the attic walls end at the underside of the main roof");
-    assert!(heights("st-attic").iter().all(|height| *height > 0.9 && *height < 2.4 + 1e-9), "attached attic walls rise into the roof, not to the knee wall height");
-    assert!(attic.iter().all(|(id, _)| inferred.wall_layout[*id].top_profile.len() >= 2), "an attached top is an authored-derived elevation outline");
+    let eave = level("st-attic").top_elevation + model.roofs.get("rf-main").expect("the main roof").base_offset - level("st-attic").elevation;
+    let ridge = eave + 4.5 * 0.6109_f64.tan();
+    assert!(heights("st-attic").iter().all(|height| *height >= eave - 1e-6 && *height <= ridge + 1e-6), "attached attic walls rise into the roof: from its eave underside {eave} to its ridge {ridge}, not to the storey height");
+    let at_axis = eave + 0.5 * 0.6109_f64.tan();
+    let sloped = |id: &String| inferred.wall_layout[id].height > at_axis + 1e-6;
+    assert!(attic.iter().all(|(id, _)| if sloped(*id) { inferred.wall_layout[*id].top_profile.len() >= 2 } else { inferred.wall_layout[*id].top_profile.is_empty() }), "an attached top that follows the slope is an authored-derived elevation outline, one along the eave stays flat");
+    assert_eq!(attic.iter().filter(|(id, _)| sloped(*id)).count(), 2, "the two gable ends rise to the ridge, the two eave walls stay at the roof underside over their axis, half a metre of overhang above the eave edge");
     let south = &inferred.wall_layout["w-g-south"];
     assert!(near(south.thickness, 0.37) && near(south.length, 10.0) && near(south.base_z, 0.0) && near(south.top_z, 2.8));
     let bay = &inferred.wall_layout["w-g-bay"];
@@ -104,8 +110,8 @@ async fn a_storey_height_edit_moves_every_storey_above_it() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_quantities_and_rooms_match_the_hand_calculation() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let quantity = |id: &str| &inferred.quantities.elements[id];
     let bay = 1.875f64 * 1.875 / 2.0 * (4.0 * 0.5f64.atan() - 0.96);
     let ground = quantity("sl-g");
@@ -129,25 +135,25 @@ async fn the_house_is_reachable_through_the_mutation_api() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_attic_north_and_west_walls_are_the_mirror_images_of_the_south_and_east_walls() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     let derived: serde_json::Value = serde_json::from_str((*DERIVATIONS)).expect("the derivations are JSON");
     assert_eq!(derived["derived"].as_array().map(Vec::len), Some(2));
     for (made, source) in [("w-a-north-1-0", "w-a-south"), ("w-a-west-1-0", "w-a-east")] {
         assert!(model.walls.contains_key(made) && !model.walls.contains_key(&made.replace("-1-0", "")), "{made} carries the id its mirror mints");
         assert_eq!(model.walls[made].wall_type, model.walls[source].wall_type);
     }
-    assert!(near(crate::examples::checks::infer(&model).wall_layout["w-a-north-1-0"].height, crate::examples::checks::infer(&model).wall_layout["w-a-south"].height), "a mirrored wall stands as high as its source");
+    assert!(near(EXAMPLE.inferred.wall_layout["w-a-north-1-0"].height, EXAMPLE.inferred.wall_layout["w-a-south"].height), "a mirrored wall stands as high as its source");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_basement_is_existing_the_wc_partition_demolished_and_the_rest_new() {
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert!(model.walls.values().filter(|wall| wall.storey == "st-basement").all(|wall| wall.phase == semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing), "the basement walls are existing");
     assert_eq!((model.slabs["sl-b"].phase, model.stairs["sr-cellar"].phase, model.spaces["sp-b1"].phase), (semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing));
     assert_eq!(model.walls["w-g-wc"].phase, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Demolished);
     assert_eq!(model.walls["w-g-south"].phase, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::New);
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     assert_eq!(inferred.phase_visibility["st-ground"].ids(ViewPhase::Demolished), ["w-g-wc"]);
     assert!(inferred.phase_visibility["st-basement"].ids(ViewPhase::New).is_empty(), "nothing new stands in the basement");
     assert!(inferred.phase_visibility["st-ground"].ids(ViewPhase::Existing).is_empty());
@@ -175,9 +181,9 @@ async fn the_example_views_are_the_ones_the_command_makes() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_dimensions_tags_notes_and_leaders_print_what_the_geometry_says() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.annotation_styles.len(), model.dimensions.len(), model.tags.len(), model.text_notes.len(), model.leaders.len()), (2, 5, 4, 1, 1));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let set = &inferred.annotations["st-ground"];
     let total = |id: &str| set.dimensions[id].total;
     assert!(near(total("dim-g-south"), 10.0) && near(total("dim-g-west"), 8.0) && near(total("dim-g-grids"), 10.0));
@@ -199,12 +205,12 @@ async fn the_house_dimensions_tags_notes_and_leaders_print_what_the_geometry_say
 #[semio_framework_async_macros::async_test]
 async fn the_entrance_ramp_is_a_compliant_bent_ramp_that_meets_the_front_door_and_hosts_two_railings() {
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::HostSide;
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!(model.ramps.keys().collect::<Vec<_>>(), ["rp-entry"]);
     let hosted: Vec<_> = model.railings.iter().filter(|(_, railing)| railing.host.as_ref().is_some_and(|host| host.element == "rp-entry")).collect();
     assert_eq!(hosted.len(), 2);
     assert!(hosted.iter().any(|(_, railing)| railing.host.as_ref().is_some_and(|host| host.side == HostSide::Left)) && hosted.iter().any(|(_, railing)| railing.host.as_ref().is_some_and(|host| host.side == HostSide::Right)));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let run = &inferred.ramp_runs["rp-entry"];
     assert!(near(run.length, 11.0) && near(run.run_length, 6.5) && near(run.rise, 0.5), "11 m of path, 6.5 m of slope between three 1.5 m landings, 0.5 m of rise: {run:?}");
     assert!((run.slope - 0.5 / 6.5).abs() < 1e-12 && run.slope < model.ramps["rp-entry"].max_slope && run.compliance.compliant);
@@ -229,10 +235,10 @@ async fn raising_the_ground_floor_height_does_not_move_the_entrance_ramp() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_zones_area_schemes_and_room_finishes_add_up() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.zones.len(), model.area_schemes.len()), (3, 4));
     assert!(model.spaces.values().all(|space| space.zone.is_some()), "every room of the house is in a zone");
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let gross: f64 = inferred.spaces.values().map(|room| room.area).sum();
     let net: f64 = inferred.spaces.values().map(|room| room.net_floor_area).sum();
     assert!(near(inferred.scheme_totals["as-gfa"].area, gross) && near(inferred.scheme_totals["as-nfa"].area, net), "the gross and net schemes count every room");
@@ -245,8 +251,8 @@ async fn the_house_zones_area_schemes_and_room_finishes_add_up() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_ceiling_finish_of_a_room_follows_the_authored_hung_ceiling() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let ceiling = |room: &str| inferred.quantities.elements[room].finishes.iter().find(|row| row.surface == semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::finishes::FinishSurface::Ceiling).expect("a ceiling row").area;
     assert_eq!(inferred.spaces["sp-g4"].ceiling, "ce-g-living");
     assert!(near(ceiling("sp-g4"), inferred.spaces["sp-g4"].net_floor_area), "a flat ceiling under a flat slab covers the net floor once");
@@ -258,19 +264,19 @@ async fn the_ceiling_finish_of_a_room_follows_the_authored_hung_ceiling() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_hangs_four_ceilings_of_two_types_and_one_of_them_is_raked() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.ceilings.len(), model.ceiling_types.len()), (4, 2));
     assert_eq!(model.ceilings.values().filter(|ceiling| ceiling.slope.is_some()).map(|ceiling| ceiling.name.as_str()).collect::<Vec<_>>(), ["Master Bedroom Raked Ceiling"]);
     assert!(model.ceilings.values().all(|ceiling| model.storeys.contains_key(&ceiling.storey) && model.ceiling_types.contains_key(&ceiling.ceiling_type)));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     assert!(model.ceilings.keys().all(|id| inferred.element_solids.contains_key(id) && inferred.quantities.elements.contains_key(id)), "every ceiling has a solid and a take-off");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_wall_type_states_the_properties_its_walls_inherit_and_its_data_raises_no_finding() {
     use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::Source;
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let south = &inferred.effective_properties["w-g-south"];
     let fire = south.get("Pset_WallCommon", "FireRating").expect("the south wall inherits the fire rating of its type");
     assert_eq!((fire.source, &fire.value), (Source::Type, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::PropertyValue::Text { value: "REI 60".into() }));
@@ -281,14 +287,14 @@ async fn the_house_wall_type_states_the_properties_its_walls_inherit_and_its_dat
 
 #[semio_framework_async_macros::async_test]
 async fn the_house_has_a_sheet_set_of_plans_sections_and_elevations_without_findings() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.sheets.len(), model.viewports.len(), model.sheet_revisions.len()), (3, 10, 2));
     let sheet = |id: &str| model.sheets.get(id).unwrap_or_else(|| panic!("the sheet {id}"));
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).number.as_str()), ["A-101", "A-201", "A-301"], "plans, sections and elevations");
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).paper.name()), ["A2", "A3", "A2"], "the smallest paper on which the windows fit");
     let drawn = |kinds: &[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind]| model.viewports.values().filter(|viewport| model.views.get(&viewport.view).is_some_and(|view| kinds.contains(&view.kind))).count();
     assert_eq!(drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation]), model.viewports.len());
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     assert_eq!(inferred.sheet_layouts.len(), model.sheets.len());
     for (id, layout) in &inferred.sheet_layouts {
         assert!(layout.findings.is_empty(), "{id}: the sheet of an example has no finding: {:?}", layout.findings);

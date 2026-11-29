@@ -1,6 +1,6 @@
 {
   "catalog": {
-    "capabilityId": "cad.editor.translateSelection",
+    "capabilityId": "cad.editor.cmd.translateSelection",
     "properties": {
       "objectIds": { "type": "array", "items": { "type": "string" } },
       "dx": { "type": "number", "default": 0.0 },

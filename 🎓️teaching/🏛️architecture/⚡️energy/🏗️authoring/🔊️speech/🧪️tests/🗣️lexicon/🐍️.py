@@ -105,16 +105,16 @@ class RecordingIdentityTest(unittest.TestCase):
             (clause_dir / "identity.json").write_text(json.dumps(identities), encoding="utf-8")
             with mock.patch.dict(os.environ, {"TTS_API_KEY": "", "OPENROUTER_API_KEY": ""}), mock.patch.object(SPEECH, "probe_duration", return_value=1.5), \
                     mock.patch.object(SPEECH, "_load_dotenv_file"):
-                reused = SPEECH.synthesize_clause_audio(narration, clause_dir)
+                reused = SPEECH.synthesize_clause_audio(narration, clause_dir, language="de")
                 self.assertEqual([path.name for _, path, _ in reused], ["clause_00.wav", "clause_01.wav"])
-                changed = SPEECH.synthesize_clause_audio([narration[0], ("b", "Quiet", "Anders")], clause_dir)
+                changed = SPEECH.synthesize_clause_audio([narration[0], ("b", "Quiet", "Anders")], clause_dir, language="de")
                 self.assertEqual([path.name if path else None for _, path, _ in changed], ["clause_00.wav", None])
 
     def test_unspeakable_clause_stops_before_any_request(self):
         with tempfile.TemporaryDirectory() as root, mock.patch.dict(os.environ, {"TTS_API_KEY": "key"}), mock.patch.object(SPEECH, "_load_dotenv_file"), \
                 mock.patch("urllib.request.urlopen") as request:
             with self.assertRaises(LEXICON.SpeechError):
-                SPEECH.synthesize_clause_audio([("x", "e", "Wert $\\Omega\\mathrm{Foo}$")], Path(root) / "clauses")
+                SPEECH.synthesize_clause_audio([("x", "e", "Wert $\\Omega\\mathrm{Foo}$")], Path(root) / "clauses", language="de")
             request.assert_not_called()
 
     def test_voice_text_is_the_spoken_german_text(self):

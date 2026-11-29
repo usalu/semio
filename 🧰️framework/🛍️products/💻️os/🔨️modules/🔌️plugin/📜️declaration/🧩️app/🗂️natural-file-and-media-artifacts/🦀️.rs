@@ -5,7 +5,7 @@ extern crate semio_os_kernel as store;
 
 use pack::snapshot::ArtifactPack;
 use semio_framework::kernel::{Effect, UiDirtyScope};
-use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, AppDefinition, ArgPresentation, CapabilityAudience, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID};
+use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::{DslValue, RetirementDemand, ValueError};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -226,34 +226,25 @@ fn natural_file_action_arg(id: &str, label_en: &str, label_de: &str, value: &imp
     argument
 }
 
-pub fn natural_file_action_definitions(codec: NaturalFileCodec) -> [ActionDefinition; 2] {
-    let args = || {
-        vec![
-            natural_file_action_arg("formatKind", "Format kind", "Formatart", &codec.format_kind),
-            natural_file_action_arg("extension", "File extension", "Dateiendung", &codec.extension),
-            natural_file_action_arg("mediaType", "Media type", "Medientyp", &codec.media_type),
-            natural_file_action_arg("binary", "Binary", "Binär", &codec.binary),
-        ]
-    };
-    [
-        ActionDefinition::resumable_framework(SAVE_ARTIFACT_FILE_ACTION_ID, LocalizedLabel::native("Save File", "Datei speichern"), ActionKind::Shell, "save").with_category("transfer").with_args(args()).audience(CapabilityAudience::Chrome),
-        ActionDefinition::resumable_framework(OPEN_ARTIFACT_FILE_ACTION_ID, LocalizedLabel::native("Open File…", "Datei öffnen…"), ActionKind::Shell, "folder-open")
-            .with_category("transfer")
-            .with_args(args())
-            .audience(CapabilityAudience::Chrome),
-    ]
+pub fn natural_file_command_definitions(codec: NaturalFileCodec) -> [CommandDefinition; 2] {
+    semio_framework::natural_file_command_definitions(vec![
+        natural_file_action_arg("formatKind", "Format kind", "Formatart", &codec.format_kind),
+        natural_file_action_arg("extension", "File extension", "Dateiendung", &codec.extension),
+        natural_file_action_arg("mediaType", "Media type", "Medientyp", &codec.media_type),
+        natural_file_action_arg("binary", "Binary", "Binär", &codec.binary),
+    ])
 }
 
-pub fn mount_natural_file_actions(definition: &mut AppDefinition, codec: NaturalFileCodec) {
+pub fn mount_natural_file_commands(definition: &mut AppDefinition, codec: NaturalFileCodec) {
     if !definition.io.export_formats.iter().any(|format| format == codec.format_kind) {
         definition.io.export_formats.push(codec.format_kind.to_string());
     }
     if !definition.io.import_formats.iter().any(|format| format == codec.format_kind) {
         definition.io.import_formats.push(codec.format_kind.to_string());
     }
-    for action in natural_file_action_definitions(codec) {
-        if !definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|entry| entry.id == action.id) {
-            definition.actions.push(action);
+    for command in natural_file_command_definitions(codec) {
+        if !definition.commands.iter().any(|entry| entry.id == command.id) {
+            definition.commands.push(command);
         }
     }
 }

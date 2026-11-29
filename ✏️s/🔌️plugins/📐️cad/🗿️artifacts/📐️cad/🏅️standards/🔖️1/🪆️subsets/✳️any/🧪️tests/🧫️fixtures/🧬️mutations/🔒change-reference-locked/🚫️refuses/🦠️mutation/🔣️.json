@@ -1,0 +1,6 @@
+{
+  "mutation": "changeReferenceLocked",
+  "modelDefinitionId": "spatial.shape",
+  "referenceId": "ref-missing",
+  "newLocked": false
+}

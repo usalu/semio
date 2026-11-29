@@ -58,6 +58,7 @@ TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.
 staffage = _manim_module.staffage
 staffage_height = _manim_module.staffage_height
 staffage_parts = _manim_module.staffage_parts
+staffage_strokes = _manim_module.staffage_strokes
 lamella_faces = _manim_module.lamella_faces
 dim_arrow = _manim_module.dim_arrow
 math_text = _manim_module.math_text
@@ -827,9 +828,9 @@ BLIND_CAST = "shared-blind-lowered-mirrored"
 def _blind_slats(to_scene):
     """🎚️ Sun-facing face of every lamella of the blind cast as (outer end, inner end) in scene coordinates, top to bottom.
 
-    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamella polygons come from the rendered cast
+    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamella strokes come from the catalog asset of the cast
     """
-    return [(np.append(to_scene(outer), 0.0), np.append(to_scene(inner), 0.0)) for outer, inner in lamella_faces(staffage_parts(BLIND_CAST, "slat-"))]
+    return [(np.append(to_scene(outer), 0.0), np.append(to_scene(inner), 0.0)) for outer, inner in lamella_faces(staffage_strokes(BLIND_CAST, "lamellae"))]
 
 
 def _first_slat_hit(slats, through, direction):

@@ -2,7 +2,7 @@ import {mkdirSync,readdirSync,readFileSync,renameSync,rmSync,writeFileSync} from
 import {join} from "node:path";
 import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {alive,hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
-import {formatWaitV1,waitValuesV1,type UnitWaitV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
+import {formatWaitV1,waitNameV1,waitValuesV1,type UnitWaitV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
 import admission from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
 
 const WAITS_V1=admission.definitions.Policy.const.waits,FOLDER_V1="unit-waits";
@@ -36,7 +36,7 @@ export function readUnitWaitsV1(directory:string,nowMs:number=Date.now(),isAlive
 export function unitWaitLinesV1(language:"en"|"de",records:readonly UnitWaitRecordV1[],nowMs:number=Date.now()):string[]{
  const lines:string[]=[];
  for(const record of records)for(const row of record.rows){
-  const seconds=row.seconds+Math.max(0,Math.round((nowMs-record.atMs)/1000)),values={...waitValuesV1(row),seconds},name=row.reason==="growth"?"growth":row.reason==="idle"?"idle":"queued";
+  const seconds=row.seconds+Math.max(0,Math.round((nowMs-record.atMs)/1000)),values={...waitValuesV1(row),seconds},name=waitNameV1(row);
   lines.push(formatWaitV1(language,"row",{pid:record.pid,text:formatWaitV1(language,name,values)}));
  }
  return lines;

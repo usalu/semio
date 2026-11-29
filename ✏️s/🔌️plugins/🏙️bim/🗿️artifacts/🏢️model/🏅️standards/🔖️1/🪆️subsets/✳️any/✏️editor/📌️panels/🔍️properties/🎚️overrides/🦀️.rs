@@ -84,9 +84,26 @@ fn parameter_rows(root: &str, component: &str, row: &OverrideRow, labels: &BimLa
     nodes
 }
 
-/// 🎚️ The panel rows of the overrides of component `component`: the rows of every parameter, each as value, input, issue and reset.
-pub fn render_rows(snapshot: &ModelSnapshot, root: &str, component: &str, labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
-    rows(snapshot, component, labels).iter().flat_map(|row| parameter_rows(root, component, row, labels)).collect()
+/// 🧺️ The most rows one panel section of the overrides holds: half the fixed list a section admits, so the rows of one parameter never straddle two sections.
+pub const SECTION_ROWS: usize = 16;
+
+/// 🎚️ The panel rows of the overrides of component `component`, packed in whole parameters into sections of at most [`SECTION_ROWS`] rows: the rows of every parameter, each as value, input, issue and reset.
+pub fn render_sections(snapshot: &ModelSnapshot, root: &str, component: &str, labels: &BimLabels) -> Vec<Vec<UiAssemblyResult<BuiltNode>>> {
+    let mut sections: Vec<Vec<UiAssemblyResult<BuiltNode>>> = Vec::new();
+    for row in rows(snapshot, component, labels) {
+        let group = parameter_rows(root, component, &row, labels);
+        let fits = sections.last().is_some_and(|last| last.len() + group.len() <= SECTION_ROWS);
+        match sections.last_mut() {
+            Some(last) if fits => last.extend(group),
+            _ => sections.push(group),
+        }
+    }
+    sections
+}
+
+/// 🆔️ The id of the `position`th (from zero) section of the overrides under `root`.
+pub fn section_id(root: &str, position: usize) -> String {
+    if position == 0 { format!("{root}.overrides") } else { format!("{root}.overrides.{}", position + 1) }
 }
 //#endregion 🔖️Panel
 

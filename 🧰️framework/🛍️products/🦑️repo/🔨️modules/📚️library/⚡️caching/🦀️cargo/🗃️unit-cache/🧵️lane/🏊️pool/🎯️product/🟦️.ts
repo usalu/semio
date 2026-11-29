@@ -50,13 +50,15 @@ export async function acquireProductLaneV1(root:string,request:Readonly<{key:str
 /** 🚧️ Raised by an acquisition that must not wait (`onHeld: "refuse"`) because the product lane is held: the caller leaves every scope it holds, waits for the lane with `awaitProductLaneFreeV1` and tries again, so nothing is held while it queues. */
 export class ProductLaneBusyErrorV1 extends Error{
  readonly code="SEMIO_PRODUCT_LANE_BUSY";
- constructor(readonly root:string,readonly key:string,readonly lane:string,readonly holders:string){super(`product lane ${lane} is held by ${holders}`);this.name="ProductLaneBusyErrorV1";}
+ readonly root:string;readonly key:string;readonly lane:string;readonly holders:string;
+ constructor(root:string,key:string,lane:string,holders:string){super(`product lane ${lane} is held by ${holders}`);this.name="ProductLaneBusyErrorV1";this.root=root;this.key=key;this.lane=lane;this.holders=holders;}
 }
 
 /** ⏱️ Raised when a product lane stays held longer than `pool.product.waitBoundMilliseconds`; names the lane, the holders and the bound in both languages. */
 export class ProductLaneWaitBoundErrorV1 extends Error{
  readonly code="SEMIO_PRODUCT_LANE_WAIT_BOUND";
- constructor(readonly lane:string,readonly holders:string,readonly seconds:number,boundMilliseconds:number=policy.product.waitBoundMilliseconds){super((["en","de"] as const).map(language=>laneMessageV1("productLaneBound",{lane,holders,seconds,bound:Math.round(boundMilliseconds/1000)},language)).join("\n"));this.name="ProductLaneWaitBoundErrorV1";}
+ readonly lane:string;readonly holders:string;readonly seconds:number;
+ constructor(lane:string,holders:string,seconds:number,boundMilliseconds:number=policy.product.waitBoundMilliseconds){super((["en","de"] as const).map(language=>laneMessageV1("productLaneBound",{lane,holders,seconds,bound:Math.round(boundMilliseconds/1000)},language)).join("\n"));this.name="ProductLaneWaitBoundErrorV1";this.lane=lane;this.holders=holders;this.seconds=seconds;}
 }
 
 /** 🕰️ Waits, holding nothing, until the product lane of `key` is free and reports who holds it every `waitNoticeMilliseconds`. A waiter that holds nothing harms nobody, so it is bounded only when the caller passes `boundMilliseconds`. The lane is only probed and released at once, so the retry that follows takes it in the order every path uses. */

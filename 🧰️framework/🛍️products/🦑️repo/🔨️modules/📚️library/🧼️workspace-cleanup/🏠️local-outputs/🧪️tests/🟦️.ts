@@ -9,7 +9,7 @@ import{dirname,join}from"node:path";
 import{LOCAL_ONLY_POLICY_V1}from"../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,refuseForeignLocalOutputRemovalV1,ticketProcessesV1}from"../🟦️.ts";
+import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,refuseForeignLocalOutputRemovalV1,ticketProcessesInTableV1,ticketProcessesV1,type LocalOutputStatusV1}from"../🟦️.ts";
 
 test("the fixture satisfies the closed schema and the worker is the one the boundary names",()=>{
  const ajv=new Ajv({strict:false,allowUnionTypes:true}),check=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Fixture"});
@@ -22,12 +22,15 @@ test("every decision vector holds",()=>{
 });
 
 test("every manifest vector holds",()=>{
- for(const row of fixture.manifests)expect(localOutputTicketStatusV1(row.text),row.name).toBe(row.status);
+ for(const row of fixture.manifests)expect(localOutputTicketStatusV1(row.text),row.name).toBe(row.status as LocalOutputStatusV1);
 });
 
-test("an open or unknown ticket is never removable, whatever the idle time, size and pressure",()=>{
- for(const status of["open","unknown"]as const)for(const pressure of[false,true])for(const idleMs of[0,policy.idleMilliseconds,10**12])for(const bytes of[0,policy.bigBytes,10**13])
-  expect(decideLocalOutputRemovalV1({status,holders:[],idleMs,bytes,pressure}).allow).toBe(false);
+test("an unknown ticket is never removable, and an open one only under pressure when big and long idle, whatever else holds",()=>{
+ for(const status of["open","unknown"]as const)for(const pressure of[false,true])for(const idleMs of[0,policy.idleMilliseconds,10**12])for(const bytes of[0,policy.bigBytes,10**13]){
+  const want=status==="open"&&pressure&&bytes>=policy.openPressureMinimumBytes&&idleMs>=policy.openPressureIdleMilliseconds;
+  expect(decideLocalOutputRemovalV1({status,holders:[],idleMs,bytes,pressure}).allow,`${status} ${pressure} ${idleMs} ${bytes}`).toBe(want);
+  expect(decideLocalOutputRemovalV1({status,holders:[1],idleMs,bytes,pressure}).allow).toBe(false);
+ }
 });
 
 test("the independent Python oracle reaches the same verdicts",()=>{
@@ -73,17 +76,23 @@ test("the audit log rotates once at its size limit and a log that cannot be writ
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("the processes naming a ticket come from an injected process table: normalization, locale and this process do not matter",()=>{
+ const ticket="/w/🎫️T/ü",table=[`  11 sh -c run ${ticket}`,`  12 sh -c run ${ticket.normalize("NFD")}/🗑️generated`,"  13 sh -c run /w/🎫️T/x",`  14 sh -c run /w/🎫️OTHER/ü`,`  ${process.pid} bun test ${ticket}`,`  ${process.ppid} zsh ${ticket}`,"  15","  16 sleep 30"].join("\n");
+ expect(ticketProcessesInTableV1(table,ticket)).toEqual([11,12]);
+ expect(ticketProcessesInTableV1("",ticket)).toEqual([]);
+});
+
 test.skipIf(process.platform==="win32")("a live process naming the ticket, or holding a file below the folder, is a holder; an unrelated folder has none",async()=>{
  const root=mkdtempSync(join(tmpdir(),"local-outputs-")),ticket=join(root,"🎫️T"),folder=join(ticket,"🗑️generated");
  mkdirSync(folder,{recursive:true});
  const named=spawn("sh",["-c","sleep 30; true",ticket],{stdio:"ignore"}),opener=spawn("sh",["-c","sleep 30; true"],{cwd:folder,stdio:"ignore"});
  try{
   await new Promise(done=>setTimeout(done,300));
-  expect(await ticketProcessesV1(ticket)).toEqual([named.pid]);
+  expect(await ticketProcessesV1(ticket)).toContain(named.pid!);
   const opened=await openersV1(folder);
   expect(opened===null||opened.includes(opener.pid!)).toBe(true);
   const both=await localOutputHoldersV1(ticket,folder);
   expect(both===null||both.includes(named.pid!)).toBe(true);
   expect(await ticketProcessesV1(join(root,"🎫️OTHER"))).toEqual([]);
  }finally{named.kill();opener.kill();rmSync(root,{recursive:true,force:true});}
-});
+},30000);

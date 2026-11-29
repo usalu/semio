@@ -9,7 +9,7 @@ import {limitsTextV1} from "../📖️texts/🟦️.ts";
 /** 🎛️ The seams of the command; tests replace them. */
 export type LimitsCommandPortsV1=Readonly<{directory?:string;check?:LimitsPortsV1}>;
 
-/** ▶️ Runs `repo limits [--all | <path>...] [--strict] [--json]`: the source files with at least 85 % of the 4,000-line limit and the compile units with a recorded memory peak at least at 85 % of the 1,536 MB ceiling, so splits are planned before a unit is refused. Exit code: 0 nothing over (near is only a warning), 1 something over, or with `--strict` something near, 2 usage. */
+/** ▶️ Runs `repo limits [--all | <path>...] [--strict] [--json]`: every limit of the policy in one pass over the named files and folders, so the fix is planned before a build or a landing refuses it: source files near the line limit, compile units near the memory ceiling by recorded peak or by predicted peak, a `Cargo.toml` its `Cargo.lock` does not resolve, a `#[derive(Mutations)]` type the derive refuses or whose leaves own hot values without `retire_cold`. Exit code: 0 nothing over (near is only a warning), 1 something over, or with `--strict` something near, 2 usage. */
 export async function runLimitsCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:LimitsCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as "en"|"de";
  const rest=args.filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang");

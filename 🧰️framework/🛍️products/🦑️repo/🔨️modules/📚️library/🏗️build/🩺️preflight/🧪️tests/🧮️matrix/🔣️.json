@@ -260,6 +260,11 @@
   "accepted": [
    [
     "preflight"
+   ],
+   [
+    "preflight",
+    "✏️s/a/src/lib.rs",
+    "preflight"
    ]
   ],
   "rejected": [
@@ -273,7 +278,11 @@
    ],
    [
     "preflight",
-    "preflight"
+    "-x"
+   ],
+   [
+    "preflight",
+    ""
    ],
    [
     "Preflight"

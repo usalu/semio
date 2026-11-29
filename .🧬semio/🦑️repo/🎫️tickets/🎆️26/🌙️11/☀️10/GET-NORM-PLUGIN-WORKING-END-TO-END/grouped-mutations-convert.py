@@ -130,3 +130,35 @@ if apply:
     body = kinds_re.sub(lambda m: m.group(1) + ''.join(f'    "{k}",\n' for k in kinds) + m.group(2), body, 1)
     open(agg_path, 'w').write(body)
     print('applied')
+
+if apply:
+    pk = os.path.join(root, '📦️packages', '🦀️rust', 'Cargo.toml')
+    toml = open(pk).read()
+    package = re.search(r'name\s*=\s*"([^"]+)"', toml).group(1)
+    family_root = os.path.normpath(os.path.join(os.path.dirname(pk), re.search(r'^workspace\s*=\s*"([^"]+)"', toml, re.M).group(1)))
+    workspace = open(os.path.join(family_root, 'Cargo.toml')).read()
+    names = [crates[g]['package'] for g in groups]
+    missing = [n for n in names if not re.search(r'^' + re.escape(n) + r'\s*=', toml, re.M)]
+    for n in missing:
+        assert f'[workspace.dependencies.{n}]' in workspace, n
+    toml = toml.replace('[dependencies]\n', '[dependencies]\n' + ''.join(f'{n} = {{ workspace = true }}\n' for n in missing), 1)
+    forwarded = [n for n in names if f'"{n}/test-support"' not in toml]
+    toml = re.sub(r'(test-support = \[)(.*?)(\])', lambda m: m.group(1) + m.group(2) + ''.join(f', "{n}/test-support"' for n in forwarded) + m.group(3), toml, 1, flags=re.S)
+    open(pk, 'w').write(toml)
+    repo_root = os.getcwd()
+    locks = []
+    for dp, dn, fn in os.walk(repo_root):
+        dn[:] = [d for d in dn if d not in ('node_modules', 'target', '.cache', '.git', '.🧬semio')]
+        if 'Cargo.lock' in fn:
+            p = os.path.join(dp, 'Cargo.lock')
+            if f'name = "{package}"\n' in open(p).read():
+                locks.append(p)
+    for lock in locks:
+        t = open(lock).read()
+        i = t.index(f'name = "{package}"\n')
+        j = t.index('dependencies = [\n', i) + len('dependencies = [\n')
+        k = t.index(']\n', j)
+        have = {l.strip().strip(',').strip('"') for l in t[j:k].split('\n') if l.strip()}
+        deps = sorted(have | set(names))
+        open(lock, 'w').write(t[:j] + ''.join(f' "{d}",\n' for d in deps) + t[k:])
+    print(f'manifest: +{len(missing)} deps, +{len(forwarded)} features; locks: {len(locks)}')

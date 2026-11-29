@@ -19,6 +19,8 @@ pub mod editor {
             pub mod quality;
             #[path = "../../🧵️results/🦀️.rs"]
             pub mod results;
+            #[path = "../../⏯️run/🦀️.rs"]
+            pub mod run;
             #[path = "../../🏃️tracks/🦀️.rs"]
             pub mod tracks;
         }

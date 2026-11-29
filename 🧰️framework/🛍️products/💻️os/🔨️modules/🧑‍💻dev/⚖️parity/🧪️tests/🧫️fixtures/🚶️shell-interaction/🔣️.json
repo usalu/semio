@@ -27,7 +27,6 @@
     "s-presence-peers",
     "framework.hub.signIn",
     "framework.settings",
-    "framework.marketplace",
     "framework.panel.history",
     "os.task-manager",
     "framework.category.tool",

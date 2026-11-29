@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.structure.fem.solid",
   "version": "1.0.0",
-  "label": "Building Structure FEM Solid",
-  "description": "Solid finite element structural model definition assets.",
+  "label": {
+    "native": { "en": "Building Structure FEM Solid", "de": "Gebäudetragwerk FEM Volumen" },
+    "reuse": { "en": "Building Structure FEM Solid", "de": "Gebäudetragwerk FEM Volumen" }
+  },
+  "description": {
+    "native": { "en": "Solid finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Volumen-Finite-Elementen." },
+    "reuse": { "en": "Solid finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Volumen-Finite-Elementen." }
+  },
   "kinds": ["transformation", "typology"]
 }

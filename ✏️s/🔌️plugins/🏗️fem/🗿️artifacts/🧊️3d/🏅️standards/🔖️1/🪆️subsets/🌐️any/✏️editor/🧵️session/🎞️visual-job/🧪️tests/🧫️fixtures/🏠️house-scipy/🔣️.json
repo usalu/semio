@@ -1,1 +1,113 @@
-{"order":0,"entries":0,"valueSum":0,"absoluteValueSum":0,"rhsNorm":0,"displacementNorm":0,"maximumDisplacement":0,"tolerance":1e-5,"samples":[]}
+{
+  "oracle": "SciPy 1.16.3 sparse direct solve (spsolve, SuperLU) of the House free stiffness system dumped from the solver, NumPy 2.3.5",
+  "order": 5628,
+  "entries": 177360,
+  "valueSum": 4180000000000.003,
+  "absoluteValueSum": 430233266055318.1,
+  "rhsNorm": 60059.324237262896,
+  "displacementNorm": 0.002101379459347573,
+  "maximumDisplacement": 0.00010995365722376292,
+  "tolerance": 1e-07,
+  "samples": [
+    {
+      "index": 0,
+      "displacement": -3.6299132339233833e-07
+    },
+    {
+      "index": 244,
+      "displacement": -7.640535923841818e-08
+    },
+    {
+      "index": 489,
+      "displacement": -4.31473537450964e-07
+    },
+    {
+      "index": 733,
+      "displacement": 2.559995570458228e-08
+    },
+    {
+      "index": 978,
+      "displacement": -2.006956348830348e-07
+    },
+    {
+      "index": 1223,
+      "displacement": -1.6856149816787794e-06
+    },
+    {
+      "index": 1467,
+      "displacement": -4.648742886489747e-07
+    },
+    {
+      "index": 1712,
+      "displacement": -4.691933050788331e-05
+    },
+    {
+      "index": 1957,
+      "displacement": -3.5552064797046126e-06
+    },
+    {
+      "index": 2201,
+      "displacement": -5.5482170193991396e-05
+    },
+    {
+      "index": 2446,
+      "displacement": -5.713156889464058e-06
+    },
+    {
+      "index": 2691,
+      "displacement": 3.1543462922828724e-06
+    },
+    {
+      "index": 2935,
+      "displacement": -9.001645043339733e-06
+    },
+    {
+      "index": 3180,
+      "displacement": 2.5313929693658698e-06
+    },
+    {
+      "index": 3425,
+      "displacement": -4.464263461904013e-05
+    },
+    {
+      "index": 3669,
+      "displacement": -3.6205932518902756e-06
+    },
+    {
+      "index": 3914,
+      "displacement": -7.738429320922422e-05
+    },
+    {
+      "index": 4112,
+      "displacement": -0.00010995365722376292
+    },
+    {
+      "index": 4159,
+      "displacement": -5.1421243084239255e-06
+    },
+    {
+      "index": 4403,
+      "displacement": -6.146207040619203e-05
+    },
+    {
+      "index": 4648,
+      "displacement": -1.345426957175487e-06
+    },
+    {
+      "index": 4893,
+      "displacement": 1.0649299243692057e-05
+    },
+    {
+      "index": 5137,
+      "displacement": -5.642550046474756e-06
+    },
+    {
+      "index": 5382,
+      "displacement": -2.9134686797830684e-07
+    },
+    {
+      "index": 5627,
+      "displacement": -2.5098174686710022e-05
+    }
+  ]
+}

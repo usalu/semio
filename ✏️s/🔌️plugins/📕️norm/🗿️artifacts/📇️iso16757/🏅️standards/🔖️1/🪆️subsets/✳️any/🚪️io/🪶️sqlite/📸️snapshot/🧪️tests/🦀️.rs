@@ -136,3 +136,20 @@ fn sqlite_snapshot_iso16757_complete_semantic_cells_apply_before_both_native_dir
   source.retire_sqlite_snapshot();
  }
 }
+
+#[test]
+fn sqlite_snapshot_iso16757_schema_extent_bounds_both_native_directions() {
+ use store::sqlite_snapshot::SnapshotEncoding;
+ let contract:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/📏️cells/🔣️.json")).unwrap();
+ let extent=contract["schemaBytes"].as_u64().unwrap() as usize;
+ let source=fixture();
+ for encoding in [SnapshotEncoding::Binary,SnapshotEncoding::Text] {
+  let exact=SqliteDatabaseLimits{max_schema_bytes:extent,..Default::default()};
+  let short=SqliteDatabaseLimits{max_schema_bytes:extent-1,..exact};
+  let wire=original_owners::encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,exact)).unwrap();
+  assert!(original_owners::encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,short)).is_err());
+  assert!(original_owners::decode_native::<Iso16757Snapshot>(&wire,&mut SqliteSnapshotControl::new(&mut |_|true,short)).is_err());
+  let restored=original_owners::decode_native::<Iso16757Snapshot>(&wire,&mut SqliteSnapshotControl::new(&mut |_|true,exact)).unwrap();
+  assert_eq!(restored,source);
+ }
+}

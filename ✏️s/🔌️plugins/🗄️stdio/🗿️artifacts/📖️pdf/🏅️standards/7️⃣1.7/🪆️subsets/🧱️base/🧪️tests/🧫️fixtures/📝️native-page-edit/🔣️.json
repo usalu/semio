@@ -7,7 +7,7 @@
   "blankDraft": {
     "text": "First draft\nSecond line",
     "expectedLines": ["First draft", "Second line"],
-    "expectedOperators": ["BT", "Tf", "rg", "Tm", "TL", "Tj", "T*", "Tj", "ET"]
+    "expectedOperators": ["q", "BT", "Tf", "rg", "Tm", "TL", "Tj", "T*", "Tj", "ET", "Q"]
   },
   "pageBoundaries": {
     "initialSize": [

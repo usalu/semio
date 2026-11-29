@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "energy.energy.baseplate",
   "version": "1.0.0",
-  "label": "Base Plate",
-  "description": "Lowest external horizontal surface.",
+  "label": {
+    "native": { "en": "Base Plate", "de": "Bodenplatte" },
+    "reuse": { "en": "Base Plate", "de": "Bodenplatte" }
+  },
+  "description": {
+    "native": { "en": "Lowest external horizontal surface.", "de": "Tiefste horizontale Außenfläche." },
+    "reuse": { "en": "Lowest external horizontal surface.", "de": "Tiefste horizontale Außenfläche." }
+  },
   "actions": ["energy.energy.constructBasePlateFromSurface"],
   "interactions": ["energy.energy.constructBasePlate"],
   "primitiveKinds": ["surface"]

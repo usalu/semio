@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "norm-eurocode-materials",
-    "label": "Norm Eurocode Materials",
+    "label": {
+      "native": { "en": "Norm Eurocode Materials", "de": "Norm Eurocode Materialien" },
+      "reuse": { "en": "Norm Eurocode Materials", "de": "Norm Eurocode Materialien" }
+    },
     "version": "0.1.0",
     "apps": [
       {

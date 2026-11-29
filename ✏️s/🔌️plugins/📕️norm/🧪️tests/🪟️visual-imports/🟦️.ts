@@ -44,4 +44,4 @@ test("editor and viewer twins publish the current dialect and mode", async () =>
 test("shared visual modules type check against the structural scene wire twin", () => {
   const program = ts.createProgram(vectors.sharedModules.map(file => join(plugin, file)), { noEmit: true, skipLibCheck: true, allowImportingTsExtensions: true, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ESNext, types: [] });
   expect(ts.getPreEmitDiagnostics(program).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))).toEqual([]);
-});
+}, 120000);

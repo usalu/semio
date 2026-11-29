@@ -80,7 +80,7 @@ pub struct SceneInput<'a> {
     pub revision: SceneRevision,
 }
 
-/// 🧱️ Number of bond units one wall may generate before its bond falls back to the joint lines only.
+/// 🧱️ Number of bond units in the projected document before further walls use joint lines only.
 pub const UNIT_BUDGET: usize = 20_000;
 
 /// 🎬️ The complete scene of one document revision: deterministic, locale-free, validated by the golden and law tests; the same fragments the live scene assembles per wall.
@@ -139,6 +139,11 @@ impl SceneKit for En1996Kit {
 
     fn finish(doc: &KitDoc<'_, En1996Snapshot>, summary_only: &CheckReport, scene: &mut StructuralScene) {
         kit::finish(scene, summary(&input_of(doc, summary_only)));
+        details::highlight_annex_e(scene);
+    }
+
+    fn site_stamps(doc: &KitDoc<'_, En1996Snapshot>) -> BTreeMap<String, String> {
+        bond::detailed_walls(doc.snapshot).into_iter().map(|id| (id.to_owned(), "bond".to_owned())).collect()
     }
 
     fn layout_stamps(doc: &KitDoc<'_, En1996Snapshot>) -> BTreeMap<String, String> {

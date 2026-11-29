@@ -194,7 +194,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         let mut child = new_test_child("child-1").await.expect("construct child");
         child.set_owner(Some(store::OwnerRef { parent: ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: <KeyedTestApp as ArtifactApp>::DIALECT.into() }, slot: "slot".into(), child_id: "child-1".into() })).await;
         app.register_child("slot", "child-1", test_child_dialect().await, child, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child");
-        admit_typed_command(&mut app, TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 9 }, &ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("admit retained child gesture");
+        admit_typed_command(&mut app, TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 9 }, &ActionMeta { expected_document_revision:None, actor: protocol::LOCAL_ACTOR_ID.into(), instance_id: id, view_state: None }, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("admit retained child gesture");
 
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(mounted_policy).expect("explicit test mounted owner policy");
         let cell = std::sync::Arc::new(semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(AppInstance { id, app, surface_contexts: Default::default() }, runtime.mounted_policy));
@@ -244,6 +244,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                         for poll in 1..=pre_ack_polls {
                             let expected_entries = maintenance_entries_before + poll;
                             for _ in 0..100_000 {
+                                artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
                                 semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).expect("delayed renderer ACK remains valid maintenance input wait");
                                 plugin_job_yield_once().await;
                                 if cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= expected_entries {
@@ -257,6 +258,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                         assert!(cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= maintenance_entries_before + pre_ack_polls);
                         let input_waits_before_alignment = cell.maintenance_probe_input_waits.load(std::sync::atomic::Ordering::SeqCst);
                         for _ in 0..100_000 {
+                            artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
                             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).expect("reach one processed exact ACK-wait maintenance stage");
                             plugin_job_yield_once().await;
                             if cell.maintenance_probe_input_waits.load(std::sync::atomic::Ordering::SeqCst) > input_waits_before_alignment
@@ -296,7 +298,16 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
             let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("live child").member;
             assert_eq!(child.snapshot().expect("child snapshot").count, 9);
 
-            let admitted = active.app.handle_action("undo", &mut None, &mut Some(ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("undo retained group").expect("undo admits its reserved job");
+            let mut source = None;
+            let mut source_meta = Some(ActionMeta { expected_document_revision:None, actor: protocol::LOCAL_ACTOR_ID.into(), instance_id: id, view_state: None });
+            let mut admission = None;
+            for _ in 0..1_000 {
+                artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
+                admission = active.app.handle_action("undo", &mut source, &mut source_meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("undo retained group");
+                if admission.is_some() { break; }
+                plugin_job_yield_once().await;
+            }
+            let admitted = admission.expect("undo admits its reserved job");
             let undone = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("undo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("undo publication");
             let skipped: Vec<String> = undone.diagnostics.iter().map(|diagnostic| diagnostic.message.clone()).collect();
@@ -305,7 +316,16 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
             let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("undone child").member;
             assert_eq!(child.snapshot().expect("undone child snapshot").count, 0);
 
-            let admitted = active.app.handle_action("redo", &mut None, &mut Some(ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("redo retained group").expect("redo admits its reserved job");
+            let mut source = None;
+            let mut source_meta = Some(ActionMeta { expected_document_revision:None, actor: protocol::LOCAL_ACTOR_ID.into(), instance_id: id, view_state: None });
+            let mut admission = None;
+            for _ in 0..1_000 {
+                artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
+                admission = active.app.handle_action("redo", &mut source, &mut source_meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("redo retained group");
+                if admission.is_some() { break; }
+                plugin_job_yield_once().await;
+            }
+            let admitted = admission.expect("redo admits its reserved job");
             semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("redo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("redo publication");
             assert_eq!(active.app.snapshot().expect("redone parent snapshot").count, 9);
@@ -316,6 +336,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.expect("begin runtime destroy");
         for _ in 0..100_000 {
+            artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).expect("drive exact runtime close");
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;

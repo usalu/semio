@@ -121,8 +121,8 @@ def state(f):
     return "gone"
 
 
-def shares(rows):
-    whole = P["resources"]["shareBasisPoints"]
+def shares(rows, whole=None):
+    whole = P["resources"]["shareBasisPoints"] if whole is None else whole
     total = sum(r["weight"] for r in rows)
     if total == 0:
         return {}
@@ -135,10 +135,24 @@ def shares(rows):
     return {p["id"]: p["floor"] for p in parts}
 
 
+def gate_shares(case):
+    agents = {}
+    for item in case["live"] + case["rows"]:
+        agents[item["agent"]] = max(agents.get(item["agent"], 0), item["weight"])
+    by_agent = shares([{"id": k, "weight": v} for k, v in agents.items()])
+    out = {}
+    for agent in agents:
+        own = [r for r in case["rows"] if r["agent"] == agent]
+        if own:
+            out.update(shares([{"id": r["address"], "weight": r["weight"]} for r in own], by_agent[agent]))
+    return out
+
+
 fixture = json.load(open(sys.argv[1], encoding="utf8"))
 print(json.dumps({
     "identity": [derive(r["seed"]) for r in fixture["identity"]],
     "clientProcess": [client_process(r["command"]) for r in fixture["clientProcess"]],
     "state": [state(r["facts"]) for r in fixture["state"]],
     "shares": [shares(r["rows"]) for r in fixture["shares"]],
+    "gateShares": [gate_shares(r) for r in fixture["gateShares"]],
 }, ensure_ascii=False))

@@ -8,7 +8,7 @@ import{wantedTextV1,readReadRecordV1,readReadWatchCheckpointV1,type ReadCapacity
 import{createGraphReadWatchV1,graphReadEndTextV1,graphReadStopRowV1,wantedServerPolicyV1,type WantedInferV1,type WantedServerPolicyV1}from"../../../../🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts";
 import{GRAPH_WAVE_POLICY_V1,renderGraphWaveTextV1}from"../../../../🕸️graph/📈️wave-row/🟨️.mjs";
 import type{GraphWaveRowV1}from"../../../../🕸️graph/📈️wave-row/🟨️.mjs";
-import{memoryOverrunV1}from"../🔬️stall/🌳️tree/🟦️.ts";
+import{readMemoryActionV1,type ReadMemorySampleV1}from"../🔬️stall/🌳️tree/🟦️.ts";
 import{ownerCostContextV1,recordOwnerCostFileV1,waveEvidenceV1}from"../../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 
 /** 📁️ Local files of one graph read beneath the graph server directory. The runner owns its record and log. The observer refreshes the heartbeat and checkpoints its progress on detach. */
@@ -16,7 +16,7 @@ export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"r
 
 /** 🔭️ Everything a graph read of the server needs: the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
 export type GraphReadCapacityWaitV1=Readonly<{id:string;scope:string;arrivedAtMs:number;reservedMegabytes:number;bookedAtMs?:number}>;
-export type GraphReadInputV1=Readonly<{command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<Readonly<{footprintMegabytes:number|undefined;grantMegabytes:number|undefined;pressure:string}>|undefined>}>;
+export type GraphReadInputV1=Readonly<{command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number}>;
 
 /** 🧭️ Keeps native process and ledger inspection out of the graph observer's event loop. */
 export function graphReadCapacityProbeV1(environment:GraphReadInputV1["environment"]):NonNullable<GraphReadInputV1["capacityWait"]>{
@@ -115,7 +115,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
  const now=input.now??Date.now,files=filesOf(directory);
  const handoff=attached?readCheckpoint(files,first,policy,now()):undefined;
  let restoring=handoff?.row,offset=restoring?.offset??0,complete=offset,tail=handoff?.tail??"",position:ReadPositionV1|undefined;
- let replaying=attached,ended:"stalled"|"too-long"|"memory-overrun"|undefined,overrun:{footprintMegabytes:number|undefined;grantMegabytes:number|undefined}|undefined,sampling=false,dumpedAt=-Infinity,record=first,stopped=false,done=false;
+ let replaying=attached,ended:"stalled"|"too-long"|"memory-overrun"|undefined,overrun:Readonly<{footprintMegabytes:number;grantMegabytes:number;availableMegabytes:number}>|undefined,shedAt:number|undefined,sampling=false,dumpedAt=-Infinity,record=first,stopped=false,done=false;
  const createWatch=(observation?:ReadWatchObservationV1)=>createGraphReadWatchV1(policy,now,row=>{if(replaying||done)return;try{input.onWave?.(row);}catch{}input.say?.(renderGraphWaveTextV1(row,input.language));const proof=waveEvidenceV1(row);if(proof!==undefined&&input.costPath!==undefined)recordOwnerCostFileV1(input.costPath,{name:proof.name,kind:"wave",megabytes:proof.megabytes,seconds:row.seconds,rows:0,stopped:false,atMs:now()},input.costCeilingMegabytes??ownerCostContextV1().ceilingMegabytes);},first.startedMs,observation);
  let capacityPause=restoring?.capacityPause,reverifyCapacity=capacityPause!==undefined,sampledAt=-Infinity,capacityProbe:AbortController|undefined,reservation:number|undefined;
  let watch=createWatch(restoring?.observation),decoder=new TextDecoder("utf-8",{ignoreBOM:offset>0});
@@ -142,9 +142,15 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
   }catch{return false;}finally{try{closeSync(fd);}catch{}}
  };
  const pid=():number=>record.read??record.runner;
+ const reasonText=(language:"en"|"de"):string=>ended==="memory-overrun"?wantedTextV1("memoryOverrun",language,{footprint:overrun?.footprintMegabytes??0,times:((overrun?.footprintMegabytes??0)/Math.max(1,overrun?.grantMegabytes??1)).toFixed(1),grant:Math.round(overrun?.grantMegabytes??0),available:overrun?.availableMegabytes??0,minutes:(watch.silentMilliseconds()/60000).toFixed(1)}):graphReadEndTextV1(ended==="too-long"?"too-long":"stalled",language,policy);
+ const shedChildren=(pids:readonly number[]):void=>{for(const child of pids)try{process.kill(child,"SIGTERM");}catch{}};
  const stop=():void=>{
   if(done||stopped)return;stopped=true;
-  try{const row=graphReadStopRowV1(watch,ended==="stalled"||ended==="too-long"||ended==="memory-overrun"?ended:"stalled",record.runner,record.read,now());writeFileSync(files.stop,JSON.stringify(row)+"\n");input.say?.(`graph-server: stopping the read (pid ${pid()}): ${row.verdict}, ${Math.round(row.silentMilliseconds/1000)} s without progress, generation ${row.generation??"-"}, counters ${JSON.stringify(row.counters)}`);}catch{}
+  try{
+   const verdict=ended==="stalled"||ended==="too-long"||ended==="memory-overrun"?ended:"stalled",sender=input.senderPid??process.pid,row=graphReadStopRowV1(watch,verdict,record.runner,record.read,now(),{senderPid:sender,reason:{en:reasonText("en"),de:reasonText("de")}});
+   writeFileSync(files.stop,JSON.stringify(row)+"\n");
+   input.say?.(wantedTextV1("readStopped",input.language,{pid:pid(),rule:row.sender.rule,sender,reason:input.language==="de"?row.reason.de:row.reason.en,silent:Math.round(row.silentMilliseconds/1000),generation:row.generation??"-",counters:JSON.stringify(row.counters)}));
+  }catch{}
   try{process.kill(record.runner,"SIGINT");}catch{}
   setTimeout(()=>{if(record.status===null&&lives(record.runner)){try{process.kill(record.runner,"SIGKILL");}catch{}if(record.read!==null)try{process.kill(record.read,"SIGKILL");}catch{}}},15_000).unref();
  };
@@ -161,7 +167,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    input.say?.(wantedTextV1("detached",input.language,{pid:pid()}));
    finish({ok:false,status:1,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:"detached"},true);
   };
-  const answer=(status:number):WantedInferV1=>({ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended==="memory-overrun"?wantedTextV1("memoryOverrun",input.language,{footprint:overrun?.footprintMegabytes??0,grant:Math.round(overrun?.grantMegabytes??0),minutes:(watch.silentMilliseconds()/60000).toFixed(1)}):ended!==undefined?graphReadEndTextV1(ended,input.language,policy):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
+  const answer=(status:number):WantedInferV1=>({ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
   const tick=():void=>{
    if(done)return;
    const current=recordOf(directory);
@@ -200,7 +206,12 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    const activeSilent=silent-(capacityPause?.creditedMs??0);
    if(ended===undefined&&(verdict==="too-long"||verdict==="stalled"&&capacityProbe===undefined&&activeSilent>=policy.inferStallMilliseconds)){ended=verdict;stop();}
    if(input.measure!==undefined&&ended===undefined&&!sampling&&silent>=policy.memoryOverrunMilliseconds){
-    sampling=true;void input.measure(pid()).then(sample=>{if(done||sample===undefined||ended!==undefined)return;const actual={...sample,grantMegabytes:sample.grantMegabytes??reservation};if(memoryOverrunV1({...actual,silentMilliseconds:watch.silentMilliseconds(),policy})){overrun=actual;ended="memory-overrun";stop();}}).catch(()=>undefined).finally(()=>{setTimeout(()=>{sampling=false;},policy.memorySampleMilliseconds).unref();});
+    sampling=true;void input.measure(pid()).then(measured=>{
+     if(done||measured===undefined||ended!==undefined)return;
+     const sample={...measured,parentGrantMegabytes:measured.parentGrantMegabytes??reservation},at=now(),action=readMemoryActionV1({sample,silentMilliseconds:watch.silentMilliseconds(),shedAgeMilliseconds:shedAt===undefined?undefined:at-shedAt,policy});
+     if(action.action==="shed"){shedAt=at;(input.shed??shedChildren)(action.pids);input.say?.(wantedTextV1("memoryShed",input.language,{available:sample.availableMegabytes,pressure:sample.pressure,footprint:action.footprintMegabytes,budget:action.budgetMegabytes,pids:action.pids.join(", ")}));}
+     else if(action.action==="stop"){overrun={footprintMegabytes:action.footprintMegabytes,grantMegabytes:sample.parentGrantMegabytes??0,availableMegabytes:sample.availableMegabytes};ended="memory-overrun";stop();}
+    }).catch(()=>undefined).finally(()=>{setTimeout(()=>{sampling=false;},policy.memorySampleMilliseconds).unref();});
    }
    if(input.diagnose!==undefined&&ended===undefined&&silent>=policy.stallDumpMilliseconds&&at-dumpedAt>=policy.stallDumpRepeatMilliseconds){
     dumpedAt=at;void input.diagnose({pid:pid(),silentMilliseconds:silent,lastOutput:tail}).then(lines=>{if(done)return;for(const line of lines)input.say?.(line);}).catch(()=>undefined);

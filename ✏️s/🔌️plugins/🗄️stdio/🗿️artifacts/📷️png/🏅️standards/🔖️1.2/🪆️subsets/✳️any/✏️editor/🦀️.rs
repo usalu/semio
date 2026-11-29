@@ -324,6 +324,7 @@ impl ArtifactEditor for PngEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.png@1.2/*#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details_provider_revisioned(
                 &PngDetailsProvider::from_value(semio_framework_value::ToValue::to_value(doc.snapshot)),
                 semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?,
@@ -365,23 +366,23 @@ impl editing::SnapshotEditingEditor for PngEditor {
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_png_editor() -> semio_plugin::AppDefinition {
-    let builder = Editor::builder(PNG_DIALECT).document(["semio", "png"]).icon_id("image").mode_def(edit::definition()).default_mode_id(edit::MODE_ID).window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).default_layout(edit::layout()).action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
+    let builder = Editor::builder(PNG_DIALECT).document(["semio", "png"]).icon_id("image").mode_def(edit::definition()).default_mode_id(edit::MODE_ID).window_kind_def(main::definition()).window_kind_def(editing::snapshot_details_window_definition()).default_layout(edit::layout()).command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(patch_pixel_region::action())
+        .command(patch_pixel_region::command())
         .action_describe(patch_pixel_region::ACTION_ID, LocalizedLabel::native("Paints a checked solid RGBA color into a rectangular region and records exact undo history.", "Malt eine geprüfte RGBA-Farbe in einen rechteckigen Bereich und speichert einen exakten Rückgängig-Verlauf."))
         .action_interactive_job(patch_pixel_region::ACTION_ID, InteractiveJobClassification::Migrated);
-    let builder = paint_native_region::actions().into_iter().fold(builder, |builder, action| {
-        let action_id = action.id.clone();
-        builder.action_with(action)
+    let builder = paint_native_region::commands().into_iter().fold(builder, |builder, command| {
+        let action_id = command.id.clone();
+        builder.command(command)
             .action_describe(action_id.clone(), LocalizedLabel::native("Paints exact native PNG samples without converting the source color profile, precision, packing, or interlace.", "Malt exakte native PNG-Abtastwerte, ohne Farbprofil, Präzision, Packung oder Interlace der Quelle umzuwandeln."))
             .action_interactive_job(action_id, InteractiveJobClassification::Migrated)
     });
-    editing::snapshot_edit_actions().into_iter().fold(builder, |builder, action| {
-        let action_id = action.id.clone();
-        builder.action_with(action).action_interactive_job(action_id, InteractiveJobClassification::Migrated)
+    editing::snapshot_edit_commands().into_iter().fold(editing::artifact_tree_with(builder), |builder, command| {
+        let action_id = command.id.clone();
+        builder.command(command).action_interactive_job(action_id, InteractiveJobClassification::Migrated)
     }).build_definition()
 }
 //#endregion 🔖️Manifest
@@ -613,3 +614,16 @@ pub fn register() {
 //#endregion 🔖️ImperativeRegister
 }
 //#endregion 🧩️ArtifactItems12
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_png_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::PngEditor>(&definition, &(<super::PngEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

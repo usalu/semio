@@ -7,6 +7,7 @@ import { emptyMeshTransfer, kernelGeometry, solidRef } from "@semio-tech/framewo
 
 
 import { ObjectRef, TypologyPrimitiveKind, TypologyRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
+import { type LocalizedLabel, dataLabel, localizedLabelAssetName } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { TypologySpec, listModelDefinitionTypologies, loadTypology, typologyForInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { listTypologiesForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
@@ -41,10 +42,10 @@ export type TypologyConstructKit = {
 };
 
 /** 🧭️ Stable ids: three `construct*From*` actions and one `construct*` interaction. */
-export function typologyConstructAssetIds(typology: string, label: string): TypologyConstructKit & { readonly construct: string } {
+export function typologyConstructAssetIds(typology: string, label: LocalizedLabel): TypologyConstructKit & { readonly construct: string } {
   const parts = typology.split(".");
   const prefix = parts.length > 1 ? `${parts.slice(0, -1).join(".")}.` : "";
-  const pascal = typologyObjectPascalFromLabel(label);
+  const pascal = typologyObjectPascalFromLabel(localizedLabelAssetName(label));
   const interaction = `${prefix}construct${pascal}`;
   return {
     typology,
@@ -62,7 +63,7 @@ function typologyConstructIsSurfacePrimary(typologyId: string): boolean {
 }
 
 /** 🧭️ `construct*` action ids declared on a typology (`surface`-primary typologies ship surface only). */
-export function typologyConstructModeActionIds(typologyId: string, label: string): readonly string[] {
+export function typologyConstructModeActionIds(typologyId: string, label: LocalizedLabel): readonly string[] {
   const ids = typologyConstructAssetIds(typologyId, label);
   if (typologyConstructIsSurfacePrimary(typologyId)) return [ids.constructFromSurface];
   return [ids.constructFrom2PointsAndHeight, ids.constructFromCurveAndHeight, ids.constructFromSurface];
@@ -83,7 +84,7 @@ export function typologyConstructCommitActionForMode(kit: TypologyConstructKit, 
 }
 
 /** 📄️ Declarative capability action JSON for typology construction steps. */
-export function capabilityActionSpecJson(id: string, label: string): ActionSpec {
+export function capabilityActionSpecJson(id: string, label: LocalizedLabel): ActionSpec {
   return {
     schema: "spatial.action",
     id,

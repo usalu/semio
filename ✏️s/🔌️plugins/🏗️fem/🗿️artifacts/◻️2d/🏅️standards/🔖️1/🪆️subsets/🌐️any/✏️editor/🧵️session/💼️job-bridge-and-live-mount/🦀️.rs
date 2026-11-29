@@ -16,7 +16,7 @@ impl BoundedJob for MountedBoundedJob {
     /// ceiling, never one per unit.
     fn step(&mut self, _original: &mut IoRunControl<'_, '_>, _snapshot: &mut SqliteSnapshotControl<'_>, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
         let step = (|| {
-            let Ok(mut shell) = self.shell.try_borrow_mut() else { return Ok(JobStep::Running(None)); };
+            let Ok(mut shell) = self.shell.try_borrow_mut() else { eprintln!("[DEBUG] job {} shell busy", self.identity.job); return Ok(JobStep::Running(None)); };
             let Some(state) = shell.as_mut() else { return Ok(JobStep::Failed(b"fem2d.session-owner-missing".to_vec())); };
             if state.identity != self.identity { return Ok(JobStep::Failed(b"fem2d.session-aba".to_vec())); }
             let Some(started) = semio_framework_job::default_now_us() else { return state.step(cx); };
@@ -27,6 +27,7 @@ impl BoundedJob for MountedBoundedJob {
                 step = state.step(cx)?;
                 if !matches!(step, JobStep::Running(None)) { break; }
             }
+            if matches!(step, JobStep::Running(None)) && state.cancel.is_cancelled_now() { eprintln!("[DEBUG] job {} cancelled still running stage={:?}", self.identity.job, state.stage); }
             Ok::<_, semio_framework_job::OriginalTurnFailure>(step)
         })()?;
         match &step { JobStep::Done(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated), JobStep::Failed(_) => record_terminal(self.identity, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Faulted), _ => {} }
@@ -169,7 +170,7 @@ pub fn initialize() {
 //#region 🎛️LiveMount
 pub fn source_version(render:AppRenderOperationContext)->semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{base_revision:render.base_revision.0,generation:render.generation.0,canonical_revision:render.canonical_base_revision}}
 fn identity_version(identity:MountedIdentity)->semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{base_revision:identity.base_revision.0,generation:identity.generation.0,canonical_revision:identity.canonical_base_revision}}
-fn record_terminal(identity:MountedIdentity,kind:semio_framework_value_registry::fixed_request_owners::RequestTerminalKind){MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();if let Some(index)=registry.current.iter().position(|current|current.is_some_and(|current|current.identity==identity)){if let Some((owner,_,_))=registry.requests.at(index){registry.requests.record_terminal(owner,identity_version(identity),identity.job,kind);}}});}
+fn record_terminal(identity:MountedIdentity,kind:semio_framework_value_registry::fixed_request_owners::RequestTerminalKind){MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();for current in registry.current.iter_mut().flatten(){current.spawn.forget_replaced(identity.job);}if let Some(index)=registry.current.iter().position(|current|current.is_some_and(|current|current.identity==identity)){if let Some((owner,_,_))=registry.requests.at(index){registry.requests.record_terminal(owner,identity_version(identity),identity.job,kind);}}});}
 pub(super) fn current_identity(identity: MountedIdentity) -> Option<MountedIdentity> {
     MOUNTED.with(|registry| {
         let registry = registry.borrow();
@@ -375,7 +376,9 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
         }
         if let Some(current) = registry.current[current_slot].as_mut().filter(|current| current.app_instance_id == render.app_instance_id && current.matches(render)) {
             if current.spawn.take_repeat() {
-                return vec![Effect::SpawnJob { job: current.identity.job, kind: FEM2D_MOUNTED_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated }];
+                let mut effects: Vec<Effect> = current.spawn.replaces().map(|job| Effect::CancelJob { job }).into_iter().collect();
+                effects.push(Effect::SpawnJob { job: current.identity.job, kind: FEM2D_MOUNTED_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated });
+                return effects;
             }
             if current.spawn.take_exhausted_notice() {
                 return vec![Effect::Notify { message: semio_plugin::SPAWN_REFUSED_CODE.to_string() }];
@@ -430,7 +433,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
         state.family = registry.families[current_slot];
         state.mode_index = registry.mode_indices[current_slot];
         *registry.shells[shell as usize].borrow_mut() = Some(state);
-        registry.current[current_slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell, identity, previous_valid, bound: RevisionBinding::of_identity(identity), fingerprint: snapshot_fingerprint, spawn: semio_plugin::SpawnAck::emitted() });
+        registry.current[current_slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell, identity, previous_valid, bound: RevisionBinding::of_identity(identity), fingerprint: snapshot_fingerprint, spawn: semio_plugin::SpawnAck::emitted_replacing(previous.map(|previous| previous.identity.job)) });
         let mut effects = Vec::with_capacity(2);
         if let Some(previous) = previous {
             effects.push(Effect::CancelJob { job: previous.identity.job });
@@ -449,6 +452,7 @@ pub struct MountedFieldsView<'a> {
     pub stale: bool,
     pub eigenvalue: Option<f64>,
     pub mode_shape_peak: f64,
+    pub eigen_outcome: semio_s_fem_analyses::EigenOutcome,
     family: semio_s_fem_app_surface::ResultMode,
     mode_index: usize,
     source: Option<ResolvedResultSource>,
@@ -533,6 +537,7 @@ pub fn with_live_fields<R>(render: AppRenderOperationContext, authority: Option<
         stale: generation.stale,
         eigenvalue: fields.visual.validated_final.then_some(fields.eigenvalue).flatten(),
         mode_shape_peak: fields.mode_shape_peak,
+        eigen_outcome: fields.eigen_outcome,
         family: current.family,
         mode_index: current.mode_index,
         source: current.source,

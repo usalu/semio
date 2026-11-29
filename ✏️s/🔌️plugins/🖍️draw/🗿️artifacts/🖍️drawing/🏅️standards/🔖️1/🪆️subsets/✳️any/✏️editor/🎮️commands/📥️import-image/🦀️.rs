@@ -7,11 +7,11 @@ use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
 
 #[derive(Clone,Debug,PartialEq,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword="import-image")]
-pub struct ImportImage {pub payload:String,#[value(default)] pub name:Option<String>,#[value(default)] pub parent_id:Option<String>,#[value(default)] pub index:Option<usize>}
+pub struct ImportImage {pub payload:String,#[value(default)] pub name:Option<String>,#[value(default)] pub parent_id:Option<String>,#[value(default)] pub insert_index:Option<usize>}
 pub const MAX_SOURCE_BYTES:usize=89_478_512;
 pub const MAX_PIXELS:usize=16_777_216;
 pub fn request()->Emit<DrawingMutation,NoConfigMutation> {request_at(None,None)}
-pub fn request_at(parent:Option<String>,index:Option<usize>)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;let args=semio_framework_value::DslValue::object([("parentId".into(),parent.to_value()),("index".into(),index.to_value())]);Emit::effect(Effect::RequestFileOpen {max_file_bytes: None,req:RequestId(0x4452494d),accept:"image/png,image/jpeg,.png,.jpg,.jpeg".into(),read_as:Some("dataUrl".into()),import_action:"importImage".into(),multiple:false,args:Some(args)})}
+pub fn request_at(parent:Option<String>,index:Option<usize>)->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;let args=semio_framework_value::DslValue::object([("parentId".into(),parent.to_value()),("insertIndex".into(),index.to_value())]);Emit::effect(Effect::RequestFileOpen {max_file_bytes: None,req:RequestId(0x4452494d),accept:"image/png,image/jpeg,.png,.jpg,.jpeg".into(),read_as:Some("dataUrl".into()),import_action:"importImage".into(),multiple:false,args:Some(args)})}
 pub fn source_mime(input:&ImportImage)->Option<&'static str>{if input.payload.starts_with("data:image/png;base64,"){Some("image/png")}else if input.payload.starts_with("data:image/jpeg;base64,"){Some("image/jpeg")}else{None}}
 pub fn validate(input:&ImportImage)->Result<(),Fault> {if source_mime(input).is_none()||input.payload.len()>MAX_SOURCE_BYTES||input.payload.len()<=source_mime(input).map_or(0,|mime|mime.len()+13)||input.name.as_ref().is_some_and(|name|name.len()>1024)||input.parent_id.as_ref().is_some_and(|parent|parent.is_empty()||parent.len()>1024) {return Err(Fault::from("Choose a PNG or JPEG image within the image import limits"));}Ok(())}
 #[cfg(any(test, feature = "testkit"))]

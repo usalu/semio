@@ -94,7 +94,7 @@ async fn evaluate_expr_supports_path_const_var_and_boolean_combinators() {
     let missing_exists_expr = Expr::Exists { target: ExprPathTarget { root: ExprPathRoot::Context, segments: vec![ExprPathSegment::Field { name: "missing".into() }] } };
     assert_eq!(evaluate_expr(&missing_exists_expr, &env, &vars), DslValue::Bool(false));
 
-    let binop_expr = Expr::Binop { operation: ">".into(), left: Box::new(path_expr.clone()), right: Box::new(Expr::Const { value: DslValue::float(1.0) }) };
+    let binop_expr = Expr::Binop { operation: ExprBinop::Greater, left: Box::new(path_expr.clone()), right: Box::new(Expr::Const { value: DslValue::float(1.0) }) };
     assert_eq!(evaluate_expr(&binop_expr, &env, &vars), DslValue::Bool(true));
 
     let all_expr = Expr::All { args: vec![exists_expr, binop_expr] };
@@ -102,7 +102,7 @@ async fn evaluate_expr_supports_path_const_var_and_boolean_combinators() {
 
     let let_expr = Expr::Let {
         bindings: vec![ExprBinding { name: "h".into(), value: Box::new(path_expr) }],
-        body: Box::new(Expr::Binop { operation: "*".into(), left: Box::new(Expr::Var { name: "h".into() }), right: Box::new(Expr::Const { value: DslValue::float(2.0) }) }),
+        body: Box::new(Expr::Binop { operation: ExprBinop::Multiply, left: Box::new(Expr::Var { name: "h".into() }), right: Box::new(Expr::Const { value: DslValue::float(2.0) }) }),
     };
     assert_eq!(evaluate_expr(&let_expr, &env, &vars), DslValue::float(5.0));
 }
@@ -117,4 +117,31 @@ async fn interaction_spec_guard_evaluates_against_context() {
     context.insert("constructMode".to_string(), DslValue::String("2PointsAndHeight".to_string()));
     let env_with = ExprEnv { context: &context, event: None };
     assert!(spec.guard("hasConstructMode", &env_with));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn expression_operator_fixture_evaluates_known_operators_and_refuses_unknown_ones() {
+    let raw = std::fs::read_to_string(fixture_path!("../../🧪️tests/🧫️fixtures/🧮️expression-operators/🔣️.json")).expect("operator fixture");
+    let fixture = semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture json");
+    let cases = fixture.get("cases").and_then(semio_framework_pack_json::Value::as_array).expect("cases");
+    assert!(cases.len() >= 20);
+    let context = std::collections::HashMap::new();
+    let env = ExprEnv { context: &context, event: None };
+    let vars = std::collections::HashMap::new();
+    for case in cases {
+        let name = case.get("name").and_then(semio_framework_pack_json::Value::as_str).expect("name");
+        let decoded = <Expr as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(case.get("expr").expect("expr")));
+        let expect = case.get("expect").expect("expect");
+        if expect.get("decodeError").is_some() {
+            assert!(decoded.is_err(), "{name}: an unknown operator must refuse to decode, got {decoded:?}");
+            continue;
+        }
+        let expr = decoded.unwrap_or_else(|error| panic!("{name}: {error}"));
+        let want = semio_framework_pack_json::to_dsl_value(expect.get("value").expect("value"));
+        let got = evaluate_expr(&expr, &env, &vars);
+        match (&want, &got) {
+            (DslValue::Bool(a), DslValue::Bool(b)) => assert_eq!(a, b, "{name}"),
+            _ => assert_eq!(want.as_f64(), got.as_f64(), "{name}: {got:?}"),
+        }
+    }
 }

@@ -51,8 +51,9 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// 🎚️ The live chrome measures for this window, collected from the mode's `☑️options/*` components.
-pub fn window_measures(runtime: &CadPlayRuntime, is_de: bool) -> Vec<WindowMeasure> {
-    vec![options::projection::measure(runtime, PANE), options::sun::measure(runtime, is_de), options::dislocate::measure(runtime.dislocate_options(WINDOW_KIND_ID), is_de)]
+pub fn window_measures(runtime: &CadPlayRuntime, locale: semio_plugin::Locale) -> Vec<WindowMeasure> {
+    let is_de = locale == semio_plugin::Locale::De;
+    vec![options::projection::measure(runtime, PANE, locale), options::sun::measure(runtime, is_de), options::dislocate::measure(runtime.dislocate_options(WINDOW_KIND_ID), is_de)]
 }
 //#endregion 🔖️Definition
 

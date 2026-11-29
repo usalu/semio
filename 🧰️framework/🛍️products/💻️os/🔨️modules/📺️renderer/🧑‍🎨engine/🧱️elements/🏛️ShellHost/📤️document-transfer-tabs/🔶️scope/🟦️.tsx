@@ -16,7 +16,7 @@ import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
 import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifact/💾️opening/🟦️.ts";
-import { programHistoryKeyV1, programHistoryProjectionV1, spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
@@ -269,14 +269,14 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
     }
   };
-  const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession }, signal: AbortSignal) => {
+  const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession }, signal: AbortSignal, current: () => boolean = () => true) => {
     const entries = [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
       if (entries.length !== 1) throw new Error("natural-file.archive-owner-ambiguous");
       const [runtimeKey, entry] = entries[0]!;
       const archive = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
       if (archive === null) throw new Error("natural-file.archive-owner-retired");
       const expected = encodeDocumentArchiveBytes(archive), worker = core.ensureBackboneWorker();
-      const heldArchive = (): boolean => core.openDocumentSessionsRef.current.get(runtimeKey) === entry && core.backboneWorkerRef.current === worker && core.loadedPluginsRef.current.some((candidate) => candidate.handle === owned.handle);
+      const heldArchive = (): boolean => current() && core.openDocumentSessionsRef.current.get(runtimeKey) === entry && core.backboneWorkerRef.current === worker && core.loadedPluginsRef.current.some((candidate) => candidate.handle === owned.handle);
       const readback = await awaitVerifiedReadbackV1<Uint8Array>({
         signal: signal, timeoutMs: LOCAL_CATALOG_WRITE_DEADLINE_MS_V1,
         current: heldArchive,
@@ -357,10 +357,19 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
   const saveNaturalFile = async (): Promise<void> => {
     const owned = documentTransferTarget();
     if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
+    const { handle, target } = owned;
+    const saveBlock = (): DocumentTransferNoticeV1 | undefined => {
+      if (!core.loadedPluginsRef.current.some(entry => entry.handle === handle)
+        || core.sealedInstancesRef.current.sealed(handle, target.pluginId, target.instanceId)
+        || core.pluginOpInFlightRef.current.has(target.pluginId)) return "file-save-cancelled";
+      if (programTimeTravelActiveV1(core.historyStore.get(), target)) return "file-save-history-active";
+    };
     const format = naturalFileFormatV1(owned.target.app);
     const exportMedia = owned.handle.exportAppMedia;
     const keptName = core.localCatalogRef.current.documents.find((document) => [...core.openDocumentSessionsRef.current.values()].some((entry) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id && entry.documentId === document.documentId))?.name;
     const file = format === null ? "" : naturalFileSaveNameV1(keptName, owned.target.app.id, format.extension, new Date());
+    const blocked = saveBlock();
+    if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
     const declaration = format === null ? null : declaredNaturalMediaFileExportV1(owned.target.app, format, file);
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", file, "info");
     const task = trackDocumentTransfer(file, owned.target.pluginId);
@@ -372,6 +381,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       if (sessions().length === 0) {
         const hostOwner = core.sessionRef.current;
         const held = (): boolean => {
+          if (saveBlock() !== undefined) return false;
           const host = core.sessionRef.current;
           if (host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id) return true;
           return host !== null && parsePanelState(host.viewState)?.spawnedApps.some((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id && entry.instanceId === owned.target.instanceId) === true;
@@ -380,7 +390,9 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       }
       await core.documentAttachmentLane(owned.handle, owned.target.instanceId).drain();
       if (task.signal.aborted) throw task.signal.reason;
-      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument(owned, task.signal);
+      const pending = saveBlock();
+      if (pending !== undefined) return notifyDocumentTransfer(pending, file, "info");
+      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined);
       const verifyDelivery = async (): Promise<void> => {
         if (!heldArchive()) throw new Error("natural-file.export-owner-retired");
         const exportedArchive = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
@@ -399,6 +411,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       task.progress(1, 1);
       notifyDocumentTransfer("file-saved", file, "info");
     } catch (error) {
+      const blocked = saveBlock();
+      if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
       console.error(`[os-shell] ${documentTransferNoticeCodeV1("file-save-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
       notifyDocumentTransfer(task.signal.aborted ? "file-save-cancelled" : "file-save-failed", file, task.signal.aborted ? "info" : "error");
     } finally {

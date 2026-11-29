@@ -1,0 +1,6 @@
+{
+  "parentMiB": 2048,
+  "wholePassMiB": 4096,
+  "packages": ["component-a", "component-b"],
+  "cargoInvocations": 1
+}

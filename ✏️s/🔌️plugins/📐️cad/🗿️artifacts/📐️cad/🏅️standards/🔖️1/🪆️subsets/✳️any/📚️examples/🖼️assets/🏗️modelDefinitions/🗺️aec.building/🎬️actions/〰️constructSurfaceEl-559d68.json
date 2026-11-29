@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "structure.surfacefem.constructSurfaceElementFromCurveAndHeight",
   "version": "1.0.0",
-  "label": "Construct Surface Element From Curve And Height",
+  "label": {
+    "native": { "en": "Construct Surface Element From Curve And Height", "de": "Flächenelement aus Kurve und Höhe konstruieren" },
+    "reuse": { "en": "Construct Surface Element From Curve And Height", "de": "Flächenelement aus Kurve und Höhe konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -273,6 +273,17 @@ impl<'de> Deserialize<'de> for UiPatchOps {
 //#region ♻️InPlaceRetirement
 impl UiTypedRetire for PatchPages {
     const DEPTH: usize = 1 + <UiPatchOp as UiTypedRetire>::DEPTH;
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> {
+        let (phase, child_path) = path.split_first().ok_or("patch retirement exceeds schema depth")?;
+        let Some(page) = self.pages.last() else { return Ok(self.allocated_bytes) };
+        if page.is_empty() {
+            return Ok(page.capacity() * size_of::<UiPatchOp>());
+        }
+        if *phase == 1 {
+            return Ok(0);
+        }
+        page[0].original_release_demand(child_path, value)
+    }
     fn retire_typed(&mut self, path: &mut [u8], value: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         let (phase, child_path) = path.split_first_mut().ok_or("patch retirement exceeds schema depth")?;
         let Some(page) = self.pages.last_mut() else {
@@ -306,6 +317,7 @@ impl UiTypedRetire for PatchPages {
 
 impl UiTypedRetire for UiPatchOps {
     const DEPTH: usize = <PatchPages as UiTypedRetire>::DEPTH;
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> { self.storage.original_release_demand(path, value) }
     fn retire_typed(&mut self, _: &mut [u8], _: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         self.close_step(1, bytes)
     }

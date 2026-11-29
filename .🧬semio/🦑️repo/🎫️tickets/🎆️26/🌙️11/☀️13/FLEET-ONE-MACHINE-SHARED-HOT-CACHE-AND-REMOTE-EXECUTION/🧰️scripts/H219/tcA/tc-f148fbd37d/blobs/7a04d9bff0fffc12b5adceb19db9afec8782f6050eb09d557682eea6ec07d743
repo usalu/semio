@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: Who owns a directory below the machine's state roots and when an unowned one may go. The cache ledger already declares owners for the cache roots (areas, undeclared entries, strays); this registry adds the classes the ledger cannot see (ticket trees below member directories) and one decision table for reclaiming what has no owner: only after the idle age, never while a live process holds a file in it or a lease names it, never while an image backed by it is attached. DE: Wem ein Verzeichnis unterhalb der Zustandswurzeln des Rechners gehört und wann ein herrenloses gehen darf. Das Cache-Hauptbuch deklariert die Eigentümer der Cache-Wurzeln bereits (Bereiche, nicht deklarierte Einträge, verirrte Wurzeln); dieses Register ergänzt die Klassen, die das Hauptbuch nicht sieht (Ticket-Bäume unterhalb von Mitgliedsverzeichnissen) und eine Entscheidungstabelle für das Entfernen von Herrenlosem: erst nach dem Ruhealter, nie solange ein laufender Prozess eine Datei darin hält oder ein Lease es nennt, nie solange ein davon gestütztes Image eingehängt ist.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "unownedReclaimAfterMilliseconds": 604800000,
+        "unownedQuietMilliseconds": 3600000,
+        "entryBudget": 400000,
+        "yieldEvery": 512,
+        "maximumListed": 50,
+        "ignoredMembers": [".git", "node_modules", ".cache", ".venv"],
+        "classes": [
+          {
+            "id": "ticket-folder",
+            "pattern": [".🧬semio", "🦑️repo", "🎫️tickets", "*", "*", "*", "*"],
+            "owner": "ticket",
+            "reason": { "en": "A ticket folder of this checkout: the ticket tools own it (`ticket_close` and the local output worker clear its generated output).", "de": "Ein Ticket-Ordner dieses Checkouts: die Ticket-Werkzeuge besitzen ihn (`ticket_close` und der lokale Ausgaben-Worker räumen seine erzeugten Ausgaben)." }
+          },
+          {
+            "id": "member-ticket-folder",
+            "pattern": ["*", ".🧬semio", "🦑️repo", "🎫️tickets", "*", "*", "*", "*"],
+            "owner": null,
+            "reason": { "en": "A ticket folder below a member directory: a tool ran with the member as working directory, so no ticket tool and no sweep of the checkout sees it.", "de": "Ein Ticket-Ordner unterhalb eines Mitgliedsverzeichnisses: ein Werkzeug lief mit dem Mitglied als Arbeitsverzeichnis, daher sieht ihn kein Ticket-Werkzeug und keine Aufräumrunde des Checkouts." }
+          }
+        ]
+      }
+    },
+    "Texts": {
+      "const": {
+        "listed": {
+          "en": "[repo doctor] unowned {path}: {size}, idle {days} d, {verdict}",
+          "de": "[repo doctor] herrenlos {path}: {size}, ruht seit {days} T, {verdict}"
+        },
+        "verdict.reclaim": { "en": "reclaimed when the age is reached and nothing holds it", "de": "wird entfernt, sobald das Alter erreicht ist und nichts es hält" },
+        "reason.owned": { "en": "owned", "de": "besitzt einen Eigentümer" },
+        "reason.link": { "en": "a link, never followed", "de": "ein Link, nie verfolgt" },
+        "reason.unmeasured": { "en": "too big to judge within the budget", "de": "zu gross für das Mass der Prüfung" },
+        "reason.quiet": { "en": "written too recently", "de": "zu kürzlich beschrieben" },
+        "reason.young": { "en": "younger than the reclaim age", "de": "jünger als das Entfernungsalter" },
+        "reason.holders-unknown": { "en": "the live processes could not be determined", "de": "die laufenden Prozesse liessen sich nicht bestimmen" },
+        "reason.held": { "en": "a live process holds a file in it", "de": "ein laufender Prozess hält eine Datei darin" },
+        "reason.lease-unknown": { "en": "the leases could not be read", "de": "die Leases liessen sich nicht lesen" },
+        "reason.leased": { "en": "a lease names it", "de": "ein Lease nennt es" },
+        "reason.attached-unknown": { "en": "the attached images could not be listed", "de": "die eingehängten Images liessen sich nicht auflisten" },
+        "reason.attached": { "en": "an attached image is backed by it", "de": "ein eingehängtes Image wird davon gestützt" },
+        "reason.reclaim": { "en": "unowned, idle and unheld", "de": "herrenlos, ruhend und ungehalten" }
+      }
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owned", "link", "complete", "idleMs", "quietMs", "reclaimAfterMs", "holders", "leased", "attached", "expected"],
+      "properties": {
+        "owned": { "type": "boolean" },
+        "link": { "type": "boolean" },
+        "complete": { "type": "boolean" },
+        "idleMs": { "type": "integer", "minimum": 0 },
+        "quietMs": { "type": "integer", "minimum": 0 },
+        "reclaimAfterMs": { "type": "integer", "minimum": 0 },
+        "holders": { "type": ["array", "null"], "items": { "type": "integer", "minimum": 1 } },
+        "leased": { "type": ["boolean", "null"] },
+        "attached": { "type": ["boolean", "null"] },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "reason"],
+          "properties": {
+            "action": { "enum": ["keep", "reclaim"] },
+            "reason": { "enum": ["owned", "link", "unmeasured", "quiet", "young", "holders-unknown", "held", "lease-unknown", "leased", "attached-unknown", "attached", "reclaim"] }
+          }
+        }
+      }
+    }
+  }
+}

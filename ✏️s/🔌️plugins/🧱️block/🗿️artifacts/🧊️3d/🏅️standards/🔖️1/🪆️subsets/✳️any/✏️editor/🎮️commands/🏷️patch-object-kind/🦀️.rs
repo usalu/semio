@@ -20,15 +20,14 @@ pub struct PatchObjectKind {
 }
 
 pub fn handle(payload: &PatchObjectKind, _doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
-    use semio_s_artifact_block_3d_mutations as m;
     let optional = |value: &str| if value.is_empty() { None } else { Some(value.to_string()) };
     let mutation = match payload.field.as_str() {
-        "name" => m::rename_object_kind(payload.value.clone()),
-        "label" => m::change_object_kind_label(payload.value.clone()),
-        "variant" => m::change_object_kind_variant(optional(&payload.value)),
-        "description" => m::change_object_kind_description(payload.value.clone()),
-        "icon" => m::change_object_kind_icon(optional(&payload.value)),
-        "unit" => m::change_object_kind_unit(optional(&payload.value)),
+        "name" => rename_object_kind(payload.value.clone()),
+        "label" => change_object_kind_label(payload.value.clone()),
+        "variant" => change_object_kind_variant(optional(&payload.value)),
+        "description" => change_object_kind_description(payload.value.clone()),
+        "icon" => change_object_kind_icon(optional(&payload.value)),
+        "unit" => change_object_kind_unit(optional(&payload.value)),
         _ => return Ok(Emit::default()),
     };
     Ok(Emit::mutations(vec![mutation]))

@@ -1,0 +1,21 @@
+{
+  "edgeless": [
+    "canvas-2d",
+    "world-3d",
+    "node-graph",
+    "paint-2d",
+    "tiled-map",
+    "board-2d",
+    "icon-render",
+    "ink-canvas"
+  ],
+  "document": [
+    "text-editor",
+    "table",
+    "virtual-file-system",
+    "graph-timeline",
+    "block-list",
+    "diff-view",
+    "event-feed"
+  ]
+}

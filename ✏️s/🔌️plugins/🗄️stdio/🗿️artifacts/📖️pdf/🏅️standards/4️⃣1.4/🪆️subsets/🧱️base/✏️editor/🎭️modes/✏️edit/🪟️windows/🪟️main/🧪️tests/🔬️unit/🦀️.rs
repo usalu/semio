@@ -23,7 +23,10 @@ fn definition_declares_the_own_resolved_page_actions() {
     assert_eq!(definition.body_key, BODY_KEY);
     let mut actual = definition.actions.iter().map(|action| action.id.as_str()).collect::<Vec<_>>();
     actual.sort();
-    let mut expected = vec!["set-page", "replace-page-text"];
+    let mut expected = vec!["set-page"];
+    let app = crate::editor::pdf14::create_pdf14_editor();
+    let replacement = page::replace_page_text_command();
+    assert_eq!(app.commands.iter().filter(|command| command.id == replacement.id).count(), 1);
     expected.sort();
     assert_eq!(actual, expected);
 }

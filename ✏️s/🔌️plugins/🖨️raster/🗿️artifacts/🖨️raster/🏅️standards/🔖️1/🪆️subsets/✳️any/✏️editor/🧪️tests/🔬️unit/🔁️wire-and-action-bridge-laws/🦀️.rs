@@ -24,7 +24,7 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::SetCameraZoom(semio_s_artifact_raster_raster_editor::commands::camera::set_camera_zoom::SetCameraZoom { zoom: 2.0 }),
         RasterCommand::SetActiveExample(semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() }),
         RasterCommand::ExportPng(semio_s_artifact_raster_raster_editor::commands::export_png::ExportPng {}),
-        RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:"Flattened Image".into()}),
+        RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:Some("Flattened Image".into())}),
         RasterCommand::MergeDown(semio_s_artifact_raster_raster_editor::commands::merge_down::MergeDown {layer_id:"l1".into()}),
         RasterCommand::MaskFromSelection(semio_s_artifact_raster_raster_editor::commands::mask_from_selection::MaskFromSelection {layer_id:"l1".into(),expected_image_key:None}),
         RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, gesture: None }),
@@ -85,29 +85,22 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert!(<RasterPlayApp as ArtifactEditor>::build_config_store_one_item_preparation_factory().is_some(), "the Config lane is rejected outright without a config one-item preparation factory");
 
     let definition = create_raster_app();
-    for tool_id in RASTER_RETAINED_TOOL_IDS {
-        let action = definition
-            .actions
-            .iter()
-            .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
-            .find(|action| action.id == *tool_id)
-            .unwrap_or_else(|| panic!("action {tool_id} declared"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{tool_id} must be UI-dispatchable");
-    }
-    for action in definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())) {
-        assert_ne!(action.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "action {} is unclassified", action.id);
-    }
-    for command in definition.commands.iter() {
-        assert_ne!(command.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "command {} is unclassified", command.id);
-    }
-
-    let migrated_ids: BTreeSet<&str> = definition
+    let declared: Vec<(&str, InteractiveJobClassification)> = definition
         .actions
         .iter()
         .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
-        .filter(|action| action.semantics.execution.interactive_job == InteractiveJobClassification::Migrated)
-        .map(|action| action.id.as_str())
+        .map(|action| (action.id.as_str(), action.semantics.execution.interactive_job))
+        .chain(definition.commands.iter().map(|command| (command.id.as_str(), command.semantics.execution.interactive_job)))
         .collect();
+    for tool_id in RASTER_RETAINED_TOOL_IDS {
+        let (_, job) = declared.iter().find(|(id, _)| id == tool_id).unwrap_or_else(|| panic!("action or command {tool_id} declared"));
+        assert_eq!(*job, InteractiveJobClassification::Migrated, "{tool_id} must be UI-dispatchable");
+    }
+    for (id, job) in &declared {
+        assert_ne!(*job, InteractiveJobClassification::Unclassified, "verb {id} is unclassified");
+    }
+
+    let migrated_ids: BTreeSet<&str> = declared.iter().filter(|(_, job)| *job == InteractiveJobClassification::Migrated).map(|(id, _)| *id).collect();
     assert_eq!(RasterCommand::TOOL_JOB_IDS.iter().copied().filter(|tool_id| migrated_ids.contains(tool_id)).collect::<BTreeSet<_>>(), retained, "every registered proof must be Migrated, and every Migrated tool-job row must be proven");
 }
 

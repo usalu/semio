@@ -56,6 +56,14 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     const worker = ensureBackboneWorker();
     const clientInstanceId = crypto.randomUUID();
     const { documentId, schema } = admission.document;
+    if (openDocumentSessionsRef.current.has(documentId)) return false;
+    let submitted = false;
+    const submit = (): void => {
+      if (submitted) return;
+      submitted = true;
+      const wire = encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "localDocumentArchive", archive: admission.archive } });
+      worker.postMessage({ wire }, [wire.buffer]);
+    };
     const verified = new Promise<boolean>((resolve) => {
       const settle = (written: boolean): void => {
         clearTimeout(deadline);
@@ -65,16 +73,20 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
       const deadline = setTimeout(() => settle(false), LOCAL_CATALOG_WRITE_DEADLINE_MS_V1);
       localDocumentOwnersRef.current.set(clientInstanceId, {
         status: (persisted) => {
-          if (persisted) worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "externalChanged" } }) });
+          if (submitted && persisted) worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "externalChanged" } }) });
         },
+        absent: submit,
         archive: (archive) => {
           if (sameLocalDocumentArchiveV1(archive, admission.archive)) settle(true);
+          else if (!submitted) {
+            const kept = localCatalogRef.current.documents.find(entry => entry.documentId === documentId);
+            if (kept?.target === admission.document.target && kept.schema === schema) submit();
+            else settle(false);
+          }
         },
       });
     });
     worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "open", actorIdentityGrant: {maximumItems:1024,maximumCopyBytes:65536,maximumCapacityBytes:65536,maximumReleaseBytes:65536,maximumDepth:64}, clientInstanceId, documentId, schema, bindings: [admission.binding], actor: shellActorIdRef.current }) });
-    const wire = encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "localDocumentArchive", archive: admission.archive } });
-    worker.postMessage({ wire }, [wire.buffer]);
     const written = await verified;
     worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "close", documentId, clientInstanceId }) });
     return written;
@@ -92,7 +104,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
         resolve(archive);
       };
       const deadline = setTimeout(() => settle(null), LOCAL_CATALOG_READ_DEADLINE_MS_V1);
-      localDocumentOwnersRef.current.set(clientInstanceId, { archive: settle });
+      localDocumentOwnersRef.current.set(clientInstanceId, { absent: () => settle(null), archive: settle });
     });
     worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "open", actorIdentityGrant: {maximumItems:1024,maximumCopyBytes:65536,maximumCapacityBytes:65536,maximumReleaseBytes:65536,maximumDepth:64}, clientInstanceId, documentId: document.documentId, schema: document.schema, bindings: [localCatalogBindingV1(document)], actor: shellActorIdRef.current }) });
     const archive = await read;

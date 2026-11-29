@@ -6,6 +6,7 @@
       "name": "two-interleaved-owners",
       "snapshot": "DeckSnapshot",
       "diff": "DeckDiff",
+      "order": "AUTHORED_KINDS",
       "groups": [
         { "variant": "Decks", "type": "decks::DecksMutation", "leaves": ["InsertDeck", "RemoveDeck", "ChangeDeckSpan"] },
         { "variant": "Tapers", "type": "tapers::TapersMutation", "leaves": ["InsertTaper", "RemoveTaper"] }

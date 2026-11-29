@@ -109,6 +109,9 @@ mod positive_spectrum_tests;
 #[cfg(test)]
 #[path="🧪️tests/🔄️shift-operator/🦀️.rs"]
 mod shift_operator_tests;
+#[cfg(test)]
+#[path="🧪️tests/🧭️eigen-outcome/🦀️.rs"]
+mod eigen_outcome_tests;
 // #endregion 🔖️Tests
 
 fn subspace_checkpoint_retirement_demands(state:&SubspaceCheckpoint)->Result<RetirementDemand,ValueError>{
@@ -125,3 +128,57 @@ fn subspace_checkpoint_retirement_demands(state:&SubspaceCheckpoint)->Result<Ret
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum SubspaceSpectrum{Unresolved,Positive{available:usize},NoPositive}
+
+/// 🧭️ How a finished eigen solve answers one requested index, as a typed result the UI turns into a localized caption: a solved mode, or exactly one of the four reasons there is none. The reasons are told apart deterministically from the job's own state, never from a missing number.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum EigenOutcome{
+    /// 🟢️ The index has a converged positive eigenvalue.
+    Solved,
+    /// ⚪️ The geometric stiffness is exactly zero: nothing is compressed, nothing can buckle.
+    NoLoad,
+    /// 🔻️ The geometric stiffness is not zero but the pencil has no positive eigenvalue: every member is in tension.
+    TensionDominated,
+    /// 🔁️ The iteration bound or the subspace ceiling was reached before the residual tolerance.
+    NotConverged,
+    /// 🔢️ The index is past the `available` positive eigenvalues of the model.
+    BeyondAvailable{available:usize},
+}
+
+/// 🗣️ The localized terms one result caption of an unsolved eigen outcome is composed from; `beyond_available` carries the `{count}` placeholder.
+#[derive(Clone,Copy,Debug)]
+pub struct EigenCaptionTerms<'a>{
+    pub analysis:&'a str,
+    pub mode:&'a str,
+    pub no_load:&'a str,
+    pub tension_dominated:&'a str,
+    pub not_converged:&'a str,
+    pub beyond_available:&'a str,
+}
+
+impl EigenOutcome{
+    /// 🗣️ Composes the caption `<mode> <number>: <reason> [<code>]` of an unsolved outcome (empty for a solved one); the typed code at the end is what a support request or a test quotes.
+    pub fn caption(self,index:usize,terms:&EigenCaptionTerms<'_>)->String{
+        let reason=match self{
+            Self::Solved=>return String::new(),
+            Self::NoLoad=>terms.no_load.to_owned(),
+            Self::TensionDominated=>terms.tension_dominated.to_owned(),
+            Self::NotConverged=>format!("{} {}",terms.analysis,terms.not_converged),
+            Self::BeyondAvailable{available}=>terms.beyond_available.replace("{count}",&available.to_string()),
+        };
+        format!("{} {}: {reason} [{}]",terms.mode,index+1,self.code())
+    }
+
+    /// 🏷️ The stable typed code of the outcome, shared by every UI and by the language-agnostic vector.
+    pub const fn code(self)->&'static str{match self{Self::Solved=>"eigen.solved",Self::NoLoad=>"eigen.no-load",Self::TensionDominated=>"eigen.tension-dominated",Self::NotConverged=>"eigen.not-converged",Self::BeyondAvailable{..}=>"eigen.index-beyond-available"}}
+
+    /// 🔢️ The count of positive eigenvalues the model has, when the outcome states it.
+    pub const fn available(self)->Option<usize>{match self{Self::BeyondAvailable{available}=>Some(available),Self::NoLoad|Self::TensionDominated=>Some(0),_=>None}}
+
+    /// 📦️ The eigenvalue slot carrier of an unsolved outcome (a solved eigenvalue is positive): `0` no load, `-1` tension dominated, `-2` not converged, `-(3+available)` beyond the available modes.
+    pub fn carrier(self)->f64{match self{Self::Solved=>f64::NAN,Self::NoLoad=>0.0,Self::TensionDominated=>-1.0,Self::NotConverged=>-2.0,Self::BeyondAvailable{available}=>-3.0-available as f64}}
+
+    /// 📦️ Reads a carrier back: a positive value is a solved eigenvalue.
+    pub fn from_carrier(value:f64)->Self{
+        if value>0.0{Self::Solved}else if value==0.0||value.is_nan(){Self::NoLoad}else if value==-1.0{Self::TensionDominated}else if value==-2.0{Self::NotConverged}else{Self::BeyondAvailable{available:(-value-3.0).max(0.0) as usize}}
+    }
+}

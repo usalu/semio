@@ -6,6 +6,7 @@ use super::layout::{Layout, WallPose, EPS};
 use super::scene::*;
 use super::{masonry as m, profile, SceneInput};
 use m::numerical_models::{Edge, Edges};
+use std::collections::HashMap;
 
 const GAP: f64 = 0.9;
 const HALF: f64 = 0.012;
@@ -52,7 +53,7 @@ fn panel_edges(input: &SceneInput, wall: &model::MasonryWall) -> Option<Edges> {
 }
 
 fn annex_e_panel(input: &SceneInput, layout: &Layout, out: &mut Out) {
-    let governing = input.report.checks.iter().filter(|c| c.id.starts_with("en1996.m-31.w-rd.")).max_by(|a, b| a.utilization.total_cmp(&b.utilization)).map(|c| c.id.clone());
+    let mut coefficients = HashMap::new();
     for wall in &input.document.walls {
         let id = format!("{}:{ANNEX_E_TAG}", wall.id);
         if !out.wants(&id) {
@@ -75,20 +76,37 @@ fn annex_e_panel(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let points = mesh.points().to_vec();
         let class = m::annex_e::class_code(edges);
         let mu = lat.as_ref().map_or(1.0, |lat| lat.m1 / lat.m2.max(1e-9));
-        let alpha = m::annex_e::standin_alpha1(edges, mu, h / width.max(EPS));
-        let is_governing = lat.as_ref().is_some_and(|lat| governing.as_deref() == Some(format!("en1996.m-31.w-rd.{}.{}", wall.id, lat.load_case).as_str()));
+        let aspect = h / width.max(EPS);
+        let key = (edges, [mu, aspect].map(f64::to_bits));
+        let alpha = coefficients.entry(key).or_insert_with(|| m::annex_e::standin_alpha1(edges, mu, aspect));
         let basis = m::annex_e::basis_id(&class).unwrap_or_default();
         let mut spec = Spec::new(EntityKind::Solid, id, mesh.solid(), MaterialRole::Support, LAYER_SUPPORTS, loc("Annex E panel and edge conditions", "Anhang-E-Wand und Randbedingungen"));
-        spec.opacity = if is_governing { 0.8 } else { 0.55 };
+        spec.opacity = 0.55;
         spec.detail = loc(
-            &format!("Edge conditions top, bottom, left, right: {} (F free dashes, S simple one rod, X fixed two rods with hatching); Annex E class {class}, coefficient cells not keyed (unverified basis {basis}), yield-line stand-in α₁ = {alpha:.4}{}", letters(edges), if is_governing { "; governing Annex E case of the building" } else { "" }),
-            &format!("Randbedingungen oben, unten, links, rechts: {} (F frei gestrichelt, S gelenkig ein Stab, X eingespannt zwei Stäbe mit Schraffur); Anhang-E-Klasse {class}, Beiwerttabelle nicht erfasst (ungeprüfte Grundlage {basis}), Bruchlinien-Ersatzwert α₁ = {alpha:.4}{}", letters(edges), if is_governing { "; maßgebender Anhang-E-Fall des Gebäudes" } else { "" }),
+            &format!("Edge conditions top, bottom, left, right: {} (F free dashes, S simple one rod, X fixed two rods with hatching); Annex E class {class}, coefficient cells not keyed (unverified basis {basis}), yield-line stand-in α₁ = {alpha:.4}", letters(edges)),
+            &format!("Randbedingungen oben, unten, links, rechts: {} (F frei gestrichelt, S gelenkig ein Stab, X eingespannt zwei Stäbe mit Schraffur); Anhang-E-Klasse {class}, Beiwerttabelle nicht erfasst (ungeprüfte Grundlage {basis}), Bruchlinien-Ersatzwert α₁ = {alpha:.4}", letters(edges)),
         );
         if let Some(lat) = &lat {
             spec.binding = binding_of(input.report, &format!("en1996.m-31.w-rd.{}.{}", wall.id, lat.load_case));
             spec.channel = Some(ColourChannel::Utilisation);
         }
         out.push(spec, &points);
+    }
+}
+
+pub(crate) fn highlight_annex_e(scene: &mut StructuralScene) {
+    let governing = scene.entities.iter_mut().filter_map(|entity| {
+        let (_, tag) = entity.entity.id.split_once(':')?;
+        if tag != ANNEX_E_TAG {
+            return None;
+        }
+        Some((entity.utilisation.as_ref()?.ratio, entity))
+    }).max_by(|(left, _), (right, _)| left.total_cmp(right));
+    if let Some((_, panel)) = governing {
+        panel.appearance.opacity = 0.8;
+        panel.accessible_detail.en.push_str("; governing Annex E case of the building");
+        panel.accessible_detail.de.push_str("; maßgebender Anhang-E-Fall des Gebäudes");
+        panel.content_hash = panel.compute_hash();
     }
 }
 

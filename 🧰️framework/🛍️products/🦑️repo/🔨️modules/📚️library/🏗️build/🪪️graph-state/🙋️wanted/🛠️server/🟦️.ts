@@ -324,7 +324,7 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
 }
 
 
-/** 🧾️ Why the server stops a graph read, as written to `read-stop.json` before the signal is sent (schema `ReadStop` in `../🧬️schema/🔣️.json`): the verdict, the milliseconds without progress, the newest generation and the highest counter of every phase. */
-export function graphReadStopRowV1(watch:GraphReadWatchV1,verdict:"stalled"|"too-long"|"memory-overrun",runner:number,read:number|null,at:number=Date.now()):Readonly<{version:1;verdict:string;atMs:number;silentMilliseconds:number;generation:number|null;counters:Readonly<Record<string,readonly number[]>>;runner:number;read:number|null}>{
- return Object.freeze({version:1,verdict,atMs:at,silentMilliseconds:watch.silentMilliseconds(),generation:watch.generation(),counters:watch.counters(),runner,read});
+/** 🧾️ Why the server stops a graph read, as written to `read-stop.json` before the signal is sent (schema `ReadStop` in `../🧬️schema/🔣️.json`): the verdict, who sent it (the rule of the server and its pid), the reason in both languages, the milliseconds without progress, the newest generation and the highest counter of every phase: so who stopped a read, why and how far it was is never a mystery. */
+export function graphReadStopRowV1(watch:GraphReadWatchV1,verdict:"stalled"|"too-long"|"memory-overrun",runner:number,read:number|null,at:number,detail:Readonly<{senderPid:number;reason:Readonly<{en:string;de:string}>}>):Readonly<{version:1;verdict:string;sender:Readonly<{rule:string;pid:number}>;reason:Readonly<{en:string;de:string}>;atMs:number;silentMilliseconds:number;generation:number|null;counters:Readonly<Record<string,readonly number[]>>;runner:number;read:number|null}>{
+ return Object.freeze({version:1,verdict,sender:Object.freeze({rule:({stalled:"stall-rule","too-long":"maximum-rule","memory-overrun":"overrun-rule"} as const)[verdict],pid:detail.senderPid}),reason:Object.freeze({...detail.reason}),atMs:at,silentMilliseconds:watch.silentMilliseconds(),generation:watch.generation(),counters:watch.counters(),runner,read});
 }

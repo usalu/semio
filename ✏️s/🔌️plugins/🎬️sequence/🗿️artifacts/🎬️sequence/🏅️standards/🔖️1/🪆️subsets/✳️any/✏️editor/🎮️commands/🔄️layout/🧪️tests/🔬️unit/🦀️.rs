@@ -23,7 +23,7 @@ async fn set_orientation_command_changes_reorganize_layout_axis() {
     let mut app = new_app().await;
     dispatch(&mut app, SequenceCommand::SetOrientation(SetOrientation { value: "topBottom".into() })).await;
     move_all_steps_to_origin(&mut app).await;
-    dispatch(&mut app, SequenceCommand::Reorganize(Reorganize {})).await;
+    dispatch(&mut app, SequenceCommand::Reorganize(Reorganize { orientation: Some("topBottom".into()) })).await;
     let ys: Vec<f64> = live_host_snapshot(&app).await.steps.iter().map(|step| step.y).collect();
     assert!(ys.iter().any(|y| *y != 0.0), "topBottom orientation should spread steps vertically, got {ys:?}");
 }
@@ -32,7 +32,7 @@ async fn set_orientation_command_changes_reorganize_layout_axis() {
 async fn reorganize_command_spreads_step_positions_apart() {
     let mut app = new_app().await;
     move_all_steps_to_origin(&mut app).await;
-    dispatch(&mut app, SequenceCommand::Reorganize(Reorganize {})).await;
+    dispatch(&mut app, SequenceCommand::Reorganize(Reorganize { orientation: None })).await;
     let xs: Vec<f64> = live_host_snapshot(&app).await.steps.iter().map(|step| step.x).collect();
     assert!(xs.iter().any(|x| *x != 0.0), "reorganize should spread steps apart, got {xs:?}");
 }

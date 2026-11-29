@@ -104,9 +104,9 @@ return;
     state.folderArchive = archive;
     state.folderBootstrapped = true;
     if (!echo) emitEvent(state, { kind: "documentArchiveReplaced", archive });
+    resumeBlockedFolderArchive(state, binding);
     if (state.status.writeFailure?.code === "external-divergence" || state.status.writeFailure?.code === "folder-unreadable") setStatus(state, { writeFailure: undefined });
     else setStatus(state, {});
-    resumeBlockedFolderArchive(state, binding);
       if (!echo || state.facetValue === undefined) seedConfigFacet(state, archive);
 } catch (error) {
     if (state.docAbort.signal.aborted) return;

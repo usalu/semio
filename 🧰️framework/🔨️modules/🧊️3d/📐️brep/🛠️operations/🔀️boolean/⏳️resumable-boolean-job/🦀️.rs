@@ -133,8 +133,22 @@ pub struct BooleanJob {
     pub(super) phase: BooleanPhase,
 }
 
-semio_framework_value::artifact_retire_leaf!(BooleanPhase, BooleanOp);
+semio_framework_value::artifact_retire_leaf!(BooleanPhase);
 semio_framework_value::artifact_retire_struct!(BooleanJob {a,b,op,tol,result,cursor_a,cursor_b,apply_a,apply_b,classify_a,classify_b,units_done,units_total,phase,pre_existing_solids,protected_edges,protected_vertices,coincident_a,coincident_b,faces_a,faces_b,row,weld,pending_a,pending_b,pieces_a,pieces_b,selected,validation});
+
+/// 🧱 The job's private working copy of `solid`, with every group of edge-adjacent coplanar planar facets (the triangles an
+/// OBJ or STL box imports as) merged into one polygon face ([`merge_coplanar_planar_faces`]), so no facet diagonal is imprinted.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn merged_operand(body: &mut Body, solid: SolidId, tol: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+    let copy = copy_solid(body, solid, rec)?;
+    match merge_coplanar_planar_faces(body, copy, tol, rec)? {
+        Some(merged) => {
+            remove_solid_and_orphans(body, copy, &HashSet::new(), rec);
+            Ok(merged)
+        }
+        None => Ok(copy),
+    }
+}
 
 impl BooleanJob {
     /// 🎟️ Runs the existing result-validation producer on its actual supplied caller turn.
@@ -166,8 +180,8 @@ impl BooleanJob {
         let pre_existing_solids: HashSet<SolidId> = body.solids.iter().map(|(id, _)| id).collect();
         let protected_edges: HashSet<EdgeId> = body.edges.iter().map(|(id, _)| id).collect();
         let protected_vertices: HashSet<VertexId> = body.vertices.iter().map(|(id, _)| id).collect();
-        let a = copy_solid(body, a, rec)?;
-        let b = copy_solid(body, b, rec)?;
+        let a = merged_operand(body, a, tol, rec)?;
+        let b = merged_operand(body, b, tol, rec)?;
         let faces_a_all = body.solid_faces(a);
         let faces_b_all = body.solid_faces(b);
         let coincident = find_coincident_face_pairs(body, &faces_a_all, &faces_b_all, tol);
@@ -278,6 +292,7 @@ impl BooleanJob {
             match self.phase {
                 BooleanPhase::Imprint => {
                     if self.cursor_a >= self.faces_a.len() {
+                        split_crossing_pieces(body, (&mut self.pending_a, &mut self.pending_b), (self.tol, &mut self.weld), rec);
                         self.phase = BooleanPhase::ApplyA;
                         continue;
                     }
@@ -404,6 +419,12 @@ impl BooleanJob {
                         };
                         return Err(KernelError::Boolean(outcome));
                     }
+                    for &face in &self.selected {
+                        if let Some(surface) = body.faces.get(face).and_then(|f| body.surfaces.get(f.surface)).cloned() {
+                            arrangement::ensure_boundary_pcurves(body, face, &surface, self.tol)?;
+                        }
+                    }
+                    separate_contact_lumps(body, &self.selected, self.tol, rec);
                     let selected_set: HashSet<FaceId> = self.selected.iter().copied().collect();
                     let result = stitch_selected_faces(body, &self.selected, self.tol, rec)?;
                     remove_solid_and_orphans(body, self.a, &selected_set, rec);

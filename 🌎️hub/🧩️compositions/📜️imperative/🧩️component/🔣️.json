@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "imperative",
-    "label": "Imperative",
+    "label": {
+      "native": { "en": "Imperative", "de": "Imperativ" },
+      "reuse": { "en": "Imperative", "de": "Imperativ" }
+    },
     "version": "0.1.0",
     "apps": [
       {

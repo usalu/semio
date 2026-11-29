@@ -238,12 +238,28 @@ pub fn object_origin_x(app: &Puzzle3dApp, object_id: &str) -> f64 {
         .expect("origin.x")
 }
 
+/// 🪪️ Every command of the artifact read as a dispatchable verb row, so the roster laws see actions and commands alike; the rows live for the whole test process.
+pub fn dispatchable_command_rows(definition: &semio_plugin::AppDefinition) -> &'static [ActionDefinition] {
+    let rows = definition
+        .commands
+        .iter()
+        .map(|command| {
+            let mut row = ActionDefinition::new(command.id.clone(), command.label.clone(), command.kind, command.icon_id.clone()).with_args(command.args.clone()).with_category(command.category.clone()).in_palette(command.in_palette);
+            row.semantics = command.semantics.clone();
+            row
+        })
+        .collect::<Vec<_>>();
+    Box::leak(rows.into_boxed_slice())
+}
+
+/// 🧭️ Every verb dispatchable in this app, once per id: the window actions and the commands of the artifact.
 pub fn dispatchable_actions(definition: &semio_plugin::AppDefinition) -> Vec<&ActionDefinition> {
     let mut seen = std::collections::BTreeSet::new();
     definition
         .window_kinds
         .iter()
         .flat_map(|window| semio_framework::window_kind_actions(definition, window))
+        .chain(dispatchable_command_rows(definition).iter())
         .filter(|action| seen.insert(action.id.clone()))
         .collect()
 }

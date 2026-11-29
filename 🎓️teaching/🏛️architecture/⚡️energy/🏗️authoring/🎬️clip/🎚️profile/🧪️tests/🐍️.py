@@ -75,6 +75,18 @@ class ProfileCases(unittest.TestCase):
         self.assertEqual(profile.profile("preview").height, 480)
         self.assertEqual((profile.profile("final").width, profile.profile("final").fps), (1920, 30))
 
+    def test_performance_budgets_are_measured_and_the_preview_is_never_slower_than_the_final(self):
+        """📏 `$T/BASELINE.md` holds the measurements behind these numbers (synthetic 192-item stage scene, 854x480 at 15 fps)."""
+        preview, final = (dict(profile.profile(name).performance) for name in ("preview", "final"))
+        for name, entry in (("preview", preview), ("final", final)):
+            for key, value in entry.items():
+                with self.subTest(profile=name, key=key):
+                    self.assertIsNotNone(value)
+                    self.assertGreaterEqual(value, 0)
+        for key in ("warmFrameMedianMs", "warmFrameP95Ms", "seekMs"):
+            with self.subTest(key=key):
+                self.assertLessEqual(preview[key], final[key])
+
     def test_fingerprint_hashes_the_profile_entry_and_differs(self):
         digests = {}
         for name in ("preview", "final"):

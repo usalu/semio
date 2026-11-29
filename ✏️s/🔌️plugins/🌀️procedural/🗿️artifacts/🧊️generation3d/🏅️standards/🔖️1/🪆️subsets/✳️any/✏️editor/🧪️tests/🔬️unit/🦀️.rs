@@ -272,7 +272,7 @@ pub(super) fn every_command() -> Vec<Generation3dCommand> {
         Generation3dCommand::FlowEvalTick(semio_s_artifact_procedural_3d_preview_eval::FlowEvalTick { window_id: "procedural-preview-test".into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into() }),
         Generation3dCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve { window_id: "procedural-preview-test".into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into(), node_hash: 7, output: semio_framework_value::DslValue::Null, extension_id: String::new(), ok: true, fault: None, original_input: None, input_valid: true }),
         Generation3dCommand::FlowTessellateResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateResolve { window_id: "procedural-preview-test".into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into(), node_hash: 9, handle: "brep:fixture".into(), tolerance: 0.05, output: semio_framework_value::DslValue::Null, fault: None, original_input: None, input_valid: true }),
-        Generation3dCommand::FlowEvalRelease(semio_s_artifact_procedural_3d_preview_eval::FlowEvalRelease { window_id: "w1".into(), window_kind_id: "procedural-preview".into() }),
+        Generation3dCommand::FlowEvalRelease(semio_s_artifact_procedural_3d_preview_eval::FlowEvalRelease { window_id: "w1".into(), window_kind_id: "procedural-preview".into(), ..Default::default() }),
         Generation3dCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve { window_id: "w1".into(), window_kind_id: "procedural-preview".into(), output: semio_framework_value::DslValue::Null, ok: true, fault: None, original_input: None, input_valid: true }),
         Generation3dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
         Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: None, channel: None, texture_id: None }),
@@ -538,6 +538,14 @@ async fn vcs_artifact_app_maintenance_swap_rejects_the_stale_replacement_and_kee
     assert!(app.acknowledge_artifact_store_replacement(first).expect("first P3 terminal ACK"));
     assert!(app.acknowledge_artifact_store_replacement(second).expect("second P3 terminal ACK after candidate retirement"));
     drop(published);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
+    let mut app = app_with_registry().await;
+    let json = context::render_body(&mut app, "procedural.play.artifact").await;
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }
 
 #[test]

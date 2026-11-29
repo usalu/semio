@@ -4,7 +4,7 @@ import json
 import re
 import sys
 
-AREAS = ["tools", "storage", "leases", "capacity", "sessions", "graph", "dependencies", "caches", "processes", "typecheck", "host", "doctor"]
+AREAS = ["tools", "storage", "leases", "capacity", "sessions", "graph", "dependencies", "caches", "processes", "typecheck", "replica", "host", "doctor"]
 RANK = {"error": 0, "warn": 1, "info": 2}
 PHASE = {"waiting-lease": 0, "waiting-capacity": 1, "holding": 2, "admitted": 3, "orphan": 4, "running": 5}
 WRAPPERS = {"sh", "bash", "zsh", "dash", "fish", "pwsh", "powershell", "cmd", "env", "nohup", "sudo", "time", "caffeinate", "taskpolicy", "nice", "xargs", "tee", "script"}
@@ -241,6 +241,13 @@ def analyze(policy, facts):
         if typecheck["ageSeconds"] >= policy["typecheck"]["staleSeconds"]:
             add("typecheck.stale", "info", "library")
 
+    replica = facts.get("replica")
+    if replica:
+        for row in replica["over"]:
+            add("replica.backlog", "warn", row["origin"])
+        for row in replica["toolOutput"]:
+            add("replica.tool-output", "info", row["path"])
+
     graph = facts.get("graph")
     if graph:
         slow = any(w["owner"] == "graph" and w["waitedSeconds"] >= policy["leases"]["waitWarnSeconds"] for w in lease_waiters)
@@ -282,6 +289,13 @@ def analyze(policy, facts):
             add("caches.retired-roots", "info", "cache")
         if caches["undeclared"]:
             add("caches.undeclared", "info", "cache")
+        kept = caches.get("remoteRetention")
+        if kept is not None and kept["puts"] >= kept["warnMinimumPuts"] and kept["retainedPercent"] < kept["warnBelowPercent"]:
+            add("caches.remote-retention-low", "warn", "cache")
+        if kept is not None and kept.get("fundedBelowMinimum") is True:
+            add("caches.remote-retention-unfunded", "warn", "cache")
+        for row in caches.get("sidecarCode", []):
+            add("caches.sidecar-code-stale", "warn", row["role"])
 
     rows = analyze_processes(policy, facts, add)
 

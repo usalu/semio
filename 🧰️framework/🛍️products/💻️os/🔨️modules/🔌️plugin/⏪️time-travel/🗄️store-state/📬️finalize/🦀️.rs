@@ -11,7 +11,10 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
  pub fn finalizing(&self)->bool{self.commit_request.is_some()||self.commit_publisher.is_some()||!self.commit_resident.terminal_is_empty()||self.commit_receipt.is_some()||self.commit_outcome.is_some()||self.commit_failure.is_some()||!self.commit_request_close.is_empty()}
  /// 🎟️ Captures the original effect request under the original caller; expensive semantic birth waits for maintenance.
  pub fn commit_finished(&mut self,store:&mut ArtifactStore<P,Mu>,request:&mut Option<store::HistoryFinalization>,actor:Option<&str>,cx:&mut StepContext<'_>)->Result<TimeTravelCommit,Fault>{
-  if self.finalizing()||request.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed replay finalization request destination is occupied").into_fault())}let invalid_actor=actor.is_some_and(|actor|actor!=store.local_actor_id().0.as_str());let cancelled=cx.is_cancelled();let d=Self::commit_request_demands();let step=cx.with_original_retirement(|cx|close_original_retained_step(cx,d,|_|{self.commit_request=request.take();self.commit_stage=0;self.commit_closing=cancelled||invalid_actor;self.commit_outcome=invalid_actor.then_some(TimeTravelCommit::Failed);work(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))})).map_err(|failure|{self.commit_failure=Some(failure);self.commit_closing=true;ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original finalization request retained its complete admission failure").into_fault()})?;if step.progress().copied_items==0{return Ok(TimeTravelCommit::Pending)}Ok(TimeTravelCommit::Pending)
+  if self.finalizing()||request.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed replay finalization request destination is occupied").into_fault())}let invalid_actor=actor.is_some_and(|actor|actor!=store.local_actor_id().0.as_str());let cancelled=cx.is_cancelled();
+  if invalid_actor { eprintln!("[DEBUG] History finalization request actor differs from the local Store actor"); }
+  if cancelled { eprintln!("[DEBUG] History finalization request admitted during cancellation"); }
+  let d=Self::commit_request_demands();let step=cx.with_original_retirement(|cx|close_original_retained_step(cx,d,|_|{self.commit_request=request.take();self.commit_stage=0;self.commit_closing=cancelled||invalid_actor;self.commit_outcome=invalid_actor.then_some(TimeTravelCommit::Failed);work(Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))})).map_err(|failure|{self.commit_failure=Some(failure);self.commit_closing=true;ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original finalization request retained its complete admission failure").into_fault()})?;if step.progress().copied_items==0{return Ok(TimeTravelCommit::Pending)}Ok(TimeTravelCommit::Pending)
  }
  #[cfg(any(test, feature = "artifact-app-testing"))]
  pub(crate) fn original_publication_phase(&self)->Option<u8>{self.commit_publisher.as_ref().map(|owner|owner.preparation_phase())}
@@ -20,7 +23,20 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
  /// 🧳️ An undo or redo Report is still moving into its publisher through [`Self::commit_report`], so no commit driver step may run yet.
  pub fn admitting_report(&self)->bool{self.commit_stage==0&&!self.commit_closing&&(self.commit_publisher.is_some()||!self.commit_resident.terminal_is_empty())}
  /// 🧯️ Retains the complete original refusal without replacing an earlier source or converting its cause.
- pub fn retain_commit_failure(&mut self,failure:semio_framework_job::OriginalTurnFailure)->Result<(),semio_framework_job::OriginalTurnFailure>{if self.commit_failure.is_some(){return Err(failure)}self.commit_failure=Some(failure);self.commit_closing=true;self.commit_outcome=Some(TimeTravelCommit::Failed);Ok(())}
+ pub fn retain_commit_failure(&mut self, failure: semio_framework_job::OriginalTurnFailure) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+  if self.commit_failure.is_some() { return Err(failure) }
+  eprintln!(
+   "[DEBUG] History finalization refused at stage {}, preparation {:?}: {} (value {:?}, fault {:?}, domain {:?}; receipt {:?}, context {:?}, work {:?}; progress {:?})",
+   self.commit_stage, self.commit_publisher.as_ref().map(|owner| owner.preparation_phase()), failure.primary.message(),
+   failure.primary_value().map(|cause| &cause.kind), failure.primary_fault().map(|cause| &cause.code), failure.primary_domain().map(|cause| cause.code()),
+   failure.receipt_refusal.as_ref().map(|cause| &cause.kind), failure.context_refusal.as_ref().map(|cause| &cause.kind),
+   failure.work_refusal().map(|cause| &cause.kind), failure.retained_progress(),
+  );
+  self.commit_failure = Some(failure);
+  self.commit_closing = true;
+  self.commit_outcome = Some(TimeTravelCommit::Failed);
+  Ok(())
+ }
  /// ♻️ A cancelled authored replay enters the same actual typed retirement queue under its original decoder.
  pub fn retire_authoring_replay(&mut self,store:&mut ArtifactStore<P,Mu>,replay:&mut Option<store::os_store::snapshot_read::ArtifactDerivedReplay<P,Mu>>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if replay.is_none(){return Ok(true)}if self.retirements.len()==self.retirements.capacity(){let bytes=(self.retirements.len()+1)*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let release=self.retirements.capacity()*std::mem::size_of::<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>();let d=RetirementDemand{capacity_bytes:bytes,release_bytes:release,depth:1,..Default::default()};close_original_retained_step(cx,d,|_|work(self.retirements.try_reserve_exact(1).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"original undo retirement queue refused")).map(|_|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:bytes,released_bytes:release,..Default::default()}))))?;return Ok(false)}let grant=cx.retained_grant();let outcome=cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|control|store.retire_derived_report_replay_controlled(replay,effect,control)))?;let work=replay.as_mut().and_then(|owner|owner.take_preparation_work());let Some((result,performed))=outcome else{return Ok(false)};if performed!=0{cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX))}else if let Some(work)=work{cx.consume_fuel(work)}let p=match result?{Some((owner,p))=>{self.retirements.push_back(owner);p},None=>replay.as_mut().map_or(Default::default(),|replay|replay.take_preparation_receipt())};if performed==0&&work.is_none(){cx.consume_fuel(p.copied_items as u64)}cx.consume_retained(p)?;Ok(replay.is_none())}
  /// 🧳️ Undo and redo retain their own original completed Report until the same genuine publisher captures it.
@@ -38,7 +54,11 @@ impl<P,Mu> TimeTravelStoreState<P,Mu>where P: store::os_store::serialization::Ar
  pub fn step_commit(&mut self,store:&mut ArtifactStore<P,Mu>,cx:&mut StepContext<'_>)->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
   if self.commit_publisher.as_ref().is_some_and(|owner|!owner.matches_caller(cx)){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"native finalization requires its same original caller and decoder recipient").into())}
   let result=(||->Result<TimeTravelCommit,semio_framework_job::OriginalTurnFailure>{
-   if !self.finalizing(){return Ok(TimeTravelCommit::Pending)}if cx.is_cancelled(){self.commit_closing=true;}
+   if !self.finalizing(){return Ok(TimeTravelCommit::Pending)}
+    if cx.is_cancelled() && !self.commit_closing {
+     eprintln!("[DEBUG] History finalization cancelled at stage {}", self.commit_stage);
+     self.commit_closing = true;
+    }
    if self.commit_closing{
     let turns=cx.retained_grant().maximum_items.min(64);let mut outcome=TimeTravelCommit::Pending;
     for _ in 0..turns{

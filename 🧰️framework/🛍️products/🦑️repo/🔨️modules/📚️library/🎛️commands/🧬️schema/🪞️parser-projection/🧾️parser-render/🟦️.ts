@@ -107,7 +107,7 @@ export function findOwner(index: ReadonlyMap<string, Owner>, document: string, l
 const ownerOf = (document: string, context: Context): Owner | undefined => findOwner(context.index, document, context.target);
 
 /** 📍️ The node a JSON pointer addresses inside `document`, or `undefined`. */
-export function pointed(pointer: string, document: Dict | undefined): Dict | undefined {
+export function pointedDocument(pointer: string, document: Dict | undefined): Dict | undefined {
   let node: unknown = document;
   for (const segment of pointer.split("/").slice(1)) {
     let key: string;
@@ -143,7 +143,7 @@ function referenceCall(reference: string, access: string, at: string, context: C
   const exported = target !== undefined && EXPORT_NAME.test(target) && (owner === undefined || owner.exports.has(target)) && callable;
   if (pointer.startsWith("/") && !exported) {
     const view = owner === undefined || owner === context.redirect ? context : context.viewOf(owner, owner.load());
-    const node = pointed(pointer, view.document);
+    const node = pointedDocument(pointer, view.document);
     const key = `${view.target}${pointer}`;
     if (node === undefined || context.resolving.has(key)) return undefined;
     context.resolving.add(key);

@@ -88,8 +88,9 @@ async fn declared_outcome_holds() {
     assert!(produced.messages().is_empty(), "change-reference-width/widens-the-shape-reference-plane: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let map = produced.diff().references_by_model_definition_id.as_ref().expect("change-reference-width fills the references map");
     let rows = map.get("spatial.shape").expect("the addressed bucket is keyed by its model definition id");
-    assert_eq!(rows[0].width_world, 12.0, "the emitted bucket carries the whole post-patch reference row");
-    assert_eq!(rows[0].scale, Some(1.5), "the emitted row keeps the scale factor the mutation did not address");
+    let patch = &rows.modified[0].patch;
+    assert_eq!(patch.width_world, Some(12.0), "the emitted patch carries the new world width");
+    assert!(patch.scale.is_none(), "the emitted patch leaves the scale factor the mutation did not address untouched");
 }
 
 /// 🔺️ The sparse delta `change-reference-width` produces is exactly the committed diff — the most load-bearing

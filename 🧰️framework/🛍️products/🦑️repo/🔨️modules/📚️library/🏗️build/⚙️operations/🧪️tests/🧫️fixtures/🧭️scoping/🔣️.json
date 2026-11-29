@@ -99,6 +99,8 @@
       "subcommand": "verify",
       "flags": [
         "--deep",
+        "--remote",
+        "--repair",
         "--json"
       ],
       "examples": [

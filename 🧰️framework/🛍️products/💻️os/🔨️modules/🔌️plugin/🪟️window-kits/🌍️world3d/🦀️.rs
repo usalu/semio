@@ -247,7 +247,11 @@ pub fn world3d_projection_pose(p: &WorldProjectionConfig, target: [f64; 3], dist
  * every leaf targets `action`, parameter sliders gated to the kind/variant they apply to (see `puzzle3d_fill_utility_options` for the sibling gating pattern).
  * Every id is `<prefix>-measure-projection…`, the same `<prefix>-measure-<family>` shape `world3d_sun_measures` uses — the
  * bare `<prefix>-projection…` spelling it carried before matched nothing any window-options contract names. */
-pub fn world3d_projection_measures(id_prefix: &str, p: &WorldProjectionConfig, action: impl Fn(&str, Option<semio_framework::DslValue>) -> ActionDescriptor) -> WindowMeasure {
+pub fn world3d_projection_measures(id_prefix: &str, p: &WorldProjectionConfig, locale: semio_framework::Locale, action: impl Fn(&str, Option<semio_framework::DslValue>) -> ActionDescriptor) -> WindowMeasure {
+    let t = |en: &'static str, de: &'static str| match locale {
+        semio_framework::Locale::En => en,
+        semio_framework::Locale::De => de,
+    };
     let select = |id: String, value: String, items: Vec<(&str, &str)>, field: &str| WindowMeasure::Select {
         id,
         label: None,
@@ -271,12 +275,12 @@ pub fn world3d_projection_measures(id_prefix: &str, p: &WorldProjectionConfig, a
     let orthographic_view = if p.kind == "orthographic" { p.orthographic_view.clone() } else { String::new() };
     let orthographic = measure_group_with_open(
         format!("{id_prefix}-measure-projection-orthographic"),
-        "Orthographic",
+        t("Orthographic", "Orthografisch"),
         Some(true),
         vec![select(
             format!("{id_prefix}-measure-projection-orthographic-view"),
             orthographic_view,
-            vec![("plan", "Plan"), ("top", "Top"), ("bottom", "Bottom"), ("front", "Front"), ("back", "Back"), ("left", "Left"), ("right", "Right")],
+            vec![("plan", t("Plan", "Grundriss")), ("top", t("Top", "Draufsicht")), ("bottom", t("Bottom", "Untersicht")), ("front", t("Front", "Vorderansicht")), ("back", t("Back", "Rückansicht")), ("left", t("Left", "Ansicht links")), ("right", t("Right", "Ansicht rechts"))],
             "orthographicView",
         )],
     );
@@ -284,37 +288,37 @@ pub fn world3d_projection_measures(id_prefix: &str, p: &WorldProjectionConfig, a
         select(
             format!("{id_prefix}-measure-projection-axonometric-variant"),
             if p.kind == "axonometric" { p.axonometric_variant.clone() } else { String::new() },
-            vec![("isometric", "Isometric"), ("dimetric", "Dimetric"), ("trimetric", "Trimetric")],
+            vec![("isometric", t("Isometric", "Isometrie")), ("dimetric", t("Dimetric", "Dimetrie")), ("trimetric", t("Trimetric", "Trimetrie"))],
             "axonometricVariant",
         ),
         select(
             format!("{id_prefix}-measure-projection-axonometric-quadrant"),
             if p.kind == "axonometric" { p.axonometric_quadrant.clone() } else { String::new() },
-            vec![("ne", "NE"), ("nw", "NW"), ("se", "SE"), ("sw", "SW")],
+            vec![("ne", t("NE", "NO")), ("nw", t("NW", "NW")), ("se", t("SE", "SO")), ("sw", t("SW", "SW"))],
             "axonometricQuadrant",
         ),
     ];
     if p.kind == "axonometric" && p.axonometric_variant != "isometric" {
-        axo_children.push(slider(format!("{id_prefix}-measure-projection-axonometric-angle-a"), "Angle", p.axonometric_angle_a, 5.0, if p.axonometric_variant == "dimetric" { 60.0 } else { 75.0 }, 0.5, "axonometricAngleA"));
+        axo_children.push(slider(format!("{id_prefix}-measure-projection-axonometric-angle-a"), t("Angle", "Winkel"), p.axonometric_angle_a, 5.0, if p.axonometric_variant == "dimetric" { 60.0 } else { 75.0 }, 0.5, "axonometricAngleA"));
     }
     if p.kind == "axonometric" && p.axonometric_variant == "trimetric" {
-        axo_children.push(slider(format!("{id_prefix}-measure-projection-axonometric-angle-b"), "Angle B", p.axonometric_angle_b, 5.0, 75.0, 0.5, "axonometricAngleB"));
+        axo_children.push(slider(format!("{id_prefix}-measure-projection-axonometric-angle-b"), t("Angle B", "Winkel B"), p.axonometric_angle_b, 5.0, 75.0, 0.5, "axonometricAngleB"));
     }
-    let axonometric = measure_group_with_open(format!("{id_prefix}-measure-projection-axonometric"), "Axonometric", Some(false), axo_children);
+    let axonometric = measure_group_with_open(format!("{id_prefix}-measure-projection-axonometric"), t("Axonometric", "Axonometrie"), Some(false), axo_children);
     let mut oblique_children = vec![select(
         format!("{id_prefix}-measure-projection-oblique-variant"),
         if p.kind == "oblique" { p.oblique_variant.clone() } else { String::new() },
-        vec![("cabinet", "Cabinet"), ("cavalier", "Cavalier"), ("military", "Military")],
+        vec![("cabinet", t("Cabinet", "Kabinett")), ("cavalier", t("Cavalier", "Kavalier")), ("military", t("Military", "Militär"))],
         "obliqueVariant",
     )];
     if p.kind == "oblique" {
-        oblique_children.push(slider(format!("{id_prefix}-measure-projection-oblique-angle"), "Angle", p.oblique_angle, 5.0, 90.0, 1.0, "obliqueAngle"));
+        oblique_children.push(slider(format!("{id_prefix}-measure-projection-oblique-angle"), t("Angle", "Winkel"), p.oblique_angle, 5.0, 90.0, 1.0, "obliqueAngle"));
         if p.oblique_variant != "military" {
-            oblique_children.push(slider(format!("{id_prefix}-measure-projection-oblique-depth"), "Depth Scale", p.oblique_depth, 0.05, 1.0, 0.05, "obliqueDepth"));
+            oblique_children.push(slider(format!("{id_prefix}-measure-projection-oblique-depth"), t("Depth Scale", "Tiefenmaßstab"), p.oblique_depth, 0.05, 1.0, 0.05, "obliqueDepth"));
         }
     }
-    let oblique = measure_group_with_open(format!("{id_prefix}-measure-projection-oblique"), "Oblique", Some(false), oblique_children);
-    let parallel = measure_group_with_open(format!("{id_prefix}-measure-projection-parallel"), "Parallel", Some(true), vec![orthographic, axonometric, oblique]);
+    let oblique = measure_group_with_open(format!("{id_prefix}-measure-projection-oblique"), t("Oblique", "Schrägprojektion"), Some(false), oblique_children);
+    let parallel = measure_group_with_open(format!("{id_prefix}-measure-projection-parallel"), t("Parallel", "Parallel"), Some(true), vec![orthographic, axonometric, oblique]);
     let perspective_kind_value = match p.kind.as_str() {
         "onePoint" => "onePoint",
         "twoPoint" => "twoPoint",
@@ -323,28 +327,28 @@ pub fn world3d_projection_measures(id_prefix: &str, p: &WorldProjectionConfig, a
         _ => "",
     };
     let mut perspective_children =
-        vec![select(format!("{id_prefix}-measure-projection-perspective-kind"), perspective_kind_value.into(), vec![("onePoint", "1-Point"), ("twoPoint", "2-Point"), ("threePoint", "3-Point"), ("curvilinear", "Curvilinear")], "perspectiveKind")];
+        vec![select(format!("{id_prefix}-measure-projection-perspective-kind"), perspective_kind_value.into(), vec![("onePoint", t("1-Point", "1-Punkt")), ("twoPoint", t("2-Point", "2-Punkt")), ("threePoint", t("3-Point", "3-Punkt")), ("curvilinear", t("Curvilinear", "Kurvilinear"))], "perspectiveKind")];
     match p.kind.as_str() {
         "onePoint" => {
-            perspective_children.push(select(format!("{id_prefix}-measure-projection-one-point-axis"), p.one_point_axis.clone(), vec![("y", "Front (Y)"), ("x", "Side (X)"), ("z", "Down (Z)")], "onePointAxis"));
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), "Field of View", p.fov, 15.0, 120.0, 1.0, "fov"));
+            perspective_children.push(select(format!("{id_prefix}-measure-projection-one-point-axis"), p.one_point_axis.clone(), vec![("y", t("Front (Y)", "Vorne (Y)")), ("x", t("Side (X)", "Seite (X)")), ("z", t("Down (Z)", "Unten (Z)"))], "onePointAxis"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), t("Field of View", "Sichtfeld"), p.fov, 15.0, 120.0, 1.0, "fov"));
         }
         "twoPoint" => {
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), "Field of View", p.fov, 15.0, 120.0, 1.0, "fov"));
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-two-point-shift"), "Vertical Shift", p.two_point_shift, -1.0, 1.0, 0.01, "twoPointShift"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), t("Field of View", "Sichtfeld"), p.fov, 15.0, 120.0, 1.0, "fov"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-two-point-shift"), t("Vertical Shift", "Vertikale Verschiebung"), p.two_point_shift, -1.0, 1.0, 0.01, "twoPointShift"));
         }
         "threePoint" => {
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), "Field of View", p.fov, 15.0, 120.0, 1.0, "fov"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-fov"), t("Field of View", "Sichtfeld"), p.fov, 15.0, 120.0, 1.0, "fov"));
         }
         "curvilinear" => {
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-curvilinear-fov"), "Field of View", p.curvilinear_fov, 60.0, 160.0, 1.0, "curvilinearFov"));
-            perspective_children.push(slider(format!("{id_prefix}-measure-projection-curvilinear-strength"), "Strength", p.curvilinear_strength, 0.0, 1.0, 0.01, "curvilinearStrength"));
-            perspective_children.push(select(format!("{id_prefix}-measure-projection-curvilinear-mapping"), p.curvilinear_mapping.clone(), vec![("fisheye", "Fisheye"), ("panini", "Panini")], "curvilinearMapping"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-curvilinear-fov"), t("Field of View", "Sichtfeld"), p.curvilinear_fov, 60.0, 160.0, 1.0, "curvilinearFov"));
+            perspective_children.push(slider(format!("{id_prefix}-measure-projection-curvilinear-strength"), t("Strength", "Stärke"), p.curvilinear_strength, 0.0, 1.0, 0.01, "curvilinearStrength"));
+            perspective_children.push(select(format!("{id_prefix}-measure-projection-curvilinear-mapping"), p.curvilinear_mapping.clone(), vec![("fisheye", t("Fisheye", "Fischauge")), ("panini", t("Panini", "Panini"))], "curvilinearMapping"));
         }
         _ => {}
     }
-    let perspective = measure_group_with_open(format!("{id_prefix}-measure-projection-perspective"), "Perspective", Some(true), perspective_children);
-    measure_group_with_open(format!("{id_prefix}-measure-projection"), "Projection", Some(true), vec![parallel, perspective])
+    let perspective = measure_group_with_open(format!("{id_prefix}-measure-projection-perspective"), t("Perspective", "Perspektive"), Some(true), perspective_children);
+    measure_group_with_open(format!("{id_prefix}-measure-projection"), t("Projection", "Projektion"), Some(true), vec![parallel, perspective])
 }
 /** 📐️ Applies `setProjection`/`setProjectionParam` to `p`, returning whether the action was handled. */
 pub fn apply_world3d_projection_action(p: &mut WorldProjectionConfig, action_id: &str, args: Option<&semio_framework_pack_json::Value>) -> bool {

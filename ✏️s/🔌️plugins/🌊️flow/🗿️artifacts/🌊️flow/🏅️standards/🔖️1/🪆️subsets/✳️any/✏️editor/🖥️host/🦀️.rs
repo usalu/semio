@@ -63,7 +63,7 @@ pub fn cold_grant() -> semio_framework_value::RetainedCloneGrant {
 
 /// 🏠️ Seeds a host from `live` and installs `session`'s converged baseline under the cold grant.
 pub fn host_with_session(live: semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession) -> FlowHost {
-    match flow_host_with_session(FlowHost::from_host_snapshot(live).with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY), session, cold_grant()) {
+    match flow_host_with_session(live, session, cold_grant()) {
         Ok((host, _)) => host,
         Err((error, host)) => {
             let _ = host.retire_cold();

@@ -4,7 +4,7 @@ import { createContinuationScheduler } from "@semio-tech/framework-async";
 import { createVirtualContinuationHost } from "@semio-tech/framework-async/continuation/testing/oracle";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SemioFaultError, actionSemanticsForKind, type Fault, type InvocationResponse } from "@semio-tech/framework";
-import { buildCommandCategoryTree, buildCommandCategoryTabs, encodeEffectActionInvocation, encodeEffectCommandInvocation, type ResolvedCommand, type ResolvedActionArgDef, dispatchOpenedFiles, IMPORT_CHUNK_BYTES, importPayloadChunks, scheduleDispatchAction, sampleMediaFrameTimestampsMs, runTier2VideoFrames, requestMediaFramesSourceV1, runMediaFramesV1 } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { buildCommandCategoryTree, buildCommandCategoryTabs, encodeEffectActionInvocation, encodeEffectCommandInvocation, resolveEffectCommandV1, type ResolvedCommand, type ResolvedActionArgDef, dispatchOpenedFiles, IMPORT_CHUNK_BYTES, importPayloadChunks, scheduleDispatchAction, sampleMediaFrameTimestampsMs, runTier2VideoFrames, requestMediaFramesSourceV1, runMediaFramesV1 } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { applyDispatchActionEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts";
@@ -247,10 +247,15 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
       },
       arguments: { jobId: "job-1", windowId: "shape-2" },
     });
-    expect(JSON.parse(encodeEffectCommandInvocation(baseSession, "flowEvalTick"))).toEqual({
+    const owned = { ...baseSession, app: { ...baseSession.app, commands: [{ id: "flowEvalTick" }], modes: [{ id: "edit", commands: [{ id: "flowModeTick" }] }] } } as unknown as typeof baseSession;
+    const appCommand = resolveEffectCommandV1(owned, "flowEvalTick")!;
+    expect(JSON.parse(encodeEffectCommandInvocation(owned, appCommand))).toEqual({
       address: { owner: { app: { pluginId: "demonstrator", appId: "cad-play" } }, commandId: "flowEvalTick" },
       arguments: {},
     });
+    expect(resolveEffectCommandV1(owned, "flowModeTick")?.owner).toEqual({ mode: { pluginId: "demonstrator", appId: "cad-play", modeId: "edit" } });
+    expect(resolveEffectCommandV1(owned, "syncPlugin")).toBeNull();
+    expect(resolveEffectCommandV1(owned, "dispatchNext")).toBeNull();
   });
 
   it("scheduleDispatchAction (D2): a positive delayMs is a real deadline, honoured to the millisecond", () => {

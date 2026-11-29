@@ -21,7 +21,7 @@ fn the_example_picker_offers_every_example_of_the_open_dialect_and_nothing_else(
     for case in fixture["cases"].as_array().expect("fixture cases") {
         let mut app = parity_app(case["app"]["id"].as_str().expect("fixture app id"), fixture_role(case["app"]["role"].as_str().expect("fixture app role")), fixture_dialect(&case["app"]["dialect"]), "Surface", "Fläche", &["edit"]);
         if app.role == AppRole::Viewer {
-            app.actions.push(semio_framework::ActionDefinition::new_catalog("setActiveExample", LocalizedLabel::native("Example", "Beispiel"), semio_framework::ActionKind::View));
+            app.commands.push(semio_framework::CommandDefinition::new_catalog("setActiveExample", LocalizedLabel::native("Example", "Beispiel"), "document", semio_framework::ActionKind::View));
         }
         let expected: Vec<String> = case["expected"].as_array().expect("fixture expectation").iter().map(|id| id.as_str().expect("fixture example id").to_string()).collect();
         let rows = shell_example_rows(&examples, &app, None, Terminology::Native, Locale::En);

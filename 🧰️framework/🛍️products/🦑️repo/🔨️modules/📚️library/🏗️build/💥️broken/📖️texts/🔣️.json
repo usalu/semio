@@ -55,8 +55,8 @@
       "de": "Prüflauf kaputter Crates fehlgeschlagen: {reason}"
     },
     "usage": {
-      "en": "Expected: repo fleet broken sweep [--once|--watch]",
-      "de": "Erwartet: repo fleet broken sweep [--once|--watch]"
+      "en": "Expected: repo fleet broken sweep [--once|--watch] [--full] | dependents <crate|file> [--direct] [--limit N] | held",
+      "de": "Erwartet: repo fleet broken sweep [--once|--watch] [--full] | dependents <Crate|Datei> [--direct] [--limit N] | held"
     },
     "machine.missing": {
       "en": "This checkout has no fleet identity (.cache/f/machine.json) or no fleet store; the broken crates sweep has nowhere to publish.",

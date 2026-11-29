@@ -1,6 +1,6 @@
 //! 📐️ Exact prism boundary for drafting one planar side of a native box.
 
-use semio_framework_3d_brep_construction::{primitives::SolidPrimitive, prism_boundary::{MAX_PRISM_CORNERS,PrismBoundary}};
+use semio_framework_3d_brep_construction::primitives::SolidPrimitive; use semio_framework_3d_brep_solid_boundaries::prism_boundary::{MAX_PRISM_CORNERS,PrismBoundary};
 use semio_framework_3d_brep_surface::Surface;
 use semio_framework_3d_brep_tolerance::Tol;
 use semio_framework_3d_brep_vector::{Pnt3,Vec3};

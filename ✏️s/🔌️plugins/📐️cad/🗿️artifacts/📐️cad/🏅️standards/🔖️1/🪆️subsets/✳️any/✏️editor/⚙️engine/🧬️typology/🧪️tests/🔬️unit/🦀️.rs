@@ -24,6 +24,36 @@ fn every_typology_asset_parses_and_keeps_its_owner() {
 }
 
 #[test]
+fn every_label_and_description_carries_english_and_german() {
+    let mut texts: Vec<(String, &LocalizedLabel)> = Vec::new();
+    for spec in list_model_definition_typologies() {
+        texts.push((format!("{}.label", spec.id), &spec.label));
+        texts.extend(spec.description.iter().map(|text| (format!("{}.description", spec.id), text)));
+    }
+    for manifest in list_model_definition_manifests() {
+        texts.extend(manifest.label.iter().map(|text| (format!("{}.label", manifest.id), text)));
+        texts.extend(manifest.description.iter().map(|text| (format!("{}.description", manifest.id), text)));
+    }
+    for (owner, spec) in parsed_attribute_definitions() {
+        texts.extend(spec.label.iter().map(|text| (format!("{owner}/{}.label", spec.id), text)));
+    }
+    assert!(texts.len() >= 100, "{} texts read", texts.len());
+    for (where_, text) in &texts {
+        assert!(!text.has_blank_cell(), "{where_} has a blank language cell");
+        assert_ne!(text.resolve(Terminology::Native, Locale::De), "", "{where_}");
+    }
+    let translated = texts.iter().filter(|(_, text)| text.resolve(Terminology::Native, Locale::En) != text.resolve(Terminology::Native, Locale::De)).count();
+    assert!(translated * 100 >= texts.len() * 85, "{translated} of {} texts differ between English and German", texts.len());
+}
+
+#[test]
+fn asset_names_derive_from_the_native_english_wording_in_every_language() {
+    let label = LocalizedLabel::native("Base Plate", "Bodenplatte");
+    assert_eq!(typology_asset_name(&label), "Base Plate");
+    assert_eq!(typology_construct_asset_ids("a.b.baseplate", &label).interaction, "a.b.constructBasePlate");
+}
+
+#[test]
 fn every_attribute_definition_asset_parses() {
     let building = list_attribute_definitions_for_model_definition("aec.building");
     assert_eq!(building.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), vec!["spatial.shape.material", "spatial.shape.opening"]);
@@ -181,15 +211,18 @@ fn js_number_drops_the_fraction_of_a_whole_float() {
 /// 🧪️ React parity: `spatialTypologyToggleLabel uses typology label pascal case`.
 #[test]
 fn toggle_label_pascal_cases_the_authored_label() {
-    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", Some("Base Plate")), "BasePlate");
-    assert_eq!(spatial_typology_toggle_label("spatial.shape.primitive.box", Some("Box")), "Box");
+    let base_plate = LocalizedLabel::native("Base Plate", "Bodenplatte");
+    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", Some(&base_plate), Terminology::Native, Locale::En), "BasePlate");
+    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", Some(&base_plate), Terminology::Native, Locale::De), "Bodenplatte");
+    assert_eq!(spatial_typology_toggle_label("spatial.shape.primitive.box", Some(&LocalizedLabel::native("Box", "Quader")), Terminology::Native, Locale::De), "Quader");
 }
 
 #[test]
 fn toggle_label_falls_back_to_the_typology_tail() {
-    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", None), "Baseplate");
-    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", Some("   ")), "Baseplate");
-    assert_eq!(spatial_typology_toggle_label("a.b.external-wall", None), "ExternalWall");
+    let blank = LocalizedLabel::data("   ");
+    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", None, Terminology::Native, Locale::En), "Baseplate");
+    assert_eq!(spatial_typology_toggle_label("energy.energy.baseplate", Some(&blank), Terminology::Native, Locale::De), "Baseplate");
+    assert_eq!(spatial_typology_toggle_label("a.b.external-wall", None, Terminology::Native, Locale::En), "ExternalWall");
 }
 
 #[test]
@@ -197,24 +230,25 @@ fn pascal_from_label_splits_on_every_non_alphanumeric_run() {
     assert_eq!(typology_object_pascal_from_label("External Wall"), "ExternalWall");
     assert_eq!(typology_object_pascal_from_label("one-way  slab_2"), "OneWaySlab2");
     assert_eq!(typology_object_pascal_from_label(""), "");
+    assert_eq!(typology_object_pascal_from_label("äußere Wand"), "ÄußereWand");
 }
 //#endregion 🔖️Labels
 
 //#region 🔖️Construct
 #[test]
 fn construct_asset_ids_prefix_with_the_typology_namespace() {
-    let kit = typology_construct_asset_ids("energy.energy.baseplate", "Base Plate");
+    let kit = typology_construct_asset_ids("energy.energy.baseplate", &LocalizedLabel::native("Base Plate", "Bodenplatte"));
     assert_eq!(kit.interaction, "energy.energy.constructBasePlate");
     assert_eq!(kit.construct_from_2_points_and_height, "energy.energy.constructBasePlateFrom2PointsAndHeight");
     assert_eq!(kit.construct_from_curve_and_height, "energy.energy.constructBasePlateFromCurveAndHeight");
     assert_eq!(kit.construct_from_surface, "energy.energy.constructBasePlateFromSurface");
-    assert_eq!(typology_construct_asset_ids("wall", "Wall").interaction, "constructWall");
+    assert_eq!(typology_construct_asset_ids("wall", &LocalizedLabel::native("Wall", "Wand")).interaction, "constructWall");
 }
 
 #[test]
 fn base_plate_ships_only_the_surface_mode_action() {
-    assert_eq!(typology_construct_mode_action_ids("energy.energy.baseplate", "Base Plate"), vec!["energy.energy.constructBasePlateFromSurface"]);
-    assert_eq!(typology_construct_mode_action_ids("energy.energy.hull", "Hull").len(), 3);
+    assert_eq!(typology_construct_mode_action_ids("energy.energy.baseplate", &LocalizedLabel::native("Base Plate", "Bodenplatte")), vec!["energy.energy.constructBasePlateFromSurface"]);
+    assert_eq!(typology_construct_mode_action_ids("energy.energy.hull", &LocalizedLabel::native("Hull", "Hülle")).len(), 3);
 }
 
 #[test]

@@ -234,13 +234,13 @@ fn loop_uv_polygon_sampled(body: &Body, loop_id: LoopId, surface: &Surface, edge
     for (ci, coedge_id) in coedges.iter().enumerate() {
         let co = body.coedges.get(*coedge_id).ok_or_else(|| KernelError::MissingEntity("coedge".into()))?;
         for i in 0..n {
-            if edge_samples != 0 && i == n - 1 && ci + 1 != coedges.len() {
-                continue;
-            }
             let s = if n <= 1 { 0.0 } else { i as f64 / (n - 1) as f64 };
             let mut uv = coedge_uv_sample(body, co, surface, s)?;
+            if edge_samples != 0 && i == n - 1 && ci + 1 != coedges.len() && !surface.is_degenerate_uv(uv.x, uv.y) {
+                continue;
+            }
             if surface.is_u_periodic() {
-                if let Some(pu) = prev_u {
+                if let Some(pu) = prev_u.filter(|_| !poly.last().is_some_and(|last| surface.is_degenerate_uv(last.x, last.y))) {
                     uv.x = unwrap_angle(pu, uv.x);
                 }
                 prev_u = Some(uv.x);

@@ -175,8 +175,6 @@ export function useOpenArtifactAppState({ shellStateRef, captureEffectOwner, cap
     () => ({ rows: defaultAppsRows, locale: uiLocale, setDefault: dispatchSetDefaultApp, clearDefault: dispatchClearDefaultApp }),
     [defaultAppsRows, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp],
   );
-  const defaultAppsHostRef = useRef(defaultAppsHost);
-  defaultAppsHostRef.current = defaultAppsHost;
 
   /** ⚖️ `📌️ChromePanels`' Conflicts settings tab — `Shell`'s `selectOpenConflicts` selector feeds the
    * roster, `kindLabel`/`messageText` localize a `Conflict`'s own `ConflictKind`/first `MutationMessage`
@@ -206,5 +204,5 @@ export function useOpenArtifactAppState({ shellStateRef, captureEffectOwner, cap
   );
   const conflictsHostRef = useRef(conflictsHost);
   conflictsHostRef.current = conflictsHost;
-  return { openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsHost, defaultAppsHostRef, conflictsHost, conflictsHostRef };
+  return { openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsHost, conflictsHost, conflictsHostRef };
 }

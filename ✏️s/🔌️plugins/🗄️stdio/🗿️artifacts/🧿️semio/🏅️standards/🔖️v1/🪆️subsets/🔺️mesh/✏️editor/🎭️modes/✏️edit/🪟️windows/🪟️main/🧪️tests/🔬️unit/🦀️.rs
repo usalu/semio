@@ -6,9 +6,7 @@ use crate::editor::modes::edit::windows::main::*;
 async fn definition_declares_the_editable_mesh_window_kit() {
     let def = definition();
     assert_eq!(def.id, MeshWindowKit::KIND_ID);
-    let [action] = def.actions.as_slice() else { panic!("the edit window carries exactly the set-vertex action") };
-    assert_eq!(action.id, "set-vertex");
-    assert_eq!(action.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated);
+    assert!(def.actions.is_empty(), "set-vertex is an app command, never a window action");
 }
 
 #[semio_framework_async_macros::async_test]

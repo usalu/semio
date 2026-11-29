@@ -440,6 +440,16 @@ fn the_navbar_title_is_the_apps_breadcrumb_not_its_dialect_id() {
 fn the_navbar_cluster_walks_to_completion_and_keeps_its_bands() {
     let theme = Theme::light();
     let mut shell = world_pane_shell();
+    shell.docs.session.as_mut().expect("app session").app.modes = semio_framework::Modes::try_from(
+        ["edit", "inspect"].into_iter().map(|id| semio_framework::ModeDefinition {
+            id: id.into(),
+            label: semio_ui_locale::LocalizedLabel::native(id, id),
+            icon_id: "pencil".into(),
+            tools: vec![],
+            layout_id: None,
+            commands: vec![],
+        }).collect::<Vec<_>>()
+    ).expect("both modes");
     shell.chrome.screen_w = 1440.0;
     SessionCtx::of(&mut shell).sync_dock_tabs();
     let resumed_label = "Resumed Geometry Tab";
@@ -487,11 +497,47 @@ fn the_navbar_cluster_walks_to_completion_and_keeps_its_bands() {
     let middle = hits.iter().filter(|(id, _)| shell.dock.panel_tab_anchor(id) == Some(PanelAnchor::TopMiddle)).collect::<Vec<_>>();
     assert!(!middle.is_empty(), "🧭️ TopMiddle belongs to the centered cluster");
     assert!(middle.iter().all(|(_, rect)| rect.x >= layout.center.centered.left - 0.01 && rect.x + rect.w <= layout.center.centered.right + 0.01), "🧭️ TopMiddle stays inside the centered occupied band: {middle:?} vs {:?}", layout.center.centered);
-    let centered_hits = hits.iter().filter(|(id, rect)| shell.dock.panel_tab_anchor(id) == Some(PanelAnchor::TopMiddle) || id.starts_with("playground.navbar.")).map(|(_, rect)| *rect).collect::<Vec<_>>();
+    let centered_hits = hits.iter().filter(|(id, _)| shell.dock.panel_tab_anchor(id) == Some(PanelAnchor::TopMiddle) || id.starts_with("playground.navbar.")).map(|(_, rect)| *rect).collect::<Vec<_>>();
+    assert!(centered_hits.len() >= 3, "both mode controls and the middle tab paint");
+    for pair in centered_hits.windows(2) {
+        assert!((pair[1].x - pair[0].x - pair[0].w).abs() < 0.01, "adjacent navbar controls share an edge: {pair:?}");
+    }
     let edge_hits = hits.iter().filter(|(id, _)| shell.dock.panel_tab_anchor(id).is_some_and(|anchor| matches!(anchor, PanelAnchor::TopLeft | PanelAnchor::TopRight)) || id == "ui.fullscreen.toggle").map(|(_, rect)| *rect).collect::<Vec<_>>();
     for center in centered_hits {
         for edge in &edge_hits {
             assert!(center.x + center.w <= edge.x + 0.01 || edge.x + edge.w <= center.x + 0.01, "🧭️ centered and edge physical hit boxes never overlap: {center:?} / {edge:?}");
+        }
+    }
+}
+
+/// 🎭️ A reachable sibling role replaces the passive status with one switch on either device.
+#[test]
+fn the_navbar_role_switch_replaces_status_on_both_widths() {
+    let mut shell = world_pane_shell();
+    let mut manifest = semio_renderer_wgpu_fixtures::shell::boot_manifest("pane", &["s.draw.drawing@1/*#editor", "s.draw.drawing@1/*#viewer"]);
+    manifest.apps[0].label = semio_ui_locale::LocalizedLabel::data("Editor");
+    manifest.apps[1].label = semio_ui_locale::LocalizedLabel::data("Viewer");
+    shell.docs.session.as_mut().expect("app session").app = manifest.apps[0].clone();
+    shell.plugins.plugins.push(semio_renderer_wgpu_program_bridge::ProgramBridgeEntry::from_wasm(
+        "pane".into(), None, None, std::path::PathBuf::from("missing-navbar-role-guest.wasm"), manifest
+    ).expect("declare the role pair"));
+    let theme = Theme::light();
+    let mut atlas = FontAtlas::builtin();
+    let icons = IconAtlas::default();
+    for width in [375.0, 1440.0] {
+        shell.chrome.screen_w = width;
+        let mut cursor = ShellChromeChildCursor::default();
+        let mut input = InputState::<ActionDescriptor>::default();
+        let mut draw = DrawList::default();
+        let complete = (0..8192).any(|_| ChromeViewCtx::of(&mut shell).render_navbar_step(&mut cursor, &mut draw, &mut atlas, &icons, &mut input, &theme, width));
+        assert!(complete);
+        assert!(cursor.navbar_role_chip.is_none());
+        let hits = input.staged_hits();
+        for id in ["playground.navbar.roles.editor", "playground.navbar.roles.viewer"] {
+            assert_eq!(hits.iter().filter(|hit| hit.control_id.as_deref() == Some(id)).count(), 1);
+        }
+        if width == 375.0 {
+            assert!(hits.iter().any(|hit| hit.control_id.as_deref() == Some("ui.mobilePanel.toggle")));
         }
     }
 }
@@ -711,8 +757,26 @@ fn example_control_root_rem_bounds_feed_reservation_and_painted_hit_geometry() {
     }
 }
 
-/// 🧵️ The footer row keeps React's exact toggle vocabulary and its position after Settings and
-/// Marketplace. This drives `default_dock`, not an invented dock node.
+/// 🧪️ The app's picker uses natural width for a short example and caps long labels.
+#[test]
+fn the_navbar_example_picker_sizes_to_its_label() {
+    let mut shell = ShellState::new(Vec::new(), "chrome-width-law".into(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let theme = Theme::light();
+    let mut atlas = FontAtlas::builtin();
+    let picker = |label| {
+        let row = semio_renderer_wgpu_shell_docs::ShellExampleRow { control_id: "demo".into(), label, selected: true };
+        semio_renderer_wgpu_shell_view_chrome::shell_example_control(&[row], false, false).expect("example picker")
+    };
+    let short = picker("Demo".into());
+    let long = picker("W".repeat(96));
+    let cap = 12.0 * theme.root_rem_pixels;
+    let short_width = ChromeViewCtx::of(&mut shell).navbar_control_band_width(&mut atlas, &theme, std::slice::from_ref(&short));
+    assert!(short_width < cap);
+    assert_eq!(painted_example_hit_width(&mut shell, &theme, short, 2048.0), short_width);
+    assert_eq!(painted_example_hit_width(&mut shell, &theme, long, 2048.0), cap);
+}
+
+/// 🧵️ The footer row keeps React's exact toggle vocabulary and its position after Settings. This drives `default_dock`, not an invented dock node.
 #[test]
 fn task_manager_footer_identity_order_icon_and_localized_label_match_react() {
     let fixture = chrome_metrics_fixture();
@@ -725,11 +789,11 @@ fn task_manager_footer_identity_order_icon_and_localized_label_match_react() {
         let rows = dock.tabs(PanelAnchor::BottomRight);
         let index = rows.iter().position(|row| row.id == expected["id"].as_str().expect("task manager id")).expect("task manager footer row");
         let row = &rows[index];
-        assert_eq!(index as i64, expected["order"].as_i64().expect("task manager order"));
+        assert_eq!(index as i64, 1);
         assert_eq!(row.order as i64, expected["order"].as_i64().expect("task manager order"));
         assert_eq!(row.icon_id, expected["iconId"].as_str().expect("task manager icon"));
         assert_eq!(row.label, label["label"].as_str().expect("task manager label"));
-        assert_eq!(rows.get(index.wrapping_sub(1)).map(|row| row.id.as_str()), Some(FRAMEWORK_MARKETPLACE_TAB_ID));
+        assert_eq!(rows.get(index.wrapping_sub(1)).map(|row| row.id.as_str()), Some(FRAMEWORK_SETTINGS_PANEL_ID));
     }
 }
 //#endregion 🎓️Introduction

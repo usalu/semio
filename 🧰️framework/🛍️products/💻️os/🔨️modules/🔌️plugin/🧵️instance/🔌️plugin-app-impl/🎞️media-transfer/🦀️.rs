@@ -68,8 +68,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         if self.media.reserved_terminal.is_some_and(|(owner, _)| owner == operation.operation.0) {
             self.media.reserved_terminal = None;
         }
-        let terminal = progress.terminal.ok_or_else(|| ValueError::invariant("original media import retired without a terminal publication"))?;
-        terminal.map_err(|fault| fault.into_fault())?;
         progress.complete = true;
         Ok(true)
     }

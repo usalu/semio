@@ -244,7 +244,7 @@ export function volumeOf(sp: Species, scale: Scale, fr: Map<string, Frame>, rig:
 export const windAt = (v10: number, y: number): number => v10 * Math.pow(Math.max(1, y) / 10, 0.22);
 
 /** 🧲️ The loads of a pose: drag on the foliage of every host bone, line drag on stem and leader, wet snow on the foliage plan area. */
-export function loadsOf(sp: Species, fr: Map<string, Frame>, windMS: number, snowKgM2: number, cd: number): Json[] {
+export function loadsOf(sp: Species, fr: Map<string, Frame>, windMS: number, snowKgM2: number, cd: number, fruitKgM2 = 0): Json[] {
   const loads: Json[] = [];
   const hosts = [...new Set(sp.clusters.map((c) => c.host))];
   const titleOf = (id: string): Text => [...sp.wood, ...sp.foliage].find((b) => b.id === id)?.title ?? T(id, id);
@@ -259,6 +259,10 @@ export function loadsOf(sp: Species, fr: Map<string, Frame>, windMS: number, sno
     const l = toLocal(f, centre);
     const t = titleOf(h);
     loads.push({ id: `wind-${h}`, kind: "wind", title: T(`Drag on the foliage: ${t.en}`, `Windwiderstand am Laub: ${t.de}`), bone: h, x: r(l[0], 3), y: r(l[1], 3), fxN: r(F, 1), fyN: 0, source: "literature", reference: "en-1991-1-4" });
+    if (fruitKgM2 > 0) {
+      const plan = cs.reduce((s, c) => s + Math.PI * c.rad[0] * c.rad[2], 0) * 0.8;
+      loads.push({ id: `fruit-${h}`, kind: "imposed", title: T(`Fruit on the foliage: ${t.en}`, `Fruchtbehang am Laub: ${t.de}`), bone: h, x: r(l[0], 3), y: r(l[1], 3), fxN: 0, fyN: r(-fruitKgM2 * plan * G, 1), source: "authored-estimate", reference: sp.fruitReference });
+    }
     if (snowKgM2 > 0) {
       const plan = cs.reduce((s, c) => s + Math.PI * c.rad[0] * c.rad[2], 0) * 0.8;
       loads.push({ id: `snow-${h}`, kind: "snow", title: T(`Wet snow on the foliage: ${t.en}`, `Nassschnee auf dem Laub: ${t.de}`), bone: h, x: r(l[0], 3), y: r(l[1], 3), fxN: 0, fyN: r(-snowKgM2 * plan * G, 1), source: "authored-estimate", reference: "en-1991-1-3" });
@@ -293,10 +297,11 @@ export function posesOf(sp: Species, fr: Map<string, Frame>, level: Map<string, 
   return sp.poses.map((ps) => {
     const windFactor = ps.leanFactor;
     const snowFactor = ps.snowKgM2 === undefined ? 0 : ps.snowKgM2 / 10;
+    const fruitFactor = ps.fruitKgM2 === undefined ? 0 : ps.fruitKgM2 / 10;
     const cd = ps.windMS > 12 ? sp.cd.gale : sp.cd.breeze;
     const regions: Json = {};
     for (const id of ["stem-bark", "limb-bark", "leaf-sun", "leaf-shade"]) regions[id] = { exposedFraction: 1, sunlitFraction: ps.sun[id], ...(ps.wet === undefined ? {} : { wettedness: ps.wet }) };
-    return { id: ps.id, title: ps.title, description: ps.description, bones: windFactor === 0 && snowFactor === 0 ? {} : leanOf(sp, fr, level, windFactor, snowFactor), ground: "authored", contacts: [], thermal: { regions, emitters: { "transpiration-sun": ps.emitters.sun, "transpiration-shade": ps.emitters.shade } }, loads: loadsOf(sp, fr, ps.windMS, ps.snowKgM2 ?? 0, cd) };
+    return { id: ps.id, title: ps.title, description: ps.description, bones: windFactor === 0 && snowFactor === 0 && fruitFactor === 0 ? {} : leanOf(sp, fr, level, windFactor, snowFactor + fruitFactor), ground: "authored", contacts: [], thermal: { regions, emitters: { "transpiration-sun": ps.emitters.sun, "transpiration-shade": ps.emitters.shade } }, loads: loadsOf(sp, fr, ps.windMS, ps.snowKgM2 ?? 0, cd, ps.fruitKgM2 ?? 0) };
   });
 }
 

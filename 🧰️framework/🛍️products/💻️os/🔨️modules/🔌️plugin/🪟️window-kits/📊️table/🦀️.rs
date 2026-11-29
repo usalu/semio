@@ -282,6 +282,7 @@ pub fn row_action(icon: &str, label: &str, verb: &str, placement: RowActionPlace
         placement,
         disabled: false,
         reason: None,
+        pressed: None,
     })
 }
 

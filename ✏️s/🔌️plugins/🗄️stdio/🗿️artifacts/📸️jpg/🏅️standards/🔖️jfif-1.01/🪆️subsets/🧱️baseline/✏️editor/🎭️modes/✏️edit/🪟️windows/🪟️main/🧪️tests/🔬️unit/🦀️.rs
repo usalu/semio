@@ -14,10 +14,10 @@ async fn render_produces_a_scene_node_for_the_default_document() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn definition_declares_region_painting_as_a_mutation_action() {
-    let def = definition();
-    let paint = def.actions.iter().find(|action| action.id == "paint-region").expect("region painting is a window action");
-    assert_eq!(paint.kind, semio_plugin::ActionKind::Mutation);
+async fn region_painting_is_a_whole_artifact_mutation_command_and_no_window_action() {
+    assert!(definition().actions.is_empty());
+    let paint = paint_region_command();
+    assert_eq!((paint.id.as_str(), paint.kind, paint.category.as_str()), ("paint-region", semio_plugin::ActionKind::Mutation, "document"));
 }
 
 #[semio_framework_async_macros::async_test]

@@ -220,7 +220,7 @@ export async function registerGizmoSpecAndViewTemplateTests(vitest: NonNullable<
 
   describe("createOrbitCameraViewTemplates", () => {
     it("emits the orthographic/perspective template tree", () => {
-      const templates = createOrbitCameraViewTemplates({ controllerId: "demo" });
+      const templates = createOrbitCameraViewTemplates({ controllerId: "demo", language: "en" });
       expect(templates.map((row) => row.id)).toEqual(["orthographic", "perspective"]);
       const ortho2d = templates[0]!.children![0]!;
       expect(ortho2d.id).toBe("orthographic-2d");
@@ -231,20 +231,34 @@ export async function registerGizmoSpecAndViewTemplateTests(vitest: NonNullable<
     });
 
     it("still supports flat custom view lists", () => {
-      const templates = createOrbitCameraViewTemplates({ controllerId: "demo", views: ["top", "front"] });
+      const templates = createOrbitCameraViewTemplates({ controllerId: "demo", language: "en", views: ["top", "front"] });
       expect(templates.map((row) => row.id)).toEqual(["top", "front"]);
     });
   });
 
   describe("createOrbitCameraViewLayoutDescriptors", () => {
     it("includes grouped single and quad layouts", () => {
-      const layouts = createOrbitCameraViewLayoutDescriptors();
+      const layouts = createOrbitCameraViewLayoutDescriptors("en");
       expect(layouts.some((row) => row.id === "view-quad-standard")).toBe(true);
       expect(layouts.find((row) => row.id === "view-single-top")?.groupPath).toEqual(["Single", "2D"]);
     });
 
+    it("words every template, layout and group in German with the same ids and arrangements", () => {
+      const labels = (rows: readonly { readonly label: string; readonly children?: readonly unknown[] }[]): string[] => rows.flatMap((row) => [row.label, ...labels((row.children ?? []) as never)]);
+      const english = createOrbitCameraViewTemplates({ controllerId: "demo", language: "en" });
+      const german = createOrbitCameraViewTemplates({ controllerId: "demo", language: "de" });
+      expect(labels(german)).toHaveLength(labels(english).length);
+      expect(labels(german)).not.toEqual(labels(english));
+      expect(german[0]!.label).toBe("Orthografisch");
+      const englishLayouts = createOrbitCameraViewLayoutDescriptors("en");
+      const germanLayouts = createOrbitCameraViewLayoutDescriptors("de");
+      expect(germanLayouts.map((row) => row.id)).toEqual(englishLayouts.map((row) => row.id));
+      expect(germanLayouts.map((row) => row.arrangement)).toEqual(englishLayouts.map((row) => row.arrangement));
+      expect(germanLayouts.find((row) => row.id === "view-single-top")).toMatchObject({ label: "Oben", groupPath: ["Einzeln", "2D"] });
+    });
+
     it("sizes Top | Perspective as one-third / two-thirds", () => {
-      const layout = createOrbitCameraViewLayoutDescriptors().find((row) => row.id === "view-dual-plan-perspective");
+      const layout = createOrbitCameraViewLayoutDescriptors("en").find((row) => row.id === "view-dual-plan-perspective");
       expect(layout?.arrangement).toEqual({
         kind: "row",
         panes: [

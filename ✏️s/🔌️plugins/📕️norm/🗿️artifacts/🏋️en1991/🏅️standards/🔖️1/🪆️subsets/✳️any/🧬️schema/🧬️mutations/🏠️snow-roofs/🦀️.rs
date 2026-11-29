@@ -20,3 +20,21 @@ pub mod change_roof_parapet_height;
 #[path = "../🧱change-roof-drift-obstruction-height/🦀️.rs"]
 pub mod change_roof_drift_obstruction_height;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1991_diff::En1991Diff;
+use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+
+/// 🧩️ Dispatch for the snow roofs mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
+#[value(wire_variants)]
+pub enum SnowRoofsMutation {
+    InsertRoof(insert_roof::InsertRoof),
+    RemoveRoof(remove_roof::RemoveRoof),
+    ChangeRoofPitchDeg(change_roof_pitch_deg::ChangeRoofPitchDeg),
+    ChangeRoofParapetHeight(change_roof_parapet_height::ChangeRoofParapetHeight),
+    ChangeRoofDriftObstructionHeight(change_roof_drift_obstruction_height::ChangeRoofDriftObstructionHeight),
+}

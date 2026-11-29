@@ -17,6 +17,6 @@ async fn dsl_round_trip_agrees_with_print_parse_wrappers() {
 async fn default_snapshot_is_de_building() {
     let document = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     assert_eq!(document.annex, AnnexChoice::De);
-    assert_eq!(document.structure_kind, "building");
+    assert_eq!(document.structure_kind, semio_s_artifact_norm_en1994_model::StructureKind::Building);
     assert!(!document.beams.is_empty());
 }

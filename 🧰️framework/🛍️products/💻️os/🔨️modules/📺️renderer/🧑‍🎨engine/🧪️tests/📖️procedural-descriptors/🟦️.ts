@@ -60,7 +60,7 @@ describe("contributions push declaration", () => {
 //#region 📇️WindowKindActionScoping
 type DescriptorWindowKind = { readonly id: string; readonly actions?: readonly { readonly id: string }[] };
 
-type DescriptorApp = { readonly id: string; readonly actions?: readonly { readonly id: string }[]; readonly windowKinds?: readonly DescriptorWindowKind[] };
+type DescriptorApp = { readonly id: string; readonly actions?: readonly { readonly id: string }[]; readonly commands?: readonly { readonly id: string }[]; readonly windowKinds?: readonly DescriptorWindowKind[] };
 
 const windowKindsDeclaring = (app: DescriptorApp, actionId: string): readonly string[] => (app.windowKinds ?? []).filter((kind) => (kind.actions ?? []).some((action) => action.id === actionId)).map((kind) => kind.id);
 
@@ -79,11 +79,6 @@ describe("window-kind action scoping", () => {
     expect(manifest).toBeDefined();
     const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
     const expectations: readonly (readonly [string, string, readonly string[]])[] = [
-      ["s.procedural.generation3d@1/*#editor", "addGeneration", ["generation3d-generations"]],
-      ["s.procedural.generation3d@1/*#editor", "selectGeneration", ["generation3d-generations"]],
-      ["s.procedural.generation3d@1/*#editor", "renameGeneration", ["generation3d-generations"]],
-      ["s.procedural.generation3d@1/*#editor", "removeGeneration", ["generation3d-generations"]],
-      ["s.procedural.generation3d@1/*#editor", "updateGenerationValues", ["generation3d-generate-form"]],
       ["s.procedural.generation3d@1/*#editor", "setLodMode", ["procedural-main", "generation3d-generate-preview", "procedural-preview"]],
       ["s.procedural.generation3d@1/*#editor", "nodeGraphEdit", ["procedural-main"]],
       ["s.procedural.generation3d@1/*#editor", "setShowMode", ["generation3d-generate-preview", "procedural-preview"]],
@@ -91,8 +86,6 @@ describe("window-kind action scoping", () => {
       ["s.procedural.generation3d@1/*#editor", "translateSelection", ["generation3d-generate-preview", "procedural-preview"]],
       ["s.procedural.generation3d@1/*#viewer", "setShowMode", ["procedural-view-preview"]],
       ["s.procedural.generation3d@1/*#viewer", "setCamera", ["procedural-view-preview"]],
-      ["s.procedural.generation2d@1/*#editor", "addGeneration", ["generation2d-generations"]],
-      ["s.procedural.generation2d@1/*#editor", "updateGenerationValues", ["generation2d-generate-form"]],
       ["s.procedural.generation2d@1/*#editor", "nodeGraphViewport", ["generation2d-main"]],
       ["s.procedural.generation2d@1/*#editor", "canvasWheel", ["generation2d-generate-preview", "generation2d-preview"]],
     ];
@@ -108,12 +101,29 @@ describe("window-kind action scoping", () => {
     }
   });
 
+  /** ⚖️ LAW: a whole-artifact verb is an app command declared once, owned by no window kind and no action — the example switch, the generation list edits and the widget edits affect every window of the artifact. */
+  it("declares the whole-artifact generation verbs as app commands and never as window actions", () => {
+    const manifest = readPluginManifest(PROCEDURAL_SOURCE_DESCRIPTOR) as { readonly apps?: readonly DescriptorApp[] } | undefined;
+    const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
+    for (const [appId, commandIds] of [
+      ["s.procedural.generation3d@1/*#editor", ["setActiveExample", "addGeneration", "selectGeneration", "renameGeneration", "removeGeneration", "updateGenerationValues", "deleteSelection", "removeWidget"]],
+      ["s.procedural.generation2d@1/*#editor", ["setActiveExample", "addGeneration", "selectGeneration", "renameGeneration", "removeGeneration", "updateGenerationValues", "removeWidget"]],
+    ] as const) {
+      const app = apps.get(appId) as DescriptorApp;
+      expect(app, appId).toBeDefined();
+      for (const commandId of commandIds) {
+        expect(app.commands?.filter((command) => command.id === commandId), `${appId}:${commandId} command owner`).toHaveLength(1);
+        expect(app.actions?.some((action) => action.id === commandId), `${appId}:${commandId} is no app action`).toBe(false);
+        expect(windowKindsDeclaring(app, commandId), `${appId}:${commandId} is no window action`).toEqual([]);
+      }
+    }
+  });
+
   /** ⚖️ App-scoped verbs have one app declaration and pass the production dispatch gate from every window. */
   it("declares procedural app-scoped verbs once and accepts them from every window kind", () => {
     const manifest = readPluginManifest(PROCEDURAL_SOURCE_DESCRIPTOR) as { readonly apps?: readonly DescriptorApp[] } | undefined;
     const apps = new Map((manifest?.apps ?? []).map((app) => [app.id, app]));
     for (const [appId, actionId] of [
-      ["s.procedural.generation3d@1/*#editor", "setActiveExample"],
       ["s.procedural.generation3d@1/*#editor", "addWidget"],
       ["s.procedural.generation3d@1/*#editor", "undo"],
       ["s.procedural.generation2d@1/*#editor", "addWidget"],

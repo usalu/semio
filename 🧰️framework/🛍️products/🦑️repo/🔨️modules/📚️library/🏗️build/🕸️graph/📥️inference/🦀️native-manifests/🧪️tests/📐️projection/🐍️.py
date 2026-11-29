@@ -54,5 +54,57 @@ def sources(m,tests):
     return out
 def project(m,role):
     return {"graph":lambda:graph(m,False),"graph-tests":lambda:graph(m,True),"sources":lambda:sources(m,False),"sources-tests":lambda:sources(m,True)}[role]()
+KINDS=["dependencies","build-dependencies","dev-dependencies"]
+def apply(root,pointer,value):
+    out=json.loads(json.dumps(root));at=out
+    for key in pointer[:-1]:at=at.setdefault(key,{})
+    if value is None:at.pop(pointer[-1],None)
+    else:at[pointer[-1]]=value
+    return out
+def declared(m,tests):
+    for owner in [m]+[o for o in table(m.get("target")).values() if isinstance(o,dict)]:
+        for kind in KINDS:
+            if kind=="dev-dependencies" and not tests:continue
+            for alias,d in table(owner.get(kind)).items():
+                if isinstance(d,dict):yield alias,d
+def workspace_entry(root,alias):
+    d=table(table(root.get("workspace")).get("dependencies")).get(alias)
+    if isinstance(d,dict) and d.get("path"):
+        return {"path":d["path"],**({"package":d["package"]} if "package" in d else {})}
+    return None
+def walk(root,crates,owner,tests):
+    seen=[];reads=[]
+    def visit(name,t):
+        if name in seen:return
+        seen.append(name)
+        for alias,d in declared(crates[name],t):
+            if d.get("workspace") is True:
+                reads.append(alias)
+                e=workspace_entry(root,alias)
+                if e:visit(posix_norm(e["path"]),False)
+            elif d.get("path"):visit(posix_norm(name+"/"+d["path"]),False)
+    visit(owner,tests)
+    return sorted(seen),sorted(set(reads))
+def posix_norm(path):
+    out=[]
+    for part in path.split("/"):
+        if part=="..":out.pop()
+        elif part not in("","."):out.append(part)
+    return "/".join(out)
+def inheritance(req):
+    root,crates=req["root"],req["crates"]
+    def reading(r,key):
+        owner,tests=key.split(":");members,aliases=walk(r,crates,owner,tests=="1")
+        used=sorted({alias for member in members for alias,d in declared(crates[member],member==owner and tests=="1") if d.get("workspace") is True})
+        return members,[[alias,workspace_entry(r,alias)] for alias in used]
+    keys=[owner+":"+flag for owner in req["owners"] for flag in "01"]
+    before={key:reading(root,key) for key in keys}
+    out={"closures":{key:before[key][0] for key in keys},"edits":[]}
+    for edit in req["edits"]:
+        after=apply(root,edit["pointer"],edit["value"])
+        now={key:reading(after,key) for key in keys}
+        out["edits"].append({"stale":[key for key in keys if now[key][1]!=before[key][1] or key not in now],"closures":{key:now[key][0] for key in keys}})
+    return out
 req=json.load(sys.stdin)
-print(json.dumps([{r:project(m,r) for r in ["graph","graph-tests","sources","sources-tests"]} for m in req["manifests"]],sort_keys=True))
+if "root" in req:print(json.dumps(inheritance(req),sort_keys=True))
+else:print(json.dumps([{r:project(m,r) for r in ["graph","graph-tests","sources","sources-tests"]} for m in req["manifests"]],sort_keys=True))

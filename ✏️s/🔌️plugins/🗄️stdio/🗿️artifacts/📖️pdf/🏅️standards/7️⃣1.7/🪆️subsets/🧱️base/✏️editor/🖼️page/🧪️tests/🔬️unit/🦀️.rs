@@ -122,6 +122,54 @@ fn clipboard_copy_cut_and_paste_preserve_other_page_objects() {
 }
 
 #[test]
+fn clipboard_places_a_painted_rectangle_at_its_top_right_anchor() {
+    use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
+    use semio_plugin::kernel::{PasteAnchor, PastePlacement};
+    let mut doc = sample();
+    let page = &mut doc.pages[0];
+    let mut ops: Vec<_> = page.content.iter().cloned().collect();
+    ops.splice(1..3, [
+        PdfOp::Save,
+        PdfOp::Transform { matrix: [1.5, 0.0, 0.25, 1.25, 3.0, 7.0] },
+        PdfOp::Rectangle { x: 10.0, y: 20.0, width: 30.0, height: 40.0 },
+        PdfOp::ClosePath,
+        PdfOp::SetStrokeRgb { r: 1.0, g: 0.0, b: 0.0 },
+        PdfOp::SetLineWidth { width: 2.0 },
+        PdfOp::SetLineJoin { join: PdfLineJoin::Round },
+        PdfOp::FillStroke,
+        PdfOp::Restore,
+    ]);
+    ops.extend([PdfOp::Transform { matrix: [1.0, 0.0, 0.0, 1.0, 67.0, 31.0] }]);
+    page.content = ops.into();
+    let originals = objects(&doc);
+    let rectangle = originals.iter().find(|object| object.kind == ObjectKind::Vector).unwrap();
+    let image = originals.iter().find(|object| object.kind == ObjectKind::Image).unwrap();
+    let mixed = [rectangle.id.clone(), image.id.clone()];
+    assert!(clipboard::copy(&doc, &mixed, "pdf").is_err());
+    assert!(clipboard::cut(&doc, &mixed).is_err());
+    let ids = [rectangle.id.clone()];
+    let fragment = clipboard::copy(&doc, &ids, "pdf").unwrap();
+    for mutation in clipboard::cut(&doc, &ids).unwrap() { apply_pdf_mutation(&mut doc, &mutation); }
+    assert!(objects(&doc).iter().all(|object| object.kind != ObjectKind::Vector));
+    let placement = PastePlacement { anchor: PasteAnchor::TopRight, position: Some([150.0, 150.0, 0.0]) };
+    for mutation in clipboard::paste(&doc, &fragment, &placement).unwrap() { apply_pdf_mutation(&mut doc, &mutation); }
+    let reopened = decode_pdf(&encode_pdf(&doc).unwrap()).unwrap();
+    let objects = objects(&reopened);
+    let placed = objects.iter().find(|object| object.kind == ObjectKind::Vector).unwrap();
+    assert_eq!([placed.x, placed.y, placed.width, placed.height], [95.0, 100.0, 55.0, 50.0]);
+    assert_eq!(placed.ctm, [1.5, 0.0, 0.25, 1.25, 75.0, 75.0]);
+    assert_eq!(placed.fill, rectangle.fill);
+    assert_eq!(placed.stroke, rectangle.stroke);
+    assert_eq!(placed.line_width, 2.0);
+    assert_eq!(placed.vector_stroke.join, "round");
+    assert!(objects.iter().any(|object| object.kind == ObjectKind::Image));
+    assert!(objects.iter().any(|object| object.text == "Hello"));
+}
+
+#[path = "📋️paste-anchors.rs"]
+mod paste_anchors;
+
+#[test]
 fn clipboard_keeps_positioned_text_and_its_kerning_under_existing_page_state() {
     use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
     use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::project_pdf_1_7;
@@ -816,20 +864,20 @@ fn bound_actions(node: &semio_ui_contract::BuiltNode, names: &mut std::collectio
 fn every_binding_a_pdf17_pane_renders_resolves_through_its_own_window() {
     let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = sample();
-    let edits: Vec<String> = edit_action_definitions().into_iter().map(|action| action.id).collect();
+    let edits: Vec<String> = edit_command_definitions().into_iter().map(|action| action.id).collect();
     let mut selections: Vec<Option<String>> = objects(&snapshot).into_iter().map(|object| Some(object.id)).collect();
     selections.push(None);
     selections.extend((0..snapshot.pages.len()).map(|page| Some(format!("p{page}:paper"))));
     for definition in [crate::editor::pdf17::create_pdf17_editor(), crate::editor::pdf17a::create_pdf17_a_editor()] {
         let resolves = |window_kind: &str| -> std::collections::BTreeSet<String> {
             let window = definition.window_kinds.iter().find(|window| window.id == window_kind).unwrap_or_else(|| panic!("{} declares {window_kind}", definition.id));
-            semio_plugin::window_kind_actions(&definition, window).into_iter().map(|action| action.id.clone()).collect()
+            semio_plugin::window_kind_actions(&definition, window).into_iter().map(|action| action.id.clone()).chain(definition.commands.iter().map(|command| command.id.clone())).collect()
         };
         for window in definition.window_kinds.iter() {
             let claimed: Vec<&str> = window.actions.iter().map(|action| action.id.as_str()).filter(|id| edits.iter().any(|edit| edit == id)).collect();
             assert!(claimed.is_empty(), "{} window {} copies the shared edit verbs {claimed:?}", definition.id, window.id);
         }
-        assert_eq!(definition.actions.iter().filter(|action| action.id == "set-info-field").count(), 1, "{} declares set-info-field once", definition.id);
+        assert_eq!(definition.commands.iter().filter(|command| command.id == "set-info-field").count(), 1, "{} declares set-info-field once", definition.id);
         let (inspector, strip) = (resolves(INSPECTOR_WINDOW_KIND_ID), resolves(THUMBNAILS_WINDOW_KIND_ID));
         for locale in [Locale::En, Locale::De] {
             for selected in &selections {

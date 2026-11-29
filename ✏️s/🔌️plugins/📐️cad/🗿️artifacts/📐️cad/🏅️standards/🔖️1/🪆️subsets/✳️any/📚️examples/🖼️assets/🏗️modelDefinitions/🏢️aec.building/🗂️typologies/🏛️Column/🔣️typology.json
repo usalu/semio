@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "building.building.column",
   "version": "1.0.0",
-  "label": "Column",
-  "description": "Vertical load-bearing member.",
+  "label": {
+    "native": { "en": "Column", "de": "Stütze" },
+    "reuse": { "en": "Column", "de": "Stütze" }
+  },
+  "description": {
+    "native": { "en": "Vertical load-bearing member.", "de": "Vertikal lastabtragendes Bauteil." },
+    "reuse": { "en": "Vertical load-bearing member.", "de": "Vertikal lastabtragendes Bauteil." }
+  },
   "primitiveKinds": ["solid"],
   "style": {
     "color": "#9E9E9E",

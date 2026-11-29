@@ -174,7 +174,11 @@ fn fixture_path(name: &str) -> std::path::PathBuf {
     path
 }
 
-fn bless(path: &std::path::Path, text: &str, meshes: &serde_json::Value) {
+fn bless(path: &std::path::Path, text: &str, document: &serde_json::Value, meshes: &serde_json::Value) {
+    if document["meshes"] == *meshes {
+        return;
+    }
+    let text = text.replace("\r\n", "\n");
     let cut = text.rfind("\n  \"meshes\": ").expect("the case file ends with its meshes");
     std::fs::write(path, format!("{}\n  \"meshes\": {}\n}}\n", &text[..cut], meshes)).expect("the case file is writable");
 }
@@ -205,7 +209,7 @@ async fn the_committed_expectations_and_meshes_match_the_inference() {
         }
         let meshes = if solids.values().map(ElementSolid::triangle_count).sum::<usize>() > MESH_LIMIT { serde_json::json!({}) } else { blessed_meshes(&solids) };
         if std::env::var("BIM_BLESS").is_ok() {
-            bless(&path, &text, &meshes);
+            bless(&path, &text, &document, &meshes);
         } else {
             assert_eq!(document["meshes"], meshes, "{name}: the committed meshes are stale; run with BIM_BLESS=1 to rewrite them");
         }

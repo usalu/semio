@@ -5,7 +5,7 @@ use super::kit::*;
 use super::layout::{openings, WallPose, EPS};
 use super::model::{BarKind, MasonryWall, TieKind};
 use super::reinforcement::bar_diameter;
-use super::scene::projection_kit::handle_kit::{grid, handle, field_binding as binding, round, HandleSpec as HSpec};
+use super::scene::projection_kit::handle_kit::{grid, field_binding as binding, round, HandleSpec as HSpec};
 use super::scene::*;
 use super::{norm, SceneInput};
 
@@ -143,8 +143,8 @@ pub(crate) fn project(input: &SceneInput, layout: &super::Layout, out: &mut Out)
     }
 }
 
-pub(crate) fn grip<'a>(entity: &'a EntityRef, tag: &'a str, kind: HandleKind, anchor: Vec3, style: GripStyle, write: FieldBinding, step: f64, limits: (f64, f64), name: LocalizedCopy) -> Handle {
-    handle(HSpec { entity, tag, kind, anchor, grip: style, writes: vec![write], snap: grid(step), limits, name })
+pub(crate) fn grip<'a>(pose: &WallPose, entity: &'a EntityRef, tag: &'a str, kind: HandleKind, anchor: Vec3, style: GripStyle, write: FieldBinding, step: f64, limits: (f64, f64), name: LocalizedCopy) -> Handle {
+    super::handles::wall_handle(pose, HSpec { entity, tag, kind, anchor, grip: style, writes: vec![write], snap: grid(step), limits, name })
 }
 
 /// 🔗️ A field binding quantised to the grid step.
@@ -158,13 +158,13 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
     let ex = pose.axis_x();
     let ey = pose.axis_y();
     let mk = |kind: EntityKind, id: String, coll: &str, row: &str| EntityRef::new(kind, id, format!("walls[id={}].{coll}[id={row}]", wall.id));
-    let pos = |entity: &EntityRef, row: &str, coll: &str, x: f64, z: f64, name: LocalizedCopy| grip(entity, "position", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(x, 0.5 * t, z), GripStyle::Diamond, binding(path(wall, coll, row, "positionM"), Affine::IDENTITY, "m", round(0.01)), 0.05, (0.0, l), name);
+    let pos = |entity: &EntityRef, row: &str, coll: &str, x: f64, z: f64, name: LocalizedCopy| grip(pose, entity, "position", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(x, 0.5 * t, z), GripStyle::Diamond, binding(path(wall, coll, row, "positionM"), Affine::IDENTITY, "m", round(0.01)), 0.05, (0.0, l), name);
     if let Some(row) = tag.strip_prefix(PIER_TAG) {
         let Some(p) = wall.piers.iter().find(|p| p.id == row) else { return Vec::new() };
         let e = mk(EntityKind::Solid, format!("{}:{tag}", wall.id), "piers", row);
         return vec![
             pos(&e, row, "piers", p.position_m, 0.5 * h, loc("Pier position", "Pfeilerlage")),
-            grip(&e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(p.position_m + p.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "piers", row, "widthM"), Affine { base: -p.position_m, k: 1.0 }, "m", round(0.01)), 0.05, (p.position_m + 0.1, l), loc("Pier width", "Pfeilerbreite")),
+            grip(pose, &e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(p.position_m + p.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "piers", row, "widthM"), Affine { base: -p.position_m, k: 1.0 }, "m", round(0.01)), 0.05, (p.position_m + 0.1, l), loc("Pier width", "Pfeilerbreite")),
         ];
     }
     if let Some(row) = tag.strip_prefix(LINTEL_TAG) {
@@ -173,9 +173,9 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Solid, format!("{}:{tag}", wall.id), "lintels", row);
         return vec![
             pos(&e, row, "lintels", lt.position_m, z0 + lt.depth_m, loc("Lintel position", "Sturzlage")),
-            grip(&e, "span", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(lt.position_m + lt.span_m, 0.5 * t, z0 + lt.depth_m), GripStyle::Arrow, binding(path(wall, "lintels", row, "spanM"), Affine { base: -lt.position_m, k: 1.0 }, "m", round(0.01)), 0.05, (lt.position_m + 0.1, l), loc("Lintel span", "Sturz-Lichtweite")),
-            grip(&e, "depth", HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(lt.position_m + 0.5 * lt.span_m, 0.5 * t, z0 + lt.depth_m), GripStyle::Arrow, binding(path(wall, "lintels", row, "depthM"), Affine { base: -z0, k: 1.0 }, "m", round(0.01)), 0.05, (z0 + 0.1, h), loc("Lintel depth", "Sturzhöhe")),
-            grip(&e, "bearing", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(lt.position_m - lt.bearing_length_m, 0.5 * t, z0), GripStyle::Diamond, binding(path(wall, "lintels", row, "bearingLengthM"), Affine { base: lt.position_m, k: -1.0 }, "m", round(0.01)), 0.05, (lt.position_m - 1.0, lt.position_m - 0.01), loc("Lintel bearing length", "Sturz-Auflagerlänge")),
+            grip(pose, &e, "span", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(lt.position_m + lt.span_m, 0.5 * t, z0 + lt.depth_m), GripStyle::Arrow, binding(path(wall, "lintels", row, "spanM"), Affine { base: -lt.position_m, k: 1.0 }, "m", round(0.01)), 0.05, (lt.position_m + 0.1, l), loc("Lintel span", "Sturz-Lichtweite")),
+            grip(pose, &e, "depth", HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(lt.position_m + 0.5 * lt.span_m, 0.5 * t, z0 + lt.depth_m), GripStyle::Arrow, binding(path(wall, "lintels", row, "depthM"), Affine { base: -z0, k: 1.0 }, "m", round(0.01)), 0.05, (z0 + 0.1, h), loc("Lintel depth", "Sturzhöhe")),
+            grip(pose, &e, "bearing", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(lt.position_m - lt.bearing_length_m, 0.5 * t, z0), GripStyle::Diamond, binding(path(wall, "lintels", row, "bearingLengthM"), Affine { base: lt.position_m, k: -1.0 }, "m", round(0.01)), 0.05, (lt.position_m - 1.0, lt.position_m - 0.01), loc("Lintel bearing length", "Sturz-Auflagerlänge")),
         ];
     }
     if let Some(row) = tag.strip_prefix(COLUMN_TAG) {
@@ -183,8 +183,8 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Solid, format!("{}:{tag}", wall.id), "confined", row);
         return vec![
             pos(&e, row, "confined", c.position_m, 0.5 * h, loc("Column position", "Stützenlage")),
-            grip(&e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(c.position_m + 0.5 * c.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "widthM"), Affine { base: -c.position_m, k: 2.0 }, "m", round(0.01)), 0.01, (c.position_m, l), loc("Column width", "Stützenbreite")),
-            grip(&e, "depth", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(c.position_m, 0.5 * (t + c.depth_m), 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "depthM"), Affine { base: -0.5 * t, k: 2.0 }, "m", round(0.01)), 0.01, (0.5 * t, 2.0 * t), loc("Column depth", "Stützentiefe")),
+            grip(pose, &e, "width", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(c.position_m + 0.5 * c.width_m, 0.5 * t, 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "widthM"), Affine { base: -2.0 * c.position_m, k: 2.0 }, "m", round(0.01)), 0.01, (c.position_m, l), loc("Column width", "Stützenbreite")),
+            grip(pose, &e, "depth", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(c.position_m, 0.5 * (t + c.depth_m), 0.5 * h), GripStyle::Arrow, binding(path(wall, "confined", row, "depthM"), Affine { base: -t, k: 2.0 }, "m", round(0.01)), 0.01, (0.5 * t, 2.0 * t), loc("Column depth", "Stützentiefe")),
         ];
     }
     if let Some(row) = tag.strip_prefix(TIE_TAG) {
@@ -192,7 +192,7 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Fastener, format!("{}:{tag}", wall.id), "ties", row);
         return vec![
             pos(&e, row, "ties", tie.position_m, tie.level_m, loc("Tie position", "Ankerlage")),
-            grip(&e, "level", HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(tie.position_m, 0.5 * t, tie.level_m), GripStyle::Arrow, binding(path(wall, "ties", row, "levelM"), Affine::IDENTITY, "m", round(0.01)), 0.05, (0.0, h), loc("Tie level", "Ankerhöhe")),
+            grip(pose, &e, "level", HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(tie.position_m, 0.5 * t, tie.level_m), GripStyle::Arrow, binding(path(wall, "ties", row, "levelM"), Affine::IDENTITY, "m", round(0.01)), 0.05, (0.0, h), loc("Tie level", "Ankerhöhe")),
         ];
     }
     if let Some(row) = tag.strip_prefix(TENDON_TAG) {
@@ -200,7 +200,7 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Fastener, format!("{}:{tag}", wall.id), "prestress", row);
         return vec![
             pos(&e, row, "prestress", p.position_m, 0.5 * h, loc("Tendon position", "Spanngliedlage")),
-            grip(&e, "eccentricity", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(p.position_m, 0.5 * t + p.eccentricity_m, 0.25 * h), GripStyle::Diamond, binding(path(wall, "prestress", row, "eccentricityM"), Affine { base: -0.5 * t, k: 1.0 }, "m", round(0.005)), 0.005, (0.0, t), loc("Tendon eccentricity", "Spanngliedausmitte")),
+            grip(pose, &e, "eccentricity", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(p.position_m, 0.5 * t + p.eccentricity_m, 0.25 * h), GripStyle::Diamond, binding(path(wall, "prestress", row, "eccentricityM"), Affine { base: -0.5 * t, k: 1.0 }, "m", round(0.005)), 0.005, (0.0, t), loc("Tendon eccentricity", "Spanngliedausmitte")),
         ];
     }
     if let Some(row) = tag.strip_prefix(FLANGE_TAG) {
@@ -208,8 +208,8 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
         let e = mk(EntityKind::Solid, format!("{}:{tag}", wall.id), "flanges", row);
         return vec![
             pos(&e, row, "flanges", f.position_m, 0.5 * h, loc("Flange position", "Flanschlage")),
-            grip(&e, "length", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(f.position_m + 0.5 * f.thickness_m, t + f.length_m, 0.5 * h), GripStyle::Arrow, binding(path(wall, "flanges", row, "lengthM"), Affine { base: -t, k: 1.0 }, "m", round(0.01)), 0.05, (t + 0.1, t + 6.0), loc("Flange length", "Flanschlänge")),
-            grip(&e, "thickness", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(f.position_m + f.thickness_m, t + 0.5 * f.length_m, 0.5 * h), GripStyle::Diamond, binding(path(wall, "flanges", row, "thicknessM"), Affine { base: -f.position_m, k: 1.0 }, "m", round(0.01)), 0.01, (f.position_m + 0.02, f.position_m + 1.0), loc("Flange thickness", "Flanschdicke")),
+            grip(pose, &e, "length", HandleKind::ScalarAlong { axis: ey.clone() }, pose.at(f.position_m + 0.5 * f.thickness_m, t + f.length_m, 0.5 * h), GripStyle::Arrow, binding(path(wall, "flanges", row, "lengthM"), Affine { base: -t, k: 1.0 }, "m", round(0.01)), 0.05, (t + 0.1, t + 6.0), loc("Flange length", "Flanschlänge")),
+            grip(pose, &e, "thickness", HandleKind::ScalarAlong { axis: ex.clone() }, pose.at(f.position_m + f.thickness_m, t + 0.5 * f.length_m, 0.5 * h), GripStyle::Diamond, binding(path(wall, "flanges", row, "thicknessM"), Affine { base: -f.position_m, k: 1.0 }, "m", round(0.01)), 0.01, (f.position_m + 0.02, f.position_m + 1.0), loc("Flange thickness", "Flanschdicke")),
         ];
     }
     if let Some(row) = tag.strip_prefix(BAR_TAG) {
@@ -228,8 +228,8 @@ pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose, tag: &str) -> Vec<Han
             BarKind::DeepBeam => (HandleKind::ScalarAlong { axis: Vec3::Z }, pose.at(0.5 * l, 0.5 * t, wall.cover_m + b.spacing_m), Affine { base: -wall.cover_m, k: 1.0 }),
         };
         return vec![
-            grip(&e, "length", kind, anchor, GripStyle::Arrow, binding(path(wall, "bars", row, "lengthM"), aff, "m", round(0.01)), 0.05, (0.1, l.max(h)), loc("Bar length", "Stablänge")),
-            grip(&e, "spacing", gap_kind, gap_anchor, GripStyle::Diamond, binding(path(wall, "bars", row, "spacingM"), gap_aff, "m", round(0.005)), 0.01, (0.0, 2.0 * (l + h)), loc("Bar spacing", "Stababstand")),
+            grip(pose, &e, "length", kind, anchor, GripStyle::Arrow, binding(path(wall, "bars", row, "lengthM"), aff, "m", round(0.01)), 0.05, (0.1, l.max(h)), loc("Bar length", "Stablänge")),
+            grip(pose, &e, "spacing", gap_kind, gap_anchor, GripStyle::Diamond, binding(path(wall, "bars", row, "spacingM"), gap_aff, "m", round(0.005)), 0.01, (0.0, 2.0 * (l + h)), loc("Bar spacing", "Stababstand")),
         ];
     }
     Vec::new()

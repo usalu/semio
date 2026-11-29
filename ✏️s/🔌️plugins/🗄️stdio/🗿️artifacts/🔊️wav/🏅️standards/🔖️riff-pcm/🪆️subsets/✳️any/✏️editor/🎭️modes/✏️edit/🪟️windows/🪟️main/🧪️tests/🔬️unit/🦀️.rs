@@ -80,7 +80,7 @@ async fn every_audio_command_has_one_definition_and_a_revision_bound_surface_con
     let definition = definition();
     let root = render_revisioned(&document, revision, semio_plugin::UiPublicationRevision(23), Locale::En, &TreeWindows::unhosted()).expect("complete audio action surface assembles");
     for action_id in crate::editor::wav::edit_audio::TOOL_IDS {
-        assert_eq!(definition.actions.iter().filter(|action| action.id == *action_id).count(), 1, "{action_id} definition");
+        assert_eq!(definition.actions.iter().filter(|action| action.id == *action_id).count() + crate::editor::wav::edit_audio::extra_commands().iter().filter(|command| command.id == *action_id).count(), 1, "{action_id} definition");
         let control = node_with_binding(&root, action_id).unwrap_or_else(|| panic!("{action_id} surface control"));
         assert!(matches!(&control.component, Component::Button(_) | Component::Input(_) | Component::TableRow(_)), "{action_id} must remain a natively keyboard-operable control (a row action is painted as a native button)");
         let binding = binding_named(control, action_id).expect("control owns binding");

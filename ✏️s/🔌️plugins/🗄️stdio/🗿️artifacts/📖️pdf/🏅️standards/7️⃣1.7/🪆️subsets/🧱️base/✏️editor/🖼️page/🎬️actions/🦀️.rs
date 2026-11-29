@@ -266,7 +266,7 @@ pub fn install_object_interaction(definition: &mut semio_plugin::AppDefinition) 
         },
     });
     for window in definition.window_kinds.iter_mut() {
-        if window.id == WINDOW_KIND_ID || window.id == INSPECTOR_WINDOW_KIND_ID {
+        if window.id == WINDOW_KIND_ID || window.id == INSPECTOR_WINDOW_KIND_ID || window.id == TEXT_LAYER_WINDOW_KIND_ID {
             window.interactions = vec![semio_plugin::InteractionRef::new(OBJECT_DOMAIN)];
         }
     }

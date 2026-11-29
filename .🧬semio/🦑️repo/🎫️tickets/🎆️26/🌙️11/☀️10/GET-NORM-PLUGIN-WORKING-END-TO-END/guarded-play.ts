@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { terminateOwnedChildTree } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts";
@@ -11,7 +11,6 @@ const ticket = import.meta.dirname;
 export const root = resolve(ticket, "../../../../../../..");
 export const play = join(root, "🏢️semio-tech/🎡️play");
 const output = join(ticket, "🗑️generated");
-const modules = join(root, ".cache/b/p/m/browser/prototype/modules");
 const os = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules");
 const budget = policy.envelopes.find(row => row.name === "end-to-end");
 if (!budget) throw Error("The repository has no end-to-end capacity envelope");
@@ -57,13 +56,33 @@ function logged(args: readonly string[], name: string, cwd: string, env: NodeJS.
   }
 }
 
-/** 🧾️ Reads published component receipts that have matching staged core files. */
-export async function publishedModules() {
+/** 🧾️ Reads staged browser receipts paired with an active component-model generation. */
+export async function publishedModules(browserRoot = join(root, ".cache/b/p/m/browser/prototype")) {
+  const read = (path: string) => readFile(path, "utf8").catch(() => undefined);
+  const active = new Set<string>();
+  const models = join(browserRoot, "component-models");
+  for (const entry of await readdir(models).catch(() => [])) {
+    const directory = join(models, entry);
+    const head = await read(join(directory, "head.json"));
+    let generation: unknown;
+    try { generation = head && JSON.parse(head).generation; } catch { continue; }
+    if (typeof generation !== "string" || !/^[a-f0-9]{24}$/.test(generation)) continue;
+    const receipt = await read(join(directory, generation, "🧾️receipt.json"));
+    if (receipt && await stat(join(directory, generation, "📦️component.wasm")).then(file => file.isFile() && file.size > 0, () => false)) active.add(receipt);
+  }
   const receipts: { pluginId: string; wasmSha256: string }[] = [];
-  for (const entry of await readdir(modules).catch(() => [])) {
-    const dir = join(modules, entry);
-    const receipt = await readFile(join(dir, "🧾️receipt.json"), "utf8").then(source => JSON.parse(source)).catch(() => undefined);
-    if (receipt?.pluginId && receipt.wasmSha256 && (await readdir(dir).catch(() => [])).some(name => name.endsWith(".core.wasm"))) receipts.push(receipt);
+  const staged = join(browserRoot, "modules");
+  for (const entry of await readdir(staged).catch(() => [])) {
+    const dir = join(staged, entry);
+    const source = await read(join(dir, "🧾️receipt.json"));
+    if (!source || !active.has(source)) continue;
+    let receipt: { pluginId?: unknown; wasmSha256?: unknown };
+    try { receipt = JSON.parse(source); } catch { continue; }
+    const files = await readdir(dir).catch(() => []);
+    if (typeof receipt.pluginId === "string" && receipt.pluginId && typeof receipt.wasmSha256 === "string" && receipt.wasmSha256 &&
+      files.includes("🌉️bridge.js") && files.includes("🟨️.js") && files.some(name => name.endsWith(".core.wasm"))) {
+      receipts.push({ pluginId: receipt.pluginId, wasmSha256: receipt.wasmSha256 });
+    }
   }
   return receipts;
 }

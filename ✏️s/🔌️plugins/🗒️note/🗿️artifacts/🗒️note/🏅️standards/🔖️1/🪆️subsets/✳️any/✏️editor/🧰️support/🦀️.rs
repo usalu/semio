@@ -1,7 +1,7 @@
 //! 🧰️ Note editor support — the action factory, UI admission, interaction domain constants and topology every taxonomy node shares.
 
 use crate::{NoteBlockNode, NoteSnapshot, NOTE_DOCUMENT_SCHEMA};
-use semio_plugin::{ActionDefinition, ActionDescriptor, ActionKind, DomainTopology, DslValue, TopologyNode, UtilityCategory, UtilityDefinition};
+use semio_plugin::{ActionDefinition, ActionDescriptor, ActionKind, CommandDefinition, DomainTopology, DslValue, TopologyNode, UtilityCategory, UtilityDefinition};
 use semio_ui_locale::LocalizedLabel;
 
 /// 👁️✏️ C2 §2.1: the hand-written app id is retired — the canonical surface id
@@ -31,6 +31,11 @@ pub fn note_action(action: &str, args: Option<DslValue>) -> ActionDescriptor {
 /// dispatched by the canvas/panels, never surfaced as a standalone command palette entry.
 pub fn note_internal_action(id: &str, label: LocalizedLabel, kind: ActionKind) -> ActionDefinition {
     ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
+}
+
+/// 🎛️ An internal whole-note command declaration — dispatched by panels, the inspector and agents, never surfaced as a palette entry.
+pub fn note_internal_command(id: &str, label: LocalizedLabel, category: &str, kind: ActionKind) -> CommandDefinition {
+    CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(id, label, category, kind) }
 }
 
 /// 🧰️ One canvas utility declaration (id/label/icon reused verbatim from the retired `utilities()`/

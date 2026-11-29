@@ -29,8 +29,8 @@ import { inferenceRecordIdentityV1, observationScopeV1, observationsHold, observ
 import { createGraphPhaseClockV1, writeGraphPhaseRowV1, writeGraphSettleRowV1 } from "../../⏱️phases/🟨️.mjs";
 import { createGraphOwnerPeaksFileV1, createGraphParentMemoryGovernorV1, graphHostAskV1, createMemoryPortsV1, createParentCollectorV1, graphMemoryAllocationV1, graphParentManagedBytesV1, hostMemoryMegabytesV1, selectGraphMemoryLanguagesV1 } from "../../../🧠️memory/🟨️.mjs";
 import { ownerTooHeavyOfV1, runInOwnerScopeV1 } from "../../../🧠️memory/🎯️owner-scope/🟨️.mjs";
-import { footprintGateV1, useEnvironmentGateV1, noteSlowV1, createOwnerClockV1 } from "../../../🧠️memory/🦶️footprint/🟨️.mjs";
-import { farmAloneCapV1, planFarmWorkersV1, planStageLimitBytesV1 } from "../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
+import { footprintGateV1, useEnvironmentGateV1, noteSlowV1, createOwnerClockV1, liveBytesV1 } from "../../../🧠️memory/🦶️footprint/🟨️.mjs";
+import { farmAloneCapV1, farmPlanV1, planStageLimitBytesV1, renderPlanStageMessageV1 } from "../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import { graphCutConcurrencyV1 } from "../../../🧠️memory/✂️cut/🟨️.mjs";
 import { describeCollectionV1, registerSliceCollectionsV1, registerSliceReportSourceV1, sliceReadStepV1 } from "../../../🧠️memory/📋️slice-report/🟨️.mjs";
 import { startSliceSamplerV1 } from "../../../🧠️memory/🔬️sampler/🟨️.mjs";
@@ -620,6 +620,14 @@ export function ownerMeasuredManagedBytesV1(bytes, factor) { return bytes === un
  * @see ../../../🧠️memory/🪜️plan-stage/🟨️.mjs */
 async function hostAvailableMegabytesV1() { try { const sampling = await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts"), bytes = sampling.hostAvailableBytesV1(); return Number.isFinite(bytes) ? Math.floor(bytes / 1048576) : undefined; } catch { return undefined; } }
 
+/** 🛰️ The decision of the project farm of one batch (`farmPlanV1` of the plan stage, from one free-memory sample and the live bytes of this parent), said as one bilingual line before the farm opens so a log shows why the farm is as wide as it is, and returned for the farm to plan the same width with.
+ * @see ../../../🧠️memory/🪜️plan-stage/🧬️schema/🔣️.json */
+async function planProjectFarmV1(projects) {
+  const plan = farmPlanV1({ workerMegabytes: GRAPH_FARM_POLICY_V1.workerMegabytes, availableMegabytes: await hostAvailableMegabytesV1(), liveMegabytes: liveBytesV1() / 1048576 });
+  try { for (const line of renderPlanStageMessageV1("farm", { ...plan.fields, projects }, process.env)) process.stderr.write(line + "\n"); } catch {}
+  return plan;
+}
+
 /** 🪙️ What one project may take on this machine and where the cost of every owner is recorded: the limit is the grant of the machine for one project (`ownerGrantV1` of half its memory, never below the growth budget of the parent), none on a serving machine or with `SEMIO_GRAPH_OWNER_LIMIT=off`; a cost module that cannot be loaded enforces nothing and records nothing (a read never depends on it). A limited machine can read alone: `heavy(names)` names the owners whose recorded cost does not fit that grant, which the inference runs one at a time after the others, and `soloLimitBytes()` is the grant of one owner while nothing else runs (`soloGrantV1` of the memory available at that moment, never below the limit), taken when the solo owner starts. @param {any} workspaceRoot
  * @param {any} environment
  * @param {number} budgetBytes
@@ -787,7 +795,8 @@ async function emojiProjectJsonNodesBodyV1(configFiles, options, parentContext, 
     polling.abort();
     farmStop.abort(error);
   };
-  const farm=timedFarmV1(options?.ownerAdmission?undefined:openProjectFarmV1({workspaceRoot,context,contracts,closureStore:closureStoreDirectoryV1(workspaceRoot),projects:jobs.length,lateClosures:late,commandInputs:closureHandleOfV1(commandInputs)?{closureRecipe:closureHandleOfV1(commandInputs).recipe}:commandInputs,projectsByRoot,componentRoots,signal:waveSignal,onOwnerRegistryFailure:stopRegistryWave,processed:()=>projectIndex,maximumWorkers:planFarmWorkersV1({kind:"project-farm",workerMegabytes:GRAPH_FARM_POLICY_V1.workerMegabytes,availableMegabytes:await hostAvailableMegabytesV1()}),engage:options?.coldInference===true||wantedRoots!==undefined,immediate:true,releaseCaches:()=>{const held=scripts.sharedBytes??0;releaseAfterTakeLookV1(scripts,{shrink:true});return held;}}),clock);
+  const farmPlan=options?.ownerAdmission?undefined:await planProjectFarmV1(jobs.length);
+  const farm=timedFarmV1(options?.ownerAdmission?undefined:openProjectFarmV1({workspaceRoot,context,contracts,closureStore:closureStoreDirectoryV1(workspaceRoot),projects:jobs.length,lateClosures:late,commandInputs:closureHandleOfV1(commandInputs)?{closureRecipe:closureHandleOfV1(commandInputs).recipe}:commandInputs,projectsByRoot,componentRoots,signal:waveSignal,onOwnerRegistryFailure:stopRegistryWave,processed:()=>projectIndex,maximumWorkers:farmPlan.workers,availableMegabytes:farmPlan.availableMegabytes,liveMegabytes:farmPlan.liveMegabytes,fundedNow:farmPlan.fundedNow,engage:options?.coldInference===true||wantedRoots!==undefined,immediate:true,releaseCaches:()=>{const held=scripts.sharedBytes??0;releaseAfterTakeLookV1(scripts,{shrink:true});return held;}}),clock);
   useEnvironmentGateV1();
   const memoryPorts=createMemoryPortsV1(),parentBytes=graphParentManagedBytesV1(process.env),parentBaseline=memoryPorts.sample(),parentCollector=createParentCollectorV1({ports:memoryPorts,budgetBytes:parentBytes,baselineBytes:parentBaseline});
   const rowCounts=new Map(),tooHeavy=new Map(),enforcement=await graphOwnerEnforcementV1(workspaceRoot,process.env,parentBytes,key=>rowCounts.get(key)??0);

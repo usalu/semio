@@ -13,5 +13,5 @@ pub struct RemoveRepresentation {
 }
 
 pub fn handle(payload: &RemoveRepresentation, _doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_representations::delete_representation(payload.id.clone())]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_representations::delete_representation::delete_representation(payload.id.clone())]))
 }

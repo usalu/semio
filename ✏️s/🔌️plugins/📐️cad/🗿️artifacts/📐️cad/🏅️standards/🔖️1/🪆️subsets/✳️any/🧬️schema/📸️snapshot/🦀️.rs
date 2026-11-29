@@ -405,6 +405,10 @@ pub fn cad_pane_from_model_definition_id(model_definition_id: &str) -> Option<Ca
 //#endregion 🔖️Domain
 
 //#region 🔖️ArtifactKind
+/// 🚪️ The stdio formats the CAD io routes read: `json` (scene document), `step`/`obj`/`stl`/`glb` (one solid object each) and `dwg` (a whole drawing, one object per layer). IFC, PNG and glTF-text import have no CAD route and are not declared.
+pub const CAD_IMPORT_STDIO_KINDS: &[&str] = &["dwg", "glb", "json", "obj", "step", "stl"];
+/// 🚪️ The stdio formats the CAD io writes: `json` (scene document), `step`/`obj`/`stl`/`gltf`/`dwg` (tessellated or exact solids through stdio's single writers). IFC, PNG and GLB export have no CAD route and are not declared.
+pub const CAD_EXPORT_STDIO_KINDS: &[&str] = &["dwg", "gltf", "json", "obj", "step", "stl"];
 /// 🗿️ The `3d.cad` artifact kind this plugin contributes — lifted out of the app manifest builder's
 /// `.artifact_kind(…)` so the artifact node owns its own identity (schema, media capability, and the
 /// import/export format set the kernel exposes for it).
@@ -420,8 +424,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: "cad.scene".into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["dwg".into(), "glb".into(), "gltf".into(), "ifc".into(), "json".into(), "obj".into(), "png".into(), "step".into(), "stl".into()],
-        import_stdio_kinds: vec!["dwg".into(), "glb".into(), "gltf".into(), "ifc".into(), "json".into(), "obj".into(), "png".into(), "step".into(), "stl".into()],
+        export_stdio_kinds: CAD_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: CAD_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

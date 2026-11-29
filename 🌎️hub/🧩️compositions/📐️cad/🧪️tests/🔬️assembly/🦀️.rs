@@ -19,12 +19,11 @@ async fn cad_composer_entries_have_declared_capabilities() {
     let entries = semio_s_artifact_cad_cad_io::io_registry::entries();
     let mut missing = Vec::new();
     for entry in entries {
-        let coordinate = semio_framework::ArtifactDialect::from(entry.writes).to_coordinate();
-        let claim = semio_plugin::ArtifactIdentityClaim::new(semio_plugin::ArtifactIdentityNamespace::dialect(), coordinate.clone()).expect("coordinate is a valid claim value");
-        let claims = vec![claim];
+        let mut claims = semio_plugin_identity::composer_identity_claims("s.cad.cad", entry.writes, entry.reads).expect("composer entry derives its identity claims");
+        claims.sort();
         let declared = definition.capabilities_of(&semio_plugin::ArtifactCapabilityKind::composer()).any(|capability| capability.claims() == claims);
         if !declared {
-            missing.push(coordinate);
+            missing.push(claims.iter().map(|claim| format!("{}={}", claim.namespace().as_str(), claim.value())).collect::<Vec<_>>().join(","));
         }
     }
     assert!(missing.is_empty(), "composer entries with no matching declared composer capability: {missing:?}");

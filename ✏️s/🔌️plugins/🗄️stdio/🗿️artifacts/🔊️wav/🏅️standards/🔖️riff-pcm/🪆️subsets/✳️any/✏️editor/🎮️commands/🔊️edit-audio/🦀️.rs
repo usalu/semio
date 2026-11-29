@@ -7,7 +7,7 @@ use crate::standards::riff_pcm::subsets::any::schema::snapshot::{WavData, WavFmt
 use semio_framework_job::InteractiveJobCloseStep;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedWorkCapacity};
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionKind;
 use semio_plugin::ArgSchema;
 use semio_plugin::EditorApp;
@@ -393,16 +393,26 @@ pub fn extra_actions() -> Vec<ActionDefinition> {
         ActionDefinition::bounded_catalog(INSERT_CHANNEL_ACTION_ID, LocalizedLabel::native("Insert channel", "Kanal einfügen"), ActionKind::Mutation)
             .with_args([number_arg("column", "Channel", "Kanal", 0.0, u16::MAX as f64), revision_arg()])
             .in_palette(false),
-        ActionDefinition::bounded_catalog(SET_SAMPLE_RATE_ACTION_ID, LocalizedLabel::native("Set sample rate", "Abtastrate setzen"), ActionKind::Mutation)
-            .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Sample rate (Hz)", "Abtastrate (Hz)")).required()])
-            .in_palette(false),
-        ActionDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, LocalizedLabel::native("Cut frames", "Frames ausschneiden"), ActionKind::Mutation)
-            .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Frame range (start-end)", "Framebereich (Start-Ende)")).required()])
-            .in_palette(false),
     ]
     .map(|mut action| {
         action.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
         action
+    })
+    .into()
+}
+
+pub fn extra_commands() -> Vec<CommandDefinition> {
+    [
+        CommandDefinition::bounded_catalog(SET_SAMPLE_RATE_ACTION_ID, LocalizedLabel::native("Set sample rate", "Abtastrate setzen"), "document", ActionKind::Mutation)
+            .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Sample rate (Hz)", "Abtastrate (Hz)")).required()])
+            .with_in_palette(false),
+        CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, LocalizedLabel::native("Cut frames", "Frames ausschneiden"), "document", ActionKind::Mutation)
+            .with_args([revision_arg(), ActionArgDef::text("value", LocalizedLabel::native("Frame range (start-end)", "Framebereich (Start-Ende)")).required()])
+            .with_in_palette(false),
+    ]
+    .map(|mut command| {
+        command.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
+        command
     })
     .into()
 }

@@ -1,4 +1,4 @@
-not ready: proof pending (the worker run waits for a free proof slot; see "Proof"); stage path: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H186/stage-1 (gate check pending (train); supersedes SP/H182/stage-1; no other stage may touch its files: the replica `🔁️replica/🟦️.ts` is also in H146/stage-1a and H160 per landing-queue, so land after them with `--rebase`)
+not ready: two test files never ran in their final form (git test file and the new backlog tests: workers had no idle machine; see "Worker run"); stage path: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H186/stage-1 (gate check pending (train); supersedes SP/H182/stage-1; no other stage may touch its files: the replica `🔁️replica/🟦️.ts` is also in H146/stage-1a and H160 per landing-queue, so land after them with `--rebase`)
 
 # Result H186 (11/28): successor of H182
 
@@ -38,5 +38,11 @@ The folder names `👁️watch-policy`, `🌊️backlog`, `🛰️relay` pass th
 - H167's `viewScratchV1` regex should derive from `classifyPathV1(...)==="ticket-proof-overlay"` after both land.
 - Size-aware gate allowance (above).
 
-## Worker run
-(pending)
+## Worker run (runs C to G, 11/28 20:5x to 22:2x; output in W/🗑️generated/H186/, delete when done)
+Harness limit: the proof overlay flattens folders, so every test that reads a sibling file by relative path (Python oracle, `🧷️sidecars/…/🧬child.ts`, the repo `.gitignore` lookup) is red there for that reason only; these are the same tests that were red for H182/H167 and are not caused by the stage.
+- Typecheck (real land typecheck on a worker, under the budget-table mutex, table verified byte-identical and valid): 15 scripts; the 4 errors in my own test files (git test `string|null`, replica test `readonly string[]`) were fixed; the final run shows only 2 errors in `🧼️workspace-cleanup/🏠️local-outputs/🧪️tests/🟦️.ts`, not a file of this stage (3 more elsewhere not counted).
+- Replica test file (with the relay split, the gate in `publishOnceV1` and my new gate test): 68 pass, 2 fail (fold and conflict vectors of the Python oracle: sibling-file overlay artifact). The gate test passes. `👁️watch-ignore.test.ts` passes. Attest test file (relay import moved): 144 pass, 2 fail (Python oracle and the sidecar child file: overlay artifacts).
+- Watch-policy tests: 23 pass, 2 fail (the live `.gitignore` lookup in the replica-decides test and the Python oracle: overlay artifacts; the oracle itself agrees when run here).
+- Git test file: 68 pass; the three oracle tests and `incremental stage receipt` and `stage with no proof` fail for the oracle overlay reason (they read `🐍️.py` and its fixtures); my first observe test (the tree equals `git write-tree`) passes. The second observe test (no loose object added, tree absent) failed in run G, cause unknown (the manual git experiment with the same environment variables shows the mechanism works: the scratch directory receives the trees, the real store none). It was split into three tests (final stage) so that the failing assertion names itself; run H of that split waits for an idle worker. This is the one open risk of the stage: if the split tests fail, `observeTreeV1` is not leaving objects out on the workers and the `.git/objects` part must not land.
+- Backlog tests: the first run failed on the attestation shape (latency report); fixed in the stage, not run again (no idle machine).
+- Never ran in final form: the final git test file, the backlog test file, the Ajv/taxonomy gates, `repo land check`.

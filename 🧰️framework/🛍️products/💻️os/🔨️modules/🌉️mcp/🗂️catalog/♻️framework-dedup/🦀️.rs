@@ -3,17 +3,27 @@
 use super::*;
 
 //#region 🔖️FrameworkDedup
-/// 🕹️ The 8 framework-injected action ids that carry `ActionKind::View`/`🐚️Shell` (not
+/// 🕹️ The 6 framework-injected action ids that carry `ActionKind::View`/`🐚️Shell` (not
 /// `History`/`Clipboard`/`Interaction`, which are already unambiguous by kind) — see
 /// `🛂️manifest/🦀️.rs` `history_action_definitions`/`clipboard_action_definitions`/
 /// `set_active_utility_action_definition`/etc.'s own doc comments for the full auto-injection story.
-const FRAMEWORK_VIEW_SHELL_ACTION_IDS: [&str; 8] = ["setActiveUtility", "setActiveTool", "startIntroduction", "setHistoryCommandFilter", "noteShellCommand", manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, manifest::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, manifest::NODE_GRAPH_FIT_ACTION_ID];
+const FRAMEWORK_VIEW_SHELL_ACTION_IDS: [&str; 6] = ["setActiveUtility", "setActiveTool", "startIntroduction", "setHistoryCommandFilter", "noteShellCommand", manifest::NODE_GRAPH_FIT_ACTION_ID];
 
 /// 🕹️ Whether `action` is one of the 21 framework-auto-injected ids (`📓️luna-actions-audit.md` §1) —
 /// these are walked ONCE per distinct id across every app (see `framework_capabilities`) rather than
 /// once per plugin/app declaration, so they compile into `framework.*`, never `<plugin>.<app>.*`.
 pub(super) fn is_framework_injected_action(action: &manifest::ActionDefinition) -> bool {
     matches!(action.kind, manifest::ActionKind::History | manifest::ActionKind::Clipboard | manifest::ActionKind::Interaction) || FRAMEWORK_VIEW_SHELL_ACTION_IDS.contains(&action.id.as_str())
+}
+
+/// 🧰️ Every framework-injected command, walked once under `framework.*`: the document transfer pair and the natural file Save/Open pair.
+pub(super) fn framework_command_definitions() -> Vec<manifest::CommandDefinition> {
+    manifest::document_transfer_command_definitions().into_iter().chain(manifest::natural_file_command_definitions(Vec::new())).collect()
+}
+
+/// 🪪️ Whether `command` is a framework-injected command (the document transfer pair) — walked once under `framework.*`, never per app.
+pub(super) fn is_framework_injected_command(command: &manifest::CommandDefinition) -> bool {
+    framework_command_definitions().iter().any(|framework| framework.id == command.id)
 }
 
 /// 🎬️ One entry per distinct verb an app declares across all of its window kinds, in declaration [Design notes](README.md#source-notes-19).
@@ -53,7 +63,6 @@ pub(super) fn framework_action_definitions(app: &manifest::AppDefinition) -> Vec
     actions.extend(manifest::reserved_window_actions(&semio_framework::FRAMEWORK_RESERVED_CONTRIBUTIONS, app));
     actions.push(manifest::set_history_command_filter_action_definition());
     actions.push(manifest::note_shell_command_action_definition());
-    actions.extend(manifest::document_transfer_action_definitions());
     if app.window_kinds.iter().any(|window| window.actions.iter().any(|action| action.id == manifest::NODE_GRAPH_VIEWPORT_ACTION_ID)) {
         actions.push(manifest::node_graph_fit_action_definition());
     }
@@ -93,6 +102,16 @@ pub(super) fn framework_capabilities(apps: &[&manifest::AppDefinition], locale: 
                 capability
             });
         }
+    }
+    for command in framework_command_definitions() {
+        let id = format!("framework.{}", command.id);
+        map.entry(id.clone()).or_insert_with(|| {
+            let source = CapabilitySource::Command { plugin_id: None, app_id: None, mode_id: None, command_id: command.id.clone() };
+            let mut capability = capability_from_command(&id, CapabilityOwner::Framework, None, &command, source, locale, terminology);
+            let requirement = if matches!(locale, Locale::De) { "Wirkt auf genau ein Artefakt: bei action_prepare `target.artifactRef` angeben." } else { "Runs on one artifact: pass `target.artifactRef` with action_prepare." };
+            capability.description = if capability.description.is_empty() { requirement.to_string() } else { format!("{} {requirement}", capability.description) };
+            capability
+        });
     }
     map
 }

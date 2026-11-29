@@ -155,16 +155,26 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
   ] as const;
   const items: NavbarItem[] = [
     {
-      key: "brand",
+      key: "pages",
       content: (
-        <a href="#/" data-staffage-nav-home="" data-shared-border-frame="" data-shared-border-edges="" data-shared-border-state={route.page === "overview" ? "active" : undefined} aria-label={t("nav.home")} aria-current={route.page === "overview" ? "page" : undefined} className={cn("inline-flex min-h-6 items-center gap-single px-single text-sm font-semibold no-underline", route.page === "overview" ? "text-primary" : "text-foreground")}>
-          <span aria-hidden="true" className="font-serif text-lg leading-none">⌂</span>
-          <span className="hidden sm:inline">{t("brand.short")}</span>
-        </a>
+        <SharedBorderRow>
+          <a href="#/" data-staffage-nav-home="" data-shared-border-cell="" data-shared-border-state={route.page === "overview" ? "active" : undefined} aria-label={t("nav.home")} aria-current={route.page === "overview" ? "page" : undefined} className={cn("inline-flex min-h-6 items-center gap-single px-single text-sm font-semibold no-underline", route.page === "overview" ? "text-primary" : "text-foreground")}>
+            <span aria-hidden="true" className="font-serif text-lg leading-none">⌂</span>
+            <span className="hidden sm:inline">{t("brand.short")}</span>
+          </a>
+          {up === null ? null : (
+            <Button grouped variant="quiet" icon="arrow-left" aria-label={t("nav.up")} title={t("nav.up")} onClick={() => navigate(up, recallParams(up))}>
+              <span className="hidden xl:inline">{t("nav.up")}</span>
+            </Button>
+          )}
+          {phone ? null : links.map(link => (
+            <ButtonLink key={link.href} grouped href={link.href} icon={link.icon} variant="quiet" aria-label={link.label} title={link.label} aria-current={link.active ? "page" : undefined} className={cn("hidden md:inline-flex", link.active && "text-primary")}>
+              <span className="hidden xl:inline">{link.label}</span>
+            </ButtonLink>
+          ))}
+        </SharedBorderRow>
       ),
     },
-    { key: "up", content: up === null ? <span /> : <Button variant="quiet" icon="arrow-left" aria-label={t("nav.up")} title={t("nav.up")} onClick={() => navigate(up, recallParams(up))}><span className="hidden xl:inline">{t("nav.up")}</span></Button> },
-    ...(phone ? [] : links.map((link): NavbarItem => ({ key: link.href, className: "hidden md:flex", content: <ButtonLink href={link.href} icon={link.icon} variant="quiet" aria-label={link.label} title={link.label} aria-current={link.active ? "page" : undefined} className={cn(link.active && "text-primary")}><span className="hidden xl:inline">{link.label}</span></ButtonLink> }))),
     navbarFillItem("fill"),
     ...(phone ? [] : [{
       key: "search",
@@ -212,10 +222,12 @@ function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElemen
           <RootLevel breakpoint={breakpoint} route={route} />
         </div>
       </main>
-      <SharedBorderRow as="footer" edges={["top"]} className="shrink-0 flex-wrap items-center justify-between gap-double px-double py-single text-[0.65rem] text-muted-foreground">
-        <span>{t("footer.text")}</span>
-        {store.problems.length === 0 ? null : <span role="status">{store.problems.map((problem) => problem[language]).join(" ")}</span>}
-        {store.mode === "volatile" ? <span role="status">{t("footer.volatile")}</span> : <span>{t("footer.local", { version: STORAGE_VERSION })}</span>}
+      <SharedBorderRow as="footer" wrap edges={["top"]} className="shrink-0 text-[0.65rem] text-muted-foreground">
+        <SharedBorderRowCell className="flex-auto px-double py-single">{t("footer.text")}</SharedBorderRowCell>
+        {store.problems.length === 0 ? null : <SharedBorderRowCell role="status" className="px-double py-single">{store.problems.map((problem) => problem[language]).join(" ")}</SharedBorderRowCell>}
+        <SharedBorderRowCell role={store.mode === "volatile" ? "status" : undefined} className="px-double py-single">
+          {store.mode === "volatile" ? t("footer.volatile") : t("footer.local", { version: STORAGE_VERSION })}
+        </SharedBorderRowCell>
       </SharedBorderRow>
     </Surface>
   );

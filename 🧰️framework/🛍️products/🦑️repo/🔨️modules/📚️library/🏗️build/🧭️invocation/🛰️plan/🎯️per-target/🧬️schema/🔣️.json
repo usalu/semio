@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:invocation:per-target-plan:v1",
+  "title": "Plans per target",
+  "description": "A command that names several targets asks the graph service for each target as its own plan (all plans carry one `batch` token) instead of one combined plan. The service shares the one read of the slice between the plans of a batch and coalesces identical single-target plans of different commands; the client merges the replies into the plan the combined request would have answered: the tasks of the targets in sorted target order, each task once, in the dependency order the service gave. Replies that disagree about the slice, the revision, the pin, the service that answered or a task are never merged: the client asks for the combined plan then. A roster request (`*:*`), a single target and a command with more than `maximumTargets` targets are never split: a command that names that many targets is one combined plan (the service would key the tasks the targets share once per plan).",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "const": {
+        "minimumTargets": 2,
+        "maximumTargets": 16,
+        "maximumConcurrent": 4
+      }
+    },
+    "Texts": {
+      "type": "object",
+      "const": {
+        "en": {
+          "split": "Planning {targets} targets one by one, the graph service shares the read.",
+          "disagree": "The plans of the targets do not agree ({reason}); asking for the combined plan."
+        },
+        "de": {
+          "split": "{targets} Ziele werden einzeln geplant, der Graphdienst teilt das Lesen.",
+          "disagree": "Die Pläne der Ziele stimmen nicht überein ({reason}); der gemeinsame Plan wird angefragt."
+        }
+      }
+    }
+  }
+}

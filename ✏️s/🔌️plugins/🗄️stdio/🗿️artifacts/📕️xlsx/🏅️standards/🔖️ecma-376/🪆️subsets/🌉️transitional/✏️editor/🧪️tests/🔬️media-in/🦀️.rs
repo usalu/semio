@@ -135,7 +135,7 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
             }
         }
         turns += 1;
-        *census.entry(format!("{} / {} / {}", turn.ingress, turn.status, turn.sources)).or_default() += 1;
+        *census.entry(format!("{} / {} / {} / items {}", turn.ingress.split(['(', ' ', '{']).next().unwrap_or_default(), turn.status, turn.sources, turn.retained.copied_items)).or_default() += 1;
         match result.command_ingress {
             CommandIngressStatus::CommandComplete(_) => { completed = true; break },
             CommandIngressStatus::Fault { fault: bytes, .. } => { fault = Some(String::from_utf8_lossy(&bytes).into_owned()); break },
@@ -150,7 +150,7 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
     drop(command_lifetime);
     shard_close_instance(&runtime, &mut scope, lifetime).await;
     if let Some(resident) = resident { shard_close_instance(&runtime, &mut scope, resident).await }
-    assert!(fault.is_none(), "MediaIn faulted: {fault:?}");
+    assert!(fault.is_none(), "MediaIn faulted after {turns} turns: {fault:?}; census {census:?}");
     assert!(completed, "MediaIn did not complete within {turns} turns: census {census:?}");
     assert!(load_documents <= 1, "MediaIn parked {load_documents} whole-document loads");
 }

@@ -21,6 +21,16 @@ def duration(language,seconds):
     tenths=int(seconds/360+0.5);return text(language,"unit.h",{"n":"%d.%d"%(tenths//10,tenths%10)})
 def gib(value):
     tenths=(value*10+2**29)//2**30;return "%d.%d"%(tenths//10,tenths%10)
+def disk_bytes(n):
+    value, unit = n, 0
+    while value >= 1024 and unit < 4: value, unit = value / 1024, unit + 1
+    shown = n if unit == 0 else int(value * 100 + 0.5) / 100
+    return "%s %s" % ("%d" % shown if shown == int(shown) else repr(shown), ("B", "KiB", "MiB", "GiB", "TiB")[unit])
+def disk_level(d):
+    if not d: return "unknown"
+    if d["ageSeconds"] > POLICY["findings"]["workerDiskStaleSeconds"]: return "stale"
+    if d["freeBytes"] < POLICY["findings"]["workerDiskCriticalBytes"]: return "critical"
+    return "low" if d["freeBytes"] < POLICY["findings"]["workerDiskLowBytes"] else "ok"
 def short(resource):
     limit=POLICY["runs"]["resourceCharacters"]
     return resource if len(resource)<=limit else "…"+resource[-(limit-1):]
@@ -256,6 +266,8 @@ def summarize(facts,language):
         if w["liveness"]=="offline": say("worker-offline","warn",w["origin"],values)
         elif w["liveness"]=="silent": say("worker-silent","warn",w["origin"],dict(values,age=duration(language,w["recordAgeSeconds"] or 0)))
         elif w["liveness"]=="absent" and (w["heartbeatAgeSeconds"] is None or w["heartbeatAgeSeconds"]>=facts["workers"]["offlineSeconds"]): say("worker-absent","info",w["origin"],{"origin":w["origin"]})
+        d=w.get("disk");dl=disk_level(d)
+        if dl in ("low","critical"): say("worker-disk-low","alert" if dl=="critical" else "warn",w["origin"],{"origin":w["origin"],"free":disk_bytes(d["freeBytes"]),"total":disk_bytes(d["totalBytes"]),"threshold":disk_bytes(POLICY["findings"]["workerDiskCriticalBytes"] if dl=="critical" else POLICY["findings"]["workerDiskLowBytes"]),"images":disk_bytes(d["imagesBytes"]),"tickets":disk_bytes(d["ticketOutputBytes"]),"largest":"-" if d["largest"] is None else "%s %s"%(d["largest"]["name"],disk_bytes(d["largest"]["bytes"]))})
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
     wardens={};stale=POLICY["findings"]["workerMemoryStaleSeconds"];mem=facts.get("memory");local=mem["local"] if mem else None
@@ -283,6 +295,8 @@ def summarize(facts,language):
             elif r["ageSeconds"]>stale: reason=text(language,"workers.warden.stale",{"age":duration(language,r["ageSeconds"])})
             else: continue
             say("worker-warden-absent","warn",w["origin"],{"origin":w["origin"],"reason":reason})
+    for r in (facts.get("backlog") or {}).get("over",[]): say("replica-backlog","warn",r["origin"],{"origin":r["origin"],"events":r["events"],"bound":r["bound"],"source":r["source"],"share":r["share"]})
+    for r in (facts.get("backlog") or {}).get("toolOutput",[]): say("ticket-tool-output","info",r["path"],{"path":r["path"],"megabytes":"%.1f"%(r["bytes"]/1048576),"rewrites":r["rewrites"],"hours":r["hours"],"folder":"🗑️generated"})
     for s in facts["sources"]:
         if not s["ok"]: say("source-failed","warn",s["id"],{"section":s["id"],"reason":s.get("error","?")})
     sev={"alert":0,"warn":1,"info":2}
@@ -436,6 +450,12 @@ def generate(seed,count):
                 kind=hr.choice(["none","ok","duplicate","named-as","unknown"])
                 if kind=="none": continue
                 row["hostName"]={"state":kind,"label":None if kind=="unknown" else hr.choice(["uelis-mac-mini","semio-g1-m08","ueli-mac"]),"others":[] if kind in ("ok","unknown") else sorted(hr.sample(["g1-m08","g1-m10","g1-m13"],hr.randint(1,2)))}
+            dr=random.Random(seed*49979687+index)
+            for row in facts["workers"]["rows"]:
+                kind=dr.choice(["none","none","ok","low","critical","stale"]);quarter=2**28
+                if kind=="none": continue
+                free={"ok":dr.randint(100,800),"low":dr.randint(33,95),"critical":dr.randint(1,31),"stale":dr.randint(1,95)}[kind]*quarter
+                row["disk"]={"ageSeconds":POLICY["findings"]["workerDiskStaleSeconds"]+dr.randint(1,600) if kind=="stale" else dr.randint(0,60),"freeBytes":free,"totalBytes":dr.choice([228,465,784])*2**30,"imagesBytes":dr.randint(0,800)*quarter,"ticketOutputBytes":dr.randint(0,200)*quarter,"largest":None if dr.random()<0.2 else {"name":dr.choice(["r","d","p","root/.🧬semio"]),"bytes":dr.randint(1,400)*quarter}}
         mr=random.Random(seed*32452843+index)
         if mr.random()<0.75:
             def memrec(origin):
@@ -465,6 +485,10 @@ def generate(seed,count):
         if rr.random()<0.6:
             ids=["build.units.compiled","build.units.skipped","cache.local.hit","exec.offload.out","warden.cancelled","cache.skip.read-only","cache.skip.upload-expired-denied","exec.decline.cheap"]
             facts["rates"]={"windowsSeconds":[900,3600,86400],"origins":{o:{k:sorted(rr.randint(0,50) for _ in range(3)) for k in rr.sample(ids,rr.randint(0,5))} for o in rr.sample(["g1-m01","g1-m04","g1-m09","g1-m12","g1-server","g1-m20"],rr.randint(0,5))}}
+        br=random.Random(seed*67867979+index)
+        if br.random()<0.5:
+            kinds=["ticket-proof-overlay","vcs","source","ticket-input"]
+            facts["backlog"]={"over":[{"origin":o,"events":br.randint(2001,90000),"bound":2000,"source":br.choice(kinds),"share":br.randint(1,100)} for o in br.sample(["g1-m01","g1-m04","g1-m09","g1-server"],br.randint(0,3))],"toolOutput":[{"path":".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T%d/run%d.txt"%(br.randint(1,9),i),"bytes":br.randint(0,40_000_000),"rewrites":br.randint(1,400),"hours":24} for i in range(br.randint(0,3))]}
         for s in facts["sources"]:
             if s["ok"]: s.pop("error",None)
         if facts["generation"] is None: del facts["generation"]

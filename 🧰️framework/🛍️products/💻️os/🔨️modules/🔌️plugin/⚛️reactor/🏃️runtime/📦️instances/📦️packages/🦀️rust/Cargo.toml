@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-artifact-app-testing = []
+artifact-app-testing = ["semio-plugin-reactor-lifecycle/cleanup-probes"]
 
 [dependencies]
 semio-plugin-job = { path = "../../../../../👷️job/📦️packages/🦀️rust" }

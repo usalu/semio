@@ -14,11 +14,14 @@ impl ArtifactStoreRevisionAccumulatorRetirement {
     }
 }
 
+/// 🎯️ The body bound the owner was selected and quoted under: a narrowed child grant never lowers it, so quote and step agree on the cold-release decision.
+fn selected_body(body:usize,effect:&RetainedAllocationEffect<'_>)->usize{body.max(effect.grant().maximum_copy_bytes)}
+
 impl ErasedSnapshotRetirement for ArtifactStoreRevisionAccumulatorRetirement {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn next_computational_work(&self, _body: usize) -> Result<u64, ValueError> { Ok(u64::from(!self.terminal_is_empty())) }
         fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.owner.next_demand(body) }
-    fn close_step(&mut self,_body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { self.owner.step(effect.grant().maximum_copy_bytes,effect) }
+    fn close_step(&mut self,body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { self.owner.step(selected_body(body,effect),effect) }
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { self.owner.next_copy_byte_demand() }
     fn next_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> { self.owner.next_capacity_byte_demand(copy) }
     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { self.owner.next_release_byte_demand() }
@@ -40,7 +43,7 @@ impl ErasedSnapshotRetirement for ArtifactStoreCursorRetirement {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn next_computational_work(&self, _body: usize) -> Result<u64, ValueError> { Ok(u64::from(!self.terminal_is_empty())) }
         fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.owner.next_demand(body) }
-    fn close_step(&mut self,_body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { self.owner.step(effect.grant().maximum_copy_bytes,effect) }
+    fn close_step(&mut self,body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { self.owner.step(selected_body(body,effect),effect) }
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { self.owner.next_copy_byte_demand() }
     fn next_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> { self.owner.next_capacity_byte_demand(copy) }
     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { self.owner.next_release_byte_demand() }
@@ -68,13 +71,13 @@ impl ArtifactStoreMutationDagRetirement {
 impl ErasedSnapshotRetirement for ArtifactStoreMutationDagRetirement {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn next_computational_work(&self, _body: usize) -> Result<u64, ValueError> { Ok(u64::from(!self.terminal_is_empty())) }
-    fn close_step(&mut self,_body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+    fn close_step(&mut self,body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
         let grant = effect.grant();
         use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(empty)); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(empty)); }
-        if grant.maximum_depth < self.demands(grant.maximum_copy_bytes)?.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "mutation DAG exceeds admitted original owner depth").into()); }
+        if grant.maximum_depth < self.demands(selected_body(body,effect))?.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "mutation DAG exceeds admitted original owner depth").into()); }
         let grant = RetainedCloneGrant { maximum_items: 1, ..grant };
         if self.envelope.is_some() { return RetirementPollExit::resume(retirement_owner_close(&mut self.envelope, effect)).map(|step| RetainedCloneStep::Progress(step.progress())); }
         if self.identity.is_some() { return RetirementPollExit::resume(retirement_owner_close(&mut self.identity, effect)).map(|step| RetainedCloneStep::Progress(step.progress())); }
@@ -109,6 +112,7 @@ impl Drop for ArtifactStoreMutationDagRetirement {
     }
 }
 
+#[derive(Debug)]
 pub enum ArtifactStoreVcsRetirementPhase {
     Mutations,
     Edits,
@@ -163,23 +167,23 @@ if let Some(value) = self.pending.as_ref().or_else(|| ledger.last()) { return Ok
 impl<T: Send + Sync + 'static> ErasedSnapshotRetirement for ArtifactStoreHistoryLedgerRetirement<T> {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn next_computational_work(&self, _body: usize) -> Result<u64, ValueError> { Ok(u64::from(!self.terminal_is_empty())) }
-    fn close_step(&mut self,_body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+    fn close_step(&mut self,body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
         let grant = effect.grant();
         use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, admit_retained_clone_progress};
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(empty)); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(empty)); }
-        let demand = self.demands(grant.maximum_copy_bytes)?;
+        let demand = self.demands(selected_body(body,effect))?;
         if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "history ledger exceeds admitted original owner depth").into()); }
         if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes { return Ok(RetainedCloneStep::Progress(empty)); }
         let grant = RetainedCloneGrant { maximum_items: 1, ..grant };
         if let Some(closing) = self.closing_factory.as_mut() {
-            let step = RetirementPollExit::resume(closing.step(effect.grant().maximum_copy_bytes,effect))?;
+            let step = RetirementPollExit::resume(closing.step(selected_body(body,effect),effect))?;
             if closing.terminal_is_empty() { self.closing_factory.take(); }
             let progress = step.progress();
             return Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) });
         }
-        if self.active.is_some() { return RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active,effect.grant().maximum_copy_bytes,effect)); }
+        if self.active.is_some() { return RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active,selected_body(body,effect),effect)); }
         if let Some(owner)=self.closing_factory.as_mut(){if owner.terminal_is_empty(){self.closing_factory.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..empty}));}let child=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};let step=RetirementPollExit::resume(owner.step(child.maximum_copy_bytes,&mut effect.nested(child)))?;let step=semio_framework_value::retained_clone::admit_retained_clone_close(child,step,owner.terminal_is_empty(),"history ledger factory authority")?;return Ok(RetainedCloneStep::Progress(step.progress()));}
         if let Some(ledger) = self.ledger.as_mut() {
             if ledger.abandoned_directory_demand().is_some(){let turn=ledger.recover_abandoned_directory(grant);RetirementPollExit::pay(effect,u128::from(turn.work))?;return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(RetirementPollExit::from);}
@@ -300,17 +304,17 @@ impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ArtifactStoreVcs
 
 impl<P: Send + Sync + 'static, Mutation: Send + Sync + 'static> ErasedSnapshotRetirement for ArtifactStoreVcsRetirement<P, Mutation> {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
-    fn close_step(&mut self,_body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+    fn close_step(&mut self,body:usize,effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
         let grant = effect.grant();
         use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(empty)); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(empty)); }
-        let demand = self.demands(grant.maximum_copy_bytes)?;
-        if grant.maximum_depth < demand.depth { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "VCS retirement exceeds admitted original depth").into()); }
+        let demand = self.demands(selected_body(body,effect))?;
+        if grant.maximum_depth < demand.depth { return Err(ValueError::new(semio_framework_value::ValueRefusalKind::DepthLimit, format!("VCS retirement exceeds admitted original depth: demands {} of {} (phase {:?}, handoff {})", demand.depth, grant.maximum_depth, self.phase, self.active.is_some())).into()); }
         if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes { return Ok(RetainedCloneStep::Progress(empty)); }
         let grant = RetainedCloneGrant { maximum_items: 1, ..grant };
-        if self.active.is_some() { return RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active,effect.grant().maximum_copy_bytes,effect)); }
+        if self.active.is_some() { return RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.active,selected_body(body,effect),effect)); }
         if self.vcs.is_none() {
             if self.initial_snapshot_factory.is_some() { let factory: Arc<dyn semio_framework_value::FactoryRetirement> = self.initial_snapshot_factory.take().unwrap(); self.closing_factories[0] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..empty })); }
             if self.mutation_factory.is_some() { let factory: Arc<dyn semio_framework_value::FactoryRetirement> = self.mutation_factory.take().unwrap(); self.closing_factories[1] = Some(semio_framework_value::FactoryAuthority::new(factory)); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, ..empty })); }

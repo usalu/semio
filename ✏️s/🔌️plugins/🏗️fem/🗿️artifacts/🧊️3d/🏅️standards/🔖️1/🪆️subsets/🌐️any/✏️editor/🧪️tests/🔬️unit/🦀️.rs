@@ -114,8 +114,8 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     }
     let definition = create_fem3d_app();
     for tool_id in FEM3D_RETAINED_TOOL_IDS {
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).unwrap_or_else(|| panic!("action {tool_id} is declared by the manifest"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "action {tool_id} must be UI-dispatchable");
+        let interactive_job = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.semantics.execution.interactive_job)).unwrap_or_else(|| panic!("verb {tool_id} is declared by the manifest"));
+        assert_eq!(interactive_job, InteractiveJobClassification::Migrated, "verb {tool_id} must be UI-dispatchable");
     }
 }
 
@@ -356,7 +356,7 @@ async fn manifest_labels_resolve_german_3d() {
     let definition = create_fem3d_app();
     let window = definition.window_kinds.iter().find(|w| w.id == window_model::FEM3D_WINDOW_MODEL).expect("model window declared");
     assert_eq!(window.label.resolve(Terminology::Native, Locale::De), "Modell");
-    let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "addFrame").expect("addFrame declared");
+    let action = definition.commands.iter().find(|command| command.id == "addFrame").expect("addFrame declared");
     assert_eq!(action.label.resolve(Terminology::Native, Locale::De), "Rahmen hinzufügen");
     assert_eq!(action.label.resolve(Terminology::Native, Locale::En), "Add Frame");
 }
@@ -376,6 +376,8 @@ fn the_space_chord_fires_playback_without_a_staged_form_3d() {
     let window = definition.window_kinds.iter().find(|window| window.id == window_results::FEM3D_WINDOW_RESULTS).expect("results window declared");
     let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setResultAnimation").expect("the results window declares setResultAnimation");
     assert!(!action.args.is_empty() && action.args.iter().all(|arg| arg.presentation == Some(semio_framework::ArgPresentation::Hidden)), "every argument is hidden: {:?}", action.args.iter().map(|arg| (&arg.id, &arg.presentation)).collect::<Vec<_>>());
+    let model = definition.window_kinds.iter().find(|window| window.id == window_model::FEM3D_WINDOW_MODEL).expect("model window declared");
+    assert!(semio_framework::window_kind_actions(&definition, model).iter().all(|action| action.id != "setResultAnimation"), "only the results window declares setResultAnimation, so the chord never addresses the focused model window");
 }
 
 /// 🧮️ LAW: every palette mutation's declared action args cover its command payload's required wire fields, each one either asked for or defaulted and every toggle starting on or off, so the action palette can always author a valid payload (language-neutral vectors in `🧮️action-args/🔣️.json`).
@@ -383,8 +385,7 @@ fn the_space_chord_fires_playback_without_a_staged_form_3d() {
 fn every_mutation_action_declares_args_covering_its_payload() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️action-args/🔣️.json")).expect("language-neutral action-args fixture");
     let definition = create_fem3d_app();
-    let model_window = definition.window_kinds.iter().find(|window| window.id == window_model::FEM3D_WINDOW_MODEL).expect("model window declared");
-    let actions = semio_framework::window_kind_actions(&definition, model_window);
+    let actions = &definition.commands;
     let names = |value: &serde_json::Value| value.as_array().expect("array").iter().map(|item| item.as_str().expect("string").to_owned()).collect::<std::collections::BTreeSet<_>>();
     for (action_id, vector) in fixture.as_object().expect("object") {
         let action = actions.iter().find(|action| action.id == *action_id).unwrap_or_else(|| panic!("action {action_id} is declared by the manifest"));
@@ -405,9 +406,7 @@ fn every_mutation_action_declares_args_covering_its_payload() {
 #[test]
 fn the_combination_terms_argument_is_declared_as_plain_text_with_an_example() {
     let definition = create_fem3d_app();
-    let model_window = definition.window_kinds.iter().find(|window| window.id == window_model::FEM3D_WINDOW_MODEL).expect("model window declared");
-    let actions = semio_framework::window_kind_actions(&definition, model_window);
-    let action = actions.iter().find(|action| action.id == "addCombination").expect("addCombination declared");
+    let action = definition.commands.iter().find(|command| command.id == "addCombination").expect("addCombination declared");
     let terms = action.args.iter().find(|arg| arg.id == "terms").expect("terms arg");
     assert!(!format!("{:?}", terms.schema).contains("Json"), "{:?}", terms.schema);
     assert!(terms.description.is_some(), "the form shows an example");
@@ -774,7 +773,7 @@ fn set_active_example_options_equal_the_combobox_options() {
     use semio_ui_locale::Terminology;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📚️example-options/🔣️.json")).expect("language-neutral example-options fixture");
     let definition = create_fem3d_app();
-    let action = definition.actions.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
+    let action = definition.commands.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
     let arg = action.args.iter().find(|arg| arg.id == "exampleId").expect("exampleId is declared");
     let semio_plugin::ArgSchema::String { options, .. } = &arg.schema else { panic!("exampleId is a select: {:?}", arg.schema) };
     let declared: Vec<(String, String, String)> = options.iter().map(|option| (option.value.clone(), option.label.resolve(Terminology::Native, Locale::En).to_string(), option.label.resolve(Terminology::Native, Locale::De).to_string())).collect();

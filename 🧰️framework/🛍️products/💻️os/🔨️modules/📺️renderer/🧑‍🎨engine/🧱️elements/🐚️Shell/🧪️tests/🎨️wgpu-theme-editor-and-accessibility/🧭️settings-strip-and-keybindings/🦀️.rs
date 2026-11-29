@@ -60,7 +60,14 @@ fn mobile_panel_buttons_publish_their_painted_names_and_pressed_state_once() {
     let mut draw = DrawList::default();
     let mut atlas = FontAtlas::builtin();
     let mut input = InputState::default();
-    ChromeViewCtx::of(&mut shell).paint_mobile_tab_bar(&mut draw, &mut atlas, &IconAtlas::default(), &mut input, &Theme::default(), Rect::new(0.0, 0.0, 390.0, 40.0), &tabs);
+    let panel = Rect::new(0.0, 0.0, 390.0, 40.0);
+    ChromeViewCtx::of(&mut shell).paint_mobile_tab_bar(&mut draw, &mut atlas, &IconAtlas::default(), &mut input, &Theme::default(), panel, &tabs);
+    assert_eq!(draw.glass_regions.len(), tabs.len());
+    for glass in &draw.glass_regions {
+        let [x, y, w, h] = glass.rect;
+        let chip = Rect::new(x, y, w, h);
+        assert_eq!(chip.intersection(panel), Some(chip));
+    }
     PanelsViewCtx::of(&mut shell).publish_retained_hit_registry(&mut input);
     let nodes = PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(input.hits());
     for tab in tabs {

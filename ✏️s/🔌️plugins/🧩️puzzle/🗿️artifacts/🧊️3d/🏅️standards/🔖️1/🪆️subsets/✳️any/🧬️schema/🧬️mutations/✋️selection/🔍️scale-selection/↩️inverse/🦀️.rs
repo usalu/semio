@@ -14,6 +14,8 @@ pub fn inverse<Op: From<ScaleSelection> + From<ScaleObject> + From<ScaleTargetVo
     let factors = payload.factors;
     let objects = selection.objects.iter().filter(|object| Some(puzzle3d_scaled(object.scale, factors)) != object.scale).map(|object| scale_object(object.id.clone(), object.scale));
     let volumes = selection.volumes.iter().filter(|volume| Some(puzzle3d_scaled(volume.scale, factors)) != volume.scale).map(|volume| scale_target_volume(volume.id.clone(), volume.scale));
-    Ok(objects.chain(volumes).collect())
+    let mut steps: Vec<_> = objects.chain(volumes).collect();
+    steps.reverse();
+    Ok(steps)
 }
 //#endregion 🔖️Inverse

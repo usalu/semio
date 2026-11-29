@@ -347,6 +347,12 @@ mod live_command_tests;
 /// 🧾️ Every tool id of a live Eurocode editor: the five retained tools, six live tools and five entity tools, in `app_commands!` row order.
 pub const NORM_EDITOR_TOOL_IDS: &[&str] = &["setSelectedCheckIndex", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];
 
+/// 🪟️ The editor tool ids every norm app declares as window ACTIONS: each one reads a window (its Results config, the pointer gesture and handles, the viewport view lane or the ghost preview).
+pub const NORM_EDITOR_ACTION_IDS: &[&str] = &["setSelectedCheckIndex", "setFields", "previewRemedy", "clearPreview", "viewportAct", "copyEntities"];
+
+/// 🎛️ The editor tool ids every norm app declares as whole-artifact COMMANDS (category `document`): they need nothing from one window.
+pub const NORM_EDITOR_COMMAND_IDS: &[&str] = &["setField", "insertItem", "removeItem", "applyRemedy", "cancelEvaluation", "evaluateUnits", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];
+
 /// ↕️ The `MoveItem` edit of a move target against the document tree.
 pub fn move_edit(tree: &semio_framework_value::DslValue, path: &str, id: &str, target: &crate::MoveTarget) -> Result<NormEdit, String> {
     match target {

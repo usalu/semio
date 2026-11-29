@@ -11,7 +11,7 @@ import Ajv from "ajv";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import schema from "../../../🧬️schema/🔣️.json" with { type: "json" };
-import { readMatrixPins, resolvePins, type MatrixProgram } from "../🟦️.ts";
+import { keyOf, readMatrixPins, resolvePins, type MatrixProgram } from "../🟦️.ts";
 
 const REPO = fileURLToPath(new URL("../../../../../../../..", import.meta.url));
 const pins = readMatrixPins();
@@ -41,6 +41,21 @@ describe("program matrix pins", () => {
     expect(valid({ ...pins, kindEdits: { ...pins.kindEdits, "stdio/csv.set-cell": { value: "x" } } })).toBe(false);
     expect(valid({ ...pins, kindEdits: { ...pins.kindEdits, "stdio/csv.set-cell": { control: "input", value: "x", commit: "enter" } } })).toBe(false);
     expect(valid({ ...pins, verbArgs: {} })).toBe(false);
+    expect(valid({ ...pins, commandVerbs: { ...pins.commandVerbs, "stdio.setActiveExample": false } })).toBe(false);
+    expect(valid({ ...pins, commandVerbs: undefined })).toBe(false);
+  });
+
+  it("drive every command verb through a pinned verb or pre-verb, and resolve it onto each row of its plugin and kind", () => {
+    for (const commandKey of Object.keys(pins.commandVerbs)) {
+      const owner = commandKey.slice(0, commandKey.lastIndexOf("."));
+      const verb = commandKey.slice(commandKey.lastIndexOf(".") + 1);
+      const pinned = pins.pluginVerbs[owner] === verb || pins.kindVerbs[owner] === verb || Object.values(pins.kindPre).some((pre) => pre.replace(/!$/u, "") === verb);
+      expect(pinned, commandKey).toBe(true);
+      expect(pins.pluginEdits[commandKey] ?? pins.kindEdits[commandKey], commandKey).toBeUndefined();
+    }
+    const { commands } = resolvePins(REPO, pins, STDIO_PROGRAMS);
+    expect(Object.keys(commands).filter((key) => key.endsWith(".setActiveExample")).sort()).toEqual(["stdio.setActiveExample", ...STDIO_PROGRAMS.map((entry) => `${keyOf(entry)}.setActiveExample`)].sort());
+    expect(commands["stdio/csv.set-cell"]).toBeUndefined();
   });
 
   it("pin every rendered edit to a verb they drive, never beside staged rail arguments of that verb", () => {

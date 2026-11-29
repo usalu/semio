@@ -2,8 +2,14 @@
   "schema": "spatial.transformation",
   "id": "from_building",
   "version": "1.0.0",
-  "label": "From Building",
-  "description": "Derives structural objects from aec.building BIM objects with shared solid geometry.",
+  "label": {
+    "native": { "en": "From Building", "de": "Aus Gebäude" },
+    "reuse": { "en": "From Building", "de": "Aus Gebäude" }
+  },
+  "description": {
+    "native": { "en": "Derives structural objects from aec.building BIM objects with shared solid geometry.", "de": "Leitet Tragwerksobjekte aus BIM-Objekten von aec.building mit gemeinsamer Volumengeometrie ab." },
+    "reuse": { "en": "Derives structural objects from aec.building BIM objects with shared solid geometry.", "de": "Leitet Tragwerksobjekte aus BIM-Objekten von aec.building mit gemeinsamer Volumengeometrie ab." }
+  },
   "source": {
     "modelDefinition": "aec.building"
   },

@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-spatial-kernel-semio-mesh-export"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Original native BRep mesh export cursor"
+
+[package.metadata.semio]
+role = "s-module"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-brep-engine = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-3d-brep-tessellation = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust" }
+semio-framework-mesh-engine = { path = "../../../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust" }

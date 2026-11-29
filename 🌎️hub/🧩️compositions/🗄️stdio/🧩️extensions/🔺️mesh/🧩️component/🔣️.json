@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-mesh",
-    "label": "Stdio Mesh",
+    "label": {
+      "native": { "en": "Stdio Mesh", "de": "Stdio Netz" },
+      "reuse": { "en": "Stdio Mesh", "de": "Stdio Netz" }
+    },
     "version": "0.1.0",
     "apps": [
       {

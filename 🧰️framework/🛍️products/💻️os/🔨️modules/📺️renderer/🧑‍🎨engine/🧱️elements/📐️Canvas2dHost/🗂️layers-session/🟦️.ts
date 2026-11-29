@@ -359,7 +359,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   }
 
   doubleClick(x: number, y: number): void {
-    this.onPointer?.("canvasDoubleClick", { x, y, width: this.logicalWidth, height: this.logicalHeight });
+    const send = () => this.onPointer?.("canvasDoubleClick", { x, y, width: this.logicalWidth, height: this.logicalHeight });
+    if (this.lane) this.lane.after(send); else void send();
   }
 
   pinch(step: PinchStep): void {

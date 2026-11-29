@@ -305,8 +305,8 @@ test("R57 law: a read that finishes owners but publishes no wave for longer than
 test("R57 law: the line a stop writes names the verdict, the silence and the counters, and equals the schema",()=>{
  const policy={...wantedServerPolicyV1,inferStallMilliseconds:1000};let time=0;const watch=createGraphReadWatchV1(policy,()=>time);
  watch.feed(ownersLine(15,885,1));time=1500;
- const row=graphReadStopRowV1(watch,"stalled",11,12,7);
- expect(row).toEqual({version:1,verdict:"stalled",atMs:7,silentMilliseconds:1500,generation:null,counters:{"build:graph-phase:owners":[885,5101]},runner:11,read:12});
+ const row=graphReadStopRowV1(watch,"stalled",11,12,7,{senderPid:99,reason:{en:"stalled",de:"stillgelegt"}});
+ expect(row).toEqual({version:1,verdict:"stalled",sender:{rule:"stall-rule",pid:99},reason:{en:"stalled",de:"stillgelegt"},atMs:7,silentMilliseconds:1500,generation:null,counters:{"build:graph-phase:owners":[885,5101]},runner:11,read:12});
  const schema=JSON.parse(readFileSync(new URL("../../🧬️schema/🔣️.json",import.meta.url),"utf8"));
  expect(new Ajv({strict:false}).compile(schema.definitions.ReadStop)(row)).toBe(true);
 });

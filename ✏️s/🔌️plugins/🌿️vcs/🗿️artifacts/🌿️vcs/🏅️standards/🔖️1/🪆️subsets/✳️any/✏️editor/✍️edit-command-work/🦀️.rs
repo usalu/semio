@@ -176,7 +176,7 @@ impl ArtifactCommandWork<EditorApp<VcsPlayApp>> for VcsEditCommandWork {
 
     fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<VcsPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<VcsPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction: _interaction, hover: _hover, context: _context, operation: _operation } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction: _interaction, hover: _hover, context: _context, operation: _operation, snapshot_read: _ } = *input;
         let replaying = self.steps < self.replay_target;
         match self.advance(command, snapshot)? {
             Some(_emit) if replaying => Err(Fault::from("vcs-edit-checkpoint-beyond-completion")),
@@ -230,43 +230,44 @@ impl ArtifactCommandWork<EditorApp<VcsPlayApp>> for VcsEditCommandWork {
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        semio_framework_job::close_original_granted_step(cx,|grant|{
-            use semio_framework_job::InteractiveJobCloseStep;
-            use semio_framework_value::retained_clone::RetainedCloneStep;
-            if !self.closing {
-                return Ok(InteractiveJobCloseStep::Blocked);
+        use semio_framework_job::InteractiveJobCloseStep;
+        if !self.closing {
+            return Ok(InteractiveJobCloseStep::Blocked);
+        }
+        if let Some(owner) = self.remnant.as_mut() {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let demand = owner.next_demand(body).map_err(semio_framework_job::OriginalTurnFailure::from)?;
+            let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+            if owner.terminal_is_empty() {
+                self.remnant = None;
             }
-            if let Some(owner) = self.remnant.as_mut() {
-                let step = owner.step(grant);
-                if owner.terminal_is_empty() {
-                    self.remnant = None;
+            return Ok(step);
+        }
+        semio_framework_job::close_original_granted_step(cx, |grant| {
+            let result = (|| -> Result<InteractiveJobCloseStep, semio_framework_value::ValueError> {
+                if self.workspace_is_empty() {
+                    return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() });
                 }
-                return Ok(match step {
-                    Ok(RetainedCloneStep::Complete(progress)) => InteractiveJobCloseStep::Complete { progress },
-                    Ok(RetainedCloneStep::Progress(progress)) => InteractiveJobCloseStep::Pending { progress },
-                    Err(error) => return Err(error),
-                });
-            }
-            if self.workspace_is_empty() {
-                return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() });
-            }
-            if grant.maximum_items == 0 || grant.maximum_depth == 0 {
-                return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
-            }
-            let remnant = VcsEditRemnant { next: self.next.take(), current_tags: std::mem::take(&mut self.current_tags), next_tags: std::mem::take(&mut self.next_tags), mutations: std::mem::take(&mut self.mutations) };
-            Ok(match semio_framework_value::retirement::controlled::ControlledRetirement::new(remnant) {
-                Ok(owner) => {
-                    self.remnant = Some(owner);
-                    InteractiveJobCloseStep::Pending { progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, ..Default::default() } }
+                if grant.maximum_items == 0 || grant.maximum_depth == 0 {
+                    return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
                 }
-                Err((error, remnant)) => {
-                    self.next = remnant.next;
-                    self.current_tags = remnant.current_tags;
-                    self.next_tags = remnant.next_tags;
-                    self.mutations = remnant.mutations;
-                    return Err(error)
+                let remnant = VcsEditRemnant { next: self.next.take(), current_tags: std::mem::take(&mut self.current_tags), next_tags: std::mem::take(&mut self.next_tags), mutations: std::mem::take(&mut self.mutations) };
+                match semio_framework_value::retirement::controlled::ControlledRetirement::new(remnant) {
+                    Ok(owner) => {
+                        self.remnant = Some(owner);
+                        Ok(InteractiveJobCloseStep::Pending { progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, ..Default::default() } })
+                    }
+                    Err((error, remnant)) => {
+                        self.next = remnant.next;
+                        self.current_tags = remnant.current_tags;
+                        self.next_tags = remnant.next_tags;
+                        self.mutations = remnant.mutations;
+                        Err(error)
+                    }
                 }
-            })
+            })();
+            let work = u128::from(result.as_ref().is_ok_and(|step| step.progress() != Default::default()));
+            semio_framework_value::RetainedWorkOutcome { result, work }
         })
     }
 

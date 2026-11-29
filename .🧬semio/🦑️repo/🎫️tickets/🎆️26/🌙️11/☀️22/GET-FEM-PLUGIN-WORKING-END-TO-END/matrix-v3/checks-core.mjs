@@ -117,7 +117,7 @@ export function coreChecks(a) {
   });
   add("win.reset-panels", "windows", "Command > Layout > Reset panels", "Closed Results window restored", { 2: [12], 3: [] }, async x => {
     await x.panel("Command", true); await x.page.waitForTimeout(1200);
-    await x.page.getByRole("button", { name: "Reset panels", exact: true }).first().click({ timeout: 6000 }); await x.page.waitForTimeout(2500);
+    const reset = x.page.locator('[id="command.os.os.resetDock"]').first(); await x.revealCommandList(reset); await reset.click({ timeout: 6000 }); await x.page.waitForTimeout(2500);
     let back = await x.page.getByRole("tab", { name: "Results" }).count();
     if (!back) { await x.btn(/Reset panels/, false).first().click({ timeout: 4000 }).catch(() => {}); await x.page.waitForTimeout(2500); back = await x.page.getByRole("tab", { name: "Results" }).count(); }
     return { pass: back > 0, observed: `Results tabs=${back}; tabs=${(await x.tabs()).join(",")}` };
@@ -336,7 +336,8 @@ export function coreChecks(a) {
     add("view.per-window-state", "windows", "Orbit Model camera, compare Results view", "Results window camera/state independent of Model window", { 2: [], 3: [167] }, async x => {
       await x.toSummary(); await x.canvasLayout(); await x.solved(200000);
       const r0 = await x.stable(a.resultsClip), m0 = await x.stable();
-      await x.drag(500, 600, 560, 650, { n: 8, dt: 120, button: "middle" });
+      const c = a.modelClip, sx = Math.round(c.x + c.width * 0.75), sy = c.y + 120;
+      await x.drag(sx, sy, sx + 60, sy + 50, { n: 8, dt: 120, button: "middle" });
       const m1 = await x.stable(), r1 = await x.stable(a.resultsClip);
       return { pass: m0 !== m1 && r0 === r1, observed: `model ${m0}->${m1} results ${r0}->${r1}` };
     }, { fresh: true });
@@ -589,7 +590,11 @@ export function coreChecks(a) {
     } catch (e) { return { pass: false, observed: `step "${at}": ${String(e.message ?? e).split("\n")[0].slice(0, 200)}` }; }
   });
   ckp("ckp.checkout", "Palette Checkout Checkpoint", "Checkpoint restored without error", { 2: [120], 3: [53] }, async x => {
-    const r = await x.runAction("checkoutCheckpoint", {}); return { pass: r.pass, observed: r.observed };
+    const c = await x.runAction("commitCheckpoint", {}); await sleep(2000);
+    const row = x.page.locator('[id="panel:framework.panel.history/framework.history.checkoutCheckpoint"]').first();
+    const enabled = await x.until(async () => (await row.count()) > 0 && (await row.getAttribute("aria-disabled")) !== "true", 15000, 300);
+    const n0 = await nHist(x); const r = await x.runAction("checkoutCheckpoint", {}); await sleep(2000); const n1 = await nHist(x);
+    return { pass: c.pass && enabled >= 0 && r.pass && n1 > n0, observed: `commit: ${c.pass}; Checkout row enabled after ${enabled} ms; ${r.observed}; commands ${n0}->${n1}` };
   });
 
   add("io.export", "import-export", "Palette Export Document", "Download starts, file is a non-empty .semio-archive", { 2: [110], 3: [118] }, async x => {

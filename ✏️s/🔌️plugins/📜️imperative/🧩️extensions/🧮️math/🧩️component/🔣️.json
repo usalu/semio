@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "imperative-extension-math",
-    "label": "Imperative Math",
+    "label": {
+      "native": {
+        "en": "Imperative Math",
+        "de": "Imperativ Mathematik"
+      },
+      "reuse": {
+        "en": "Imperative Math",
+        "de": "Imperativ Mathematik"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

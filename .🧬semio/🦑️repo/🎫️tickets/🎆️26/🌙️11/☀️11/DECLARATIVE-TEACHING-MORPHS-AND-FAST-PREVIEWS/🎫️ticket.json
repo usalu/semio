@@ -1,20 +1,93 @@
 {
   "title": "Declarative Teaching Morphs with Fast Previews and Full Final Renders",
   "emoji": "🔀",
-  "status": "open",
+  "status": "closed",
   "description": "Implement a complete declarative morph and render-quality system for the architecture teaching clips (kit: teaching-morph-preview-launch-kit, acceptance.md/fleet.md). One canonical declarative morph model executed by shared render infrastructure; central preview/final render profiles with strict preview semantics (source translate/scale only, atomic swap to exact target at the terminal scheduled frame); zero full-morph work in preview jobs, real full morph in final jobs; canonical staffage LoD; profile-scoped bounded caches; cancellation and leak-free lifecycle; migrate every clip/consumer; before/after measurements; repair encountered fundamental defects.",
+  "summary": "Closed the three leftovers (details in 🧾️leftovers-2026-11-29.md). 1) cast-export vitest: green, 76 tests in 38 s with the pinned vitest; the exporter block is now level-gated with atTestLevel(describe, \"quick\") so repo test-file passes in 6 s. 2) GH live-snapshot retired-note test: not a macOS or font issue; the canonical absolute-grid clock draws the first frame of a play that starts between frames mid-transition (alpha 0.133 at 3 fps); the test now uses 5 fps so every duration lands on the grid, tolerance unchanged, file 18 tests OK. 3) FD-playback-2: the capture app's LayeredOverview eased its camera in real paint time; reducedMotion=\"always\" makes frames pure (0 px at every batch position, BrowserFramePurity OK, new fast guard CaptureMotion fails without the attribute). Unrelated open failures recorded: content-only endpoint pixel test (93, identical without my change) and Hover JSDOM test of shared-border.ts; the real-pixel test needs a quiet tree (another lane edits a source in the handoff identity).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2808"
+  },
   "goal": "🎯updatedtutorials",
-  "sessions": [],
-  "note": "Created manually: mcp__repo__ticket_open permission was not granted in this session.",
+  "sessions": [
+    "69de538e-8447-4792-88b5-8700386bc302"
+  ],
   "interactions": [
     {
       "kind": "ticket.open",
       "date": "2026-11-11 00:00:00",
-      "author": "Ueli Saluz <ueli@semio-tech.com>",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
       "system": "windows",
       "client": "claude-code",
+      "checkpoint": "",
       "prompt": "Declarative teaching morphs with fast previews and full final renders (teaching-morph-preview-launch-kit).",
       "llm": "opus-4-7"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 03:21:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Audit (🧾️audit-2026-11-29.md) of every criterion: the declarative morph model, stage, preview/final profiles, caches, lifecycle, playback, exports, canonical staffage LoD and the clip migration were already implemented and are re-verified on macOS (365 tests green, TS cast-lod/provenance green). Finished the open items: staffage-only guard repaired for the grown catalog and the missing no-clip-names-a-LoD guard added; FD-009 fixed (preview swap ignored the stagger of gather/split/unfold/unpaired n:n, so profiles changed clip duration; new language-agnostic suite span); legacy morph builders removed from the facade; before/after measurements in BASELINE.md and profile performance budgets filled and tested; browser purity test fixed and it surfaced FD-playback-2. Not finished: FD-playback-2 (presentation mid-transition pixel purity, outside the morph model), cast-export vitest (exceeds 15 s quick budget), one platform-sensitive GH live-snapshot test on this host, Nakagin tower drawing hot spot (follow-up).",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🔀️morph🗃️🧪️tests🗃️📋️spec💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️⚡️energy🗃️🏗️authoring🗃️🎬️clip🗃️🎚️profile🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🔀️morph📃readme"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🔀️morph💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🔀️morph🗃️🖼️preview💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🦗️grasshopper🗃️🎬️clip🗃️🧪️tests🗃️🗼️livesnapshot💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️⚡️energy🗃️🏗️authoring🗃️🎬️clip🗃️🎚️profile⚙️🔣️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️⚡️energy🗃️🏗️authoring🗃️🎬️clip🗃️🪟️presentation🗃️🧪️tests🗃️⏱️purity💻🐍️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 03:21:50",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Finish leftovers: TS cast-export test, GH live-snapshot macOS failure, FD-playback-2 presentation purity."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 04:11:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Closed the three leftovers (details in 🧾️leftovers-2026-11-29.md). 1) cast-export vitest: green, 76 tests in 38 s with the pinned vitest; the exporter block is now level-gated with atTestLevel(describe, \"quick\") so repo test-file passes in 6 s. 2) GH live-snapshot retired-note test: not a macOS or font issue; the canonical absolute-grid clock draws the first frame of a play that starts between frames mid-transition (alpha 0.133 at 3 fps); the test now uses 5 fps so every duration lands on the grid, tolerance unchanged, file 18 tests OK. 3) FD-playback-2: the capture app's LayeredOverview eased its camera in real paint time; reducedMotion=\"always\" makes frames pure (0 px at every batch position, BrowserFramePurity OK, new fast guard CaptureMotion fails without the attribute). Unrelated open failures recorded: content-only endpoint pixel test (93, identical without my change) and Hover JSDOM test of shared-border.ts; the real-pixel test needs a quiet tree (another lane edits a source in the handoff identity).",
+      "files": [
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️⚡️energy🗃️🏗️authoring🗃️🎬️clip🗃️🪟️presentation🗃️🌐️browser💻🟦️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️⚡️energy🗃️🏗️authoring🗃️🎬️clip🗃️🪟️presentation🗃️🧪️tests🗃️⏱️purity💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🦗️grasshopper🗃️🎬️clip🗃️🧪️tests🗃️🗼️livesnapshot💻🐍️"
+        },
+        {
+          "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🧪️tests🗃️🎭️castexport💻🟦️"
+        }
+      ]
     }
   ]
 }

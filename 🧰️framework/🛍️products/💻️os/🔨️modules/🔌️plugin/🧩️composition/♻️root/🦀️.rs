@@ -61,6 +61,7 @@ pub fn advance_original_child_root_retirement<M: SpaceMember>(registry: &mut Art
         return Err(Fault::from("original child retirement exceeded its remaining five-axis caller grant"));
     }
     *cursor = index;
+    if child == RetainedCloneProgress::default() { return Ok(RetainedCloneStep::Progress(child)); }
     Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_bytes: child.copied_bytes + reserved, ..child }))
 }
 

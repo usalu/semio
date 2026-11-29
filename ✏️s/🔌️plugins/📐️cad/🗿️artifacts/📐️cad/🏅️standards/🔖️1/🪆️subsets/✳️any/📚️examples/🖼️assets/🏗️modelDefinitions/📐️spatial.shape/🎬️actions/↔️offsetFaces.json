@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "feature.offsetFaces",
   "version": "1.0.0",
-  "label": "OffsetFaces",
+  "label": {
+    "native": { "en": "Offset Faces", "de": "Flächen versetzen" },
+    "reuse": { "en": "Offset Faces", "de": "Flächen versetzen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

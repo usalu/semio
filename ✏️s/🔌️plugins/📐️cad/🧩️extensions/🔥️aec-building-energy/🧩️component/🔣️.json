@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "cad-extension-aec-building-energy",
-    "label": "CAD AEC Building Energy",
+    "label": {
+      "native": {
+        "en": "CAD AEC Building Energy",
+        "de": "CAD AEC Gebäudeenergie"
+      },
+      "reuse": {
+        "en": "CAD AEC Building Energy",
+        "de": "CAD AEC Gebäudeenergie"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

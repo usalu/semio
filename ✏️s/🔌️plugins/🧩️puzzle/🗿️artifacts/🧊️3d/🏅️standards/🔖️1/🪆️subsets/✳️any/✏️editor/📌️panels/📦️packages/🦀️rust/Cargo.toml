@@ -29,6 +29,7 @@ semio-s-artifact-puzzle-3d-editor-terminology = { workspace = true }
 semio-s-artifact-puzzle-3d-model = { workspace = true }
 
 [dev-dependencies]
+semio-ui-contract-values = { workspace = true, features = ["testkit"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-s-artifact-puzzle-3d-commands-document = { workspace = true }

@@ -15,7 +15,7 @@ const sha=(text:string):string=>createHash("sha256").update(text).digest("hex"),
 const scratch:string[]=[],temporary=():string=>{const path=mkdtempSync(join(tmpdir(),"semio-checkout-scheduler-"));scratch.push(path);return path;};
 const replica=(origin:string,overrides:Partial<CheckoutTestReplicaV1>={}):CheckoutTestReplicaV1=>({origin,cut:async()=>cut(500),ready:async()=>({ready:true,detail:"ready"}),digest:()=>sha("file"),...overrides});
 const RESULT=(file:string)=>JSON.stringify({version:1,status:"passed",seconds:0.1,bail:false,counts:{passed:1,failed:0,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite:"plain",status:"passed",seconds:0.1,pass:1,fail:0}]});
-const passing=(_:string,file:string)=>[process.execPath,"-e",`process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write(${JSON.stringify(RESULT(file))});`] as readonly string[];
+const passing=(_:string,file:string)=>[process.execPath,"-e",`process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file))});`] as readonly string[];
 const capability=(origin:string,overrides:Partial<CheckoutTestReplicaV1>,argv:(repo:string,file:string)=>readonly string[]=passing)=>createCheckoutTestsV1({root:temporary(),replica:replica(origin,overrides),repo:process.execPath,environment:{...process.env},argv,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{}});
 const properties=[...remoteExecutionHostPropertiesV1(),{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue}];
 
@@ -30,7 +30,7 @@ test("the real scheduler places a test file only on a worker that offers checkou
   expect(await ask("a/ok.ts"),"a worker that offers no checkout tests").toMatchObject({kind:"local",reason:"no-idle-machine"});
   const pidFile=join(temporary(),"pid");
   cluster.startWorker({name:"behind",origin:"g1-m05",properties:[...properties,{name:"semio-pin",value:"g1-m05"}],checkoutTests:capability("g1-m05",{cut:async()=>cut(1)})});
-  cluster.startWorker({name:"ready",origin:"g1-m06",properties:[...properties,{name:"semio-pin",value:"g1-m06"}],checkoutTests:capability("g1-m06",{},(_,file)=>[process.execPath,"-e",`const fs=require('fs');if(${JSON.stringify(file)}.includes('slow')){fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);}else{process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write(${JSON.stringify(RESULT("a/ok.ts"))});}`])});
+  cluster.startWorker({name:"ready",origin:"g1-m06",properties:[...properties,{name:"semio-pin",value:"g1-m06"}],checkoutTests:capability("g1-m06",{},(_,file)=>[process.execPath,"-e",`const fs=require('fs');if(${JSON.stringify(file)}.includes('slow')){fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);}else{process.stderr.write('ran '+${JSON.stringify(file)}+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT("a/ok.ts"))});}`])});
   await eventuallyV1(()=>cluster.events.filter(line=>line.startsWith("worker-joined")).length===3);
   peers=["g1-m05"];
   expect(await ask("a/ok.ts"),"the only machine that is offered is behind: it refuses and the scheduler answers at once").toMatchObject({kind:"local",reason:"no-idle-machine"});
@@ -41,7 +41,7 @@ test("the real scheduler places a test file only on a worker that offers checkou
   const live:string[]=[],streamed=await ask("a/ok.ts",undefined,text=>{live.push(text);});
   expect(streamed.kind).toBe("done");
   if(streamed.kind==="done"){expect(streamed.streamed,"the pieces of the output went through the real cache server").toBe(true);expect(live.join("")).toContain("ran a/ok.ts");expect(streamed.stderr).toBe("");}
-  expect(cluster.events.some(line=>line.startsWith("refused")&&line.includes("not-ready")),"the worker that is behind refused the file and the scheduler moved it on: "+cluster.events.join(" | ")).toBe(true);
+  expect(cluster.events.some(line=>line.startsWith("refused")&&line.includes("replica-behind")),"the worker that is behind refused the file and the scheduler moved it on: "+cluster.events.join(" | ")).toBe(true);
   const controller=new AbortController(),pending=ask("a/slow.ts",controller.signal);
   await eventuallyV1(()=>existsSync(pidFile),30000,"the test process did not start on the worker");
   const pid=Number(readFileSync(pidFile,"utf8"));

@@ -11,6 +11,46 @@ pub(super) struct EvaluationJobRegistry {
     pub(super) closing_owner:Option<neural_engine::RegistryIdentity>,pub(super) admission_owner:Option<neural_engine::RegistryIdentity>,pub(super) lookup_epoch:u64,
 }
 
+pub(super) enum EvaluationCapacity {
+    Available,
+    Reclaiming(RetainedCloneProgress),
+    Full,
+}
+
+impl EvaluationJobRegistry {
+    pub(super) fn release_terminal_reply(&mut self, slot: usize) {
+        if let Some((_, retained)) = self.jobs.slot_entry_mut(slot) {
+            if retained.cancelled {
+                retained.reply_released = true;
+            }
+        }
+    }
+
+    /// ♻️ Reuses one paid slot only after the terminal cursor has relinquished it.
+    pub(super) fn admission_capacity(&mut self, grant: RetainedCloneGrant) -> Result<EvaluationCapacity, ValueError> {
+        use EvaluationCapacity::*;
+        if self.closing_owner.is_some() {
+            return Ok(Full);
+        }
+        if self.jobs.len() < EVALUATION_JOB_CAPACITY {
+            return Ok(Available);
+        }
+        let Some((slot, release_bytes)) = (0..self.jobs.slot_count()).find_map(|slot| {
+            let (key, retained) = self.jobs.slot_entry(slot)?;
+            (retained.reply_released && retained.close_fields_terminal(false, false)).then(|| (slot, key.1.capacity()))
+        }) else {
+            return Ok(Full);
+        };
+        if grant.maximum_items == 0 || grant.maximum_release_bytes < release_bytes || grant.maximum_depth < self.jobs.next_extract_slot_depth_demand(slot)? {
+            return Ok(Reclaiming(Default::default()));
+        }
+        let row = self.jobs.extract_slot_if(slot, |_, _| false).expect("reusable evaluation row remains selected");
+        drop(row);
+        self.lookup_epoch = self.lookup_epoch.checked_add(1).expect("original registry reclaimed key epoch");
+        Ok(Reclaiming(RetainedCloneProgress { copied_items: 1, released_bytes: release_bytes, ..Default::default() }))
+    }
+}
+
 static EVALUATION_JOBS: std::sync::OnceLock<std::sync::Mutex<EvaluationJobRegistry>> = std::sync::OnceLock::new();
 
 pub fn evaluation_jobs() -> &'static std::sync::Mutex<EvaluationJobRegistry> {

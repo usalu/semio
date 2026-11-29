@@ -1,5 +1,5 @@
 /** 🛰 Client of the per-host graph service: asks it for a plan over one local socket or pipe, starts it on demand, reports progress, and cancels the request when its signal aborts. */
-import{explainServiceLossV1,readServiceExitRowsV1}from"../../🧾️exit-log/🟨️.mjs";
+import{explainServiceLossV1,readServiceExitRowsV1,startingServiceV1}from"../../🧾️exit-log/🟨️.mjs";
 import{consentIdentityV1}from"../../🔐️consent/🟨️.mjs";
 import {connect} from "node:net";
 import {closeSync,fstatSync,openSync,readFileSync,readSync,statSync} from "node:fs";
@@ -102,6 +102,15 @@ function consentRefusalOfExitV1(runtime,since,ignore=[]){
 
 const lastAccessDenialRowV1=(runtime,since,ignore=[])=>readServiceExitRowsV1(runtime.directory).findLast(entry=>entry.event==="exit"&&entry.reason==="access-denied"&&entry.tag===runtime.tag&&entry.at>=since&&!ignore.includes(entry.pid));
 
+const lastStartupRefusalRowV1=(runtime,since,ignore=[])=>readServiceExitRowsV1(runtime.directory).findLast(entry=>entry.event==="exit"&&entry.reason==="startup-refused"&&entry.tag===runtime.tag&&entry.at>=since&&!ignore.includes(entry.pid));
+
+/** 🛑️ The refusal a service left when it refused to start (its exit row `startup-refused`, written after `since`): the typed refusal with both languages, `undefined` when there is none. */
+function startupRefusalOfExitV1(runtime,since,ignore=[]){
+ const row=lastStartupRefusalRowV1(runtime,since,ignore);
+ if(row===undefined||typeof row.refusal?.message?.en!=="string"||typeof row.refusal.message.de!=="string")return undefined;
+ return Object.assign(new PlanRefusedErrorV1({t:"refused",code:row.refusal.code,retry:row.refusal.retry,message:row.refusal.message}),Number.isInteger(row.pid)?{servicePid:row.pid}:{});
+}
+
 /** 🔍️ The last exit row `access-denied` of the service of `implementation` (written at or after `since`): its route (`launchd`, `direct`, `foreground`), pid, root and place, or `undefined`; what a client reads to learn which start produced a service without access. */
 export function lastAccessDenialV1({implementation,environment=process.env,platform=process.platform,since=0}){
  return lastAccessDenialRowV1(hostEndpointsV1(implementation,environment,platform),since);
@@ -151,7 +160,7 @@ export async function connectHostV1({implementation,identify,environment=process
   if(!owner)return;
   const existing=await attach(initial,false);if(existing)return existing;
   owner.verify();onProgress({phase:"start",done:0,total:1,message:say("host-start",{})});signal?.throwIfAborted();owner.verify();
-  started=true;handle=await spawnService({runtime,implementation,environment});
+  started=true;handle=startingServiceV1(runtime.directory,runtime.tag,{maximumAge:2*policy.startCeilingMilliseconds})??await spawnService({runtime,implementation,environment});
  };
  try{
   const existing=await start();if(existing)return existing;
@@ -164,6 +173,8 @@ export async function connectHostV1({implementation,identify,environment=process
    }
    const refused=consentRefusalOfExitV1(runtime,startedAt,ignorePids);
    if(refused)throw refused;
+   const startupRefused=startupRefusalOfExitV1(runtime,startedAt,ignorePids);
+   if(startupRefused)throw startupRefused;
    const written=logSize(runtime.log);
    if(written!==seen){seen=written;lastProgress=performance.now();}
    const elapsed=Math.round(performance.now()-began);
@@ -296,9 +307,9 @@ export function planKeyActionV1(error,waited,restarted){
  * A client never loses a plan to a change of the service generation: a lost connection, a silent service or a hand-over refusal after the job reported progress follows the successor (the read keeps what it finished on disk) up to `generationFollowMaximum` times without using up the attempts; the silence of a plan counts only while the service itself does not answer (`probeServiceV1`).
  * @see ../../🧪️tests/💓️keepalive/🟦️.ts */
 export async function requestPlanV1(options){
- const{root,implementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1}=options;
+ const{root,implementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1}=options;
  const canonical=canonicalRootV1(root),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
- const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true}};
+ const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true}};
  let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0;
  const releasePrevious=()=>previous?.release();
  const retainForRetry=(socket,endpoint,milliseconds)=>{

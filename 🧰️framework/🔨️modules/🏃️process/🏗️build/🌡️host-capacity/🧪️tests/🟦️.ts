@@ -132,7 +132,7 @@ test("Elastic waiters stay behind every other request but are served interactive
 });
 
 test("The growth of a grant that retains its reservation is served by its priority and arrival, the growth of any other grant stays behind every request",()=>{
- const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object,grow=false):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:1,...grow?{grow:true,upgrade:true}:{}});
+ const base=fixture.cases[0]!.queue[0]!.request,make=(id:string,arrivedAtMs:number,extra:object,grow=false):HostWaiterV1=>({request:{...base,id,...extra} as never,arrivedAtMs,pid:grow?2:1,...grow?{grow:true,upgrade:true}:{}});
  const waiters=[make("newcome01",5,{priority:"interactive"}),make("growth001",9,{priority:"interactive",retainReservation:true},true),make("otherg001",1,{priority:"interactive",retainReservation:false},true),make("olderone1",2,{priority:"interactive"}),make("latecome1",12,{priority:"interactive"})];
  expect(orderHostWaitersV1(waiters).map(row=>row.request.id)).toEqual(["olderone1","newcome01","growth001","latecome1","otherg001"]);
 });
@@ -165,7 +165,7 @@ test("Policy ordering rules are enforced beyond the schema",()=>{
 });
 
 test("Messages exist for every reason in English and German and fill every placeholder",()=>{
- const values={files:8000,images:10,total:32768,pressure:"normal",swap:0,grants:1,waiters:0,seconds:12,operation:"run",reason:"x",need:4096,spare:100,floor:6553,load:3.5,running:2,ahead:1,held:2048,taken:1536,short:"x",megabytes:512,behind:"x",jobs:3,preferred:8,reserved:7000,available:9000,switch:"SEMIO_HOST_CAPACITY"};
+ const values={files:8000,images:10,total:32768,pressure:"normal",swap:0,grants:1,waiters:0,seconds:12,operation:"run",reason:"x",need:4096,spare:100,floor:6553,load:3.5,running:2,ahead:1,held:2048,taken:1536,short:"x",megabytes:512,behind:"x",jobs:3,preferred:8,reserved:7000,available:9000,switch:"SEMIO_HOST_CAPACITY",budget:""};
  for(const language of ["en","de"] as const)for(const name of ["waiting","admitted","reduced","override","bypassed","status"] as const)expect(formatHostCapacityV1(language,name,values)).not.toMatch(/\{[a-z]+\}/u);
  expect(formatHostCapacityV1("de","waiting",values)).toContain("wartet seit 12 s");
  expect(formatHostCapacityV1("en","waiting",values)).toContain("waiting 12s");
@@ -273,7 +273,7 @@ test("A graph read is not a compile: it starts while running jobs book every cor
  expect(verdictOf(evaluateHostCapacityV1(policy,busy,cargo,[graph],1000),"graph")).toMatchObject({verdict:"wait"});
 });
 
-test("The lent class is never admitted while a request of this machine waits, although a plain batch request of the same size overtakes a head held back by foreign pressure",()=>{
+test("The lent class is not admitted ahead of a request of this machine whose memory it would take once the host is drained, although a plain batch request of the same size overtakes a head held back by foreign pressure",()=>{
  const sample=fair(10000),big=asker("big",5200,0);
  const control=evaluateHostCapacityV1(policy,sample,[],[big,asker("small",500,1000)],2000);
  expect(verdictOf(control,"big")).toMatchObject({verdict:"wait",reason:"memory"});
@@ -294,7 +294,7 @@ test("A lent request is served after every other request, takes what they leave,
  expect(verdictOf(tight,"local")).toMatchObject({verdict:"admit"});expect(verdictOf(tight,"lent")).toMatchObject({verdict:"wait"});
 });
 
-test("Property over 600 random queues: a lent request changes no other decision, is admitted only when no other request waits, and the same request as batch is admitted often while others wait",()=>{
+test("Property over 600 random queues: a lent request changes no other decision, is never refused for the queue while nothing of this machine waits, and the same request as batch is admitted often while others wait",()=>{
  const random=seededRandomV1(20261115);let overtook=0,lentAdmitted=0;
  for(let index=0;index<600;index++){
   const base=randomHostCaseV1(random,index),own=(id:string)=>({request:{id,operation:"exec",priority:"lent" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:512+Math.floor(random()*4)*512,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:0,pid:1});
@@ -302,8 +302,9 @@ test("Property over 600 random queues: a lent request changes no other decision,
   const without=evaluateHostCapacityV1(policy,base.host,base.ledger,base.queue,base.nowMs),withLent=evaluateHostCapacityV1(policy,base.host,base.ledger,[...base.queue,lent],base.nowMs);
   expect<unknown>(withLent.decisions.filter(row=>row.id!==lent.request.id),String(index)).toEqual(without.decisions);
   const verdict=withLent.decisions.find(row=>row.id===lent.request.id)!,othersWait=without.decisions.some(row=>row.verdict==="wait");
-  if(verdict.verdict==="admit"){lentAdmitted++;expect(othersWait,String(index)).toBe(false);}
-  if(othersWait){expect(verdict.verdict,String(index)).toBe("wait");const control=evaluateHostCapacityV1(policy,base.host,base.ledger,[...base.queue,batch],base.nowMs).decisions.find(row=>row.id===lent.request.id)!;if(control.verdict==="admit")overtook++;}
+  if(verdict.verdict==="admit")lentAdmitted++;
+  if(!othersWait)expect(verdict.reason,String(index)).not.toBe("queue-order");
+  if(othersWait){const control=evaluateHostCapacityV1(policy,base.host,base.ledger,[...base.queue,batch],base.nowMs).decisions.find(row=>row.id===lent.request.id)!;if(control.verdict==="admit")overtook++;}
  }
  expect(overtook,"the control: as batch the request would have overtaken a waiting one").toBeGreaterThan(10);expect(lentAdmitted).toBeGreaterThan(10);
 });

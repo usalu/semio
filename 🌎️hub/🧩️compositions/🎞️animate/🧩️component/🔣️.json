@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "animate",
-    "label": "Animate",
+    "label": {
+      "native": { "en": "Animate", "de": "Animation" },
+      "reuse": { "en": "Animate", "de": "Animation" }
+    },
     "version": "0.1.0",
     "apps": [
       {

@@ -324,7 +324,7 @@
             "elastic": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["warmupMilliseconds", "convergeMilliseconds", "minimumObservations", "marginMinimumMegabytes", "deviationFactor", "classKeepBasisPoints"],
+              "required": ["warmupMilliseconds", "convergeMilliseconds", "minimumObservations", "marginMinimumMegabytes", "deviationFactor", "classKeepBasisPoints", "planPeakKeepBasisPoints"],
               "description": "Elastic reservations: a grant that retains its reservation (an explicit `--memory`, a cargo orchestration, a graph plan; never a quiet grant or a holder of farm children) is charged its whole reservation for `warmupMilliseconds` and `minimumObservations` heartbeats, then its charge converges within `convergeMilliseconds` to its observed peak plus a margin, the largest of `marginMinimumMegabytes`, `deviationFactor` standard deviations of its own measurements and `classKeepBasisPoints` of the slack its class estimate (the reservation) still holds above the peak; never under the peak or what it holds now, never over the reservation. The freed headroom is admittable at once; a grant that grows back is charged what it holds at its next heartbeat and the warden protects the host meanwhile.",
               "properties": {
                 "warmupMilliseconds": {"type": "integer", "minimum": 1000},
@@ -332,7 +332,8 @@
                 "minimumObservations": {"type": "integer", "minimum": 1},
                 "marginMinimumMegabytes": {"type": "integer", "minimum": 0},
                 "deviationFactor": {"type": "integer", "minimum": 0, "maximum": 16},
-                "classKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000}
+                "classKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+                "planPeakKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "A graph plan is charged what it holds now once it is past its peak, never under this share of the peak (its deviation is its ramp, not noise, so it adds no deviation margin): a plan that settled at 3.5 GB after a 4.9 GB peak stops booking the 7.5 GB it was admitted with."}
               }
             },
             "interactiveReserveBasisPoints": {
@@ -534,7 +535,7 @@
             },
             "interactiveAhead": {
               "type": "boolean",
-              "description": "Optional, default false. A request that asked as interactive (never a batch request that aged into the class) is not held behind the head of the line or the barrier of batch requests and is lent the idle part of the retained reservations of batch grants (`Protocol.idleLendAfterMilliseconds`), so the readiness stage commands of a worker that is also a dev workstation do not queue for hours behind agent jobs. It still needs the memory to fit beside what runs: nothing is overcommitted."
+              "description": "Optional, default false. A request that asked as interactive (never a batch request that aged into the class) is not held behind the head of the line or the barrier of batch requests and is lent the idle part of the retained reservations of batch grants (`Protocol.idleLendAfterMilliseconds`), so the readiness stage commands of a worker that is also a dev workstation do not queue for hours behind agent jobs. It still needs the memory to fit beside what runs: nothing is overcommitted. The advantage ends with the aging bound: a head of the line that waited `agingMilliseconds` is no longer passed by interactive requests, which are then admitted ahead of it only when they fit beside what it needs, so a stream of interactive requests cannot starve a large batch request."
             },
             "headOfLineMilliseconds": {
               "type": "integer",
@@ -1362,6 +1363,7 @@
         "blockerSelf",
         "lent",
         "waitingShort",
+        "waitingBudget",
         "foreignGrant",
         "grantForeign",
         "foreignRelations",
@@ -1684,6 +1686,9 @@
         "waitingShort": {
           "type": "string"
         },
+        "waitingBudget": {
+          "type": "string"
+        },
         "foreignGrant": {
           "type": "string"
         },
@@ -1721,7 +1726,7 @@
     "Messages": {
       "const": {
         "en": {
-          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
+          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{budget}{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
           "blocker": "{label} ({state}, {jobs} job(s), {megabytes} MB)",
           "blockerHost": "the host itself (nothing of ours)",
           "blockerStates": {
@@ -1810,6 +1815,7 @@
           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
           "waitingShort": ", short by {megabytes} MB",
+          "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
           "foreignRelations": {
@@ -1826,7 +1832,7 @@
           "preempted": "[capacity] the {operation} grant was preempted after {seconds} s to break a memory hold-and-wait ({holders} waited for each other): this run releases its memory, the units it finished stay cached, so run the same command again and it continues where it stopped"
         },
         "de": {
-          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
+          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{budget}{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
           "blocker": "{label} ({state}, {jobs} Job(s), {megabytes} MB)",
           "blockerHost": "dem Rechner selbst (nichts von uns)",
           "blockerStates": {
@@ -1915,6 +1921,7 @@
           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
           "waitingShort": ", es fehlen {megabytes} MB",
+          "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
           "foreignRelations": {

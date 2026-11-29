@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.peakFromOriginZ",
   "version": "1.0.0",
-  "label": "BoxPeakFromOriginZ",
+  "label": {
+    "native": { "en": "Box Peak From Origin Z", "de": "Quaderspitze aus Ursprungshöhe ableiten" },
+    "reuse": { "en": "Box Peak From Origin Z", "de": "Quaderspitze aus Ursprungshöhe ableiten" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

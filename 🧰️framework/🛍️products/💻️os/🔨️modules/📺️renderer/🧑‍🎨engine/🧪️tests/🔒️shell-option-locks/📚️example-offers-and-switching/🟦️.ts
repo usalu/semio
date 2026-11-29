@@ -57,6 +57,10 @@ export function registerExampleOffersAndSwitchingTests(): void {
     const viewer = { id: "s.lowpoly.lowpoly@1/*#viewer", role: "viewer", windowKinds: [{ id: "model", actions: [{ id: "select" }] }] };
     expect(appOffersRegisteredExamples(viewer, 1)).toBe(false);
     expect(appOffersRegisteredExamples({ ...viewer, windowKinds: [{ id: "model", actions: [{ id: SET_ACTIVE_EXAMPLE_ACTION_ID }] }] }, 1)).toBe(true);
+    expect(appOffersRegisteredExamples({ ...viewer, commands: [{ id: SET_ACTIVE_EXAMPLE_ACTION_ID }] }, 1)).toBe(true);
+    expect(appOffersRegisteredExamples({ ...viewer, modes: [{ commands: [{ id: SET_ACTIVE_EXAMPLE_ACTION_ID }] }] }, 1)).toBe(true);
+    expect(appOffersRegisteredExamples({ ...viewer, commands: [{ id: "exportDocument" }] }, 1)).toBe(false);
+    expect(appSwitchesExamples(viewer.id, viewer.windowKinds, [], [{ id: SET_ACTIVE_EXAMPLE_ACTION_ID }])).toBe(true);
   });
   it("remembers the example id of every setActiveExample dispatch, so a redone row can relabel the picker", () => {
     const remembered = rememberedExampleIdFromDispatchV1({ action: SET_ACTIVE_EXAMPLE_ACTION_ID, args: { exampleId: "nakagin-capsule-tower" } }, "");

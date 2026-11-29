@@ -467,3 +467,21 @@ test("image cap: only a receipt above the platform limit is oversize",()=>{
  expect([57982058496,32*GiB,"missing",null].map(receipt=>imageOversizeV1(receipt as never,"darwin"))).toEqual([true,false,false,false]);
  expect([57982058496,200*GiB].map(receipt=>imageOversizeV1(receipt,"linux"))).toEqual([false,true]);
 });
+
+/** 🧰️ The tools image is born with room for the Nx installer: a worker whose host had 15 GiB free once got a 1.5 GiB image whose whole free space (1.4 GiB after retiring every generation) stayed below the 1.5 GiB the cold publication demands, so its tools stage failed on every attempt; the declared need now decides above the host share, and the independent Python model agrees on every platform and host. */
+test("the tools image is never born smaller than the Nx installer demands, whatever share of a busy host it would get",()=>{
+ const installer=require("../../../../🚀️bootstrap/🛠️tools/🧹️retention/📥️physical/🧬️schema/🔣️.json").definitions.Protocol.const.minimumInstallerAvailableBytes as number,headroom=require("../../../../🚀️bootstrap/🛠️tools/📦️sdk/🎟️capacity/📋️policy.json").maximumHeadroomBytes as number,
+ declared=policy.partitions.tools,needs=declared.needBytes as Record<string,number>,hosts=[8*GiB,12*GiB,15*GiB,18.5*GiB,56*GiB,186*GiB],
+ model=`import json,sys
+d,pct,needs,hosts=json.loads(sys.argv[1]),int(sys.argv[2]),json.loads(sys.argv[3]),json.loads(sys.argv[4])
+print(json.dumps({platform:[max(min(d,67108864),min(d,max(int(free)*pct//100//1048576*1048576,-(-need//1048576)*1048576))) for free in hosts] for platform,need in needs.items()}))`,
+ run=Bun.spawnSync(["python3","-I","-c",model,String(declared.capacityBytes),String(declared.hostSharePercent),JSON.stringify(needs),JSON.stringify(hosts.map(Math.floor))]);
+ expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString()) as Record<string,number[]>;
+ expect(Object.keys(needs).sort()).toEqual(["darwin","linux","win32"]);
+ for(const[platform,need]of Object.entries(needs)){
+  expect(need,platform).toBeGreaterThanOrEqual(installer+headroom);expect(need,platform).toBeLessThanOrEqual(declared.capacityBytes);
+  const born=hosts.map(free=>hostShareCapacityV1(declared.capacityBytes,declared.hostSharePercent,free,need));
+  expect(born,platform).toEqual(independent[platform]!);for(const bytes of born){expect(bytes,platform).toBeGreaterThanOrEqual(installer+headroom);expect(bytes%mib,platform).toBe(0);}
+ }
+ expect(hostShareCapacityV1(declared.capacityBytes,declared.hostSharePercent,15*GiB)).toBeLessThanOrEqual(installer);
+});

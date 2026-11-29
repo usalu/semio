@@ -89,3 +89,11 @@ Feature: Card grid on a short desktop or tablet
     When the check ends with a finding
     Then the page lists the finding above the viewer, which keeps showing the asset
 
+
+  Scenario: Browsing a long result set with persistent controls
+    Given an opened asset index on desktop or phone
+    Then the result links sit inside a named keyboard-scrollable region
+    And the search field sits outside that region
+    And search and filter actions share a wrapping row
+    When a phone reader returns from an asset
+    Then the results region restores its previous scroll position

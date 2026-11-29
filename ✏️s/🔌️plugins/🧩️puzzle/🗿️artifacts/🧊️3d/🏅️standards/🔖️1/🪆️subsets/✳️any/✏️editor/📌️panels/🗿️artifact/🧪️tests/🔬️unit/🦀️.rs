@@ -125,6 +125,7 @@ fn the_panel_tab_declares_the_framework_artifact_slot_and_this_body_key() {
 /// 🌳️ The four document sections are always assembled, whatever the host asked for.
 #[test]
 fn the_outliner_assembles_its_four_document_sections() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let tree = tree_of(&first_paint(&nakagin_scene_snapshot()));
     assert_eq!(tree["children"].as_array().map(Vec::len), Some(4), "the outliner keeps its four document sections: {tree}");
     for suffix in ["objects", "references", "target-volumes", "attractions"] {
@@ -138,6 +139,7 @@ fn the_outliner_assembles_its_four_document_sections() {
 /// truncated, no `+N` row is invented, and the scrollbar the host paints spans the whole document.
 #[test]
 fn an_oversized_document_stamps_every_containers_total_and_materialises_only_its_window() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let scene_snapshot = nakagin_scene_snapshot();
     assert!(scene_snapshot.objects.len() >= 100, "the Nakagin scene_snapshot must be the large document: {} objects", scene_snapshot.objects.len());
     let nested = scene_snapshot.objects.iter().find(|object| !object.vortices.is_empty()).expect("Nakagin objects carry vortices").clone();
@@ -177,6 +179,7 @@ fn fixture_section_len(scene_snapshot: &Puzzle3dSceneSnapshot, suffix: &str) -> 
 /// with thousands of entities cheap to paint, and what the host's expand arrow reads.
 #[test]
 fn a_closed_container_stamps_its_total_and_materialises_no_child() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let scene_snapshot = scaled_fixture(40, 3);
     let view = hosted(vec![request(&section_key("objects"), Some(false), 0, 64)]);
     let tree = tree_of(&panel(&scene_snapshot, &view));
@@ -195,6 +198,7 @@ fn a_closed_container_stamps_its_total_and_materialises_no_child() {
 /// keyed by the raw entity id, never renumbered by the offset.
 #[test]
 fn a_tree_window_request_materialises_exactly_its_slice() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let scene_snapshot = scaled_fixture(200, 4);
     let view = hosted(vec![request(&section_key("objects"), Some(true), 120, 6)]);
     let tree = tree_of(&panel(&scene_snapshot, &view));
@@ -216,6 +220,7 @@ fn a_tree_window_request_materialises_exactly_its_slice() {
 /// argument maps refused at the eleventh object (wave B44 §6.2, `outliner entityRows=0`).
 #[test]
 fn every_row_is_a_domain_pick_target_and_only_the_tree_binds_the_pick() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut scene_snapshot = scaled_fixture(2, 2);
     scene_snapshot.references.push(Puzzle3dReference {
         id: "reference-1".into(),
@@ -262,6 +267,7 @@ fn every_row_is_a_domain_pick_target_and_only_the_tree_binds_the_pick() {
 /// viewport of rows and stops — without ever truncating what the sections REPORT.
 #[test]
 fn the_first_paint_draws_one_viewport_and_still_reports_the_whole_document() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let scene_snapshot = nakagin_scene_snapshot();
     let json = first_paint(&scene_snapshot);
     let tree = tree_of(&json);
@@ -304,6 +310,7 @@ fn node_keys(node: &serde_json::Value, keys: &mut Vec<String>) {
 /// closed off with a `+N`.
 #[test]
 fn a_whole_open_document_stamps_every_total_and_stays_inside_the_body_node_ceiling() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut scene_snapshot = scaled_fixture(ui::UI_DOCUMENT_NODES + 72, 6);
     for index in 0..40 {
         scene_snapshot.references.push(Puzzle3dReference {
@@ -400,6 +407,7 @@ fn opened_everywhere() -> ViewModel {
 /// (object / reference / target volume) in both states, so a regression in any one of them fails.
 #[test]
 fn outliner_hide_and_lock_rows_dispatch_the_inverse_of_the_current_flag() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let view = opened_everywhere();
     for flagged in [false, true] {
         drain_retired_ui_owners();
@@ -450,6 +458,7 @@ fn outliner_hide_and_lock_rows_dispatch_the_inverse_of_the_current_flag() {
 /// [`selection_flag_mutations`]: crate::editor::puzzle3d::commands::set_selection_flag::selection_flag_mutations
 #[test]
 fn an_outliner_flag_row_undoes_itself_on_the_second_click() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let view = opened_everywhere();
     let mut scene_snapshot = empty_scene_snapshot();
     scene_snapshot.objects.push(Puzzle3dObject { anchor: Default::default(),

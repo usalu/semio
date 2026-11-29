@@ -639,6 +639,13 @@ export class BrowserFrameTransport {
       this.retireWorker();
       return;
     }
+    if (message.kind === "fault") {
+      if (this.status !== "quarantined") {
+        this.fail(this.status === "booting" ? "worker-boot-failed" : "worker-runtime-failed", `${message.code}: ${message.detail}`, message.originalFailure);
+      }
+      if (message.closeFailed) this.retireWorker();
+      return;
+    }
     if (this.status === "closed" || this.status === "faulted" || this.status === "quarantined") return;
     if (message.kind === "booted") {
       if (this.bootTimer !== undefined) this.clearTimer(this.bootTimer);
@@ -674,10 +681,6 @@ export class BrowserFrameTransport {
     }
     if (message.kind === "wake") {
       this.requestFrame();
-      return;
-    }
-    if (message.kind === "fault") {
-      this.fail(this.status === "booting" ? "worker-boot-failed" : "worker-runtime-failed", `${message.code}: ${message.detail}`,message.originalFailure);
       return;
     }
     if (message.kind === "batch-accepted") {

@@ -309,6 +309,7 @@ fn selection_drag_leaf_moves_equal_world_displacements_under_distinct_parents() 
     let leaf=drawing_grab_leaf(&DrawingGrab::Layers { targets, handle: None },[0.0,0.0],[12.0,8.0],false,false).unwrap();
     semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut document,&leaf).unwrap();
     let after=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&document);
+    assert_eq!(before.len(), after.len(), "the drag keeps the scene node count");
     for (before,after) in before.iter().zip(after) {
         assert!((after.transform[4]-before.transform[4]-12.0).abs()<1e-10);
         assert!((after.transform[5]-before.transform[5]-8.0).abs()<1e-10);

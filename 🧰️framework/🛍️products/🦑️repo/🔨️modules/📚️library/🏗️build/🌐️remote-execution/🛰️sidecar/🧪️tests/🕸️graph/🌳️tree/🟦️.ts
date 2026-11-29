@@ -6,7 +6,7 @@ import{wantedServerPolicyV1}from"../../../../../🪪️graph-state/🙋️wanted
 import{wantedTextV1}from"../../../../../🪪️graph-state/🙋️wanted/🟦️.ts";
 import{inferGraphReadV1}from"../../../🕸️graph/🟦️.ts";
 import{describeGraphReadStallV1}from"../../../🕸️graph/🔬️stall/🟦️.ts";
-import{measureReadTreeV1,memoryOverrunV1,parseFootprintsV1,parseProcessTableV1,readTreeRowsV1,summarizeReadTreeV1}from"../../../🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
+import{measureReadTreeV1,parseFootprintsV1,parseProcessTableV1,readTreeRowsV1,summarizeReadTreeV1}from"../../../🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
 
 /** 🌳️ Contract: a read that prints nothing is explained by its process tree (running, idle and paging children, resident and physical memory against its grant), and a read whose tree holds far more memory than its grant while the host is under pressure is ended typed within minutes, not after the 25 minute wave limit. The table is the output of the stalled read of 2026-11-15 (pid 25177, grant 14336 MB, footprint 30.9 GB, children idle in a wait). */
 const TABLE=[
@@ -48,17 +48,6 @@ test("the footprint output of the system tool parses in kilobytes, megabytes and
 });
 
 const policy=wantedServerPolicyV1;
-test("memory overrun needs all three: far above the grant, a host under pressure, and a silent read; a read within its grant or a calm host is never ended",()=>{
- const base={footprintMegabytes:31000,grantMegabytes:14336,pressure:"warn",silentMilliseconds:policy.memoryOverrunMilliseconds,policy};
- expect(memoryOverrunV1(base)).toBe(true);
- expect(memoryOverrunV1({...base,footprintMegabytes:14336*policy.memoryOverrunFactor-1})).toBe(false);
- expect(memoryOverrunV1({...base,pressure:"normal"})).toBe(false);
- expect(memoryOverrunV1({...base,silentMilliseconds:policy.memoryOverrunMilliseconds-1})).toBe(false);
- expect(memoryOverrunV1({...base,grantMegabytes:undefined})).toBe(false);
- expect(memoryOverrunV1({...base,footprintMegabytes:undefined})).toBe(false);
- expect(memoryOverrunV1({...base,pressure:"critical"})).toBe(true);
-});
-
 const host={pressure:"warn",availableMegabytes:7953,totalMegabytes:32768};
 test("the stall dump names the process tree and, when the read holds more than its grant, says it pages and waits for nothing",()=>{
  const tree=summarizeReadTreeV1(readTreeRowsV1(parseProcessTableV1(TABLE),25177),new Map([[26138,31641]]));
@@ -75,14 +64,14 @@ test("the stall dump names the process tree and, when the read holds more than i
 
 const fakeRepo=(script:string)=>{const dir=mkdtempSync(join(tmpdir(),"graph-tree-")),path=join(dir,"repo");writeFileSync(path,"#!/bin/sh\n"+script+"\n");chmodSync(path,0o755);return{dir,path};};
 
-test("a read that holds far more than its grant under pressure is stopped after the overrun limit with the typed reason, minutes before the wave limit; one within its grant runs on",async()=>{
+test("a read that holds far more than its grant, alone, on a short machine is stopped after the overrun limit with the typed reason, minutes before the wave limit; one within its grant runs on",async()=>{
  const{dir,path}=fakeRepo('echo "[repo] still working" >&2\nexec sleep 30');
  try{
   const small={...policy,inferStallMilliseconds:20_000,watchMilliseconds:30,memorySampleMilliseconds:30,memoryOverrunMilliseconds:200,stallDumpMilliseconds:600_000};
-  const started=Date.now(),over=await inferGraphReadV1({command:path,cwd:tmpdir(),environment:{},reason:"request",signal:undefined,language:"en",policy:small,measure:async()=>({footprintMegabytes:31000,grantMegabytes:14336,pressure:"warn"})});
+  const started=Date.now(),over=await inferGraphReadV1({command:path,cwd:tmpdir(),environment:{},reason:"request",signal:undefined,language:"en",policy:small,measure:async()=>({pressure:"warn",availableMegabytes:500,parentMegabytes:31000,parentGrantMegabytes:14336,grantedMegabytes:14336,children:[]})});
   expect(over.ok).toBe(false);expect(Date.now()-started).toBeLessThan(5000);
-  expect(over.detail).toBe(wantedTextV1("memoryOverrun","en",{footprint:31000,grant:14336,minutes:"0.0"}));
-  const calm=await inferGraphReadV1({command:path,cwd:tmpdir(),environment:{},reason:"request",signal:AbortSignal.timeout(900),language:"en",policy:small,measure:async()=>({footprintMegabytes:9000,grantMegabytes:14336,pressure:"warn"})});
+  expect(over.detail).toBe(wantedTextV1("memoryOverrun","en",{footprint:31000,times:"2.2",grant:14336,available:500,minutes:"0.0"}));
+  const calm=await inferGraphReadV1({command:path,cwd:tmpdir(),environment:{},reason:"request",signal:AbortSignal.timeout(900),language:"en",policy:small,measure:async()=>({pressure:"warn",availableMegabytes:500,parentMegabytes:9000,parentGrantMegabytes:14336,grantedMegabytes:14336,children:[]})});
   expect(calm.ok).toBe(false);expect(calm.detail,"a caller that stops waiting detaches from the read within its grant, it never stops it as an overrun").toBe("detached");
  }finally{rmSync(dir,{recursive:true,force:true});}
 },30000);

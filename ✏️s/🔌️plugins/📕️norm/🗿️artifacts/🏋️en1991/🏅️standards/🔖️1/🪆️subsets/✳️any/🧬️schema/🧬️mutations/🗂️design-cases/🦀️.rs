@@ -24,3 +24,23 @@ pub mod change_case_number;
 #[path = "../🔤️change-case-text/🦀️.rs"]
 pub mod change_case_text;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1991_diff::En1991Diff;
+use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+
+/// 🧩️ Dispatch for the design cases mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
+#[value(wire_variants)]
+pub enum DesignCasesMutation {
+    InsertCase(insert_case::InsertCase),
+    RemoveCase(remove_case::RemoveCase),
+    ChangeCaseNumber(change_case_number::ChangeCaseNumber),
+    ChangeCaseText(change_case_text::ChangeCaseText),
+    ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn),
+    ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe),
+    ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId),
+}

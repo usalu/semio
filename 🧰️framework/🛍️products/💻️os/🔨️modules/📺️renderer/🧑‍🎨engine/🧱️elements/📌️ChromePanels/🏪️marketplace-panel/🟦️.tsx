@@ -51,7 +51,22 @@ function pluginStatusLabel(status: PluginPanelStatus): UiLabel {
   return shellLabel("ui.plugins.status.reloading");
 }
 
-function marketplaceExtensionItem(entry: MarketplaceExtensionEntry, host: MarketplaceHostApi): TreeDataItem {
+type AppExtensionsHost = Pick<MarketplaceHostApi, "extensions" | "setExtensionEnabled"> & { readonly extensionManagement?: Pick<NonNullable<MarketplaceHostApi["extensionManagement"]>, "remove"> };
+
+export function createAppExtensionsPanelTab(pluginId: string | undefined, host: AppExtensionsHost): PanelTabNode | null {
+  const extensions = host.extensions.filter(entry => entry.extendsHost === pluginId);
+  if (!extensions.length) return null;
+  const items = extensions.sort((left, right) => left.extensionId.localeCompare(right.extensionId)).map(entry => marketplaceExtensionItem(entry, host));
+  return singleTreeLeaf({
+    id: "framework.extensions",
+    icon: shellTabIcon("puzzle"),
+    name: shellLabel("ui.plugins.extensions"),
+    order: 1,
+    tree: { resolveTree: () => ({ sections: [{ id: "framework.extensions.list", items }] }) },
+  });
+}
+
+function marketplaceExtensionItem(entry: MarketplaceExtensionEntry, host: AppExtensionsHost): TreeDataItem {
   const { extensionManagement } = host;
   return {
     id: `framework.marketplace.plugin.${entry.extendsHost}.extension.${entry.extensionId}`,

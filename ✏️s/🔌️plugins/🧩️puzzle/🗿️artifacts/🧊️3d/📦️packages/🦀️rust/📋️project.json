@@ -71,6 +71,24 @@
         "graph-generate"
       ]
     },
+    "test-oracles": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/**/*",
+        "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🐍️oracles/**/*",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock"
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "workspace:deps-python"
+      ],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-oracles"
+      }
+    },
     "test": {
       "executor": "repo:script",
       "outputs": [],
@@ -235,6 +253,9 @@
     },
     "test-browser-lifecycle": {
       "executor": "repo:script",
+      "dependsOn": [
+        "@semio-tech/framework-os-dev:activate-puzzle3d-react-prototype"
+      ],
       "cache": false,
       "outputs": [],
       "metadata": {
@@ -248,12 +269,15 @@
       },
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",
-        "command": "repo ./📜️script.ts verify time-travel --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧊️3d-lifecycle/🟦️.ts --renderer react --locales en,de",
+        "command": "repo ./📜️script.ts verify time-travel --activated --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧊️3d-lifecycle/🟦️.ts --renderer react --locales en,de",
         "forwardAllArgs": true
       }
     },
     "test-browser-wgpu-clipboard": {
       "executor": "repo:script",
+      "dependsOn": [
+        "@semio-tech/framework-os-dev:activate-puzzle3d-wgpu-prototype"
+      ],
       "cache": false,
       "outputs": [],
       "metadata": {
@@ -267,7 +291,7 @@
       },
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",
-        "command": "repo ./📜️script.ts verify time-travel --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧊️3d-wgpu-clipboard/🟦️.ts --renderer wgpu --locales en,de",
+        "command": "repo ./📜️script.ts verify time-travel --activated --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧊️3d-wgpu-clipboard/🟦️.ts --renderer wgpu --locales en,de",
         "forwardAllArgs": true
       }
     }

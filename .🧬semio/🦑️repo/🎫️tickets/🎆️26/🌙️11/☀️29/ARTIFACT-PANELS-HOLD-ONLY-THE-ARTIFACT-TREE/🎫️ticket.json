@@ -1,0 +1,23 @@
+{
+  "title": "Artifact Panels Hold Only the Artifact Tree",
+  "emoji": "🌳",
+  "status": "open",
+  "description": "The UI is not consistent across apps. The artifact panel of every app must contain only the artifact tree: no rows for commands, utilities or actions. An action affects just the current window; a command affects the complete artifact (more than one window). Enforce it in the framework, fix every app, and place the removed verbs on the right surface.",
+  "goal": "🎯runningplugins",
+  "sessions": [
+    "388e46cf-0198-4e30-b63d-5df3759a76ce"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 00:28:14",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "The UI is not consistent across apps. The artifact panel of every app must contain only the artifact tree: no rows for commands, utilities or actions. An action affects just the current window; a command affects the complete artifact (more than one window). Enforce it in the framework, fix every app, and place the removed verbs on the right surface.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

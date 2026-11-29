@@ -1,0 +1,21 @@
+--- a/input-funnel.ts	2026-11-29 01:25:00
++++ b/input-funnel.ts	2026-11-29 01:25:00
+@@ -29,7 +29,7 @@
+ import { handleRecoveryAction, handleSetActivePanelTabAction, handleSyncCardAction, handleWorldNavigationAction } from "./🔄️recovery-navigation-sync-and-panel-actions/🟦️.ts";
+ import { buildDispatchViewState, resolveDispatchTarget, routeRemoteUndo } from "./🎯️dispatch-target-and-view-state/🟦️.ts";
+ import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "./🚀️program-dispatch/🟦️.ts";
+-import { declaredProgramCommandV1, programVerbV1, shellPerformsDocumentTransferV1, withDeclaredCommandAddressV1 } from "../../📨️program-invocation/🟦️.ts";
++import { declaredProgramCommandV1, missingRequiredArgumentsV1, programVerbV1, shellPerformsDocumentTransferV1, withDeclaredCommandAddressV1 } from "../../📨️program-invocation/🟦️.ts";
+ import { DOCUMENT_LOADING_CODE_V1, documentLoadWaitPolicyV1 } from "../../⏳️document-load-gate/🟦️.ts";
+ 
+ /** 🖱️ World gestures the host emits unconditionally; a program that declares no owner for one (a read-only viewer without a selection) refuses it as a quiet ledger entry, never a console fault. */
+@@ -205,6 +205,9 @@
+     if (!UNOWNED_WORLD_GESTURE_ACTION_IDS_V1.has(action.action)) console.error(undeclared.message, undeclared);
+     return refuse("undeclared-action", undeclared.message);
+   }
++  const declaredDefinition = command ?? targetSession.app.windowKinds.flatMap((kind) => resolveWindowActions(targetSession.app, kind)).find((entry) => entry.id === action.action) ?? (targetSession.app.actions ?? []).find((entry) => entry.id === action.action);
++  const missingArguments = missingRequiredArgumentsV1(declaredDefinition, action.args);
++  if (missingArguments.length) return refuse("dispatch-failed", `missing required argument ${missingArguments.join(", ")}`);
+   if (targetSession.app.role === "viewer" && (command?.kind === "mutation" || targetSession.app.windowKinds.some((kind) => resolveWindowActions(targetSession.app, kind).some((entry) => entry.id === action.action && entry.kind === "mutation")))) {
+     core.showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
+     return refuse("viewer-read-only", undefined, true);

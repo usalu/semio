@@ -154,7 +154,7 @@ fn a_selection_plans_only_its_kinds_and_their_ancestors() {
     let snapshot = exhaustive();
     let kinds_of = |wanted: u64| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::plan::build(&snapshot, semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::closure(wanted)).iter().map(|step| step.key.kind()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(kinds_of(kinds::LEVELS), [NodeKind::Storey].into());
-    assert_eq!(kinds_of(kinds::LAYOUTS), [NodeKind::Storey, NodeKind::Band, NodeKind::WallLayout].into());
+    assert_eq!(kinds_of(kinds::LAYOUTS), [NodeKind::Storey, NodeKind::Band, NodeKind::WallLayout, NodeKind::Surface].into());
     assert!(!kinds_of(kinds::SOLIDS).contains(&NodeKind::Plan) && kinds_of(kinds::SOLIDS).contains(&NodeKind::OpeningFrame));
     assert_eq!(kinds_of(kinds::ALL).len(), NodeKind::ALL.len(), "the house exercises every kind");
 }

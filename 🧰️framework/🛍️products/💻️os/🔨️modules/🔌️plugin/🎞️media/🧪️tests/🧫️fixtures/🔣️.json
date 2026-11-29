@@ -8,6 +8,7 @@
     "maximumReleaseBytes": 1048576,
     "maximumDepth": 128
   },
+  "fullWireMaximumCopyBytes": 131072,
   "denials": [
     "maximumItems",
     "maximumCopyBytes",

@@ -278,6 +278,6 @@ async fn the_oracle_json_marks_the_empty_cell_null_and_texts_and_numbers_by_thei
     assert!(first["cells"][0].is_string() && first["cells"][3].is_number());
     let window = &json["sch-window"]["rows"][0]["cells"];
     assert_eq!((window[0].as_str(), window[5].as_f64()), (Some("Curved window"), Some(2.0)), "the first window by storey and name, with its two panes");
-    let rooms = &json["sch-room"]["rows"][0]["cells"];
-    assert!(rooms.as_array().expect("cells").iter().any(|cell| cell.is_null()) || json["sch-room"]["items"] == 0, "a cell with no value is null");
+    let group = json["sch-room"]["rows"].as_array().expect("rows").iter().find(|row| row["kind"] == "Group").map(|row| &row["cells"]);
+    assert!(group.is_some_and(|cells| cells.as_array().expect("cells").iter().any(|cell| cell.is_null())) || json["sch-room"]["items"] == 0, "a cell with no value is null");
 }

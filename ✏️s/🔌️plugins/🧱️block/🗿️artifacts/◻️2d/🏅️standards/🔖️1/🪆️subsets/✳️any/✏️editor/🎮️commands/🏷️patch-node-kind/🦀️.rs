@@ -20,15 +20,14 @@ pub struct PatchNodeKind {
 }
 
 pub fn handle(payload: &PatchNodeKind, _doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
-    use semio_s_artifact_block_2d_mutations as m;
     let optional = |value: &str| if value.is_empty() { None } else { Some(value.to_string()) };
     let mutation = match payload.field.as_str() {
-        "name" => m::rename_node_kind(payload.value.clone()),
-        "label" => m::change_node_kind_label(payload.value.clone()),
-        "variant" => m::change_node_kind_variant(optional(&payload.value)),
-        "description" => m::change_node_kind_description(payload.value.clone()),
-        "icon" => m::change_node_kind_icon(optional(&payload.value)),
-        "unit" => m::change_node_kind_unit(optional(&payload.value)),
+        "name" => rename_node_kind(payload.value.clone()),
+        "label" => change_node_kind_label(payload.value.clone()),
+        "variant" => change_node_kind_variant(optional(&payload.value)),
+        "description" => change_node_kind_description(payload.value.clone()),
+        "icon" => change_node_kind_icon(optional(&payload.value)),
+        "unit" => change_node_kind_unit(optional(&payload.value)),
         _ => return Ok(Emit::default()),
     };
     Ok(Emit::mutations(vec![mutation]))

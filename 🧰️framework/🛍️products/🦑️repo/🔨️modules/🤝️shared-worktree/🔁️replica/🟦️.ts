@@ -12,15 +12,16 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {appendEventsV1,expiredHorizonV1,repairBlobV1,blobPathV1,copyVerifiedV1,touchBlobV1,largeBlobBytesV1,publishFlatHeadV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+import {appendEventsV1,expiredHorizonV1,repairBlobV1,blobPathV1,copyVerifiedV1,largeBlobBytesV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
 import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
 import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pruneSnapshotsV1,reclaimBlobsV1,reclaimLitterV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,snapshotSavesV1,storeReportV1,withCompactionLockV1,writeCompactionRecordV1,type CompactionSettingsV1,type ReclaimResultV1,type SnapshotRefV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
 import {bucketsHexV1,digestHexV1,emptyBucketsV1,foldBucketV1,bucketOfV1,foldTermV1,manifestTermV1,createAttesterV1,fleetReportV1,readAttestationV1,readAttestationsV1,readRetirementV1,readRetirementsV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1,type FleetReportV1} from "../🩺️attest/🟦️.ts";
-import {sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,branchRefV1,gitBrokenV1,linearizeRefV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,resolveGitV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,verifyIndexV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1} from "../🌿️git/🟦️.ts";
+import {observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,branchRefV1,gitBrokenV1,linearizeRefV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,resolveGitV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,verifyIndexV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1} from "../🌿️git/🟦️.ts";
 import {DirectoryTableV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,ensureHintsV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
 import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
 import {clashKeyV1,clashV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
 import {mergeBytesLimitV1,mergeTextV1} from "./🔀️merge/🟦️.ts";
+import {createChurnGateV1,type ChurnGateV1} from "../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {awaitWorktreeAccessV1,readAccessV1,type AccessRecordV1} from "../🔐️access/🟦️.ts";
 import {codeDigestV1,codeRootV1,type RestartCheckV1} from "../🩺️attest/🟦️.ts";
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
@@ -96,7 +97,6 @@ export type ReplicaV1={
  readonly viewDirt:{paths:Set<string>;overflow:boolean};
 };
 
-
 /** 🚶️ What one walk of the tree saw: the entries that differ from the recorded state (the only ones a publish needs), a bit per known path that was seen, the number of shared entries and the refused paths. */
 export type WalkV1=Readonly<{changed:ReplicaFoundV1;seen:Readonly<{has(id:number):boolean}>;universe:number;scanned:number;startedMs:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
 
@@ -119,7 +119,7 @@ export type DriftV1=Drift;
 export type VerifyReportV1=Readonly<{version:1;ok:boolean;checked:number;total:number;truncated:boolean;drift:readonly Drift[];refusedTotal:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
 
 /** 📊️ The report of `statusV1`, shaped by `Status` of the schema. */
-export type StatusReportV1=Readonly<{access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;lost:number;refused:number|null;refusedPaths:RefusedPathsV1;git:Readonly<{shared:boolean;reason:"shared"|"no-git"|"no-repository"|StageReasonV1;indexTree:string|null}>;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
+export type StatusReportV1=Readonly<{access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;lost:number;refused:number|null;refusedPaths:RefusedPathsV1;git:Readonly<{shared:boolean;reason:"shared"|"no-git"|"no-repository"|StageReasonV1;indexTree:string|null;waitingFor?:readonly string[]}>;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
 
 /** 🎞️ A written snapshot. */
 export type SnapshotResultV1=Readonly<{file:string;hlc:string;entries:number;created:boolean}>;
@@ -127,15 +127,9 @@ export type SnapshotResultV1=Readonly<{file:string;hlc:string;entries:number;cre
 /** 🧹️ What a compaction removed. */
 export type CompactResultV1=Readonly<{snapshot:SnapshotResultV1|undefined;segments:number;blobs:number;snapshots:number;staging:number;bytes:number}>;
 
-/** 🚚️ What one relay round copied. */
-export type RelayResultV1=Readonly<{origins:number;blobs:number;segments:number;bytes:number}>;
-
-/** 🛰️ The inputs of the relay loop: the own store, the read-only peer stores by group id and the poll interval. */
-export type RelayOptionsV1=Readonly<{ownStore:string;peers:Readonly<Record<string,string>>;pollMilliseconds?:number;concurrency?:number}>;
-
-const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,chunkSize=256,driftLimit=1000,futureMilliseconds=60_000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048,walLimitBytes=8*1024*1024,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,paceEntries=2000,heapRounds=20,relayConcurrency=8,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=2000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
+const originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,chunkSize=256,driftLimit=1000,futureMilliseconds=60_000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048,walLimitBytes=8*1024*1024,compatWindowMilliseconds=7*86_400_000,checkpointChanges=50_000,paceEntries=2000,heapRounds=20,stateBytesPerEntry=320,staleLockMilliseconds=60_000,noteCapacity=4096,healthMilliseconds=5000,tendMilliseconds=20_000,maintenanceMilliseconds=3_600_000,lostEntries=2000,logLimitFileBytes=64*1024*1024,logKeepBytes=4*1024*1024;
 const code=(error:unknown):string|undefined=>(error as {code?:string}).code;
-const gone=(error:unknown):boolean=>code(error)==="ENOENT"||code(error)==="ENOTDIR";
+export const gone=(error:unknown):boolean=>code(error)==="ENOENT"||code(error)==="ENOTDIR";
 const sharingCode=(error:unknown):TargetSharingCodeV1|undefined=>{
  const nativeCode=code(error);
  return nativeCode==="EBUSY"||nativeCode==="EPERM"||nativeCode==="EACCES"?nativeCode:undefined;
@@ -148,10 +142,17 @@ function renameEpermTarget(here:Stats|undefined):RenameEpermTargetV1{
  if(!here.isFile())return "other";
  return (here.mode&0o200)===0?"no-owner-write":"owner-write";
 }
-const messageOf=(error:unknown):string=>error instanceof Error?error.message:String(error);
+export const messageOf=(error:unknown):string=>error instanceof Error?error.message:String(error);
 const digest=(text:string):string=>createHash("sha256").update(text).digest("hex");
-const token=():string=>randomBytes(8).toString("hex");
-const capable=new WeakMap<object,boolean>(),caseless=new WeakMap<object,boolean>(),unicode=new WeakMap<object,boolean>();
+export const token=():string=>randomBytes(8).toString("hex");
+const capable=new WeakMap<object,boolean>(),caseless=new WeakMap<object,boolean>(),unicode=new WeakMap<object,boolean>(),churn=new WeakMap<ReplicaV1,ChurnGateV1>();
+
+/** 🌀️ Tells whether the watch policy holds a changed path back because it is rewritten again and again (a growing log shipped 340 times as 11.6 MB blobs on 2026-11-28): the newest state ships once the path was quiet or its hold ran out, the retry brings it back. */
+const heldBack=(replica:ReplicaV1,entry:FleetScanEntryV1):boolean=>{
+ let gate=churn.get(replica);
+ if(gate===undefined){gate=createChurnGateV1(replica.settings.now);churn.set(replica,gate);}
+ return gate.admit(entry.path,`${entry.mtimeMs}:${entry.bytes}:${entry.target??""}`,entry.bytes)==="hold";
+};
 
 /** 🔡️ Tells whether the volume that holds `directory` ignores case: a probe file is looked up under another spelling. */
 async function caseIgnored(directory:string):Promise<boolean>{
@@ -210,7 +211,7 @@ const sleep=(milliseconds:number):Promise<void>=>new Promise(done=>{setTimeout(d
 const absolute=(root:string,path:string):string=>join(root,...path.split("/"));
 const listed=async(root:string,path:string):Promise<boolean>=>(await readdir(dirname(absolute(root,path))).catch(()=>[] as string[])).some(name=>name.normalize("NFC")===basename(path));
 const asciiOnly=/^[\u0000-\u007f]*$/u;
-const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.jsonl`;
+export const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.jsonl`;
 const plain=(entry:FleetManifestEntryV1):FleetManifestEntryV1=>entry.operation==="put"?{hlc:entry.hlc,operation:"put",sha256:entry.sha256!,bytes:entry.bytes!,executable:entry.executable!}:entry.operation==="link"?{hlc:entry.hlc,operation:"link",target:entry.target!}:{hlc:entry.hlc,operation:"delete"};
 const sealed=(path:string):boolean=>path===".cache/f"||path.startsWith(".cache/f/");
 export const guarded=(ignore:FleetIgnoreV1,local?:(path:string)=>boolean):FleetIgnoreV1=>({digest:ignore.digest,ignores:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||ignore.ignores(path,isDirectory),child:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||(ignore.child??ignore.ignores)(path,isDirectory),...local===undefined?{}:{local}});
@@ -236,7 +237,6 @@ const fleetPack=(replica:ReplicaV1,pack:string):boolean=>{
 const packLocalOf=(replica:ReplicaV1):((path:string)=>boolean)=>path=>packLocalV1(path,pack=>fleetPack(replica,pack),()=>fleetHasPacks(replica),replica.settings.worktree);
 const racy=(entry:StateEntry):boolean=>entry.seenMs===undefined||entry.seenMs-entry.mtimeMs<racyMilliseconds;
 const unsafePath=(path:string):boolean=>path===""||path.split("/").some(part=>part===""||part==="."||part==="..")||path.includes("\\")||path.startsWith("/");
-
 
 /** 📥️ The store winners that the tree does not hold yet; the entry of a queued path is its row in the manifest table, so the queue itself costs one byte per path. A parked path (flag 2) is a manifest entry that lost the structural conflict rule: it is not pending and not counted, but its manifest row stays in the persisted queue so that it survives a restart and can come back when its winner goes away. */
 export class ReplicaQueueV1{
@@ -421,7 +421,6 @@ export function requireReplicaShapeV1(definition:"Machine"|"Cursor"|"Clock"|"Loc
  if(errors.length)throw Error(`${message}: ${errors[0]}`);
 }
 
-
 /** 🔌️ Reads the machine-local switch. A missing file means synchronization is on. `false` means this machine neither publishes nor applies. */
 export async function syncEnabledV1(worktree:string):Promise<boolean>{
  const value=await readJson(localPathsV1(worktree).sync);
@@ -454,7 +453,7 @@ export async function storeReachableV1(storeRoot:string,deadlineMilliseconds:num
 
 const indexes=(length:number):Int32Array=>Int32Array.from({length},(_,index)=>index);
 
-async function pool<T>(items:ArrayLike<T>,limit:number,work:(item:T,index:number)=>Promise<void>,signal?:AbortSignal):Promise<void>{
+export async function pool<T>(items:ArrayLike<T>,limit:number,work:(item:T,index:number)=>Promise<void>,signal?:AbortSignal):Promise<void>{
  let next=0;
  await Promise.all(Array.from({length:Math.min(Math.max(1,limit),items.length)},async()=>{
   while(next<items.length){signal?.throwIfAborted();const index=next++;await work(items[index]!,index);}
@@ -911,7 +910,6 @@ const journalRepair=(replica:ReplicaV1)=>(repair:Readonly<{segment:number;bytes:
 
 const indexHosts=new WeakMap<ReplicaV1,IndexHostV1>();
 
-
 const authorHeads=new WeakMap<ReplicaV1,FleetHeadV1|null>();
 
 function recordOutboundHead(replica:ReplicaV1,head:FleetHeadV1):void{
@@ -1254,7 +1252,7 @@ async function ensureHome(replica:ReplicaV1):Promise<void>{
 type Job=Readonly<{entry:FleetScanEntryV1;current:StateEntry|undefined}>;
 type Prepared=Readonly<{job:Job;sha256?:string;bytes?:number;executable?:boolean;touch:boolean}>;
 
-const throttled=(emit:(done:number,total:number)=>void):((done:number,total:number)=>void)=>{let last=0;return (done,total)=>{const now=Date.now();if(done>=total||now-last>=250){last=now;emit(done,total);}};};
+export const throttled=(emit:(done:number,total:number)=>void):((done:number,total:number)=>void)=>{let last=0;return (done,total)=>{const now=Date.now();if(done>=total||now-last>=250){last=now;emit(done,total);}};};
 
 /** 🔑️ The executable bit of a path as the git index of the fleet records it (`100755` in its register): the only source a machine that cannot represent the bit consults for a file it creates; a path without an entry is not executable, and a POSIX machine sets the bit later. */
 const stagedExecutable=(replica:ReplicaV1,path:string):boolean=>{
@@ -1415,7 +1413,6 @@ async function relist(replica:ReplicaV1,directory:string,queue:Set<string>,shall
   else if(!replica.dirs.has(next))queue.add(`${next}/`);
  }
 }
-
 
 /** 🧺 Reuses an exact sibling listing only while that physical directory still has the same identity and stamp. */
 function targetedSpellingV1(root:string,repeated:ReadonlySet<string>):(path:string)=>Promise<boolean>{
@@ -1609,7 +1606,6 @@ async function unpublishedPacks(replica:ReplicaV1):Promise<string[]>{
  return names.filter(name=>name.endsWith(".pack")).map(name=>`${packPrefix}${name}`).filter(path=>sharedV1(path,false,replica.ignore)&&replica.files.get(path)?.operation!=="put");
 }
 
-
 /** 🔏️ What a complete walk says about the manifest: a path the manifest holds and the tree lacks, or a file that differs and has been older than the drift grace when the walk began, without the hot set knowing it, is drift (the faster tiers should have found it) and loses the trust; a walk without drift verifies the manifest from the time it began. */
 export function trustWalkV1(replica:ReplicaV1,startedMs:number,found:ReplicaFoundV1,missing:readonly string[]):void{
  const limit=startedMs-trustPolicyV1.driftGraceMilliseconds;
@@ -1708,6 +1704,7 @@ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?
    const current=replica.files.get(entry.path);
    if(entry.kind==="link"){if(current?.operation==="link"&&current.target===entry.target)continue;}
    else if(current?.operation==="put"&&current.bytes===entry.bytes&&current.mtimeMs===entry.mtimeMs&&!racy(current)&&(replica.settings.modeless||current.executable===entry.executable))continue;
+   if(heldBack(replica,entry)){retry.push(entry.path);continue;}
    slice.push({entry,current});
   }
   if(slice.length>0&&slice.some(job=>guarded(job.entry.path,job.current))){
@@ -2358,7 +2355,6 @@ type Applied=Readonly<{applied:number;dropped:number;kept:readonly string[]}>;
 type QueueCooldown=Readonly<{hlc:string;operation:FleetManifestEntryV1["operation"];until:number;attempts:number}>;
 const cooling=new WeakMap<ReplicaV1,Map<string,QueueCooldown>>();
 
-
 const orphanIndexMilliseconds=600_000,packBackoffFirstMilliseconds=500,packBackoffCapMilliseconds=30_000,packWaits=new WeakMap<ReplicaV1,{until:number;step:number;size:number}>();
 
 /** 🧱️ Tells whether every object file the fleet holds is here: nothing under `.git/objects` is still queued as a put and every pack index of the manifest has its `.pack` (put in the manifest and applied here). Deletions under `.git/objects` wait for this, so a repack that replaces packs never leaves a machine with the old packs gone and the new one not arrived. A pack index whose pack the manifest does not hold as a put (never published, or deleted) and that is older than ten minutes is an orphan and holds nothing back: otherwise one lost pack event would keep every deletion under `.git/objects` queued for ever, and with it the queue of every origin and every checkpoint. */
@@ -2679,7 +2675,7 @@ async function originsOf(replica:ReplicaV1):Promise<readonly string[]>{
 
 const audited=new WeakMap<ReplicaV1,number>(),auditMilliseconds=10_000,followBudgetMilliseconds=500,sliceEvents=1024;
 const behind=(cursor:FleetCursorV1|undefined,head:FleetHeadV1):boolean=>cursor===undefined||cursor.segment<head.segment||(cursor.segment===head.segment&&cursor.bytes<head.bytes);
-const aheadOf=(left:FleetHeadV1,right:FleetHeadV1):boolean=>left.segment>right.segment||(left.segment===right.segment&&left.bytes>right.bytes);
+export const aheadOf=(left:FleetHeadV1,right:FleetHeadV1):boolean=>left.segment>right.segment||(left.segment===right.segment&&left.bytes>right.bytes);
 
 async function followHeads(replica:ReplicaV1,origins:readonly string[],signal?:AbortSignal):Promise<Map<string,FleetHeadV1|undefined>>{
  const {storeRoot,concurrency}=replica.settings,flat=await readFlatHeadsV1(storeRoot).catch(()=>new Map<string,FleetHeadV1>()),now=Date.now(),audit=now-(audited.get(replica)??0)>=auditMilliseconds,heads=new Map<string,FleetHeadV1|undefined>(),polled:string[]=[];
@@ -2977,7 +2973,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   finally{clearTimeout(timer);}
  };
  const admission=createAdmissionStateV1();
- const attester=createAttesterV1({storeRoot:settings.storeRoot,originId:settings.originId,groupId:settings.groupId,now:settings.now,heartbeatMilliseconds:options.attestMilliseconds,stableMilliseconds:options.restartStableMilliseconds,codeRoot:options.codeRoot,watchRoot:options.watchRoot,check:options.selfCheck??checkCode,admit:options.admit??(options.selfCheck===undefined?(digest,aborted)=>admitCodeV1(replica,{digest,running:attester.running(),moduleRoot:watching,bounded,signal:aborted,state:admission}):undefined),fallback:options.fallback,returnMilliseconds:options.returnMilliseconds,busy:()=>replica.queue.size>0||replica.applying>0,jitterSpanMilliseconds:options.restartJitterMilliseconds,minimumUptimeMilliseconds:options.minimumUptimeMilliseconds,refused:(digest,reason)=>{replica.say({event:"restart-refused",reason:digest,message:reason});if(blamesCheckV1(reason))void recordRefusedV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});if(blamesCheckV1(reason))void publishRefusalV1(settings.storeRoot,settings.originId,{digest,reason},settings.now()).catch(()=>{});},suspect:(digest,runningDigest)=>suspectCodeV1(history.current,runningDigest,digest),suspicious:(digest,reason)=>{replica.say({event:"code-reverted",reason:digest,message:reason});},ran:digest=>{void recordRunV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});},failures:()=>{const stage=stageRecordedV1(settings.worktree);return stage===null||stage.state==='shared'||stage.reason===null?replica.failures.diagnostics():[...replica.failures.diagnostics(7),{kind:`stage-${stage.reason}`,count:1,lastMs:settings.now()}];},store:work=>attestStore.call(work),git:signal=>(options.gitState??gitStateV1)(settings.worktree,signal),gitObservationFailed:reason=>{replica.failures.note(`stage-observe-${reason}`,reason);},view:async(signal,request)=>{if(request!==undefined&&options.gitView===undefined){const next=await gitViewDeltaV1(settings.worktree,request.previous as GitViewV1,{paths:request.paths,restage:request.restage},signal);if(next!==null)return next;}return (options.gitView??gitViewV1)(settings.worktree,signal);},changes:()=>takeViewDirtV1(replica),unsettled:()=>[...touched,...largeReady,...hintPaths,...(full?[".gitignore"]:[])],viewMilliseconds:options.viewMilliseconds,viewDebounceMilliseconds:options.viewDebounceMilliseconds,deltaDebounceMilliseconds:options.deltaDebounceMilliseconds,deltaLimit:options.deltaLimit,guards:async signal=>{if(options.gitGuards!==undefined)return options.gitGuards(settings.worktree,signal);const found=await gitGuardsV1(settings.worktree,{signal,modeless:settings.modeless});if(found===null)return null;const {samples:_,...guards}=found;return guards;},guardsMilliseconds:options.guardsMilliseconds,guardsMinimumMilliseconds:options.guardsMinimumMilliseconds,reachable:()=>attestStore.reachable(),prepare:()=>ensureHome(replica),latency:()=>replica.latency.report(),timed:(name,cost,delay)=>{replica.latency.tiers.record(name,cost,delay);},viewSeed:()=>seedView(replica),onView:view=>{rememberV1(replica,"view",encoder.encode(JSON.stringify(view)));}});
+ const attester=createAttesterV1({storeRoot:settings.storeRoot,originId:settings.originId,groupId:settings.groupId,now:settings.now,heartbeatMilliseconds:options.attestMilliseconds,stableMilliseconds:options.restartStableMilliseconds,codeRoot:options.codeRoot,watchRoot:options.watchRoot,check:options.selfCheck??checkCode,admit:options.admit??(options.selfCheck===undefined?(digest,aborted)=>admitCodeV1(replica,{digest,running:attester.running(),moduleRoot:watching,bounded,signal:aborted,state:admission}):undefined),fallback:options.fallback,returnMilliseconds:options.returnMilliseconds,busy:()=>replica.queue.size>0||replica.applying>0,jitterSpanMilliseconds:options.restartJitterMilliseconds,minimumUptimeMilliseconds:options.minimumUptimeMilliseconds,refused:(digest,reason)=>{replica.say({event:"restart-refused",reason:digest,message:reason});if(blamesCheckV1(reason))void recordRefusedV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});if(blamesCheckV1(reason))void publishRefusalV1(settings.storeRoot,settings.originId,{digest,reason},settings.now()).catch(()=>{});},suspect:(digest,runningDigest)=>suspectCodeV1(history.current,runningDigest,digest),suspicious:(digest,reason)=>{replica.say({event:"code-reverted",reason:digest,message:reason});},ran:digest=>{void recordRunV1(settings.worktree,digest).then(next=>{history.current=next;}).catch(()=>{});},failures:()=>{const stage=stageRecordedV1(settings.worktree);return stage===null||stage.state==='shared'||stage.reason===null?replica.failures.diagnostics():[...replica.failures.diagnostics(7),{kind:`stage-${stage.reason}`,count:1,lastMs:settings.now()}];},store:work=>attestStore.call(work),git:signal=>options.gitState===undefined?gitStateV1(settings.worktree,signal,indexHost(replica).server?undefined:observeTreeV1):options.gitState(settings.worktree,signal),gitObservationFailed:reason=>{replica.failures.note(`stage-observe-${reason}`,reason);},view:async(signal,request)=>{if(request!==undefined&&options.gitView===undefined){const next=await gitViewDeltaV1(settings.worktree,request.previous as GitViewV1,{paths:request.paths,restage:request.restage},signal);if(next!==null)return next;}return (options.gitView??gitViewV1)(settings.worktree,signal);},changes:()=>takeViewDirtV1(replica),unsettled:()=>[...touched,...largeReady,...hintPaths,...(full?[".gitignore"]:[])],viewMilliseconds:options.viewMilliseconds,viewDebounceMilliseconds:options.viewDebounceMilliseconds,deltaDebounceMilliseconds:options.deltaDebounceMilliseconds,deltaLimit:options.deltaLimit,guards:async signal=>{if(options.gitGuards!==undefined)return options.gitGuards(settings.worktree,signal);const found=await gitGuardsV1(settings.worktree,{signal,modeless:settings.modeless});if(found===null)return null;const {samples:_,...guards}=found;return guards;},guardsMilliseconds:options.guardsMilliseconds,guardsMinimumMilliseconds:options.guardsMinimumMilliseconds,reachable:()=>attestStore.reachable(),prepare:()=>ensureHome(replica),latency:()=>replica.latency.report(),timed:(name,cost,delay)=>{replica.latency.tiers.record(name,cost,delay);},viewSeed:()=>seedView(replica),onView:view=>{rememberV1(replica,"view",encoder.encode(JSON.stringify(view)));}});
  options.opened?.(replica);
  replica.say({event:"started",originId:settings.originId,groupId:settings.groupId});
  const booted=attester.start(signal).catch(()=>{});
@@ -3682,7 +3678,7 @@ export async function statusV1(options:ReplicaOptionsV1,deep:boolean=false,signa
   }));
   for(const id of files.ids())if(files.operationAt(id)!=="delete"&&!seen.has(id)&&!indexRealmV1(book.name(id)))outgoing++;
  }
- const stage=await gitStateV1(settings.worktree),health=await stageHealthV1(settings.worktree),git:StatusReportV1["git"]=await resolveGitV1()===null?{shared:false,reason:"no-git",indexTree:null}:!stage.present?{shared:false,reason:"no-repository",indexTree:null}:!tables.files.has(INDEX_BASE_V1)?{shared:false,reason:"waiting-for-base",indexTree:stage.indexTree}:health.reason!==null?{shared:false,reason:health.reason,indexTree:stage.indexTree}:{shared:true,reason:"shared",indexTree:stage.indexTree};
+ const stage=await gitStateV1(settings.worktree),health=await stageHealthV1(settings.worktree),git:StatusReportV1["git"]=await resolveGitV1()===null?{shared:false,reason:"no-git",indexTree:null}:!stage.present?{shared:false,reason:"no-repository",indexTree:null}:!tables.files.has(INDEX_BASE_V1)?{shared:false,reason:"waiting-for-base",indexTree:stage.indexTree}:health.reason!==null?{shared:false,reason:health.reason,indexTree:stage.indexTree,...health.waitingFor===undefined?{}:{waitingFor:health.waitingFor}}:{shared:true,reason:"shared",indexTree:stage.indexTree};
  const access=reachable?await readAccessV1(settings.storeRoot,settings.originId):undefined;
  const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,git,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
  if(report.store!==null)requireCompactionShapeV1("Store",report.store,"Closed compaction store report required");
@@ -3701,200 +3697,6 @@ async function readBootstrapRecord(worktree:string):Promise<Readonly<{bootstrap:
 /** 🔬️ Loads the current local state of a worktree (checkpoint, log, cursors, clock, machine) into throw-away tables without taking the lock and without writing anything; `null` when this code can read it, else the reason. The self-check uses it so that a daemon never restarts into code that cannot read the state of its machine. */
 export async function dryOpenStateV1(worktree:string):Promise<string|null>{
  try{await loadLocal(localPathsV1(worktree),tablesV1());return null;}catch(error){return messageOf(error);}
-}
-
-const homes=new Map<string,string>(),verifiedBlobs=new Set<string>();
-
-async function homeOf(store:string,origin:string):Promise<string|undefined>{
- const key=`${store}\0${origin}`,known=homes.get(key);
- if(known!==undefined)return known;
- try{
-  const value=JSON.parse(await readFile(join(storePathsV1(store).origins,origin,"home.json"),"utf8")) as unknown;
-  requireReplicaShapeV1("Home",value,"Closed replica home required");
-  if(homes.size>=4096)homes.clear();
-  homes.set(key,(value as {group:string}).group);
-  return (value as {group:string}).group;
- }catch{return undefined;}
-}
-
-/** 🏠️ Lists the origins of a store whose recorded home group is the given group: the origins a relay may pull from that store. */
-export async function homedOriginsV1(store:string,group:string):Promise<readonly string[]>{
- const homed:string[]=[];
- for(const origin of await listOriginsV1(store))if(await homeOf(store,origin)===group)homed.push(origin);
- return homed;
-}
-
-async function copyRange(source:string,from:number,to:number):Promise<Buffer>{
- const handle=await open(source,"r");
- try{
-  const length=Math.max(0,to-from),data=Buffer.alloc(length);
-  let done=0;
-  while(done<length){const {bytesRead}=await handle.read(data,done,length-done,from+done);if(bytesRead===0)break;done+=bytesRead;}
-  return data.subarray(0,done);
- }finally{await handle.close();}
-}
-
-async function replaceText(store:string,tmp:string,target:string,text:string):Promise<void>{
- await ensureStoreDirectoryV1(store,tmp);await ensureStoreDirectoryV1(store,dirname(target));
- const temporary=join(tmp,`relay-${token()}`);
- try{
-  const handle=await open(temporary,"w");
-  try{await handle.writeFile(text);await handle.sync();}finally{await handle.close();}
-  await rename(temporary,target);
- }catch(error){await rm(temporary,{force:true});throw error;}
-}
-
-const auxiliaryChecked=new Map<string,number>(),auxiliaryMilliseconds=30_000,relayAudited=new Map<string,number>();
-const snapshotNamePattern=/^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}\.json$/u;
-
-async function relayBlob(ownStore:string,peerStore:string,sha256:string,origin:string,sink:ReplicaSinkV1,signal?:AbortSignal):Promise<boolean>{
- const destination=blobPathV1(ownStore,sha256),own=storePathsV1(ownStore);
- if(await stat(destination).then(()=>true,()=>false)){
-  if(verifiedBlobs.has(destination)||(await hashFileV1(destination).catch(()=>undefined))?.sha256===sha256){if(verifiedBlobs.size>=100_000)verifiedBlobs.clear();verifiedBlobs.add(destination);if(await touchBlobV1(destination))return false;}
-  sink({version:1,event:"blob-missing",origin,reason:`blob-corrupt:${sha256}`});
- }
- const temporary=join(own.tmp,`relay-${token()}`);
- try{
-  await ensureStoreDirectoryV1(ownStore,own.tmp);await ensureStoreDirectoryV1(ownStore,dirname(destination));
-  const emit=throttled((done,total)=>sink({version:1,event:"progress",stage:"relay-blob",origin,reason:sha256,done,total}));
-  if(await copyVerifiedV1(blobPathV1(peerStore,sha256),temporary,sha256,{signal,sync:true,clone:true,progress:(done,total)=>{if(total>=largeBlobBytesV1)emit(done,total);}})==="corrupt")throw Error(`Relay blob differs from its hash: ${sha256}`);
-  await rename(temporary,destination);
-  return true;
- }catch(error){
-  await rm(temporary,{force:true});
-  if(!gone(error)||!await storeReachableV1(peerStore)||!await storeReachableV1(ownStore))throw error;
-  sink({version:1,event:"blob-missing",origin,reason:sha256});
-  return false;
- }
-}
-
-async function relaySnapshot(ownStore:string,peerStore:string,origin:string,signal:AbortSignal|undefined,sink:ReplicaSinkV1):Promise<number>{
- const source=join(storePathsV1(peerStore).snapshots,origin),own=storePathsV1(ownStore);
- const newest=(await readdir(source).catch(()=>[] as string[])).filter(name=>snapshotNamePattern.test(name)).sort().slice(-1)[0];
- if(newest===undefined)return 0;
- const target=join(own.snapshots,origin,newest);
- if(await stat(target).then(()=>true,()=>false))return 0;
- const file=join(source,newest),found=new Set<string>();
- try{
-  await streamMembersV1(file,new Set(["manifest"]),(outer,_inner,text)=>{
-   if(outer!=="manifest")return;
-   const entry=JSON.parse(text) as {operation?:string;sha256?:unknown};
-   if(entry.operation==="put"&&typeof entry.sha256==="string"&&hexPattern.test(entry.sha256))found.add(entry.sha256);
-  });
- }catch{return 0;}
- const shas=[...found];
- let copied=0;
- await pool(shas,8,async sha256=>{if(await relayBlob(ownStore,peerStore,sha256,origin,sink,signal))copied++;},signal);
- await ensureStoreDirectoryV1(ownStore,own.tmp);await ensureStoreDirectoryV1(ownStore,dirname(target));
- const temporary=join(own.tmp,`relay-${token()}`);
- try{
-  await copyFile(file,temporary);
-  const handle=await open(temporary,"r+");
-  try{await handle.sync();}finally{await handle.close();}
-  await rename(temporary,target);
- }catch(error){await rm(temporary,{force:true});throw error;}
- return copied;
-}
-
-async function relayOriginFile(ownStore:string,peerStore:string,origin:string,name:string):Promise<void>{
- const own=storePathsV1(ownStore),peer=storePathsV1(peerStore),text=await readFile(join(peer.origins,origin,name),"utf8").catch(()=>undefined);
- if(text!==undefined&&text!==await readFile(join(own.origins,origin,name),"utf8").catch(()=>undefined))await replaceText(ownStore,own.tmp,join(own.origins,origin,name),text);
-}
-
-async function relayAttestation(ownStore:string,peerStore:string,origin:string):Promise<void>{
- await relayOriginFile(ownStore,peerStore,origin,"wants.json");
- await relayOriginFile(ownStore,peerStore,origin,"view.txt");
- await relayOriginFile(ownStore,peerStore,origin,"attest.json");
-}
-
-async function relayRetirement(ownStore:string,peerStore:string,origin:string):Promise<void>{
- const peer=await readRetirementV1(peerStore,origin);
- if(peer===undefined)return;
- const own=await readRetirementV1(ownStore,origin);
- if(own===undefined||peer.hlc>own.hlc)await replaceText(ownStore,storePathsV1(ownStore).tmp,join(storePathsV1(ownStore).origins,origin,"retired.json"),JSON.stringify(peer));
-}
-
-/** 🔀️ One relay round from a read-only peer store into the own store, for the origins homed at that peer: missing blobs first (verified by hash), then only the missing bytes of the segments (appended, earlier bytes are never rewritten; a blob that cannot be read because a store vanished aborts the round instead of letting the events overtake their blobs), then `head.json` through tmp + rename; `attest.json` of every origin is copied as a whole file on every round, also when the origin has no head yet; `retired.json` of every origin of the peer store, homed there or not, is copied when its `hlc` is newer than the own record (so a retirement and its undo both spread); repeating it copies nothing. The own store root is created only when `create` is true (a fresh store); the relay loop sets it false once the store has been seen. */
-export async function relayOnceV1(ownStore:string,peerStore:string,originsHomedAtPeer:readonly string[],signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},create:boolean=true,concurrency:number=relayConcurrency):Promise<RelayResultV1>{
- const own=storePathsV1(ownStore),peer=storePathsV1(peerStore);
- if(create)await mkdir(own.root,{recursive:true});
- let copiedOrigins=0,blobs=0,segments=0,bytes=0;
- const noFlat=():ReadonlyMap<string,FleetHeadV1>=>new Map<string,FleetHeadV1>(),peerFlat=await readFlatHeadsV1(peerStore).catch(noFlat),ownFlat=await readFlatHeadsV1(ownStore).catch(noFlat),pair=`${ownStore}\0${peerStore}`,now=Date.now(),audit=now-(relayAudited.get(pair)??0)>=auditMilliseconds;
- if(audit){if(relayAudited.size>=64)relayAudited.clear();relayAudited.set(pair,now);}
- await pool(originsHomedAtPeer,concurrency,async origin=>{
-  signal?.throwIfAborted();
-  requireOriginIdV1(origin);
-  await relayAttestation(ownStore,peerStore,origin);
-  const hint=peerFlat.get(origin),polled=audit||hint===undefined?await readHeadV1(peerStore,origin):undefined,head=polled!==undefined&&hint!==undefined&&aheadOf(hint,polled)?hint:polled??hint;
-  if(head===undefined)return;
-  const have=await readHeadV1(ownStore,origin),auxiliary=`${ownStore}\0${peerStore}\0${origin}`;
-  if(have!==undefined&&(ownFlat.get(origin)===undefined||aheadOf(have,ownFlat.get(origin)!)))await publishFlatHeadV1(ownStore,origin,have).catch(()=>{});
-  if(have!==undefined&&have.segment===head.segment&&have.bytes===head.bytes&&Date.now()-(auxiliaryChecked.get(auxiliary)??0)<auxiliaryMilliseconds)return;
-  if(auxiliaryChecked.size>=4096)auxiliaryChecked.clear();
-  auxiliaryChecked.set(auxiliary,Date.now());
-  const ownHome=join(own.origins,origin,"home.json"),home=await readFile(join(peer.origins,origin,"home.json"),"utf8").catch(()=>undefined);
-  if(home!==undefined&&home!==await readFile(ownHome,"utf8").catch(()=>undefined))await replaceText(ownStore,own.tmp,ownHome,home);
-  blobs+=await relaySnapshot(ownStore,peerStore,origin,signal,sink);
-  if(have!==undefined&&have.segment===head.segment&&have.bytes===head.bytes)return;
-  const sourceDirectory=join(peer.origins,origin,"segments"),targetDirectory=join(own.origins,origin,"segments");
-  const numbers=(await readdir(sourceDirectory)).filter(name=>segmentPattern.test(name)).map(name=>Number(name.slice(0,12))).filter(number=>number<=head.segment&&number>=(have?.segment??0)).sort((left,right)=>left-right);
-  let moved=0;
-  for(const number of numbers){
-   const source=join(sourceDirectory,segmentName(number)),target=join(targetDirectory,segmentName(number)),limit=number===head.segment?head.bytes:(await stat(source)).size,offset=(await stat(target).catch(()=>undefined))?.size??0;
-   if(offset>=limit)continue;
-   const delta=await copyRange(source,offset,limit),shas=new Set<string>();
-   for(const line of delta.toString("utf8").split("\n")){
-    if(line==="")continue;
-    try{const event=JSON.parse(line) as {operation?:string;sha256?:string};if(event.operation==="put"&&typeof event.sha256==="string"&&hexPattern.test(event.sha256))shas.add(event.sha256);}catch{}
-   }
-   await pool([...shas],concurrency,async sha256=>{if(await relayBlob(ownStore,peerStore,sha256,origin,sink,signal))blobs++;},signal);
-   await ensureStoreDirectoryV1(ownStore,targetDirectory);
-   const handle=await open(target,"a");
-   try{await handle.write(delta);await handle.sync();}finally{await handle.close();}
-   segments++;bytes+=delta.length;moved+=delta.length;
-  }
-  await replaceText(ownStore,own.tmp,join(own.origins,origin,"head.json"),JSON.stringify(head));
-  await publishFlatHeadV1(ownStore,origin,head).catch(()=>{});
-  copiedOrigins++;
-  sink({version:1,event:"relayed",origin,bytes:moved});
- },signal);
- await pool(await listOriginsV1(peerStore),concurrency,async origin=>{signal?.throwIfAborted();await relayRetirement(ownStore,peerStore,origin);},signal);
- return {origins:copiedOrigins,blobs,segments,bytes};
-}
-
-/** 🛰️ The relay loop of a group server: for every peer store it lists the origins homed there and relays them into the own store every poll interval; an unreachable peer is reported once per outage and retried. Once the own store has been seen, a vanished own store (unmounted share) pauses the relay instead of being recreated as a local directory. */
-export async function relayV1(options:RelayOptionsV1,signal:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<void>{
- const down=new Set<string>(),interval=options.pollMilliseconds??1000;
- let ownSeen=await storeReachableV1(options.ownStore),ownDown=false;
- sink({version:1,event:"started",stage:"relay",count:Object.keys(options.peers).length});
- while(!signal.aborted){
-  if(ownSeen&&!await storeReachableV1(options.ownStore)){
-   if(!ownDown){ownDown=true;sink({version:1,event:"store-unreachable",path:options.ownStore});}
-  }else{
-   if(ownDown){ownDown=false;sink({version:1,event:"store-reachable",path:options.ownStore});}
-  await Promise.all(Object.entries(options.peers).map(async ([group,store])=>{
-   if(signal.aborted)return;
-   try{
-    if(!await storeReachableV1(store)){
-     if(!down.has(group)){down.add(group);sink({version:1,event:"store-unreachable",groupId:group,path:store});}
-     return;
-    }
-    if(down.delete(group))sink({version:1,event:"store-reachable",groupId:group});
-    await relayOnceV1(options.ownStore,store,await homedOriginsV1(store,group),signal,sink,!ownSeen,options.concurrency);
-   }catch(error){
-    if(signal.aborted)return;
-    if(!await storeReachableV1(store)){if(!down.has(group)){down.add(group);sink({version:1,event:"store-unreachable",groupId:group,path:store});}}
-    else if(!ownSeen||await storeReachableV1(options.ownStore))sink({version:1,event:"error",groupId:group,message:messageOf(error)});
-   }
-  }));
-  ownSeen=ownSeen||await storeReachableV1(options.ownStore);
-  }
-  await new Promise<void>(done=>{
-   const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
-   const timer=setTimeout(finish,interval);signal.addEventListener("abort",finish,{once:true});
-  });
- }
- sink({version:1,event:"stopped",stage:"relay"});
 }
 
 /** ✍️ Tells whether every file of the code on disk that differs from the code that runs was last written by this machine: the files of the module and of everything it imports are compared with the sealed copy of the running code (`.cache/f/code/<running>/sealed.json`), and each one that differs, is new or is gone must have been published by this origin (the holder of its register in the local state). Code that arrived from another origin, even in part, is therefore never judged authored here, and a running code that was never sealed cannot be compared, so nothing is authored. */

@@ -3272,6 +3272,192 @@
    }
   },
   {
+   "name": "the remote cache keeps less than the policy asks for",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "caches": {
+     "deadPublications": 0,
+     "deadPublicationBytes": 0,
+     "deadPublicationPartial": false,
+     "retired": [],
+     "undeclared": [],
+     "remoteRetention": {
+      "puts": 5000,
+      "retainedPercent": 31.4,
+      "warnBelowPercent": 50,
+      "warnMinimumPuts": 200
+     }
+    }
+   },
+   "expect": {
+    "findings": [
+    [
+     "caches.remote-retention-low",
+     "warn",
+     "cache"
+    ]
+   ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 1,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "the remote cache budget funds fewer hours than the minimum age",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "caches": {
+     "deadPublications": 0,
+     "deadPublicationBytes": 0,
+     "deadPublicationPartial": false,
+     "retired": [],
+     "undeclared": [],
+     "remoteRetention": {
+      "puts": 5000,
+      "retainedPercent": 99,
+      "warnBelowPercent": 50,
+      "warnMinimumPuts": 200,
+      "fundedBelowMinimum": true,
+      "fundedHours": 14,
+      "minimumHours": 24
+     }
+    }
+   },
+   "expect": {
+    "findings": [
+    [
+     "caches.remote-retention-unfunded",
+     "warn",
+     "cache"
+    ]
+   ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 1,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "the remote cache keeps enough, or has too few puts to be judged",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "caches": {
+     "deadPublications": 0,
+     "deadPublicationBytes": 0,
+     "deadPublicationPartial": false,
+     "retired": [],
+     "undeclared": [],
+     "remoteRetention": {
+      "puts": 150,
+      "retainedPercent": 2.0,
+      "warnBelowPercent": 50,
+      "warnMinimumPuts": 200
+     }
+    }
+   },
+   "expect": {
+    "findings": [],
+    "waits": [],
+    "processes": [],
+    "verdict": "ok",
+    "counts": {
+     "error": 0,
+     "warn": 0,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "a role that runs old code for longer than the reload bound is a finding, per role",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "caches": {
+     "deadPublications": 0,
+     "deadPublicationBytes": 0,
+     "deadPublicationPartial": false,
+     "retired": [],
+     "undeclared": [],
+     "sidecarCode": [
+      {"role": "cache", "staleMinutes": 83},
+      {"role": "agent", "staleMinutes": 16}
+     ]
+    }
+   },
+   "expect": {
+    "findings": [
+     ["caches.sidecar-code-stale", "warn", "agent"],
+     ["caches.sidecar-code-stale", "warn", "cache"]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 2,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "the remote cache keeps exactly the share the policy asks for",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "caches": {
+     "deadPublications": 0,
+     "deadPublicationBytes": 0,
+     "deadPublicationPartial": false,
+     "retired": [],
+     "undeclared": [],
+     "remoteRetention": {
+      "puts": 5000,
+      "retainedPercent": 50,
+      "warnBelowPercent": 50,
+      "warnMinimumPuts": 200
+     }
+    }
+   },
+   "expect": {
+    "findings": [],
+    "waits": [],
+    "processes": [],
+    "verdict": "ok",
+    "counts": {
+     "error": 0,
+     "warn": 0,
+     "info": 0
+    }
+   }
+  },
+  {
    "name": "process phases, orphans, idle holders and the relevance filter",
    "ordered": false,
    "facts": {
@@ -4604,6 +4790,94 @@
      "tests": 0,
      "ageSeconds": 86399,
      "areas": []
+    }
+   },
+   "expect": {
+    "findings": [],
+    "waits": [],
+    "processes": [],
+    "verdict": "ok",
+    "counts": {
+     "error": 0,
+     "warn": 0,
+     "info": 0
+    }
+   }
+  },
+  {
+   "name": "replica: a replica behind the bound warns with its busiest source, tool output in a ticket is info",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "replica": {
+     "over": [
+      {
+       "origin": "g1-m14",
+       "events": 23503,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      {
+       "origin": "g1-m03",
+       "events": 2100,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      }
+     ],
+     "toolOutput": [
+      {
+       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+       "bytes": 12000000,
+       "rewrites": 339,
+       "hours": 24
+      }
+     ]
+    }
+   },
+   "expect": {
+    "findings": [
+     [
+      "replica.backlog",
+      "warn",
+      "g1-m03"
+     ],
+     [
+      "replica.backlog",
+      "warn",
+      "g1-m14"
+     ],
+     [
+      "replica.tool-output",
+      "info",
+      ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt"
+     ]
+    ],
+    "waits": [],
+    "processes": [],
+    "verdict": "degraded",
+    "counts": {
+     "error": 0,
+     "warn": 2,
+     "info": 1
+    }
+   }
+  },
+  {
+   "name": "replica: nothing behind and no tool output reports nothing",
+   "ordered": false,
+   "facts": {
+    "version": 1,
+    "atMs": 1792545600000,
+    "platform": "darwin",
+    "probes": [],
+    "replica": {
+     "over": [],
+     "toolOutput": []
     }
    },
    "expect": {

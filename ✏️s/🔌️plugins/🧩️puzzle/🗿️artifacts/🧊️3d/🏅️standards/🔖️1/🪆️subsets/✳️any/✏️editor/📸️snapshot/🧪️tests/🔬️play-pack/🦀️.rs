@@ -77,3 +77,16 @@ fn play_snapshot_diff_keeps_shared_source_and_cache_until_success() {
     protocol::apply_diff_cold_into(&replacement, &mut candidate).unwrap();
     assert_eq!(candidate.typed(), &expected);
 }
+
+#[test]
+fn play_snapshot_retires_cold_only_while_its_typed_authority_is_shared() {
+    use semio_framework_value::retirement::RetireOwned;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/❄️cold-play-snapshot.json")).expect("cold fixture");
+    let sole = crate::Puzzle3dPlaySnapshot::from_typed(Puzzle3dSnapshot::default());
+    assert_eq!(sole.retirement_cold_bytes(), None);
+    let held = sole.typed_arc();
+    assert_eq!(sole.retirement_cold_bytes().map(|bytes| bytes as u64), fixture["coldQuote"].as_u64());
+    let released = sole.retirement_cold_release().ok().expect("a shared typed authority retires cold");
+    assert_eq!(released as u64, fixture["coldQuote"].as_u64().unwrap());
+    assert_eq!(std::sync::Arc::strong_count(&held), 1);
+}

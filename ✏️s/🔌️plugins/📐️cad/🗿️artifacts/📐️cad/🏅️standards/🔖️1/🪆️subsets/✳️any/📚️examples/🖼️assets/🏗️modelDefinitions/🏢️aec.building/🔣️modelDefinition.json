@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building",
   "version": "1.0.0",
-  "label": "General Building",
-  "description": "General building typologies and canonical construction actions.",
+  "label": {
+    "native": { "en": "General Building", "de": "Allgemeines Gebäude" },
+    "reuse": { "en": "General Building", "de": "Allgemeines Gebäude" }
+  },
+  "description": {
+    "native": { "en": "General building typologies and canonical construction actions.", "de": "Allgemeine Gebäudetypologien und kanonische Konstruktionsaktionen." },
+    "reuse": { "en": "General building typologies and canonical construction actions.", "de": "Allgemeine Gebäudetypologien und kanonische Konstruktionsaktionen." }
+  },
   "kinds": ["action", "typology"]
 }

@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "energy.energy.windows",
   "version": "1.0.0",
-  "label": "Windows",
-  "description": "All external window surfaces.",
+  "label": {
+    "native": { "en": "Windows", "de": "Fenster" },
+    "reuse": { "en": "Windows", "de": "Fenster" }
+  },
+  "description": {
+    "native": { "en": "All external window surfaces.", "de": "Alle äußeren Fensterflächen." },
+    "reuse": { "en": "All external window surfaces.", "de": "Alle äußeren Fensterflächen." }
+  },
   "actions": ["energy.energy.constructWindowsFrom2PointsAndHeight", "energy.energy.constructWindowsFromCurveAndHeight", "energy.energy.constructWindowsFromSurface"],
   "interactions": ["energy.energy.constructWindows"],
   "primitiveKinds": ["surface"]

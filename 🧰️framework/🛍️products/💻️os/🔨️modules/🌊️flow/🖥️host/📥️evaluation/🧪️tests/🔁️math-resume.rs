@@ -1,8 +1,8 @@
 //! 🔁️ The published Math progress transfers the Edit preview latch and emits its exact compact resume.
 
 use semio_framework_job::{close_original_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
-use semio_framework_value::{DslValue, Number, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, retained_clone::RetainedCloneGrant};
-use semio_os_flow_host_session::{FlowEvalSession, FlowEvaluationReplyAddress, FlowEvaluationReplyReceiver, FlowInvocationOrigin, invocation_publication::FlowInvocationDispatchWork};
+use semio_framework_value::{DslValue, Number, ToValue, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, retained_clone::RetainedCloneGrant};
+use semio_os_flow_host_session::{flow_host_with_session, FlowEvalSession, FlowEvaluationReplyAddress, FlowEvaluationReplyReceiver, FlowInvocationOrigin, invocation_publication::FlowInvocationDispatchWork};
 
 fn fixed_clock() -> Option<u64> {
     Some(1)
@@ -115,6 +115,11 @@ fn captured_math_progress_rearms_the_edit_preview_and_dispatches_a_compact_resum
         }).unwrap();
     }
     assert!(dispatch.terminal_is_empty());
+    close_session(&mut session, &mut caller);
+    caller.retire(stock);
+}
+
+fn close_session(session: &mut FlowEvalSession, caller: &mut OriginalJobFixtureCaller) {
     session.begin_close();
     for _ in 0..2048 {
         if session.terminal_is_empty() { break }
@@ -129,5 +134,61 @@ fn captured_math_progress_rearms_the_edit_preview_and_dispatches_a_compact_resum
         }).unwrap();
     }
     assert!(session.terminal_is_empty());
+}
+
+#[test]
+fn completed_math_answer_is_visible_in_the_next_preview_host() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔁️math.json")).unwrap();
+    let request = &fixture["request"];
+    let completion = &fixture["completion"];
+    let address = FlowEvaluationReplyAddress {
+        node_hash: request["nodeHash"].as_u64().unwrap(),
+        window_id: request["windowId"].as_str().unwrap(),
+        window_kind_id: request["windowKindId"].as_str().unwrap(),
+    };
+    let hex = completion["wireHex"].as_str().unwrap();
+    let wire: Vec<u8> = (0..hex.len()).step_by(2).map(|index| u8::from_str_radix(&hex[index..index + 2], 16).unwrap()).collect();
+    let source = semio_os_kernel::os_pack::pack_rt::decode_wire_value(&wire).unwrap();
+    assert_eq!(source.get("phase").and_then(DslValue::as_str), Some("complete"));
+    let units = DslValue::Number(Number::UInt(completion["units"].as_u64().unwrap()));
+    assert_eq!(source.get("unitsDone"), Some(&units));
+    assert_eq!(source.get("unitsTotal"), Some(&units));
+
+    let mut session = FlowEvalSession::new();
+    let stock = RetainedCloneGrant {
+        maximum_items: 65_536, maximum_copy_bytes: 128 << 20, maximum_capacity_bytes: 256 << 20,
+        maximum_release_bytes: 512 << 20, maximum_depth: 4096,
+    };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(707), Generation(9), stock, fixed_clock, 1500, 65_536);
+    let (before, _) = flow_host_with_session(Default::default(), &session, stock).ok().unwrap();
+    assert!(!before.neural_cache.contains(address.node_hash));
+    before.retire_cold().ok().unwrap();
+    session.arm_window_tick(address.window_id, stock).unwrap();
+    session.begin_window_tick(address.window_id, stock).unwrap();
+    session.note_window_tick_outcome(address.window_id, true, stock).unwrap();
+    session.note_window_extensions_in_flight(address.window_id, 1, stock).unwrap();
+
+    let mut receiver = caller.turn(bounded_grant(FlowEvaluationReplyReceiver::native_intake_demands()), |cx| {
+        Ok(FlowEvaluationReplyReceiver::new(source, cx).unwrap_or_else(|_| panic!("captured completion intake")))
+    }).unwrap();
+    for _ in 0..4096 {
+        if receiver.terminal_is_empty() { break }
+        let grant = bounded_grant(receiver.next_demands(&session, 64, address.window_id).unwrap());
+        caller.turn(grant, |cx| receiver.step(&mut session, &address, cx)).unwrap();
+        assert!(caller.receipt().fits(grant));
+    }
+    assert!(receiver.terminal_is_empty());
+    assert!(session.neural_cache_ref().contains(address.node_hash));
+    assert!(!session.has_evaluation_progress(address.node_hash));
+
+    let (next, _) = flow_host_with_session(Default::default(), &session, stock).ok().unwrap();
+    let vector = next.neural_cache.inspect_original(address.node_hash, |dictionary| {
+        let value = dictionary.to_value();
+        let vector = value.get("vectorOut").unwrap();
+        ["x", "y", "z"].map(|axis| vector.get(axis).and_then(DslValue::as_f64).unwrap())
+    });
+    next.retire_cold().ok().unwrap();
+    close_session(&mut session, &mut caller);
     caller.retire(stock);
+    assert_eq!(vector, Some(["x", "y", "z"].map(|axis| completion["vector"][axis].as_f64().unwrap())));
 }

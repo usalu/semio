@@ -1,6 +1,6 @@
 //! 🔮️ Catalogue oracle: the independent Python oracle (scipy, shapely, numpy, independently keyed tables) recomputes the catalogue cases and the wall utilisations; nothing touches the filesystem, the data goes through stdin and stdout.
 
-use super::catalogue_tests::fixture_cases;
+use super::catalogue_tests::{fixture_cases, observed_value};
 use crate::checks::masonry::{evaluate_building, evaluate_outcomes, Case};
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
@@ -46,19 +46,23 @@ fn python_catalogue_oracle_matches_rust() {
     let answer = run(payload);
     assert_eq!(answer["ok"], true);
     let mut compared = 0;
+    let mut failures = Vec::new();
     for (i, (entry, case)) in cases.iter().enumerate() {
         let Some(expected) = answer["results"][format!("{i}")].as_object() else { continue };
         let outcomes = evaluate_outcomes(entry, case).expect("outcomes");
         for (key, want) in expected {
             let want = want.as_f64().expect("number");
             let o = outcomes.iter().find(|o| o.key == key).unwrap_or_else(|| panic!("{entry}: oracle key {key} missing in Rust"));
-            let got = o.capacity;
+            let got = observed_value(entry, o);
             let numerical = matches!(*entry, "M-31" | "M-42");
             let tol = if numerical { 3e-3 } else { 1e-7 };
-            assert!((got - want).abs() <= tol * want.abs().max(1e-12), "{entry}/{key} case {}: rust {got}, oracle {want}", case.id);
+            if !got.is_finite() || (got - want).abs() > tol * want.abs().max(1e-12) {
+                failures.push(format!("{entry}/{key} case {}: rust {got}, oracle {want}", case.id));
+            }
             compared += 1;
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert!(compared >= 45, "only {compared} oracle comparisons");
 }
 
@@ -81,6 +85,7 @@ fn python_snapshot_oracle_matches_wall_utilisations() {
             };
             for (key, prefix, exclude) in [("compression", "en1996.6.1.2.compression.", ".mid."), ("mid", "en1996.6.1.2.compression.mid.", "~"), ("slenderness", "en1996.5.5.1.slenderness.", "~"), ("simplified", "en1996.3.simplified.", "~")] {
                 let (Some(rust), Some(oracle)) = (rust_max(prefix, exclude), expected[key].as_f64()) else { continue };
+                let oracle = oracle.min(semio_s_plugin_norm_compliance::UTILIZATION_CAP);
                 assert!((rust - oracle).abs() <= 1e-6 * oracle.abs().max(1e-9) + 1e-9, "{name}/{}/{key}: rust {rust}, oracle {oracle}", wall.id);
                 compared += 1;
             }
@@ -206,6 +211,24 @@ fn python_oracle_matches_the_annex_e_structure_its_stand_in_the_chase_limit_and_
     assert_eq!(got.map(|(index, _)| index as u64), want["index"].as_u64());
     assert!((got.unwrap().1 - want["at"].as_f64().unwrap()).abs() < 1e-9);
     assert!(detailing_checks(AnnexChoice::De, &[], &[], &[]).checks.is_empty());
+}
+
+#[test]
+fn python_oracle_matches_reinforcement_remedies_and_the_section_limit() {
+    let cases = [15e3, 60e3, 250e3].map(|moment|
+        Case::new("beam", AnnexChoice::En).with_n("b_m", 1.0).with_n("d_m", 0.3)
+            .with_n("as_m2", 50e-6).with_n("fd_pa", 5.957e6).with_n("fyd_pa", 435e6).with_n("m_ed_nm", moment));
+    let input: Vec<_> = cases.iter().enumerate().map(|(i, c)| serde_json::json!({"id": i.to_string(), "kind": "remedy-m40", "num": c.num})).collect();
+    let answer = run(serde_json::json!({"mode": "geometry", "cases": input}));
+    assert_eq!(answer["ok"], true);
+    for (i, case) in cases.iter().enumerate() {
+        let outcome = evaluate_outcomes("M-40", case).unwrap().into_iter().find(|o| o.key == "m-rd").unwrap();
+        let expected = &answer["results"][i.to_string()]["area"];
+        match outcome.fix {
+            Some(fix) => assert!((fix.required - expected.as_f64().unwrap()).abs() < 1e-12),
+            None => assert!(expected.is_null() && i == 2),
+        }
+    }
 }
 
 #[test]

@@ -17,7 +17,7 @@ use semio_plugin::UtilityCategory;
 #[allow(unused_imports)]
 use crate::editor::note::command_enum::args_bridge;
 #[allow(unused_imports)]
-use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_internal_action, note_utility, NOTE_INTERACTION_GRANULARITY};
+use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_utility, NOTE_INTERACTION_GRANULARITY};
 #[allow(unused_imports)]
 use crate::editor::note::modes::edit;
 #[allow(unused_imports)]
@@ -442,8 +442,10 @@ async fn every_note_verb_that_reads_arguments_declares_them() {
         .actions
         .iter()
         .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
-        .filter(|action| action.args.is_empty() && NotePlayApp::command_from_action(&action.id, None, None).is_err_and(|fault| fault.code.0 == "app.command.invalid-args"))
-        .map(|action| action.id.as_str())
+        .map(|action| (action.id.as_str(), action.args.is_empty()))
+        .chain(definition.commands.iter().map(|command| (command.id.as_str(), command.args.is_empty())))
+        .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, None, None).is_err_and(|fault| fault.code.0 == "app.command.invalid-args"))
+        .map(|(id, _)| id)
         .collect();
     assert!(undeclared.is_empty(), "verbs that read arguments but declare none: {undeclared:?}");
 }
@@ -452,7 +454,7 @@ async fn every_note_verb_that_reads_arguments_declares_them() {
 #[semio_framework_async_macros::async_test]
 async fn the_block_verbs_decode_from_exactly_their_declared_arguments() {
     let definition = create_note_app();
-    let declared = |verb: &str| definition.actions.iter().find(|action| action.id == verb).map(|action| action.args.iter().map(|arg| arg.id.clone()).collect::<Vec<_>>()).unwrap_or_default();
+    let declared = |verb: &str| definition.commands.iter().find(|command| command.id == verb).map(|command| command.args.iter().map(|arg| arg.id.clone()).collect::<Vec<_>>()).unwrap_or_default();
     let args = |json: serde_json::Value| semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&json.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("agent arguments"));
     assert_eq!(declared("deleteBlock"), ["blockId"]);
     assert_eq!(declared("duplicateBlock"), ["blockId"]);

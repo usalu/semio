@@ -39,8 +39,8 @@ async fn set_selected_opacity_reads_the_framework_interaction_selection() {
 async fn drawing_labels_resolve_native_by_default() {
     let mut app = drawing_app().await;
     let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_LAYERS, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("retire semantic tree");
-    assert!(json.contains("Add Path"));
-    assert!(json.contains("Add Rectangle"));
+    assert!(!json.contains("Add Path"));
+    assert!(!json.contains("Add Rectangle"));
     assert!(!json.contains("Pfad hinzufügen"));
 }
 
@@ -49,9 +49,10 @@ async fn drawing_labels_translate_panels_in_german() {
     let mut app = drawing_app().await;
     let view_state = ViewModel { locale: semio_ui_locale::Locale::De, ..ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native) };
     let layers_json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_LAYERS, &view_state, app.1.cx()).await.expect("retire layers tree");
-    assert!(layers_json.contains("Pfad hinzufügen"));
-    assert!(layers_json.contains("Rechteck hinzufügen"));
-    assert!(!layers_json.contains("Add Path"));
+    assert!(!layers_json.contains("Pfad hinzufügen"));
+    assert!(!layers_json.contains("Rechteck hinzufügen"));
+    assert!(!layers_json.contains("Ebenen hier ablegen"), "the empty hint belongs to an empty document only; the fixture document has a layer");
+    assert!(layers_json.contains("drawing-play-layers"));
     let catalogue_json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_CATALOGUE, &view_state, app.1.cx()).await.expect("retire catalogue tree");
     assert!(catalogue_json.contains("\"Ellipse\""));
     assert!(catalogue_json.contains("Nachzeichnung"));
@@ -129,4 +130,32 @@ fn a_moved_selection_refreshes_the_status_line() {
         }
     }
     assert!(<DrawingPlayApp as ArtifactEditor>::interaction_scope(InteractionVerb::Select, &["other"]).is_none());
+}
+
+/// ⌨️ Eight nudges admitted before any of them settles all reach their terminal witness and move the selection by eight steps: concurrent typed operations on one instance never strand a later one behind an earlier one's worker session.
+#[semio_framework_async_macros::async_test]
+async fn eight_concurrently_admitted_nudges_all_settle_and_move_eight_steps() {
+    let (mut app, meta) = inline_selection_app().await;
+    let id = first_layer_id(&app);
+    let targets = serde_json::to_string(&vec![serde_json::json!({ "granularity": DRAWING_INTERACTION_GRANULARITY, "id": id })]).unwrap();
+    let admission = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "domainId": DRAWING_INTERACTION_DOMAIN, "targets": targets, "merge": "replace", "operation": "none" }))), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("select");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.expect("selection publication settles");
+    assert_eq!(selected_strokes(&app).await, vec![id.clone()]);
+    settle_drawing_geometry(&mut app, meta.view_state.as_deref()).await;
+    let before = semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).transform.x;
+    let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {});
+    let mut admitted = std::collections::BTreeSet::new();
+    for _ in 0..8 {
+        let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("admit one nudge before any settles");
+        let semio_framework_value::DslValue::Object(entries) = &result.output else { panic!("an admitted typed command answers its started operation: {:?}", result.output) };
+        let (_, operation) = entries.iter().find(|(key, _)| key == "operationId").expect("the admission answer names its operation");
+        admitted.insert(format!("{operation:?}"));
+    }
+    assert_eq!(admitted.len(), 8, "eight dispatches before any settle are eight distinct admitted operations: {admitted:?}");
+    assert!(semio_plugin::PluginApp::has_pending_typed_operations(&app.0), "the admitted nudges are pending, none settled yet");
+    let receipt = artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("eight concurrent nudges settle");
+    assert_eq!(receipt.completion_operations.iter().copied().collect::<std::collections::HashSet<_>>().len(), 8, "every nudge reaches its own terminal witness: {:?}", receipt.completion_operations);
+    let after = semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).transform.x;
+    assert!((after - before - 80.0).abs() < 1e-9, "eight fast nudges move the layer by 80: {before} to {after}");
+    artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }

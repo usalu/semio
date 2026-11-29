@@ -117,11 +117,12 @@ export function modelChecks(a) {
     const r = await x.selectRow(a.rows[k], { group: g }); const t = await x.insp();
     return { pass: r.ok && re.test(t), observed: `ok=${r.ok} inspection="${t.slice(0, 150)}"` };
   });
-  add("tree.analysis-row", "tree", "Click Analysis row", d === 2 ? "Inspection switches to analysis" : "Inspection unchanged (read-only)", { 2: [45], 3: [128] }, async x => {
-    await x.selectRow(a.rows.node, { group: "Nodes" }); const before = await x.insp(); await x.panel("Artifact", true);
-    const row = await x.findRow(a.rows.analysis); if (!row) return { pass: false, observed: "no Analysis row" };
-    await row.click(); await sleep(2500); const after = await x.insp();
-    return { pass: d === 2 ? after !== before : after === before, observed: `before="${before.slice(0, 60)}" after="${after.slice(0, 60)}"` };
+  add("tree.analysis-row", "tree", "Look for an Analysis row", "No Analysis tree entity (settings are no entity); the Inspection summary lists them read-only", { 2: [45], 3: [128] }, async x => {
+    await x.toSummary(); await x.panel("Artifact", true);
+    const row = await x.findRow(a.rows.analysis); const t = await x.insp();
+    const shown = ["Modal Count", "Buckling Count", "Deformation Scale"].filter(n => t.includes(n));
+    const editable = await x.inspTree().getByRole("spinbutton").count();
+    return { pass: !row && shown.length === 3 && editable === 0, observed: `treeRow=${!!row} summary=[${shown}] editable=${editable}` };
   });
   add("tree.section-label", "tree", "View Section rows", "Row label free of icon text overlap (no literal 'ruler' or 'ile:')", { 2: [46], 3: [129] }, async x => {
     await x.expandGroup("Sections"); const t = await x.rowLoc(/ Section$/).first().innerText().catch(() => "");
@@ -238,11 +239,13 @@ export function modelChecks(a) {
   }, { timeout: 200000 });
   const other = d === 2 ? "Demo" : "House", home = "Demo";
   add("act.setActiveExample", "actions", `Palette Set Active Example (${other}, then ${home})`, `Only declared examples are chosen (${d === 2 ? "No example, Demo" : "No example, Demo, Concrete Forest, House"}, the same rows as the Artifact panel combobox): the model is replaced, then Demo is restored`, { 2: [109], 3: [114] }, async x => {
+    const rb = await x.runAction("setActiveExample", { "example|exampleId|id": home }, { verify: { pre: async () => 0, post: async () => { await sleep(8000); return true; } }, timeout: 400000 });
+    await x.solved(600000);
     const c0 = await x.counts(); const same = async () => JSON.stringify(await x.counts()) === JSON.stringify(c0);
     const r0 = await x.runAction("setActiveExample", { "example|exampleId|id": other }, { verify: { pre: async () => 0, post: async () => { await sleep(5000); return d === 2 || !(await same()); } }, timeout: 400000 });
     const c1 = await x.counts();
     const r1 = await x.runAction("setActiveExample", { "example|exampleId|id": home }, { verify: { pre: async () => 0, post: async () => { await sleep(5000); return same(); } }, timeout: 1000000 });
-    return { pass: r0.pass && r1.pass && (await x.solved(600000)) >= 0, observed: `${other}: ${r0.observed} counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)} | ${home}: ${r1.observed}` };
+    return { pass: rb.pass && r0.pass && r1.pass && (await x.solved(600000)) >= 0, observed: `baseline ${home}: ${rb.observed} | ${other}: ${r0.observed} counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)} | ${home}: ${r1.observed}` };
   }, { timeout: 1800000, slow: d === 3 });
   return K;
 }

@@ -57,6 +57,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 pub use semio_s_artifact_fem_2d_editor_session_catalog::{ConsumerKey, FEM2D_MOUNTED_JOB_KIND};
+pub use semio_s_fem_analyses::{EigenCaptionTerms, EigenOutcome};
 use semio_s_artifact_fem_2d_editor_session_catalog::{
     SESSION_MAXIMUM_BYTES, SESSION_MAXIMUM_ITEMS,
     MountedProcessOwnerCatalog, RequestKey, SESSION_CONSUMER_CAPACITY, FEM2D_JOB_COUNTER_MAXIMUM, FEM2D_JOB_TAG, INPUT_BYTES,

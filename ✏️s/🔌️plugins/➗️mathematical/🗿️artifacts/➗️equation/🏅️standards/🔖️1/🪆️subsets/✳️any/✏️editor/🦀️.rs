@@ -22,6 +22,7 @@ use crate::editor::equation::commands::edit_points;
 use crate::editor::equation::commands::node_graph_edit::EquationEditOperation;
 use crate::editor::equation::commands::{add_node, node_graph_edit, node_graph_viewport, set_active_example, set_algorithm, set_directed};
 use crate::editor::equation::modes::edit;
+use crate::editor::equation::panels::artifact as artifact_panel;
 use crate::editor::equation::modes::edit::windows::graph::config::{EquationCamera, EquationGraphWindowConfigMutation, EquationGraphWindowConfigOwner};
 use crate::editor::equation::modes::edit::windows::{geometry as geometry_window, graph as graph_window};
 use crate::op::EquationMutation;
@@ -104,6 +105,7 @@ pub use store_preparation::EquationStorePreparationFactory;
 mod play_app_editor_and_constructor;
 pub use play_app_editor_and_constructor::{create_equation_app, EquationPlayApp};
 
+pub use artifact_panel::MATH_PLAY_BODY_ARTIFACT;
 pub use geometry_window::MATH_PLAY_BODY_GEOMETRY;
 pub use graph_window::MATH_PLAY_BODY_GRAPH;
 //#endregion 🔖️Constants

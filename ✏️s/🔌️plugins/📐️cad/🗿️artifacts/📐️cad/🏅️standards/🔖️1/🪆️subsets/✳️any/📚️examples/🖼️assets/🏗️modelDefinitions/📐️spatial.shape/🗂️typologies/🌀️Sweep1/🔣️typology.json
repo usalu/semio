@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.surface.sweep1",
   "version": "1.0.0",
-  "label": "Sweep1",
-  "description": "Typology produced by surface.sweep1.",
+  "label": {
+    "native": { "en": "Sweep1", "de": "Einschienen-Sweep" },
+    "reuse": { "en": "Sweep1", "de": "Einschienen-Sweep" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by surface.sweep1.", "de": "Typologie, die von surface.sweep1 erzeugt wird." },
+    "reuse": { "en": "Typology produced by surface.sweep1.", "de": "Typologie, die von surface.sweep1 erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["surface.sweep1"],
   "primitiveKinds": ["surface"]

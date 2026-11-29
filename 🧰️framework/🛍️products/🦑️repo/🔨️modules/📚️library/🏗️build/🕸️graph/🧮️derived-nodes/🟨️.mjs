@@ -20,7 +20,7 @@ export const digestOfV1=value=>sha256V1(canonicalJsonV1(value));
  * 🌡️ The `capacity` port from the host capacity grant: `source()` answers the grant the scheduler admitted (`handle` is the `HostCapacityHandleV1` with `cpu`, `jobs`, `reservedMegabytes`; `limit` the `JobLimitPolicyV1` with `memoryMegabytes`, `cpuShares`) and `undefined` when the process runs ungranted, then the host (`os`) answers. The memory this process may still use is the granted memory minus its resident size, a quarter of the grant stays in reserve.
  * @see ../../../🌡️host-capacity/🟦️.ts
  */
-export function capacityOfGrantV1(source,{rss=()=>footprintGateV1()?.footprintBytes()??process.memoryUsage.rss(),host=()=>({cpus:availableParallelism(),availableBytes:hostAvailableBytesV1()??Infinity})}={}){
+export function capacityOfGrantV1(source,{rss=()=>footprintGateV1()?.admissionBytes()??process.memoryUsage.rss(),host=()=>({cpus:availableParallelism(),availableBytes:hostAvailableBytesV1()??Infinity})}={}){
  return()=>{
   const{handle,limit}=source()??{},megabytes=limit?.memoryMegabytes??handle?.reservedMegabytes;
   if(megabytes===undefined)return host();

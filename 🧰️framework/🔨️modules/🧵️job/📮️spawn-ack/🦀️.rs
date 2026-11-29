@@ -27,12 +27,30 @@ pub struct SpawnAck {
     repeat: bool,
     exhausted: bool,
     reported: bool,
+    replaces: Option<u64>,
 }
 
 impl SpawnAck {
     /// 📮️ A spawn just emitted and not yet acknowledged.
     pub const fn emitted() -> Self {
-        Self { acknowledged: false, refusals: 0, repeat: false, exhausted: false, reported: false }
+        Self::emitted_replacing(None)
+    }
+
+    /// 📮️ A spawn emitted in one batch with the cancel of the job it replaces: the cancel is repeated with every repeat of the spawn until the spawn is acknowledged, because a cancel lost with its batch leaves the old job running in its close stage forever.
+    pub const fn emitted_replacing(replaces: Option<u64>) -> Self {
+        Self { acknowledged: false, refusals: 0, repeat: false, exhausted: false, reported: false, replaces }
+    }
+
+    /// ✅️ The replaced job ended by itself or by a delivered cancel: a repeat must not cancel it again, a cancel of an already ended job being a host fault.
+    pub fn forget_replaced(&mut self, job: u64) {
+        if self.replaces == Some(job) {
+            self.replaces = None;
+        }
+    }
+
+    /// 🛑️ The job whose cancel still travels with this spawn; none once the spawn is acknowledged.
+    pub const fn replaces(&self) -> Option<u64> {
+        if self.acknowledged { None } else { self.replaces }
     }
 
     /// ✅️ The host admitted the job; no refusal can concern it any more.
@@ -111,13 +129,15 @@ mod tests {
         assert_eq!(vectors["refusalLimit"].as_u64(), Some(u64::from(SPAWN_REFUSAL_LIMIT)));
         assert_eq!(vectors["code"].as_str(), Some(SPAWN_REFUSED_CODE));
         for case in vectors["cases"].as_array().expect("cases") {
-            let mut ack = SpawnAck::emitted();
+            let mut ack = SpawnAck::emitted_replacing(Some(7));
             let mut trace = Vec::new();
             for step in case["steps"].as_array().expect("steps") {
                 match step.as_str().expect("step") {
                     "acknowledge" => ack.acknowledge(),
                     "refuse" => trace.push(format!("{:?}", ack.refuse()).to_lowercase()),
                     "take" => trace.push(ack.take_repeat().to_string()),
+                    "forget" => ack.forget_replaced(7),
+                    "replaces" => trace.push(format!("{:?}", ack.replaces())),
                     other => panic!("unknown step {other}"),
                 }
             }

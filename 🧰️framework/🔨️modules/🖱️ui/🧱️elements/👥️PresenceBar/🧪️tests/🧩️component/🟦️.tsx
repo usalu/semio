@@ -25,7 +25,7 @@ describe("PresenceBar spacing", () => {
     expect(avatar.classList.contains(spacing.sizeClass)).toBe(true);
     expect(avatar.classList.contains("border-0")).toBe(true);
     expect(avatar.classList.contains("border")).toBe(false);
-    expect(avatar.style.boxShadow).toContain("2px");
+    expect(avatar.style.outline).toContain("2px solid");
     expect(peer.hasAttribute("data-shared-border-cell")).toBe(true);
     expect(overflow.hasAttribute("data-shared-border-cell")).toBe(true);
     expect(overflow.className).not.toMatch(/\bborder\b|rounded-full/);

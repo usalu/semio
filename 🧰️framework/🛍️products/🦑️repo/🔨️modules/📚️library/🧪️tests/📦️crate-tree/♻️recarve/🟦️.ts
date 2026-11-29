@@ -78,6 +78,25 @@ describe("re-carve of a carved artifact", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  test("re-carve preserves a carved crate's Rust recursion limit", async () => {
+    const root = lay(corpus.files);
+    try {
+      const first = await carve(root, true);
+      applyCarveWrites(root, first.writes);
+      const target = first.plan.crates[0]!;
+      const path = join(root, target.packageDir, "🦀️.rs");
+      const limit = '#![recursion_limit = "256"]';
+      const source = readFileSync(path, "utf8").replace("\n\n", `\n\n${limit}\n\n`);
+      writeFileSync(path, source);
+      expect((await parser()).parse(source).rootNode.hasError()).toBe(false);
+      const again = await carve(root);
+      expect(again.plan.problems).toEqual([]);
+      expect(again.plan.crates.find((crate) => crate.name === target.name)?.innerAttributes).toContain(limit);
+      expect(again.plan.crates.filter((crate) => crate.name !== target.name).every((crate) => !crate.innerAttributes.includes(limit))).toBe(true);
+      expect(again.writes.map((write) => write.path)).not.toContain(join(target.packageDir, "🦀️.rs"));
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("an added source is placed in a new crate, every unchanged crate stays byte for byte, the crate graph stays acyclic and the next re-carve writes nothing", async () => {
     const root = lay(corpus.files);
     try {

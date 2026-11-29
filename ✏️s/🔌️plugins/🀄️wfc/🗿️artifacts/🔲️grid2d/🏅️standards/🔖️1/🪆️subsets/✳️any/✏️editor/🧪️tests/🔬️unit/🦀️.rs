@@ -49,15 +49,25 @@ fn both_panes_are_localized_en_and_de() {
     assert_eq!(preview_window.label, semio_ui_locale::LocalizedLabel::native("Preview", "Vorschau"));
 }
 
+
+/// 🔎️ One declared verb of the built manifest, whether it is an app command or a window action: its staged arguments, palette visibility and interactive classification.
+fn declared_verb(definition: &semio_plugin::AppDefinition, id: &str) -> Option<(Vec<semio_plugin::ActionArgDef>, bool, InteractiveJobClassification)> {
+    definition.commands.iter().find(|command| command.id == id).map(|command| (command.args.clone(), command.in_palette, command.semantics.execution.interactive_job)).or_else(|| definition.window_kinds.iter().flat_map(|window| window.actions.iter()).find(|action| action.id == id).map(|action| (action.args.clone(), action.in_palette, action.semantics.execution.interactive_job)))
+}
+
 #[test]
 fn the_grid_pane_declares_every_mutation_action_as_a_migrated_verb() {
     let definition = create_grid2d_editor();
     let window = definition.window_kinds.iter().find(|window| window.id == grid::WINDOW_KIND_ID).expect("grid pane");
     for id in crate::mutations::KINDS {
-        assert!(window.actions.iter().any(|action| &action.id == id), "{id} is not clickable in the grid pane");
+        assert!(declared_verb(&definition, id).is_some(), "{id} is not clickable in the grid pane");
     }
+    assert!(!window.actions.iter().any(|action| action.kind == semio_plugin::ActionKind::Mutation && action.id != "pick-cell"), "the grid mutations are whole-artifact commands");
     for action in &window.actions {
         assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} would be hard-dead in the interactive app", action.id);
+    }
+    for command in &definition.commands {
+        assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} would be hard-dead in the interactive app", command.id);
     }
 }
 
@@ -101,7 +111,7 @@ fn every_authored_action_id_maps_back_to_a_typed_command() {
         "setCamera",
     ];
     let definition = create_grid2d_editor();
-    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).collect();
+    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone())).collect();
     for id in crate::mutations::KINDS.iter().copied().chain(AUTHORED.iter().copied()) {
         assert!(declared.iter().any(|declared| declared == id), "{id} is declared by no pane");
         <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
@@ -116,13 +126,8 @@ fn every_tool_job_id_is_a_declared_migrated_verb_with_a_command() {
     assert_eq!(GRID2D_TOOL_IDS, <Grid2dEditorCommand as protocol::OpBinary>::TOOL_JOB_IDS);
     let definition = create_grid2d_editor();
     for id in GRID2D_TOOL_IDS {
-        let action = definition
-            .window_kinds
-            .iter()
-            .flat_map(|window| window.actions.iter())
-            .find(|action| &action.id == id)
-            .unwrap_or_else(|| panic!("{id} is a tool-job id no window declares"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{id}");
+        let (_, _, job) = declared_verb(&definition, id).unwrap_or_else(|| panic!("{id} is a tool-job id nothing declares"));
+        assert_eq!(job, InteractiveJobClassification::Migrated, "{id}");
         let command = <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
         assert_eq!(grid2d_command_id(&command), *id, "the command a verb decodes to must answer that verb's own id");
     }
@@ -383,27 +388,24 @@ fn the_action_forms_obey_the_language_neutral_argument_contract() {
     let definition = create_grid2d_editor();
     for case in fixture["cases"].as_array().unwrap() {
         let id = case["action"].as_str().unwrap();
-        let action = definition.window_kinds.iter().flat_map(|window| &window.actions).find(|action| action.id == id).unwrap();
+        let (declared_args, _, _) = declared_verb(&definition, id).unwrap();
         let args = semio_framework_pack_json::parse(&case["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("native arguments");
         let args = semio_framework_pack_json::to_dsl_value(&args);
-        let effective = semio_framework::effective_action_args(&action.args, &args, None);
+        let effective = semio_framework::effective_action_args(&declared_args, &args, None);
         let command = <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut Some(effective), &mut None).expect("form bridges");
         let actual = serde_json::Value::from(semio_framework_value::ToValue::to_value(&command));
         assert_eq!(actual, case["command"], "{id}");
     }
     for id in fixture["internalActions"].as_array().unwrap() {
         let id = id.as_str().unwrap();
-        let action = definition.window_kinds.iter().flat_map(|window| &window.actions).find(|action| action.id == id).unwrap();
-        assert!(!action.in_palette, "{id}");
+        let (_, in_palette, _) = declared_verb(&definition, id).unwrap();
+        assert!(!in_palette, "{id}");
     }
     for (id, expected) in fixture["actions"].as_object().unwrap() {
-        let actions: Vec<_> = definition.window_kinds.iter().flat_map(|window| &window.actions).filter(|action| &action.id == id).collect();
-        assert!(!actions.is_empty(), "{id}");
-        for action in actions {
-            let actual: Vec<&str> = action.args.iter().map(|arg| arg.id.as_str()).collect();
-            let expected: Vec<&str> = expected.as_array().unwrap().iter().map(|arg| arg.as_str().unwrap()).collect();
-            assert_eq!(actual, expected, "{id}");
-        }
+        let (declared_args, _, _) = declared_verb(&definition, id).unwrap_or_else(|| panic!("{id} is declared"));
+        let actual: Vec<&str> = declared_args.iter().map(|arg| arg.id.as_str()).collect();
+        let expected: Vec<&str> = expected.as_array().unwrap().iter().map(|arg| arg.as_str().unwrap()).collect();
+        assert_eq!(actual, expected, "{id}");
     }
 }
 
@@ -505,4 +507,17 @@ fn retire_run(run: semio_plugin::ToolRunView) {
             drop(original.take_value());
         }
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    use semio_plugin::PluginApp as _;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry::<semio_plugin::EditorApp<crate::editor::grid2d::Grid2dEditor>>(|| semio_plugin::App { definition: crate::editor::grid2d::create_grid2d_editor(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "wfc.grid2d.artifact", &view, scope.cx()).await.expect("the artifact body renders");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }

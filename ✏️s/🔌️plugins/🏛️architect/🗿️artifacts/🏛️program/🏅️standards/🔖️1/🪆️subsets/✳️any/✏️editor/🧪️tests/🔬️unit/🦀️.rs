@@ -370,8 +370,8 @@ async fn set_active_example_is_declared_bridged_and_loads_the_document() {
     assert!(ARCHITECT_DOCUMENT_TOOL_IDS.contains(&"setActiveExample"), "setActiveExample takes the document reduce lane");
     let definition = create_architect_app();
     assert!(
-        definition.actions.iter().any(|action| action.id == "setActiveExample"),
-        "setActiveExample must sit in the app-level action roster, else the shell drops the navbar's boot dispatch"
+        definition.commands.iter().any(|command| command.id == "setActiveExample"),
+        "setActiveExample must sit in the app-level command roster, else the shell drops the navbar's boot dispatch"
     );
     let command = ArchitectPlayApp::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "demo" }))).clone()), None).expect("setActiveExample bridges");
     assert!(matches!(&command, ArchitectCommand::SetActiveExample(payload) if payload.example_id == "demo"));

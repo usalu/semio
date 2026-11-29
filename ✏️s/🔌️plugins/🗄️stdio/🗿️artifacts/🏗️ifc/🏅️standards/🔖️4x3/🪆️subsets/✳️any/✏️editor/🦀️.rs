@@ -161,6 +161,9 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         if body_key == MeshWindowKit::KIND_ID {
             return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree);
         }
+        if body_key == editing::ARTIFACT_TREE_BODY_KEY {
+            return editing::render_artifact_tree_provider(&crate::details::Ifc4x3DetailsProvider::new(doc.snapshot), view_state, IFC4X3_CONTROLLER).map(semio_plugin::built_to_component_tree);
+        }
         if body_key != editing::SNAPSHOT_DETAILS_BODY_KEY {
             return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")));
         }
@@ -229,7 +232,7 @@ impl editing::SnapshotEditingEditor for Ifc4x3AnyEditor {
 pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
     let mode = semio_plugin::ModeDefinition { id: "edit".into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() };
     let layout = editing::snapshot_details_split_layout(MeshWindowKit::KIND_ID);
-    editing::snapshot_edit_actions_with(
+    editing::snapshot_edit_commands_with(
         semio_plugin::Editor::builder(IFC4X3_ANY_DIALECT)
             .document(["stdio", "ifc4x3"])
             .icon_id("box")
@@ -239,7 +242,7 @@ pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
             .window_kind_def(editing::snapshot_details_window_definition())
             .default_layout(layout),
     )
-    .action_with(template_factory::action())
+    .command(template_factory::command())
     .action_interactive_job(APPLY_TEMPLATE_ACTION, semio_plugin::InteractiveJobClassification::Migrated)
     .build_definition()
 }
@@ -250,3 +253,16 @@ pub(crate) mod tree_probe;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_ifc4x3_any_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::Ifc4x3AnyEditor>(&definition, &(<super::Ifc4x3AnyEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

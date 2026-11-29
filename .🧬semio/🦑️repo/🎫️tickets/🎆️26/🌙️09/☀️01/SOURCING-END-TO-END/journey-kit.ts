@@ -89,6 +89,70 @@ export async function recordNotices(page: Page) {
 /** 📣️ The notices recorded by {@link recordNotices}, as `{ code: text }`. */
 export const noticesSeen = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { __notices?: Record<string, string> }).__notices }));
 
+/** 🪟️ The part of a Grid pane a pointer gesture can start and end in: the pane box spans the whole viewport under the navbar and footer, so the window's Actions chip row above and its utility bar below are excluded. */
+export async function gridArea(grid: Locator) {
+  const box = (await grid.boundingBox())!;
+  return { x: box.x, y: box.y + 100, width: box.width, height: box.height - 230 };
+}
+
+/** 🎛️ The footer Command panel category tab (`command.category.<category>`) of every verb the sourcing editor offers as a Command; document and transfer verbs are no window Actions any more. */
+export const commandCategories = { curationSetCount: "document", stockFromCatalogue: "document", setActiveExample: "document", exportArtifactDocument: "transfer", importArtifactDocument: "transfer", saveArtifactFile: "transfer", openArtifactFile: "transfer" } as const;
+export type CommandId = keyof typeof commandCategories;
+export const isCommand = (id: string): id is CommandId => id in commandCategories;
+
+/** 🎛️ Drives the footer Command panel through its accessible controls: opens the panel, returns from a staged form, selects the category tab and presses the command row; {@link commandForm} fills and executes a staged form.
+ * @see ./journey-kit.ts */
+export function commandKit(page: Page, settle: (ms?: number) => Promise<void>, eventually: (check: () => Promise<void>, timeout?: number) => Promise<unknown>) {
+  const row = (id: string) => page.locator(`[id^="command."][id$=".${id}"]:not([id^="command.category."])`).first();
+  const visible = (selector: string) => page.locator(selector).first().isVisible().catch(() => false);
+  const execute = (id: string) => page.locator(`[id^="command-"][id$=".${id}-execute"]`).first();
+  const open = async (id: CommandId) => {
+    const tab = `[id="command.category.${commandCategories[id]}"]`;
+    if (!(await visible(tab))) await page.locator('[id="framework.category.command"]').click();
+    await eventually(async () => assert.ok(await visible(tab), `Command panel category ${commandCategories[id]} not visible`));
+    await page.locator(tab).click();
+    await eventually(async () => assert.ok(await row(id).isVisible() || await execute(id).isVisible(), `command ${id} not listed in ${commandCategories[id]}`));
+    if (await execute(id).isVisible()) return;
+    await row(id).click();
+    await settle(900);
+  };
+  const commandForm = async (id: CommandId, args: Record<string, string | number>) => {
+    await open(id);
+    await eventually(async () => assert.ok(await execute(id).isVisible(), `no staged form for ${id}`));
+    const field = (name: string) => page.locator(`[id^="command."][id$=".${id}.arg.${name}.input"]`).first();
+    for (const input of await page.locator(`input[id^="command."][id*=".${id}.arg."][id$=".input"]`).all()) {
+      const name = /\.arg\.(.+)\.input$/u.exec((await input.getAttribute("id"))!)![1]!;
+      if (!(name in args)) await input.fill("");
+    }
+    for (const [name, value] of Object.entries(args)) {
+      if ((await field(name).getAttribute("role")) === "combobox") { await field(name).click(); await page.getByRole("option").nth(Number(value)).click(); }
+      else await field(name).fill(String(value));
+    }
+    await settle(300);
+    await execute(id).click();
+    await settle(1200);
+  };
+  const focused = () => page.evaluate(() => { const element = document.activeElement as HTMLElement | null; return { id: element?.id ?? "", role: element?.getAttribute("role") ?? "", name: (element?.innerText ?? "").replace(/\s+/gu, " ").trim() }; });
+  const keyboardOpen = async (id: CommandId) => {
+    const category = commandCategories[id], tab = `[id="command.category.${category}"]`;
+    if (!(await visible(tab))) { await page.locator('[id="framework.category.command"]').focus(); await page.keyboard.press("Enter"); }
+    await eventually(async () => assert.ok(await visible(tab), `Command panel category ${category} not visible`));
+    await page.locator(tab).focus();
+    await page.keyboard.press("Enter");
+    await eventually(async () => assert.ok(await row(id).isVisible() || await execute(id).isVisible(), `command ${id} not listed in ${category}`));
+    if (await execute(id).isVisible()) return focused();
+    await page.locator('[id^="command.app"][role=treeitem][tabindex="0"]').first().focus();
+    await page.keyboard.press("Home");
+    for (let step = 0; step < 12 && !(await focused()).id.endsWith(`.${id}`); step++) { await page.keyboard.press("ArrowDown"); await settle(150); }
+    const reached = await focused();
+    assert.ok(reached.id.endsWith(`.${id}`), `the arrow keys never reached ${id}: ${JSON.stringify(reached)}`);
+    await page.keyboard.press("Enter");
+    await settle(900);
+    return reached;
+  };
+  return { open, keyboardOpen, commandForm, row, execute };
+}
+
 /** 📎️ Attaches `folder` through the sync status menu and waits for the first sync; a folder remembered by an earlier step is forgotten first. */
 export async function attachFolder(s: { page: Page; settle: (ms?: number) => Promise<void> }, folder: string) {
   const forget = s.page.locator("#s-folder-forget");

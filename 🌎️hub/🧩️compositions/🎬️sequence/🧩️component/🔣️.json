@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "sequence",
-    "label": "Sequence",
+    "label": {
+      "native": { "en": "Sequence", "de": "Sequenz" },
+      "reuse": { "en": "Sequence", "de": "Sequenz" }
+    },
     "version": "0.1.0",
     "apps": [
       {

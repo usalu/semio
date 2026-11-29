@@ -27,6 +27,7 @@ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️m
 semio-s-artifact-stdio-contract-assembly = { path = "../../🏗️assembly/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing = { path = "../../✏️editing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing-details = { path = "../../✏️editing/🪟️details/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-contract-editing-artifact-tree-view = { path = "../../✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing-patch = { path = "../../✏️editing/🩹️patch/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-list-delta = { path = "../../🪡️list-delta/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-media-export = { path = "../../🎬️media-export/📦️packages/🦀️rust" }
@@ -39,6 +40,10 @@ semio-s-artifact-stdio-contract-wire = { path = "../../🧾️payload-wire/📦�
 [[test]]
 name = "details_arena_headroom"
 path = "../../🧪️tests/🎟️details-arena-headroom/🦀️.rs"
+
+[[test]]
+name = "details_node_budget"
+path = "../../🧪️tests/🧮️details-node-budget/🦀️.rs"
 
 [[test]]
 name = "table_arena_headroom"

@@ -27,7 +27,7 @@ import { join, resolve } from "node:path";
 import type { BrowserContext, Page } from "playwright";
 import { PLAYWRIGHT_MODULE_SPECIFIER } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import {ensureRepositoryBrowserPathV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts";
-import { FAULT, NOISE, awaitBeacon, click, dismissIntroduction, mutateUndoRedo, readMatrixPins, readShell, unfoldActionsRail, withDevServe, type MatrixRenderedEdit } from "@semio-tech/framework-os-dev/testing/program-matrix";
+import { FAULT, NOISE, awaitBeacon, click, clickCommandRow, dismissIntroduction, mutateUndoRedo, readMatrixPins, readShell, unfoldActionsRail, withDevServe, type MatrixRenderedEdit } from "@semio-tech/framework-os-dev/testing/program-matrix";
 import { acceptanceCheckResult, publishAcceptanceCheckResult, withAcceptanceRecord } from "@semio-tech/repo-test/acceptance/orchestration";
 
 //#region 🔖️Journey
@@ -145,13 +145,13 @@ function kindChoiceOf(value: string): { kindId: string; plugin: string; value: s
   }
 }
 
-/** 🔎️ The kinds the space index's staged `createArtifact` form offers: each option's encoded choice, read from a native
+/** 🔎️ The kinds the space index's staged `createArtifact` command form offers: each option's encoded choice, read from a native
  * `<select>` or — when the form renders the choice as a combobox — from the listbox it opens (closed again after). */
 export async function stagedKinds(page: Page): Promise<{ kindId: string; plugin: string; value: string }[]> {
-  const native = await page.evaluate(() => [...document.querySelectorAll('[data-slot="window-action-pane"] select option, select option')].map((element) => (element as HTMLOptionElement).value));
+  const native = await page.evaluate(() => [...document.querySelectorAll('[id^="command."][id$=".arg.kindChoice"] option, select option')].map((element) => (element as HTMLOptionElement).value));
   const fromNative = native.map(kindChoiceOf).filter((choice) => choice !== null);
   if (fromNative.length > 0) return fromNative;
-  const trigger = page.locator('[data-slot="window-action-pane"] [id$=".arg.kindChoice"] [role="combobox"], [data-slot="window-action-pane"] button#kindChoice').first();
+  const trigger = page.locator('[id^="command."][id$=".arg.kindChoice"] [role="combobox"], button#kindChoice').first();
   if ((await trigger.count()) === 0) return [];
   await trigger.click({ force: true, timeout: 8_000 }).catch(() => undefined);
   await page.locator('[role="option"]').first().waitFor({ state: "visible", timeout: 8_000 }).catch(() => undefined);
@@ -214,30 +214,26 @@ export async function openSweepSpace(page: Page, options: HubDocumentSweepOption
   return `the space index never mounted at /spaces/${space.id}`;
 }
 
-/** 🌱️ Stages `createArtifact` with a name and the kind picked by its encoded choice; answers the submit outcome. */
+/** 🌱️ Stages the `createArtifact` command of the space (its footer command row) with a name and the kind picked by its encoded choice; answers the submit outcome. */
 export async function createKind(page: Page, kindValue: string, name: string): Promise<string> {
-  const createRow = page.locator('[data-slot="window-action-pane"] [id="action.createArtifact"]').first();
-  if ((await createRow.count()) === 0) return "no action.createArtifact row";
-  await createRow.click({ force: true }).catch(() => undefined);
-  await page.waitForTimeout(2_000);
-  await page.evaluate(() => {
-    for (const element of document.querySelectorAll('[data-slot="window-action-pane"] [aria-expanded="false"]')) if (/create artifact|artefakt anlegen/iu.test(element.textContent ?? "")) (element as HTMLElement).click();
-  });
-  await page.waitForTimeout(800);
-  const input = page.locator('[data-slot="window-action-pane"] [id$=".arg.name"]:is(input,textarea), [data-slot="window-action-pane"] [id$=".arg.name"] :is(input,textarea)').first();
+  const input = page.locator('[id^="command."][id$=".arg.name"]:is(input,textarea), [id^="command."][id$=".arg.name"] :is(input,textarea)').first();
+  if ((await input.count()) === 0) {
+    if ((await clickCommandRow(page, "createArtifact")) === "absent") return "no command.createArtifact row";
+    await page.waitForTimeout(2_000);
+  }
   if ((await input.count()) === 0) return "no name field";
   await input.fill(name);
-  const select = page.locator('[data-slot="window-action-pane"] select[id$=".arg.kindChoice"], select').filter({ has: page.locator(`option[value="${kindValue.replace(/"/gu, '\\"')}"]`) }).first();
+  const select = page.locator('[id^="command."][id$=".arg.kindChoice"]:is(select), select').filter({ has: page.locator(`option[value="${kindValue.replace(/"/gu, '\\"')}"]`) }).first();
   if ((await select.count()) > 0) await select.selectOption(kindValue).catch(() => undefined);
   else {
-    const trigger = page.locator('[data-slot="window-action-pane"] [id$=".arg.kindChoice"] [role="combobox"], [data-slot="window-action-pane"] button#kindChoice').first();
+    const trigger = page.locator('[id^="command."][id$=".arg.kindChoice"] [role="combobox"], button#kindChoice').first();
     await trigger.focus().catch(() => undefined);
     await page.keyboard.press("Enter");
     await page.waitForTimeout(800);
     await page.locator(`[role="option"][data-value="${kindValue.replace(/"/gu, '\\"')}"]`).first().click({ force: true }).catch(() => undefined);
   }
   await page.waitForTimeout(500);
-  for (const selector of ['[data-slot="window-action-pane"] [id$=".action.createArtifact.execute"]', '[id$=".action.createArtifact.execute"]', '[id$="createArtifact.execute"]']) {
+  for (const selector of ['[id^="command-"][id$="createArtifact-execute"]']) {
     const outcome = await click(page, selector);
     if (outcome !== "absent") return outcome;
   }
@@ -280,6 +276,7 @@ async function sweepKind(page: Page, kind: { kindId: string; plugin: string; val
   row.openedWindows = opened;
   if (opened.length > 0 && options.cancel === null) {
     const verb = pins.hubKindVerbs[kind.kindId] ?? pins.pluginVerbs[kind.plugin];
+    const asCommand = verb !== undefined && (pins.hubKindVerbs[kind.kindId] !== undefined ? pins.hubKindCommands[kind.kindId] === true : pins.commandVerbs[`${kind.plugin}.${verb}`] === true);
     const pre = pins.hubKindPre[kind.kindId];
     if (pre) {
       await unfoldActionsRail(page);
@@ -291,7 +288,8 @@ async function sweepKind(page: Page, kind: { kindId: string; plugin: string; val
     const renderedEdits: Record<string, MatrixRenderedEdit> = {};
     for (const [editKey, edit] of Object.entries(pins.pluginEdits)) if (editKey.startsWith(`${kind.plugin}.`)) renderedEdits[`${kind.kindId}.${editKey.slice(kind.plugin.length + 1)}`] = edit;
     const refusals: string[] = [];
-    const result = await mutateUndoRedo(page, refusals, kind.kindId, verb ? { [kind.kindId]: verb } : {}, args, renderedEdits, pins.liveId, 6);
+    const commands: Record<string, true> = asCommand && verb !== undefined ? { [`${kind.kindId}.${verb}`]: true } : {};
+    const result = await mutateUndoRedo(page, refusals, kind.kindId, verb ? { [kind.kindId]: verb } : {}, args, renderedEdits, commands, pins.liveId, 6);
     const edits = ("edits" in result ? result.edits : []) as number[];
     Object.assign(row, { verb: result.mutation, verbDetail: result.mutationDetail, railRows: result.railRows, edits, refusals: refusals.slice(0, 5), ledgerTail: (await readShell(page)).ledger.slice(-4).map((entry) => entry.label) });
     row.cleanRoundTrip = edits.length === 4 && edits[1]! >= 1 && edits[2] === edits[1]! - 1 && edits[3] === edits[1];
@@ -355,8 +353,7 @@ export async function runHubDocumentSweep(repoRoot:string, options: HubDocumentS
     const probe: HubSweepRow = { kindId: "-", plugin: "-", pass: false, faults: [], notices: [] };
     const blocked = await openSweepSpace(page, options, probe);
     if (blocked) throw new Error(blocked);
-    await unfoldActionsRail(page);
-    await click(page, '[data-slot="window-action-pane"] [id="action.createArtifact"]');
+    if ((await clickCommandRow(page, "createArtifact")) === "absent") throw new Error("the space index offers no createArtifact command row");
     await page.waitForTimeout(2_000);
     const offered = await stagedKinds(page);
     const witnesses=selected?.witnesses;

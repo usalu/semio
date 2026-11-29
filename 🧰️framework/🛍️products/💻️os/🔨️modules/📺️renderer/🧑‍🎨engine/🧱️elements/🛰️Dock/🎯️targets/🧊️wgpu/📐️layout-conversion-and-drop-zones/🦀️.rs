@@ -328,7 +328,7 @@ pub fn drop_zone_indicator_rect(zone: &DockDropZone, tab_bars: &[(DockPath, Wind
                 })
                 .collect();
             let [x, y, w, h] = insert_slot(DropRect::from_frame([tab_bar.x, tab_bar.y, tab_bar.w, tab_bar.h]), &items, *index as i64).frame();
-            Some(Rect::new(x, y, w, h))
+            Rect::new(x, y, w, h).intersection(*tab_bar)
         }
         DockDropZone::Split { stack_path, side } => {
             let (_, body, _) = bodies.iter().find(|(path, _, _)| path == stack_path)?;
@@ -348,7 +348,7 @@ pub fn dock_cap_depth(theme: &Theme) -> f32 {
 }
 
 pub fn stack_tab_bar_rect(bounds: Rect, theme: &Theme) -> Rect {
-    Rect::new(bounds.x, bounds.y, bounds.w, dock_cap_depth(theme))
+    Rect::new(bounds.x, bounds.y, bounds.w, dock_cap_depth(theme).min(bounds.h))
 }
 
 pub(super) fn collect_stack_tab_bars(node: &DockNode, bounds: Rect, path: &[usize], theme: &Theme, out: &mut Vec<(DockPath, Rect)>) {

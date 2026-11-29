@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.surface.extrude-crv",
   "version": "1.0.0",
-  "label": "Extrude Curve",
-  "description": "Typology produced by surface.extrude-crv.",
+  "label": {
+    "native": { "en": "Extrude Curve", "de": "Kurve extrudieren" },
+    "reuse": { "en": "Extrude Curve", "de": "Kurve extrudieren" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by surface.extrude-crv.", "de": "Typologie, die von surface.extrude-crv erzeugt wird." },
+    "reuse": { "en": "Typology produced by surface.extrude-crv.", "de": "Typologie, die von surface.extrude-crv erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["surface.extrudeCrv"],
   "primitiveKinds": ["solid"]

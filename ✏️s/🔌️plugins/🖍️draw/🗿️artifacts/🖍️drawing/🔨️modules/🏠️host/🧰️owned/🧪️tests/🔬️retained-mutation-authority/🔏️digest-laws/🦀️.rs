@@ -211,7 +211,7 @@ fn retained_drawing_schema_digest_distinguishes_every_nested_semantic_field() {
         DrawingMutation::SetLayerBooleanOperation(SetLayerBooleanOperation { layer_id: id.clone(), boolean_operation: "intersection".into() }),
         DrawingMutation::UpdateLayerTraceParams(UpdateLayerTraceParams { layer_id: id.clone(), params: semio_s_artifact_draw_drawing_model::DrawingTraceParams { threshold: 0.25, simplify_epsilon: 0.5 } }),
         DrawingMutation::CreateLayer(CreateLayer { parent_id: Some("parent".into()), index: Some(2), layer: Box::new(baseline.clone()) }),
-        DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:(id.clone()),target:"copied-layer".into()}].into(), layer_id: id.clone() }),
+        DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:(id.clone()),target:"copied-layer".into()}].into(), layer_id: id.clone(), name_suffix: " copy".into() }),
         DrawingMutation::DeleteLayer(DeleteLayer { layer_id: id.clone() }),
         DrawingMutation::ReorderLayer(ReorderLayer { layer_id: id, parent_id: Some("parent".into()), index: 3 }),
     ];
@@ -265,7 +265,7 @@ fn retained_drawing_schema_digest_distinguishes_every_nested_semantic_field() {
         DrawingMutation::CreateLayer(CreateLayer { parent_id: None, index: None, layer: Box::new(baseline.clone()) }),
         DrawingMutation::CreateLayer(CreateLayer { parent_id: Some("parent".into()), index: Some(1), layer: Box::new(baseline.clone()) }),
     );
-    assert_mutation_digest_distinct(DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:("left".into()),target:"copied-layer".into()}].into(), layer_id: "left".into() }), DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:("right".into()),target:"copied-layer".into()}].into(), layer_id: "right".into() }));
+    assert_mutation_digest_distinct(DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:("left".into()),target:"copied-layer".into()}].into(), layer_id: "left".into(), name_suffix: " copy".into() }), DrawingMutation::DuplicateLayer(DuplicateLayer { identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:("right".into()),target:"copied-layer".into()}].into(), layer_id: "right".into(), name_suffix: " copy".into() }));
     assert_mutation_digest_distinct(DrawingMutation::DeleteLayer(DeleteLayer { layer_id: "left".into() }), DrawingMutation::DeleteLayer(DeleteLayer { layer_id: "right".into() }));
     assert_mutation_digest_distinct(
         DrawingMutation::ReorderLayer(ReorderLayer { layer_id: "layer".into(), parent_id: None, index: 0 }),

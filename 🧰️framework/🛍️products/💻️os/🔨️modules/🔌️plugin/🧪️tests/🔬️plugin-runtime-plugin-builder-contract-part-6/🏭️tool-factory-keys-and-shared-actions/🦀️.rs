@@ -114,6 +114,7 @@ pub fn instance_source() -> String {
         let controller_id = registry.test_controller_id().to_string();
         let mut app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry_on_bus(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), registry, platform.action_bus.clone(), protocol::ActorId(LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
+        PluginApp::bind_instance_id(&mut app, 1).await;
         let registered: std::collections::BTreeSet<String> = app.tools.test_registered_tool_keys()
             .into_iter()
             .map(|key| {
@@ -155,7 +156,7 @@ pub fn instance_source() -> String {
             "the only reason `hostEvent` may carry no factory is its host-driven route through the instance host-event ingress"
         );
         assert!(
-            instance_source().split_whitespace().collect::<String>().contains("ifmatches!(action,semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::EXPORT_MEDIA_FILE_ACTION_ID|semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID|semio_framework::NODE_GRAPH_FIT_ACTION_ID){returnErr((Fault::new(FaultOrigin::Framework,FaultCode::new(\"framework.document-transfer.shell-owned\")"),
+            instance_source().split_whitespace().collect::<String>().contains("ifshell_owned_verb(action){returnErr((Fault::new(FaultOrigin::Framework,FaultCode::new(\"framework.document-transfer.shell-owned\")")&&instance_source().split_whitespace().collect::<String>().contains("ifshell_owned_verb(command_id){returnErr((Fault::new(FaultOrigin::Framework,FaultCode::new(\"framework.document-transfer.shell-owned\")"),
             "the only reason the document transfer verbs may carry no factory is their shell-owned refusal at the head of `dispatch_action`"
         );
         assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID));
@@ -204,7 +205,7 @@ pub fn instance_source() -> String {
         let expected: [(&str, &str, std::any::TypeId, &'static str, usize); 12] = [
             ("copy", "framework.reserved.copy.v1", std::any::TypeId::of::<FrameworkCopyJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkCopyJobFactory<UnprovedFrameworkOwner>>(), 8_192),
             ("cut", "framework.reserved.cut.v1", std::any::TypeId::of::<FrameworkCutJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkCutJobFactory<UnprovedFrameworkOwner>>(), 8_192),
-            ("paste", "framework.reserved.paste.v1", std::any::TypeId::of::<FrameworkPasteJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkPasteJobFactory<UnprovedFrameworkOwner>>(), 1_048_576),
+            ("paste", "framework.reserved.paste.v1", std::any::TypeId::of::<FrameworkPasteJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkPasteJobFactory<UnprovedFrameworkOwner>>(), semio_framework::kernel::CLIPBOARD_PASTE_MAX_WIRE_BYTES),
             ("noteShellCommand", "framework.reserved.noteShellCommand.v1", std::any::TypeId::of::<FrameworkNoteShellCommandJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkNoteShellCommandJobFactory<UnprovedFrameworkOwner>>(), 65_536),
             (
                 "setHistoryCommandFilter",

@@ -3,12 +3,11 @@
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_modes::windows::config as window_config;
-use semio_s_artifact_cad_cad_kit::cad_pane_id_from_surface_id;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_inferences::{cad_camera_distance, cad_camera_projection_config, cad_camera_set_projection_config};
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
 use semio_framework_value::DslValue;
-use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId};
+use semio_s_artifact_cad_cad_model::snapshot::CadCamera;
 use semio_plugin::{apply_world3d_projection_action, world3d_projection_action_moves_pose, world3d_projection_pose};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -26,10 +25,9 @@ pub mod set_camera {
     }
 
     pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let _surface = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_surface_id);
         let mut config = window_config::current(cfg);
         config.camera = payload.camera.clone();
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetCamera
@@ -49,7 +47,6 @@ pub mod set_projection {
     }
 
     pub fn handle(payload: &SetProjection, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let _surface = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_surface_id);
         let mut config = window_config::current(cfg);
         let mut camera = config.camera.clone();
         let mut projection_config = cad_camera_projection_config(&camera);
@@ -65,7 +62,7 @@ pub mod set_projection {
         }
         cad_camera_set_projection_config(&mut camera, &projection_config);
         config.camera = camera;
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetProjection
@@ -85,7 +82,6 @@ pub mod set_projection_param {
     }
 
     pub fn handle(payload: &SetProjectionParam, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let _surface = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_surface_id);
         let mut config = window_config::current(cfg);
         let mut camera = config.camera.clone();
         let mut projection_config = cad_camera_projection_config(&camera);
@@ -101,7 +97,7 @@ pub mod set_projection_param {
         }
         cad_camera_set_projection_config(&mut camera, &projection_config);
         config.camera = camera;
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetProjectionParam

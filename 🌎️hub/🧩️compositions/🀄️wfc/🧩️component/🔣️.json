@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "wfc",
-    "label": "WFC",
+    "label": {
+      "native": { "en": "WFC", "de": "WFC" },
+      "reuse": { "en": "WFC", "de": "WFC" }
+    },
     "version": "0.1.0",
     "apps": [
       {

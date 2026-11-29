@@ -31,9 +31,9 @@ async fn one_click_places_the_first_family_free_standing_and_the_tool_goes_on_pl
     let mut rig = Rig::plan(UTILITY, furnished());
     let first = rig.down(2.0, 2.0);
     let component = created(&first);
-    assert_eq!((component.family.as_str(), component.storey.as_str(), component.name.as_str()), ("fam-table", "st-ground", "Table 1"));
+    assert_eq!((component.family.as_str(), component.storey.as_str(), component.name.as_str()), ("fam-table", "st-ground", "Dining table 1"));
     assert_eq!((component.position, component.elevation, component.rotation, component.mirrored, component.host.clone(), component.system), (Point2 { x: 2.0, y: 2.0 }, 0.0, 0.0, false, None, None));
-    assert_eq!(created(&rig.down(5.0, 3.0)).name, "Table 2");
+    assert_eq!(created(&rig.down(5.0, 3.0)).name, "Dining table 2");
     assert_eq!(rig.snapshot.components.len(), 2, "the model holds both instances");
 }
 
@@ -48,7 +48,7 @@ async fn moving_shows_the_ghost_of_the_family_and_never_writes() {
     let xs: Vec<f64> = ring.corners().iter().map(|corner| corner[0]).collect();
     let width = xs.iter().cloned().fold(f64::MIN, f64::max) - xs.iter().cloned().fold(f64::MAX, f64::min);
     assert!(close(width, 1.61), "the ghost of the table is as wide as its solids (the legs overhang the top by 5 mm), got {width}");
-    assert!(rig.preview.marks.iter().any(|mark| mark.shape == Shape::Label && mark.text.starts_with("Table")), "the label names the family");
+    assert!(rig.preview.marks.iter().any(|mark| mark.shape == Shape::Label && mark.text.starts_with("Dining table")), "the label names the family");
 }
 
 #[semio_framework_async_macros::async_test]

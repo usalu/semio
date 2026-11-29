@@ -1,7 +1,6 @@
 //! 🥫️ Analytic results for coaxial cylindrical primitives.
 
-use super::{empty_result, unsupported, ValueError};
-use crate::BooleanOp;
+use super::{empty_result, unsupported, BooleanOp, ValueError};
 use semio_framework_3d_brep_construction::primitives::SolidPrimitive;
 use semio_framework_3d_brep_representation::contract::AnnularRevolution;
 use semio_framework_3d_brep_tolerance::Tol;

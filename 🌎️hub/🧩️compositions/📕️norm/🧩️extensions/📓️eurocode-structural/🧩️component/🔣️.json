@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "norm-eurocode-structural",
-    "label": "Norm Eurocode Structural",
+    "label": {
+      "native": { "en": "Norm Eurocode Structural", "de": "Norm Eurocode Tragwerke" },
+      "reuse": { "en": "Norm Eurocode Structural", "de": "Norm Eurocode Tragwerke" }
+    },
     "version": "0.1.0",
     "apps": [
       {

@@ -103,11 +103,12 @@ export type Species = {
   sway: { periodS: number; breezeMS: number; galeMS: number; gustPeak: number; lean: Record<0 | 1 | 2 | 3 | 4, number> };
   cd: { breeze: number; gale: number; stem: number };
   poses: PoseSpec[];
+  fruitReference?: string;
   texts: SpeciesTexts;
 };
 
 /** 🧍️ A named pose beyond the computed wind state: thermal binding scales, lean factors and loads. */
-export type PoseSpec = { id: string; title: Text; description: Text; windMS: number; leanFactor: number; snowKgM2?: number; sun: Record<string, number>; wet?: number; emitters: { sun: number; shade: number } };
+export type PoseSpec = { id: string; title: Text; description: Text; windMS: number; leanFactor: number; snowKgM2?: number; fruitKgM2?: number; sun: Record<string, number>; wet?: number; emitters: { sun: number; shade: number } };
 
 /** 📝️ The species words that the decisions of every scale reuse. */
 export type SpeciesTexts = { crown: Text; stem: Text; limbs: Text; leaf: Text; bark: Text; omitted500: Text; omitted200: Text };

@@ -201,12 +201,14 @@ interface ActionProps extends Omit<React.ComponentProps<"button">, "children"> {
   icon: ControlIcon;
   text?: string;
   id?: string;
+  /** 🔘️ A toggle action's state, announced as `aria-pressed`; leave unset for a plain action. */
+  pressed?: boolean;
 }
 
 /**
  * 📦️ Action holds the data fields for a Action record.
  **/
-function Action({ className, id, icon, text, as = "button", loading = false, waiting = false, ref, ...props }: ActionProps) {
+function Action({ className, id, icon, text, pressed, as = "button", loading = false, waiting = false, ref, ...props }: ActionProps) {
   const borderRef = useSharedBorderFrameRef(ref);
   const level = useLevel();
   const Comp = as;
@@ -229,6 +231,7 @@ function Action({ className, id, icon, text, as = "button", loading = false, wai
       id={id}
       aria-label={ariaLabel}
       aria-busy={loading || waiting || undefined}
+      aria-pressed={pressed}
       title={tooltipText}
       data-level={level}
       className={cn(

@@ -3,10 +3,12 @@
 use crate::editor::sequence::terminology::SequenceLabels;
 use crate::editor::sequence::host::{control_slots, is_control_kind};
 use crate::editor::sequence::editor_vocabulary::SEQUENCE_INTERACTION_STEPS;
-use crate::editor::sequence::editor_vocabulary::{sequence_action, ui_label, ui_value_map, ui_value_text, SEQUENCE_INTERACTION_GRANULARITY, SEQUENCE_PLAY_APP_ID};
+use crate::editor::sequence::editor_vocabulary::{ui_label, ui_value_map, ui_value_text, SEQUENCE_INTERACTION_GRANULARITY, SEQUENCE_PLAY_APP_ID};
 use crate::{SequenceHostSnapshot, SequenceStep};
-use semio_plugin::plugin_app_close_prelude::{Trigger};
+use semio_plugin::plugin_app_close_prelude::RowActionPlacement;
 use semio_plugin::{Buildable, HasBase, HasChildren};
+use semio_plugin::row_action;
+use semio_plugin::row_target;
 use semio_plugin::tree_item_desc;
 use semio_plugin::tree_window_item;
 use semio_plugin::BuiltNode;
@@ -51,17 +53,17 @@ fn slot_label<'a>(slot_name: &'a str, labels: &SequenceLabels) -> &'a str {
     }
 }
 
-/// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: item ids are the SAME canonical raw
-/// step ids `SequencePlayApp::interaction_topology` declares for the "steps" domain (and the main
-/// node-graph canvas's own `NodeGraphNodeRecord.id`) — the framework stamps this tree's
-/// selection/hover presence from that domain (`.interaction_domain`) and prunes stale ids through
-/// that same topology, so no per-item click action is declared here anymore (clicks are translated
-/// into `interactionSelect` generically)?.
+/// 🕹️ Item ids are the SAME canonical raw step ids `SequencePlayApp::interaction_topology` declares for the "steps"
+/// domain (and the main node-graph canvas's own `NodeGraphNodeRecord.id`) — the framework stamps this tree's
+/// selection/hover presence from that domain and clicks are translated into `interactionSelect` generically.
 ///
-/// 🪟️ Only the control-flow SLOT rows are windowed ([`tree_window_item`]): a slot holds an unbounded
-/// number of child steps at every depth, while a control step's own children are a closed set (its
-/// collapse `toggle` plus the one or two slots [`control_slots`] declares), so the toggle stays a
-/// fixed child control of the step row rather than competing with a window.
+/// 🌲️ A control step's collapse is the tree's own disclosure (`default_open`). Because `collapsed` is also a document
+/// field the canvas honours, `setStepCollapsed` stays reachable as the control row's per-entity row action on the
+/// row's ONE target, which names the step and activates nothing.
+///
+/// 🪟️ Only the control-flow SLOT rows are windowed ([`tree_window_item`]): a slot holds an unbounded number of child
+/// steps at every depth, while a control step's own children are the closed set of the one or two slots
+/// [`control_slots`] declares.
 fn build_step_tree_item(step: &SequenceStep, host_snapshot: &SequenceHostSnapshot, labels: &SequenceLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let mut builder = ui::tree_item(ui_label(format!("{} ({})", step.id, step.kind))?)
         .try_id(&step.id)
@@ -70,20 +72,6 @@ fn build_step_tree_item(step: &SequenceStep, host_snapshot: &SequenceHostSnapsho
         .granularity(UiText::try_from_str(SEQUENCE_INTERACTION_GRANULARITY).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "sequence step granularity admission failed"))?);
     if is_control_kind(&step.kind) {
         let mut children = UiFixedList::<BuiltNode>::default();
-        let action_args = ui_value_map([("id", ui_value_text(&step.id)?)])?;
-        let (action, args) = sequence_action("setStepCollapsed", Some(action_args))?;
-        let toggle = ui::toggle(!step.collapsed)
-            .icon(UiText::try_from_str(if step.collapsed { "chevron-right" } else { "chevron-down" }).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse icon admission failed"))?)
-            .try_id(format!("sequence-play-document.collapse.{}", step.id))
-            .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse id admission failed"))?;
-        let toggle = match args {
-            Some(args) => toggle.try_on_with(Trigger::Change, action, args),
-            None => toggle.try_on(Trigger::Change, action),
-        }
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse action admission failed"))?
-        .try_build()
-        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse control admission failed"))?;
-        children.try_push(toggle).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse child admission failed"))?;
         for slot_name in control_slots(&step.kind) {
             let slot_id = format!("sequence-play-document.slot.{}.{}", step.id, slot_name);
             let nested: Vec<&SequenceStep> = host_snapshot.steps.iter().filter(|entry| entry.slot.as_ref().is_some_and(|slot| slot.owner == step.id && slot.name == *slot_name)).collect();
@@ -96,7 +84,13 @@ fn build_step_tree_item(step: &SequenceStep, host_snapshot: &SequenceHostSnapsho
             let slot = tree_window_item(windows, slot_item, &slot_id, true, &nested, |entry| build_step_tree_item(entry, host_snapshot, labels, windows))?;
             children.try_push(slot).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence slot list admission failed"))?;
         }
-        builder = builder.default_open(!step.collapsed).try_children(children).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence control children admission failed"))?;
+        let toggle = row_action(if step.collapsed { "chevron-right" } else { "chevron-down" }, if step.collapsed { labels.expand.as_str() } else { labels.collapse.as_str() }, "setStepCollapsed", RowActionPlacement::Row)?;
+        builder = builder
+            .target(row_target(SEQUENCE_PLAY_APP_ID, Some(ui_value_map([("id", ui_value_text(&step.id)?)])?), None)?)
+            .try_row_action(toggle)
+            .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence collapse row action admission failed"))?
+            .default_open(!step.collapsed)
+            .try_children(children).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence control children admission failed"))?;
     }
     builder.try_build().map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "sequence step row admission failed"))
 }

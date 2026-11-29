@@ -1,6 +1,7 @@
 /** 🎨️ Typologies: specs, display styles, construct kits, and the attribute and property definitions that apply to them. */
 import { typologyStyleCache, modelDefinitionTypologyCatalog, modelDefinitionAttributeCatalog, modelDefinitionPropertyCatalog, type TypologyStylePatternKind, type TypologyStylePatternSpec, type ResolvedTypologyStyle, type TypologyConstructKit, typologyConstructKitByInteractionCache } from "../📥️definition-catalog/🟦️.ts";
 import type { ModelEntityKind, TypologyPrimitiveKind } from "../🟦️.ts";
+import { type LocalizedLabel, localizedLabelAssetName, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 /** 🎨️ Optional authored display style on a typology asset. */
 export interface TypologyStyleSpec {
@@ -15,8 +16,8 @@ export interface TypologySpec {
   readonly schema: "spatial.typology";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly primitiveKinds: readonly TypologyPrimitiveKind[];
   readonly actions: readonly string[];
   readonly interactions: readonly string[];
@@ -99,15 +100,17 @@ export function parseTypologySpec(raw: unknown): TypologySpec | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.typology") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   const actions = Array.isArray(r.actions) ? r.actions.filter((row): row is string => typeof row === "string") : [];
   const interactions = Array.isArray(r.interactions) ? r.interactions.filter((row): row is string => typeof row === "string") : [];
   return {
     schema: "spatial.typology",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     primitiveKinds: parseTypologyPrimitiveKinds(r.primitiveKinds, r.id),
     actions,
     interactions,
@@ -259,10 +262,10 @@ function typologyObjectPascalFromLabel(label: string): string {
 }
 
 /** 🧭️ Stable ids: three `construct*From*` actions and one `construct*` interaction. */
-function typologyConstructAssetIds(typology: string, label: string): TypologyConstructKit & { readonly construct: string } {
+function typologyConstructAssetIds(typology: string, label: LocalizedLabel): TypologyConstructKit & { readonly construct: string } {
   const parts = typology.split(".");
   const prefix = parts.length > 1 ? `${parts.slice(0, -1).join(".")}.` : "";
-  const pascal = typologyObjectPascalFromLabel(label);
+  const pascal = typologyObjectPascalFromLabel(localizedLabelAssetName(label));
   const interaction = `${prefix}construct${pascal}`;
   return {
     typology,
@@ -297,8 +300,8 @@ export interface AttributeDefinitionSpec {
   readonly schema: "spatial.attribute";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly field: string;
   readonly targets: readonly string[];
   readonly value: unknown;
@@ -310,7 +313,9 @@ export function parseAttributeDefinitionSpec(raw: unknown): AttributeDefinitionS
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.attribute") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   if (typeof r.field !== "string" || !Array.isArray(r.targets) || r.targets.length === 0) return null;
   if (!("value" in r)) return null;
   const selector = r.geometrySelector;
@@ -319,8 +324,8 @@ export function parseAttributeDefinitionSpec(raw: unknown): AttributeDefinitionS
     schema: "spatial.attribute",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     field: r.field,
     targets: r.targets as string[],
     value: r.value,
@@ -333,8 +338,8 @@ export interface PropertyDefinitionSpec {
   readonly schema: "spatial.property";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly unit?: string;
   readonly sources?: Readonly<Record<string, unknown>>;
   readonly output?: Readonly<Record<string, unknown>>;
@@ -345,13 +350,15 @@ export function parsePropertyDefinitionSpec(raw: unknown): PropertyDefinitionSpe
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.property") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   return {
     schema: "spatial.property",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     unit: typeof r.unit === "string" ? r.unit : undefined,
     sources: r.sources && typeof r.sources === "object" ? (r.sources as Record<string, unknown>) : undefined,
     output: r.output && typeof r.output === "object" ? (r.output as Record<string, unknown>) : undefined,

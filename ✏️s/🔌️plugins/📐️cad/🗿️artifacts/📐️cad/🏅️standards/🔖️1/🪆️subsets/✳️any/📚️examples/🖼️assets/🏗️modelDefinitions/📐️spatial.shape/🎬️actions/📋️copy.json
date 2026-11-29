@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "transform.copy",
   "version": "1.0.0",
-  "label": "Copy",
+  "label": {
+    "native": { "en": "Copy", "de": "Kopieren" },
+    "reuse": { "en": "Copy", "de": "Kopieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

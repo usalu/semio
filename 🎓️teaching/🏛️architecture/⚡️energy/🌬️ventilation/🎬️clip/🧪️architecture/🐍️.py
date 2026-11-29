@@ -31,6 +31,18 @@ def helpers(chapter):
     return scope
 
 
+class ZoneLabelLanguage(unittest.TestCase):
+    """🌍 Every zone label of the need chapter goes through tr(), so an English render shows no German word."""
+
+    def test_zone_label_arguments_are_translated_pairs(self):
+        tree = ast.parse((CHAPTERS / "❓️need" / "🐍️.py").read_text(encoding="utf-8"))
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "zone_labels"]
+        self.assertGreaterEqual(len(calls), 2)
+        for call in calls:
+            for argument in call.args[:2]:
+                self.assertTrue(isinstance(argument, ast.Call) and getattr(argument.func, "id", "") == "tr", ast.unparse(call))
+
+
 class VentilationArchitecture(unittest.TestCase):
     """🏛️ Geometry agrees with language-neutral dimensions and the drawing engine."""
 

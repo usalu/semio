@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import Ajv from "ajv";
 import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { atTestLevel } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { castManifestIssues, type CastIndex, type CastManifest } from "../../🔨️modules/📤️export/🎭️cast/🧬️schema/🟦️.ts";
 import { FLOW_STYLE } from "../../🔨️modules/🎨️depiction/🌊️flow-view/🟦️.ts";
 import { exportCast, isEntry, parseArguments, processAlive, watchParent } from "../../🔨️modules/📤️export/🎭️cast/🟦️.ts";
@@ -62,7 +63,7 @@ describe("🎭️ cast manifest schema", () => {
   });
 });
 
-describe("🎭️ cast export", { timeout: 60_000 }, () => {
+atTestLevel(describe, "quick")("🎭️ cast export", { timeout: 60_000 }, () => {
   let root: string;
   let indexes: readonly CastIndex[];
 

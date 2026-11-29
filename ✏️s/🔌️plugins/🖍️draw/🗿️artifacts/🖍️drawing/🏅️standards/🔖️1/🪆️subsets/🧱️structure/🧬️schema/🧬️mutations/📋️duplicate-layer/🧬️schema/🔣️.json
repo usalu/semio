@@ -7,7 +7,8 @@
   "required": [
     "mutation",
     "layerId",
-    "identities"
+    "identities",
+    "nameSuffix"
   ],
   "properties": {
     "mutation": {
@@ -33,6 +34,19 @@
         },
         "group": "target",
         "order": 10
+      }
+    },
+    "nameSuffix": {
+      "type": "string",
+      "x-semio-ui": {
+        "label": {
+          "en": "Name suffix",
+          "de": "Namenssuffix"
+        },
+        "description": {
+          "en": "The localized word appended to the copy's name, for example \" copy\".",
+          "de": "Das lokalisierte Wort, das an den Namen der Kopie angehängt wird, zum Beispiel \" Kopie\"."
+        }
       }
     },
     "identities": {

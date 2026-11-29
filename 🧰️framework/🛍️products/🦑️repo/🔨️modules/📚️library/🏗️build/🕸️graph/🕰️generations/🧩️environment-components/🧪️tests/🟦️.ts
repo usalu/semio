@@ -46,9 +46,10 @@ test("an environment change re-stales only the owners whose components changed: 
  expect(restampComponentValidEdgesV1({owners:{[world.records[1].name]:owners[world.records[1].name]},environment:"new",component:second,pending:[world.records[1].name]}).restamped,"an owner pending for inference is left to its wave").toEqual([]);
 });
 
-test("the flag is off by default and is switched by the policy or by the environment",()=>{
- expect(GENERATION_POLICY_V1.componentEdgeValidity).toBe(false);
- expect(componentEdgeValidityOnV1(GENERATION_POLICY_V1,{})).toBe(false);
+test("the flag is on by the declared policy and is switched by the policy or by the environment",()=>{
+ expect(GENERATION_POLICY_V1.componentEdgeValidity).toBe(true);
+ expect(componentEdgeValidityOnV1(GENERATION_POLICY_V1,{})).toBe(true);
+ expect(componentEdgeValidityOnV1({componentEdgeValidity:false},{})).toBe(false);
  expect(componentEdgeValidityOnV1({componentEdgeValidity:true},{})).toBe(true);
  expect(componentEdgeValidityOnV1(GENERATION_POLICY_V1,{SEMIO_GRAPH_COMPONENT_EDGES:"1"})).toBe(true);
 });

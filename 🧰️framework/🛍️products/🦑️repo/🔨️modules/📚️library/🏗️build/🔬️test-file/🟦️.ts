@@ -19,7 +19,12 @@ export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|
 /** 📋️ What a dry run prints: every route and nothing executed. */
 export type TestFilePlanV1=Readonly<{version:1;files:readonly TestFileRouteV1[]}>;
 /** 🧾️ The outcome of one file. */
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string}>;
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[]}>;
+/** 🚫️ One declared need of a test file that no machine could meet: a managed tool, a system tool or a condition of the machine. */
+export type TestFileUnmetV1=Readonly<{kind:"managed"|"system"|"condition";id:string}>;
+/** 🧰️ What one test file declares it needs to run at all: managed tools (provisioned through `repo tools setup` when missing), system tools (only found) and conditions of the machine.
+ * @see ./🧬️schema/🔣️.json */
+export type TestFileNeedV1=Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;
 /** 📤️ The structured result of one run. */
 export type TestFileResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;bail:boolean;counts:Readonly<{passed:number;failed:number;skipped:number;notRun:number}>;files:readonly TestFileRowV1[]}>;
 
@@ -30,6 +35,25 @@ export function readTestFilePolicyV1(value:unknown=policy):TestFilePolicyV1{
  const errors=validateJsonSchemaSubset({$ref:"#/definitions/Policy"},value,schema as never);
  if(errors.length)throw Error("test-file-policy-invalid:"+JSON.stringify(errors[0]));
  return value as TestFilePolicyV1;
+}
+
+/** 📍️ The checkout-relative files that define this tool: its policy and the schema that closes it. */
+export const TEST_FILE_TOOL_FILES_V1=Object.freeze({policy:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json",schema:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json"});
+
+/** 🛂️ The policy that judges the files of a checkout: the policy and schema the checkout itself holds, else the ones this tool ships. A land overlay holds the staged ones, so a staged test file is judged by the needs the stage declares (a need its overlay cannot meet leaves the file not verified) and never by the live table; a policy of the checkout that is unreadable or violates its schema is refused with the first problem named.
+ * @see ./🧬️schema/🔣️.json */
+export function readCheckoutTestFilePolicyV1(root:string):TestFilePolicyV1{
+ const read=(file:string):unknown=>{
+  try{return JSON.parse(readFileSync(resolve(root,file),"utf8"));}
+  catch(error){
+   if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;
+   throw refuseTestFileV1("invalid","policy.invalid",{file,reason:String(error instanceof Error?error.message:error).split("\n",1)[0]!.slice(0,toolPolicy.limits.errorCharacters)});
+  }
+ },rules=read(TEST_FILE_TOOL_FILES_V1.policy);
+ if(rules===undefined)return toolPolicy;
+ const [problem]=validateJsonSchemaSubset({$ref:"#/definitions/Policy"},rules,(read(TEST_FILE_TOOL_FILES_V1.schema)??schema) as never);
+ if(problem!==undefined)throw refuseTestFileV1("invalid","policy.invalid",{file:TEST_FILE_TOOL_FILES_V1.policy,reason:String(typeof problem==="string"?problem:(problem as {message?:string}).message??JSON.stringify(problem)).slice(0,toolPolicy.limits.errorCharacters)});
+ return rules as TestFilePolicyV1;
 }
 
 /** 🚩️ The option names the parser accepts, so the operations catalogue can be checked against it. */
@@ -148,6 +172,11 @@ export function testFileNarrowedSuiteV1(declared:ProcessTestSuiteV1,module:strin
  return Object.freeze({...rest,files:Object.freeze([module]),...(rest.typecheck==="none"?{}:{typecheckFiles:Object.freeze([module])})}) as ProcessTestSuiteV1;
 }
 
+/** 🧰️ The declared needs of one test file (root-relative path), `undefined` when it declares none. */
+export function testFileNeedV1(file:string,rules:TestFilePolicyV1=toolPolicy):TestFileNeedV1|undefined{
+ return (rules.needs.files as readonly TestFileNeedV1[]).find(row=>row.file===file);
+}
+
 /** 🧮️ Counts the rows of a run by status. */
 export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1["counts"]{
  const count=(status:TestFileRowV1["status"])=>rows.filter(row=>row.status===status).length;
@@ -183,10 +212,16 @@ export function renderTestFilePlanV1(plan:TestFilePlanV1,language:TestFileLangua
  return plan.files.map(route=>testFileTextV1(language,"plan.row",{file:route.file,mode:route.mode,suite:route.mode==="suite"?route.table+":"+route.suite:route.suite,typecheck:route.typecheck,seconds:Math.round(route.budgetMs/1000),extras:(route.python?testFileTextV1(language,"plan.extra-python"):"")+(route.vitestConfig?testFileTextV1(language,"plan.extra-vitest",{config:route.vitestRoot+"/"+route.vitestConfig}):"")+(route.launcher?testFileTextV1(language,"plan.extra-launcher",{launcher:route.launcher}):"")+(route.runsOnHost?"":testFileTextV1(language,"plan.extra-skipped"))})).join("\n");
 }
 
+/** 🗣️ Names the needs no machine met, in the chosen language. */
+export function testFileUnmetTextV1(language:TestFileLanguageV1,unmet:readonly TestFileUnmetV1[]):string{
+ return unmet.map(row=>testFileTextV1(language,row.kind==="managed"?"needs.managed":row.kind==="system"?"needs.system":"needs.condition",{id:row.id})).join(", ");
+}
+
 /** 🖨️ Renders a result: one line per file and the totals. */
 export function renderTestFileResultV1(result:TestFileResultV1,language:TestFileLanguageV1):string{
  const lines=result.files.map(row=>{
-  const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
+  const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
+  if(row.unverified!==undefined)return testFileTextV1(language,"row.not-verified",{file:row.file,suite:row.suite,missing:testFileUnmetTextV1(language,row.unverified)});
   return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):""):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
  });
  lines.push(testFileTextV1(language,result.status==="passed"?"totals.passed":"totals.failed",{...result.counts,seconds:result.seconds}));

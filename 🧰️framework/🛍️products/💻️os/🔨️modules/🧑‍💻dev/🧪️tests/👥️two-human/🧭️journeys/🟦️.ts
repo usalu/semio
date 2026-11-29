@@ -1,7 +1,7 @@
 /** 🧭️ The per-kind journeys of the two-human harness: the editor, the viewer and the cross-undo journey over one document, and the shared space seeded through the hub. */
 import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@semio-tech/framework/directory/io/text";
 import type { Page } from "playwright";
-import { clickUncovered, readMatrixPins, readShell } from "../../🧮️program-matrix/🟦️.ts";
+import { clickUncovered, clickVerbRow, isCommandVerb, readMatrixPins, readShell } from "../../🧮️program-matrix/🟦️.ts";
 import { hubProbeCall, hubProbeOpenDocument, hubProbeSignIn } from "@semio-tech/framework-os/modules/directory/testkit/client-probe";
 import { createSpaceCommandV1 } from "@semio-tech/framework/directory/spaces";
 import { type DirectorySpaceRole } from "@semio-tech/framework/directory/schema";
@@ -94,15 +94,20 @@ async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, 
     check("reload converges", converged !== null, { settled: settled.map(short), afterReload: [short(await docText(A)), short(await docText(B))], hubHead: await hubHead(options.hub, options.adminCapabilityFile, artifactId) });
 }
 
-/** 🏷️ The document surface a human's shell mounted (the navbar role chip's `data-app-id`, `<dialect>#editor|#viewer`), the
- * chip itself (`data-role` + its localized text), and what the shell tells the human about it: the chip's own description
- * (`title`) and the transient notices. */
-const surfaceReading = (page: Page): Promise<{ surfaces: string[]; chips: string[]; notices: string[] }> =>
-  page.evaluate(() => ({
-    surfaces: [...new Set([...document.querySelectorAll('[data-slot="surface-role-chip"][data-app-id]')].map((element) => element.getAttribute("data-app-id") ?? "").filter((id) => id.includes("#")))],
-    chips: [...document.querySelectorAll('[data-slot="surface-role-chip"]')].map((element) => `${element.getAttribute("data-role")}:${(element.textContent ?? "").trim()}`),
-    notices: [...document.querySelectorAll('[data-slot="surface-role-chip"][title], [data-semio-transient-notice]')].map((element) => (element.getAttribute("title") ?? element.textContent ?? "").replace(/\s+/gu, " ").trim()).filter(Boolean),
-  }));
+/** 🏷️ Reads the active surface, its localized role label and any access notices. */
+const surfaceReading = (page: Page): Promise<{ surfaces: string[]; roles: string[]; notices: string[] }> =>
+  page.evaluate(() => {
+    const active = [...document.querySelectorAll('[data-role][data-app-id]:is([aria-pressed="true"], [data-slot="surface-role-chip"])')];
+    const notices = [...active, ...document.querySelectorAll("[data-semio-transient-notice]")];
+    return {
+      surfaces: [...new Set(active.map(element => element.getAttribute("data-app-id") ?? "").filter(id => id.includes("#")))],
+      roles: active.map(element => {
+        const label = element.querySelector('[data-slot="inline-label"]')?.textContent ?? element.getAttribute("aria-label") ?? element.textContent;
+        return element.getAttribute("data-role") + ":" + (label ?? "").trim();
+      }),
+      notices: notices.map(element => (element.getAttribute("aria-description") ?? element.getAttribute("title") ?? element.textContent ?? "").replace(/\s+/gu, " ").trim()).filter(Boolean),
+    };
+  });
 
 /** 🎛️ The ids among `ids` a human can press: present, visible and neither `disabled` nor `aria-disabled`. */
 const pressableControls = (page: Page, ids: readonly string[]): Promise<string[]> =>
@@ -114,9 +119,19 @@ const pressableControls = (page: Page, ids: readonly string[]): Promise<string[]
     [...ids],
   );
 
+/** 🎛️ The footer command rows of `verb` a human can press: present, visible and neither `disabled` nor `aria-disabled` (a viewer is offered none of the mutation commands). */
+const pressableCommandRows = (page: Page, verb: string): Promise<string[]> =>
+  page.evaluate(
+    (wanted) =>
+      [...document.querySelectorAll(`[id^="command."][id$=".${wanted}"]:not([id^="command.category."])`)]
+        .filter((element) => element instanceof HTMLElement && element.offsetParent !== null && !element.hasAttribute("disabled") && element.getAttribute("aria-disabled") !== "true")
+        .map((element) => element.id),
+    verb,
+  );
+
 /** 👁️ Every way a viewer can try to change the document: typing and deleting in the first document window body (text
  * editors, focused canvases), the plugin's pinned verb and Undo/Redo when the pane lists them, and the undo shortcut. */
-async function attemptViewerEdits(session: Session, verb: string): Promise<string[]> {
+async function attemptViewerEdits(session: Session, verb: string, asCommand: boolean): Promise<string[]> {
   const tried: string[] = [];
   const body = session.page.locator('[data-slot="window-body"]').last();
   const box = await body.boundingBox().catch(() => null);
@@ -138,6 +153,10 @@ async function attemptViewerEdits(session: Session, verb: string): Promise<strin
     tried.push(`${id}:${await clickUncovered(session.page, `[data-slot="window-action-pane"] [id="${id}"]`)}`);
     await pause(session, 600);
   }
+  if (asCommand) {
+    tried.push(`command.${verb}:${await clickVerbRow(session.page, verb, true)}`);
+    await pause(session, 600);
+  }
   await session.page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
   tried.push("undo-shortcut");
   return tried;
@@ -149,21 +168,22 @@ async function attemptViewerEdits(session: Session, verb: string): Promise<strin
  * grants no write) while A's view stays put. */
 async function viewerJourney({ A, B, check, plugin, pins, options, spaceId, artifactId }: JourneyContext): Promise<void> {
   const verb = pins.pluginVerbs[plugin] ?? "";
-  const chipText = options.locale === "de" ? "Betrachter" : "Viewer";
+  const asCommand = isCommandVerb(pins.commandVerbs, plugin, verb);
+  const roleText = options.locale === "de" ? "Betrachter" : "Viewer";
   const readingB = await surfaceReading(B.page);
-  check("B holds the viewer surface", readingB.surfaces.length > 0 && readingB.surfaces.every((id) => id.endsWith("#viewer")) && readingB.chips.includes(`viewer:${chipText}`), { b: readingB, a: (await surfaceReading(A.page)).surfaces });
-  const offered = await pressableControls(B.page, [`action.${verb}`, "action.undo", "action.redo", "playground.navbar.roles.editor"]);
+  check("B holds the viewer surface", readingB.surfaces.length > 0 && readingB.surfaces.every((id) => id.endsWith("#viewer")) && readingB.roles.includes(`viewer:${roleText}`), { b: readingB, a: (await surfaceReading(A.page)).surfaces });
+  const offered = [...(await pressableControls(B.page, [`action.${verb}`, "action.undo", "action.redo", "playground.navbar.roles.editor"])), ...(asCommand ? await pressableCommandRows(B.page, verb) : [])];
   check("viewer offers no edit control", offered.length === 0, { offered, actions: (await readShell(B.page)).actions.slice(0, 16) });
   const before = [await docText(A), await docText(B)] as const;
   const head0 = await hubHead(options.hub, options.adminCapabilityFile, artifactId);
   const cursor = B.lines.length;
-  const tried = await attemptViewerEdits(B, verb);
+  const tried = await attemptViewerEdits(B, verb, asCommand);
   await pause(B, 3_000);
   const after = [await docText(A), await docText(B)] as const;
   const head1 = await hubHead(options.hub, options.adminCapabilityFile, artifactId);
   const notices = (await surfaceReading(B.page)).notices;
   check("viewer edit attempts change nothing", after[0] === before[0] && after[1] === before[1] && head1 === head0, { tried, a: [short(before[0]), short(after[0])], b: [short(before[1]), short(after[1])], hubHead: [head0, head1], faults: faultsSince(B, cursor).slice(0, 4) });
-  check("viewer is told why, in its language", readingB.chips.includes(`viewer:${chipText}`) && notices.some((text) => (options.locale === "de" ? /schreibgeschützt/u : /read-only/iu).test(text)), { chips: readingB.chips, notices, offered });
+  check("viewer is told why, in its language", readingB.roles.includes(`viewer:${roleText}`) && notices.some((text) => (options.locale === "de" ? /schreibgeschützt/u : /read-only/iu).test(text)), { roles: readingB.roles, notices, offered });
   const aEdit = await edit(A, plugin, pins);
   const bSaw = await awaitText(B, (now) => now !== after[1], 30_000);
   check("A edits → viewer sees it live", aEdit.applied && typeof bSaw === "string", { verb: aEdit.verb, a: short(aEdit.after), b: short(seenText(bSaw)) });

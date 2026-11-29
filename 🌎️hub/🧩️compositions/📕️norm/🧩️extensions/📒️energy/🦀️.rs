@@ -1,6 +1,7 @@
 //! 📒️ Norm Energy plugin — building energy performance assessment (DIN V 18599), composed with semio members.
 
 #![allow(async_fn_in_trait)]
+#![recursion_limit = "256"]
 
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};

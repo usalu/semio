@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectVertices",
   "version": "1.0.0",
-  "label": "SelectVertices",
+  "label": {
+    "native": { "en": "Select Vertices", "de": "Eckpunkte auswählen" },
+    "reuse": { "en": "Select Vertices", "de": "Eckpunkte auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -1,0 +1,1601 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.cargo/UnitCacheV1",
+  "title": "Content-addressed Cargo compile-unit cache, per-lane build directories and per-unit single-flight leases",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "namespace": "semio.cargo.unit-cache/v3",
+        "layout": {
+          "objects": "o",
+          "entries": "e",
+          "locks": "k",
+          "slots": "s",
+          "tickets": "q",
+          "events": "x",
+          "lanes": "l",
+          "stamps": "m",
+          "headroom": "h",
+          "admissions": "a",
+          "foreign": "f",
+          "plans": "p",
+          "runs": "r",
+          "temporary": "w",
+          "target": "t",
+          "live": "v",
+          "lookups": "y",
+      "compilerTemporaries": "z",
+          "metadata": "lane.json",
+          "size": "lane.size",
+          "peaks": "lane.peaks",
+          "builds": "lane.builds",
+          "destination": "lane.ledger",
+          "volumeMetadata": [".fseventsd", ".Spotlight-V100", ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"],
+          "targetIdentityVersion": 1
+        },
+        "lock": {
+          "heartbeatMilliseconds": 2000,
+          "staleMilliseconds": 20000,
+          "pollMinimumMilliseconds": 10,
+          "pollMaximumMilliseconds": 200,
+          "pollBackoffBasisPoints": 15000,
+          "watchlessPollMilliseconds": 100,
+          "maximumWaitMilliseconds": 1800000
+        },
+        "slot": {
+          "heartbeatMilliseconds": 2000,
+          "staleMilliseconds": 20000,
+          "fallbackMilliseconds": 500,
+          "maximumWaitMilliseconds": 600000,
+          "aloneMaximumWaitMilliseconds": 900000,
+          "lightMaximumWaitMilliseconds": 600000,
+          "parkAfterMilliseconds": 3000,
+          "recheckAfterMilliseconds": 10000
+        },
+        "key": {
+          "outputRootScanVersion": "1",
+          "environmentPrefixes": [
+            "CARGO_PKG_"
+          ],
+          "environmentNames": [
+            "CARGO_CRATE_NAME",
+            "CARGO_BIN_NAME",
+            "CARGO_MANIFEST_DIR",
+            "RUSTC_BOOTSTRAP",
+            "SDKROOT",
+            "MACOSX_DEPLOYMENT_TARGET",
+            "IPHONEOS_DEPLOYMENT_TARGET"
+          ],
+          "cacheableCrateTypes": [
+            "lib",
+            "rlib",
+            "proc-macro",
+            "bin",
+            "cdylib",
+            "dylib",
+            "staticlib"
+          ],
+          "linkedCrateTypes": [
+            "bin",
+            "cdylib",
+            "dylib",
+            "staticlib"
+          ],
+          "maximumVariants": 8,
+          "maximumOutputBytes": 1073741824,
+          "maximumDependencyFiles": 65536,
+          "environmentIgnored": [
+            "SEMIO_COMPILER_RESOURCE_ROOT"
+          ],
+          "compilerWrittenFiles": [
+            "(^|/)semio-compiler-resources/[0-9]+-[0-9]+-[0-9]+/observation\\.json$"
+          ],
+          "outputToken": "@@semio-out@@",
+          "laneToken": "@@semio-lane@@",
+          "generatedToken": "@@semio-gen@@",
+          "extraToken": "@@semio-extra@@",
+          "metadataCharacters": 16,
+          "outputDeterminism": {
+            "version": "2",
+            "rules": [
+              "front-end-threads=1",
+              "dep-info-canonical",
+              "streams-canonical",
+              "offload-front-end-threads=1",
+              "module-remap-or-unshared",
+              "cargo-identity-keyed"
+            ]
+          }
+        },
+        "seal": {
+          "directory": "sealed",
+          "pointerPrefix": "pointer-",
+          "marker": "sealed.json",
+          "digestCharacters": 16,
+          "attempts": 6,
+          "settleMilliseconds": 250,
+          "keepSnapshots": 4,
+          "retainMilliseconds": 86400000,
+          "maximumFiles": 2000,
+          "maximumBytes": 67108864,
+          "maximumBlockedRows": 5,
+          "leaseDirectory": ".leases",
+          "leaseMaximumMilliseconds": 172800000,
+          "leasesPerOwner": 16,
+          "retiredLog": "retired.txt",
+          "retiredLogBytes": 16384,
+          "retiredLine": {
+            "en": "{at} retired sealed snapshot {digest}: unused since {since}, outside the newest {keep}, no live lease ({leases} stale lease(s) dropped)",
+            "de": "{at} versiegelter Stand {digest} entfernt: ungenutzt seit {since}, nicht unter den neuesten {keep}, keine lebende Leihe ({leases} veraltete Leihe(n) verworfen)"
+          },
+          "leasedLine": {
+            "en": "{at} kept sealed snapshot {digest}: leased by {owners} running build(s)",
+            "de": "{at} versiegelter Stand {digest} behalten: von {owners} laufenden Build(s) geliehen"
+          }
+        },
+        "buildScript": {
+          "platforms": [
+            "darwin",
+            "linux"
+          ],
+          "environmentNames": [
+            "TARGET",
+            "HOST",
+            "PROFILE",
+            "OPT_LEVEL",
+            "DEBUG",
+            "RUSTC",
+            "RUSTDOC",
+            "RUSTC_LINKER",
+            "RUSTC_WRAPPER",
+            "RUSTC_WORKSPACE_WRAPPER",
+            "CARGO_ENCODED_RUSTFLAGS",
+            "CARGO_MANIFEST_DIR",
+            "CARGO_MANIFEST_LINKS",
+            "CARGO_PRIMARY_PACKAGE"
+          ],
+          "environmentPrefixes": [
+            "CARGO_PKG_",
+            "CARGO_FEATURE_",
+            "CARGO_CFG_",
+            "DEP_"
+          ],
+          "maximumOutputBytes": 268435456,
+          "maximumPackageFiles": 4096,
+          "ignoredDirectories": [
+            "target",
+            ".git",
+            "node_modules"
+          ],
+          "undeclaredIgnoredExtensions": [
+            ".rs"
+          ],
+          "shimMarker": "semio-unit-cache-build-script"
+        },
+        "broker": {
+          "environment": "SEMIO_BUILD_BROKER",
+          "pass": "SEMIO_BUILD_PASS",
+          "recallAttempts": 20,
+          "recallPauseMilliseconds": 50,
+          "timeoutMilliseconds": 5000,
+          "headroomPauseMilliseconds": 2000,
+          "headroomMaximumWaitMilliseconds": 60000,
+          "renewAttempts": 2,
+          "renewPauseMilliseconds": 25
+        },
+        "evictions": {
+          "file": "evictions.jsonl"
+        },
+        "lookups": {
+          "file": "lookups.jsonl",
+          "maximumFileBytes": 8388608,
+          "digestCharacters": 16,
+          "valueCharacters": 160,
+          "maximumValues": 24
+        },
+        "gc": {
+          "laneShare": 0.234375,
+          "incrementalShare": 0.1,
+          "unitShare": 0.5,
+          "admissionShare": 0.015,
+          "admissionRetentionMilliseconds": 604800000,
+          "admissionTemporaryMilliseconds": 3600000,
+          "highWaterShare": 0.875,
+          "lowWaterShare": 0.75,
+          "staleness": {
+            "mode": "enforce",
+            "intervalMilliseconds": 300000,
+            "examples": 8,
+            "maximumKeys": 6000,
+            "maximumAgeMilliseconds": 604800000,
+            "line": {
+              "en": "{at} unit cache retired {removed} of {scanned} entries ({stale} stale, {unreached} unreached, {aged} unused for over {days} days, {surplus} beyond the newest {keep}), {bytes} reclaimed from the host store",
+              "de": "{at} Unit-Cache hat {removed} von {scanned} Einträgen entfernt ({stale} veraltet, {unreached} unerreichbar, {aged} seit über {days} Tagen ungenutzt, {surplus} jenseits der neuesten {keep}), {bytes} im Host-Speicher freigegeben"
+            }
+          },
+          "collectorIntervalMilliseconds": 300000,
+          "maintenanceIntervalMilliseconds": 600000,
+          "collectorClaim": "gc",
+          "outOfSpacePatterns": [
+            "\\(os error (28|112)\\)",
+            "No space left on device",
+            "ENOSPC",
+            "There is not enough space on the disk"
+          ],
+          "outOfSpaceRetries": 1,
+          "laneIdleMilliseconds": 86400000,
+          "liveMarkerStaleMilliseconds": 30000,
+          "eventLogMaximumBytes": 4194304,
+          "emergencyFreeBytes": 4294967296,
+          "ballastFile": "ballast",
+          "ballastBytes": 33554432,
+          "watchClaim": "watch",
+          "watchSenseMilliseconds": 1000,
+          "watchPollMilliseconds": 30000,
+          "watchQuietMilliseconds": 600000,
+          "watchMaximumMilliseconds": 7200000,
+          "watchStalledRounds": 10,
+          "watchScanMilliseconds": 900000,
+          "recheckMilliseconds": 60000,
+          "unitStamp": "units.stamp",
+          "unitIntervalMilliseconds": 21600000
+        },
+        "spill": {
+          "description": "The bound of the spill folder (`w/spill`) that keeps the objects of a unit the host store refused until the fleet upload has read them. The folder lives on the image of the temporary directory, which the compilers and linkers need for their own scratch files, so it may hold at most `maximumBytes`, at most `sharePercent` of the volume, and never the last `keepFreePercent` of the volume; the least recently used entries beyond that go first. An entry younger than `protectMilliseconds`, or read within that time, belongs to a running build or upload and stays. A macOS image cannot be stretched while it is mounted and stays below 32 GiB, so the folder is bounded instead of grown.",
+          "maximumBytes": 4294967296,
+          "sharePercent": 15,
+          "keepFreePercent": 10,
+          "protectMilliseconds": 900000,
+          "temporaryMilliseconds": 3600000
+        },
+        "laneUnits": {
+          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A lane without `referenceBuilds` recorded builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Eine Lane mit weniger als `referenceBuilds` vermerkten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden).",
+          "recordedBuilds": 8,
+          "referenceBuilds": 4,
+          "fillPercent": 60,
+          "graceMilliseconds": 900000
+        },
+        "threads": {
+          "description": "The front-end thread count of one compile unit. The repository's rustflags give every unit the parallel front end (`-Z threads=0`, all cores), which multiplies the front end's memory; a unit gets `constrained` threads instead when its measured peak (learned peak or carving measurement) is above the library budget of the admission policy, or when the host warden reports a level other than calm or less available memory than its guard line. The flag is appended after the unit key is taken and the outputs are identical for any thread count.",
+          "constrained": 1
+        },
+        "stall": {
+          "description": "The compiler stall watchdog. A compiler whose whole process tree (it and every descendant) used less than `progressMilliseconds` of CPU for `idleMilliseconds`, while no process of the tree is stopped by the host warden, makes no progress and will not make any (observed: rustc blocked 2.5 h in the latch of the parallel front end while every gate sat behind it, its task ancestors stopped and orphaned). It is killed and the compilation fails with `exitStatus` and a message that names the process states of the tree and of its ancestors; it is never silently retried. A tree that waits for admission is not stalled: while the memory broker holds a process of the tree in its queue (it asks, is estimated or is queued; the wrapper asks it every sample with `QueueRequestV1`) the clock restarts and only runs from the moment the unit is admitted; that wait is bounded by the broker (`bounds.queueMilliseconds` of its policy, then it refuses the unit), and a broker that does not answer leaves the judgement to CPU alone. The process table is sampled every `pollMilliseconds` (never more than a fifth of the window). `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` overrides the window (`0` turns the watchdog off).",
+          "idleMilliseconds": 300000,
+          "pollMilliseconds": 5000,
+          "progressMilliseconds": 50,
+          "exitStatus": 124
+        },
+        "pool": {
+          "maximumLanes": 16,
+          "maximumLiveLanes": 32,
+          "pollMilliseconds": 50,
+          "pollMaximumMilliseconds": 1000,
+          "pollBackoffBasisPoints": 15000,
+          "listedCrates": 16,
+          "listedHolders": 4,
+          "restartHoldMilliseconds": 1800000,
+          "machineStore": "rust",
+          "reserved": [
+            "d"
+          ],
+          "product": {
+            "prefix": "q",
+            "digestDigits": 6,
+            "receipt": "product.json",
+            "maximumReceiptBytes": 512,
+            "retainMilliseconds": 43200000,
+            "waitBoundMilliseconds": 1800000,
+            "waitNoticeMilliseconds": 60000
+          },
+          "recentMilliseconds": 43200000,
+          "flavourPattern": "^[a-z0-9-]{1,16}$",
+          "catalogClaim": "pool-catalog"
+        },
+        "retention": {
+          "ledger": "semio-cargo-provenance",
+          "ledgerPattern": "^cargo-unit-provenance-[A-Za-z0-9._-]{1,200}\\.json$",
+          "maximumFiles": 4096,
+          "maximumFileBytes": 134217728,
+          "chunkBytes": 1048576,
+          "bindingPrefix": "cargo-target-binding-",
+          "scanMaximumEntries": 2000000,
+          "scanMaximumDirectories": 65536,
+          "destinationPrefix": "cargo-target-destination-"
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "compilerStalled": {
+          "en": "[unit-cache] stalled: the compiler of {crate} (pid {pid}) made no CPU progress for {seconds} s with its whole process tree and was killed; process states (pid:state) of the tree {tree}, of its ancestors {ancestors}; the compilation fails instead of hanging",
+          "de": "[unit-cache] Stillstand: Der Compiler von {crate} (pid {pid}) hat mit seinem ganzen Prozessbaum {seconds} s lang keinen CPU-Fortschritt gemacht und wurde beendet; Prozesszustände (pid:Zustand) des Baums {tree}, seiner Vorfahren {ancestors}; die Kompilierung schlägt fehl, statt zu hängen"
+        },
+        "overflow": {
+          "en": "[repo cargo] {busy} of {total} pooled lanes are busy with other Cargo processes; using the new lane {lane} beyond the pool bound (starts empty and fills from the shared unit cache)",
+          "de": "[repo cargo] {busy} von {total} gepoolten Lanes sind von anderen Cargo-Prozessen belegt; verwende die neue Lane {lane} über die Pool-Grenze hinaus (startet leer und füllt sich aus dem gemeinsamen Unit-Cache)"
+        },
+        "trimmed": {
+          "en": "[repo cargo] lane pool trimmed to its bound ({count} lanes, {quotaMib} MiB): removed {removed} idle lane(s)",
+          "de": "[repo cargo] Lane-Pool auf seine Grenze gekürzt ({count} Lanes, {quotaMib} MiB): {removed} ruhende Lane(s) entfernt"
+        },
+        "poolCannotHold": {
+          "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
+          "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
+        },
+        "poolBusy": {
+          "en": "[repo cargo] all {live} live lanes are claimed (maximum {maximum}); held by {holders}; waiting for a free lane",
+          "de": "[repo cargo] Alle {live} aktiven Lanes sind beansprucht (Maximum {maximum}); gehalten von {holders}; warte auf eine freie Lane"
+        },
+        "poolSameCrates": {
+          "en": "[repo cargo] lane {lane} already builds the same crates for you (held by {holders}); waiting for it instead of starting a second copy of the same build outputs",
+          "de": "[repo cargo] Lane {lane} baut bereits dieselben Crates für dich (gehalten von {holders}); warte darauf, statt eine zweite Kopie derselben Build-Ergebnisse zu beginnen"
+        },
+        "poolAdmitted": {
+          "en": "[repo cargo] retired {count} idle lane(s) ({lanes}) to admit a new lane: the host volume or the lane image budget had no room (host free now {freeGib} GiB)",
+          "de": "[repo cargo] {count} ruhende Lane(s) ({lanes}) zurückgegeben, um eine neue Lane zuzulassen: Hostvolume oder Lane-Image-Budget hatten keinen Platz (Host jetzt {freeGib} GiB frei)"
+        },
+        "productLaneWaiting": {
+          "en": "[repo cargo] waiting {seconds} s for the product lane {lane}, held by {holders}; this process holds leases while it waits (limit {bound} s)",
+          "de": "[repo cargo] warte seit {seconds} s auf die Produkt-Lane {lane}, gehalten von {holders}; dieser Prozess hält während des Wartens Leases (Grenze {bound} s)"
+        },
+        "productLaneQueued": {
+          "en": "[repo cargo] waiting {seconds} s for the product lane {lane}, held by {holders}; this process holds nothing while it waits",
+          "de": "[repo cargo] warte seit {seconds} s auf die Produkt-Lane {lane}, gehalten von {holders}; dieser Prozess hält während des Wartens nichts"
+        },
+        "productLaneBound": {
+          "en": "[repo cargo] the product lane {lane} stayed held by {holders} for {seconds} s, longer than the {bound} s allowed. Run the command again once the holder has finished",
+          "de": "[repo cargo] Die Produkt-Lane {lane} blieb {seconds} s von {holders} gehalten, länger als die erlaubten {bound} s. Den Befehl erneut ausführen, sobald der Halter fertig ist"
+        },
+        "productLaneHeld": {
+          "en": "[repo cargo] the product lane {lane} is exclusive and held by {holders} ({live} of at most {maximum} lanes are in use, so the limit is this one lane and not the pool); waiting for its holder",
+          "de": "[repo cargo] Die Produkt-Lane {lane} ist exklusiv und gehalten von {holders} ({live} von höchstens {maximum} Lanes sind belegt, die Grenze ist also diese eine Lane und nicht der Pool); warte auf ihren Halter"
+        },
+        "collected": {
+          "en": "[repo cargo] unit cache cleanup removed {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {units} build unit(s)",
+          "de": "[repo cargo] Unit-Cache-Bereinigung entfernte {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {units} Build-Einheit(en)"
+        },
+        "collector": {
+          "en": "[repo cargo] the compiler image is {usedPercent} % full (high-water mark {highPercent} %); a low-priority unit cache collector was started in the background",
+          "de": "[repo cargo] Das Compiler-Image ist zu {usedPercent} % belegt (Hochwassermarke {highPercent} %); ein Unit-Cache-Sammler mit niedriger Priorität wurde im Hintergrund gestartet"
+        },
+        "collectorFailed": {
+          "en": "[repo cargo] the background unit cache collector could not be started: {reason}",
+          "de": "[repo cargo] Der Unit-Cache-Sammler im Hintergrund konnte nicht gestartet werden: {reason}"
+        },
+        "slotTimeout": {
+          "en": "[unit-cache] {crate}: the compile slot stayed taken for {seconds} s (limit {bound} s); compiling without it, the memory broker still admits the unit",
+          "de": "[unit-cache] {crate}: der Compile-Slot blieb {seconds} s belegt (Grenze {bound} s); es wird ohne ihn kompiliert, der Speicher-Broker lässt die Einheit weiterhin zu"
+        },
+        "aloneTimeout": {
+          "en": "[unit-cache] {crate}: the host stayed busy for {seconds} s (limit {bound} s) before this unit could run alone; compiling without waiting any longer",
+          "de": "[unit-cache] {crate}: der Host blieb {seconds} s ausgelastet (Grenze {bound} s), bevor diese Einheit allein laufen konnte; es wird ohne weiteres Warten kompiliert"
+        },
+        "lightTimeout": {
+          "en": "[unit-cache] {crate}: no offload slot became free within {bound} s; compiling on this machine instead",
+          "de": "[unit-cache] {crate}: innerhalb von {bound} s wurde kein Offload-Slot frei; es wird stattdessen auf dieser Maschine kompiliert"
+        },
+        "headroomTimeout": {
+          "en": "[unit-cache] {crate}: the memory broker did not admit the unit within {bound} s; taking the compile slot, the broker's own bounds end the wait",
+          "de": "[unit-cache] {crate}: der Speicher-Broker hat die Einheit innerhalb von {bound} s nicht zugelassen; der Compile-Slot wird genommen, die eigenen Grenzen des Brokers beenden das Warten"
+        },
+        "claimParked": {
+          "en": "[unit-cache] {crate}: waiting for the compile slot, the fleet claim is given back so that an idle machine may compile the unit meanwhile",
+          "de": "[unit-cache] {crate}: beim Warten auf den Compile-Slot wird der Flotten-Claim zurückgegeben, damit eine freie Maschine die Einheit inzwischen kompilieren kann"
+        },
+        "recheckHit": {
+          "en": "[unit-cache] {crate}: another machine stored the unit while this one waited for local admission; installed from the fleet cache instead of compiling",
+          "de": "[unit-cache] {crate}: eine andere Maschine hat die Einheit gespeichert, während diese auf die lokale Zulassung wartete; aus dem Flotten-Cache installiert statt kompiliert"
+        },
+        "claimLostAfterPark": {
+          "en": "[unit-cache] {crate}: another machine took the fleet claim while this unit waited for the compile slot; compiling anyway, the first stored result wins",
+          "de": "[unit-cache] {crate}: eine andere Maschine hat den Flotten-Claim übernommen, während diese Einheit auf den Compile-Slot wartete; es wird trotzdem kompiliert, das zuerst gespeicherte Ergebnis gilt"
+        },
+        "missNearest": {
+          "en": "[units] miss {crate} nearest:{key} differs in {differs}",
+          "de": "[units] Fehlgriff {crate} nächster:{key} unterscheidet sich in {differs}"
+        },
+        "wrapperUnavailable": {
+          "en": "[repo cargo] the unit cache is off for this Cargo process: no sealed compiler wrapper could be made ({reason}); compiles run without the shared cache",
+          "de": "[repo cargo] Der Unit-Cache ist für diesen Cargo-Prozess aus: Es konnte kein versiegelter Compiler-Wrapper erstellt werden ({reason}); Kompilierungen laufen ohne den gemeinsamen Cache"
+        },
+        "jobserverClosed": {
+          "en": "[repo cargo] the job-token pool named by {variable} cannot be reached by this process ({reason}); the command runs on its own single job slot instead of starting more jobs than were admitted",
+          "de": "[repo cargo] Der in {variable} genannte Job-Token-Pool ist für diesen Prozess nicht erreichbar ({reason}); der Befehl läuft auf seinem eigenen einzelnen Job-Slot, statt mehr Jobs zu starten als zugelassen wurden"
+        },
+        "outOfSpace": {
+          "en": "[repo cargo] the compiler image ran out of space ({freeGib} GiB free of {volumeGib} GiB); cleaned up {lanes} lane(s), {incremental} incremental set(s), {sessions} incremental session(s) and {units} build unit(s) and retrying the command once",
+          "de": "[repo cargo] Im Compiler-Image ist der Platz ausgegangen ({freeGib} GiB frei von {volumeGib} GiB); {lanes} Lane(s), {incremental} Inkrementsatz/-sätze, {sessions} Inkrementsitzung(en) und {units} Build-Einheit(en) bereinigt, der Befehl wird einmal wiederholt"
+        },
+        "laneFullGrows": {
+          "en": "[repo cargo] lane {lane} is full: its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the observed peak is recorded and the image grows to {targetGib} GiB when no build holds it, so run the command again",
+          "de": "[repo cargo] Lane {lane} ist voll: ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; der beobachtete Höchststand ist vermerkt und das Image wächst auf {targetGib} GiB, sobald kein Build es hält, den Befehl daher erneut starten"
+        },
+        "laneUnitsPruned": {
+          "en": "[repo cargo] lane {lane} is {fillPercent} % full: removed {units} build unit(s) of {kept} that no build since the last {builds} builds uses (superseded by a newer variant), {freedGib} GiB freed",
+          "de": "[repo cargo] Lane {lane} ist zu {fillPercent} % gefüllt: {units} Build-Unit(s) von {kept} entfernt, die seit den letzten {builds} Builds kein Build mehr nutzt (von einer neueren Variante ersetzt), {freedGib} GiB frei"
+        },
+        "laneFullCapped": {
+          "en": "[repo cargo] lane {lane} is full and cannot grow ({reason}): its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the lane is kept with its compiled units, narrow the crate set or raise the rust share of the machine budget",
+          "de": "[repo cargo] Lane {lane} ist voll und kann nicht wachsen ({reason}): ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; die Lane bleibt mit ihren kompilierten Einheiten erhalten, die Crate-Menge verkleinern oder den Rust-Anteil des Maschinenbudgets erhöhen"
+        },
+        "stillFull": {
+          "en": "[repo cargo] the compiler image is still full after the cleanup ({freeGib} GiB free of {volumeGib} GiB): the running lanes of other commands hold the space; wait for them or raise the rust partition in the budget policy",
+          "de": "[repo cargo] Das Compiler-Image ist nach der Bereinigung weiterhin voll ({freeGib} GiB frei von {volumeGib} GiB): die laufenden Lanes anderer Befehle belegen den Platz; auf deren Ende warten oder die Rust-Partition in der Budget-Richtlinie vergrößern"
+        },
+        "seedProgress": {
+          "en": "[repo cargo] seeding the lane from the fleet cache: {done}/{total} units, {mebibytes} MiB, {seconds} s",
+          "de": "[repo cargo] Lane aus dem Flotten-Cache vorbefüllt: {done}/{total} Units, {mebibytes} MiB, {seconds} s"
+        },
+        "seedDone": {
+          "en": "[repo cargo] lane seeded before compiling: {fetched} of {total} units prefetched ({blobs} blobs, {mebibytes} MiB) in {seconds} s, {absent} not in the fleet cache{stopped}",
+          "de": "[repo cargo] Lane vor dem Kompilieren vorbefüllt: {fetched} von {total} Units vorgeholt ({blobs} Blobs, {mebibytes} MiB) in {seconds} s, {absent} nicht im Flotten-Cache{stopped}"
+        },
+        "seedNone": {
+          "en": "[repo cargo] no fleet closure record for this request yet ({reason}); units are looked up one by one and the record is published after this run",
+          "de": "[repo cargo] Für diese Anfrage gibt es noch keinen Flotten-Hüllenbericht ({reason}); Units werden einzeln nachgeschlagen und der Bericht nach diesem Lauf veröffentlicht"
+        },
+        "seedPublished": {
+          "en": "[repo cargo] fleet closure record published: {slots} unit slots ({added} new)",
+          "de": "[repo cargo] Flotten-Hüllenbericht veröffentlicht: {slots} Unit-Slots ({added} neu)"
+        },
+        "runReport": {
+          "en": "[repo cargo] units: {total} in total, {local} local hits, {fleet} fetched from the fleet ({prefetched} served from the lane seed), {compiled} compiled here, {offloaded} offloaded to other machines, {scripts} build scripts served",
+          "de": "[repo cargo] Units: {total} insgesamt, {local} lokale Treffer, {fleet} aus dem Flotten-Cache geholt ({prefetched} aus der Lane-Vorbefüllung), {compiled} hier kompiliert, {offloaded} auf andere Maschinen ausgelagert, {scripts} Build-Skripte bedient"
+        },
+        "rerunAlarm": {
+          "en": "[repo cargo] ALARM: a rerun of a known request recompiled {percent} % of its units ({recompiled} of {total}; limit {limit} %). Expected: almost all from the cache. Look for path-dependent keys, expired or unshared uploads and a refusing cache server: repo cache status, repo remote-cache status",
+          "de": "[repo cargo] ALARM: Ein erneuter Lauf einer bekannten Anfrage hat {percent} % seiner Units neu kompiliert ({recompiled} von {total}; Grenze {limit} %). Erwartet: fast alles aus dem Cache. Auf pfadabhängige Schlüssel, abgelaufene oder nicht geteilte Uploads und einen ablehnenden Cache-Server prüfen: repo cache status, repo remote-cache status"
+        },
+        "retentionConflict": {
+          "en": "[repo cargo] lane {lane} holds {count} provenance file(s) whose names already exist in the shared ledger with other bytes ({names}); they stay in the lane and were not published",
+          "de": "[repo cargo] Lane {lane} enthält {count} Provenienz-Datei(en), deren Namen im gemeinsamen Hauptbuch schon mit anderen Bytes existieren ({names}); sie bleiben in der Lane und wurden nicht veröffentlicht"
+        }
+      }
+    },
+    "LaneId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{1,12}$"
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "bytes",
+        "executable"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "sha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "executable": {
+          "type": "boolean"
+        },
+        "template": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "EnvironmentDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "peakRssBytes",
+        "userMs",
+        "sysMs",
+        "wallMs",
+        "rmetaOffsetMs"
+      ],
+      "properties": {
+        "peakRssBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "userMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sysMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wallMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rmetaOffsetMs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "BuildFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "kind",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "tree",
+            "package"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "BuildOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "bytes",
+        "executable",
+        "template"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "executable": {
+          "type": "boolean"
+        },
+        "template": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BuildEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "key",
+        "package",
+        "facts",
+        "environment",
+        "outputs",
+        "stdout",
+        "stderr",
+        "createdMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "key": {
+          "$ref": "#/definitions/Digest"
+        },
+        "retention": {
+          "description": "What the build script run was produced from, so retention can judge it against the synchronized tree (a Declaration of the slot schema, checked by the code that writes it).",
+          "type": "object"
+        },
+        "package": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BuildFact"
+          }
+        },
+        "environment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentDependency"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BuildOutput"
+          }
+        },
+        "stdout": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stderr": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "key",
+        "crate",
+        "dependencies",
+        "environment",
+        "outputs",
+        "stderr",
+        "stdout",
+        "createdMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "key": {
+          "$ref": "#/definitions/Digest"
+        },
+        "slot": {
+          "$ref": "#/definitions/Digest"
+        },
+        "session": {
+          "description": "True when rustc compiled the unit inside an incremental session: its object names differ on every run, so the entry stays on this machine and is never offered or uploaded to the fleet.",
+          "const": true
+        },
+        "retention": {
+          "description": "What the unit was built from, so retention can judge it against the synchronized tree (a Declaration of the slot schema, checked by the code that writes it): toolchain identity, workspace sources with digests, digests of the files of other units it consumed.",
+          "type": "object"
+        },
+        "crate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Dependency"
+          }
+        },
+        "environment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentDependency"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Output"
+          }
+        },
+        "stderr": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stdout": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "lane",
+        "pid",
+        "kind",
+        "crate",
+        "key",
+        "milliseconds",
+        "waitedMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lane": {
+          "$ref": "#/definitions/LaneId"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "hit",
+            "miss",
+            "publish",
+            "bypass",
+            "lock-wait",
+            "lock-timeout",
+            "slot-wait",
+            "incremental",
+            "failed",
+            "script-hit",
+            "script-miss",
+            "script-publish",
+            "script-bypass",
+            "broker-replay",
+            "broker-unreachable",
+            "remote-hit",
+            "remote-miss",
+            "remote-claim",
+            "remote-wait",
+            "remote-publish",
+            "remote-skip",
+            "manifest-fetch",
+            "manifest-publish",
+            "publish-skip",
+            "incomplete",
+            "stall"
+          ]
+        },
+        "crate": {
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "milliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waitedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "peakRssBytes": {
+          "description": "The peak resident memory of the compiler run behind a miss event, in bytes, as the operating system reports it for the compiler process and its waited-for children; absent for hits, offloaded units and failures. Compared with the unit ceiling of the native-build admission policy.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "lane",
+        "pid",
+        "crate",
+        "key",
+        "outcome",
+        "components"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lane": {
+          "$ref": "#/definitions/LaneId"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crate": {
+          "type": "string"
+        },
+        "key": {
+          "$ref": "#/definitions/Digest"
+        },
+        "remote": {
+          "$ref": "#/definitions/Digest"
+        },
+        "outcome": {
+          "enum": [
+            "local-hit",
+            "fleet-hit",
+            "miss"
+          ]
+        },
+        "components": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(toolchain|source|determinism|cargo|platform|roots|extern:.+|env:.+|args\\.[a-z]+)$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          }
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "trace": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "args",
+            "environment"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "environment": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "platform": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Eviction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "pid"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lanes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incremental": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sessions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forgotten": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "$comment": "EN: Why entries left, so a loss can be attributed: `capacity` the host store evicted least recently used entries for its own cap; `lost` entries were dropped because an object they name vanished from the host store behind them. DE: Warum Einträge gingen, damit ein Verlust zuordenbar ist: `capacity` der Host-Speicher verdrängte am längsten ungenutzte Einträge für seine eigene Grenze; `lost` Einträge fielen weg, weil ein benanntes Objekt hinter ihnen aus dem Host-Speicher verschwand.",
+          "enum": ["capacity", "lost"]
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z-]{0,31}$"
+        }
+      }
+    },
+    "AdmissionStamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "present",
+        "dev",
+        "ino",
+        "size",
+        "mtimeNs",
+        "ctimeNs"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "dev": {
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        },
+        "ino": {
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        },
+        "size": {
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        },
+        "mtimeNs": {
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        },
+        "racy": {
+          "const": true
+        },
+        "ctimeNs": {
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        }
+      }
+    },
+    "AdmissionMemo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "key",
+        "stamps",
+        "inputs",
+        "cfg",
+        "environment",
+        "createdMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "key": {
+          "$ref": "#/definitions/Digest"
+        },
+        "stamps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AdmissionStamp"
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "digest",
+              "bytes"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "cfg": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "createdMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LaneBuilds": {
+      "description": "The builds file beside a lane (`lane.builds`): when each of its last builds started, newest first, at most `laneUnits.recordedBuilds`; the evidence of which units a build since then used. / Die Builddatei neben einer Lane (`lane.builds`): wann ihre letzten Builds begannen, neueste zuerst, höchstens `laneUnits.recordedBuilds`; der Beleg, welche Units ein Build seither nutzte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "startedMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "startedMs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "LaneUnitsPrune": {
+      "description": "What one pruning of the superseded build units of a lane before a build answered: `below` the lane is less full than `fillPercent`, `no-evidence` fewer than `referenceBuilds` builds are recorded, `held` a build holds the lane, `clean` nothing is superseded, `planned` (a report run) or `pruned` the units that were or would be removed. / Was eine Bereinigung der überholten Build-Units einer Lane vor einem Build ergab: `below` die Lane ist weniger als `fillPercent` gefüllt, `no-evidence` weniger als `referenceBuilds` Builds sind vermerkt, `held` ein Build hält die Lane, `clean` nichts ist überholt, `planned` (Berichtslauf) oder `pruned` die entfernten oder zu entfernenden Units.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "fillPercent"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "below",
+            "no-evidence",
+            "held",
+            "clean",
+            "planned",
+            "pruned"
+          ]
+        },
+        "fillPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "builds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heldUnits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freedBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LaneSize": {
+      "description": "The size file beside a lane (`lane.size`): its measured logical bytes, the part its Cargo incremental sessions hold, and when it was measured. The pool bounds idle lanes by `bytes - incrementalBytes`; the sessions are bounded by the collector's incremental share. / Die Größendatei neben einer Lane (`lane.size`): ihre gemessenen logischen Bytes, der Teil ihrer inkrementellen Cargo-Sitzungen und der Messzeitpunkt. Der Pool begrenzt untätige Lanes nach `bytes - incrementalBytes`; die Sitzungen begrenzt der inkrementelle Anteil des Sammlers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "incrementalBytes",
+        "measuredMs"
+      ],
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incrementalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "temporariesBytes": {
+          "description": "The part the lane's compiler temporaries directory holds (`-Z temps-dir`), counted in `bytes` and removed by the temporaries collector. / Der Teil des Compiler-Temporärverzeichnisses der Lane (`-Z temps-dir`), in `bytes` enthalten und vom Temporärdatei-Sammler entfernt.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "measuredMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "GcLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bytes",
+        "incrementalBytes",
+        "lastUsedMs",
+        "live"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/LaneId"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incrementalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastUsedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "live": {
+          "type": "boolean"
+        }
+      }
+    },
+    "GcInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacityBytes",
+        "volumeBytes",
+        "freeBytes",
+        "nowMs",
+        "lanes"
+      ],
+      "properties": {
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "freeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lanes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GcLane"
+          }
+        }
+      }
+    },
+    "PressureVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "decision"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "volumeBytes",
+            "freeBytes",
+            "emergencyBytes",
+            "nowMs",
+            "lastLaunchMs"
+          ],
+          "properties": {
+            "volumeBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "freeBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "emergencyBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nowMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lastLaunchMs": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "decision": {
+          "enum": [
+            "enough",
+            "maintain",
+            "watch",
+            "launch",
+            "throttled",
+            "collect-now"
+          ]
+        }
+      }
+    },
+    "OutOfSpaceVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "outOfSpace"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "outOfSpace": {
+          "type": "boolean"
+        }
+      }
+    },
+    "GcPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "removeLanes",
+        "removeIncremental"
+      ],
+      "properties": {
+        "removeLanes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LaneId"
+          }
+        },
+        "removeIncremental": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LaneId"
+          }
+        }
+      }
+    },
+    "KeyVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "arguments",
+        "cacheable"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cacheable": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "crateName": {
+          "type": "string"
+        },
+        "outDir": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "externs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "normalized": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DepInfoVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "text",
+        "dependencies",
+        "environment"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EnvironmentDependency"
+          }
+        }
+      }
+    },
+    "ProductNamespaceReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "key"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "ProductIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "root",
+        "manifest",
+        "mode",
+        "command",
+        "producer",
+        "arguments",
+        "toolchain"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "mode": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "command": {
+          "enum": [
+            "build",
+            "check",
+            "test",
+            "run",
+            "rustc",
+            "doc",
+            "rustdoc",
+            "bench"
+          ]
+        },
+        "producer": {
+          "enum": [
+            "artifact",
+            "descriptor-emitter"
+          ]
+        },
+        "arguments": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "toolchain": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    }
+  }
+}

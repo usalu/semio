@@ -1,0 +1,17 @@
+pregnant-person
+presenter-at-flipchart
+schoolchild-with-backpack
+seated-office-worker
+sleeping-person
+standing-phone-user
+sunbather-on-towel
+surveyor-with-total-station
+teenager-with-headphones
+tennis-player
+tour-guide
+traveller-with-rolling-suitcase
+waiter-with-tray
+walking-commuter
+waving-person
+worker-with-jackhammer
+worker-with-pallet-jack

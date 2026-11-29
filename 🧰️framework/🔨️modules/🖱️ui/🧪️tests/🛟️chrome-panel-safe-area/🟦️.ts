@@ -2,7 +2,6 @@
 import {expect,it} from "vitest";
 import Ajv from "ajv";
 import {Box2,Vector2} from "three";
-import polygonClipping from "polygon-clipping";
 import { chromeHostedPanelTrailingClearStyle, chromePanelOpenSafeArea, chromePanelSafeArea, chromePanelHeadBox, type SafeAreaYield } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { type Anchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import fixture from "../🧫️fixtures/🛟️chrome-panel-safe-area/🔣️.json";
@@ -74,21 +73,15 @@ it("F5: an open bottom-left pane whose body sits under a side dock moves clear o
  expect(chromePanelOpenSafeArea({left:0,top:29,right:300,bottom:989},{left:0,top:29,right:800,bottom:1000},"top-left",[chips,band,dock],"either",-0.5,32,0.5),"F4 stays: a top-left pane yields to the dock over its header").toEqual({inlinePx:300,blockPx:0});
 });
 
-it("F6: an open top-right dock cuts the navbar's reserved trailing strip out of its own paint and hit area, checked with polygon-clipping",()=>{
- expect(chromeHostedPanelTrailingClearStyle("top-left",88)).toBeUndefined();
- expect(chromeHostedPanelTrailingClearStyle("bottom-right",88)).toBeUndefined();
- expect(chromeHostedPanelTrailingClearStyle("top-right",0)).toBeUndefined();
- const style=chromeHostedPanelTrailingClearStyle("top-right",88)!;
- const clip=String(style.clipPath);
- const numeric=clip.replace(/^polygon\(|\)$/g,"").split(/,(?![^(]*\))/).map(pair=>pair.trim().split(/\s+(?![^(]*\))/).map((term,axis)=>{
-  const size=axis===0?300:365;
-  if(term.startsWith("calc(100% - "))return size-parseFloat(term.slice(12));
-  if(term==="var(--panel-header-height)")return 29;
-  return parseFloat(term)*(term.endsWith("vmax")?1600:1);
- }));
- const panel:[number,number][]=[[0,0],[300,0],[300,365],[0,365],[0,0]];
- const kept=polygonClipping.intersection([panel],[[numeric as [number,number][]]]);
- const area=(rings:number[][][][])=>rings.reduce((sum,poly)=>sum+poly.reduce((s,ring,index)=>{let a=0;for(let i=0;i<ring.length-1;i++)a+=ring[i]![0]!*ring[i+1]![1]!-ring[i+1]![0]!*ring[i]![1]!;return s+(index===0?1:-1)*Math.abs(a/2);},0),0);
- expect(area(kept as number[][][][])).toBe(300*365-88*29);
- expect(polygonClipping.intersection(kept,[[[ [212,0],[300,0],[300,29],[212,29],[212,0] ]]]).length,"the trailing strip is outside the dock").toBe(0);
+it("places the full top-right panel beside the navbar controls", () => {
+ const reserve = 88;
+ expect(chromeHostedPanelTrailingClearStyle("top-left", reserve)).toBeUndefined();
+ expect(chromeHostedPanelTrailingClearStyle("bottom-right", reserve)).toBeUndefined();
+ expect(chromeHostedPanelTrailingClearStyle("top-right", 0)).toBeUndefined();
+ const style = chromeHostedPanelTrailingClearStyle("top-right", reserve);
+ expect(style).toEqual({ right: reserve, maxWidth: `calc(100% - ${reserve}px)` });
+ const right = 1600 - Number(style?.right);
+ const panel = new Box2(new Vector2(right - 300, 0), new Vector2(right, 365));
+ const navbarControls = new Box2(new Vector2(right, 0), new Vector2(1600, 29));
+ expect(panel.clone().intersect(navbarControls).getSize(new Vector2()).x).toBe(0);
 });

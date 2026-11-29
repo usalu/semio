@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.bondable",
   "version": "1.0.0",
-  "label": "Bondable",
-  "description": "Marks geometry that may be unified with matching contacts.",
+  "label": {
+    "native": { "en": "Bondable", "de": "Verbindbar" },
+    "reuse": { "en": "Bondable", "de": "Verbindbar" }
+  },
+  "description": {
+    "native": { "en": "Marks geometry that may be unified with matching contacts.", "de": "Kennzeichnet Geometrie, die mit passenden Kontaktstellen vereinigt werden darf." },
+    "reuse": { "en": "Marks geometry that may be unified with matching contacts.", "de": "Kennzeichnet Geometrie, die mit passenden Kontaktstellen vereinigt werden darf." }
+  },
   "field": "bondable",
   "targets": ["edge", "wire", "face", "solid"],
   "value": {

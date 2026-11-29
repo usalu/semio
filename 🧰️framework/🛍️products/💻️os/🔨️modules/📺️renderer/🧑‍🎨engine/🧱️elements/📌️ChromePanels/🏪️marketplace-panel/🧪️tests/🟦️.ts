@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { Children, isValidElement, type ReactNode } from "react";
-import { createFrameworkMarketplacePanelTab, type MarketplaceHostApi } from "../🟦️.tsx";
+import { createAppExtensionsPanelTab, createFrameworkMarketplacePanelTab, type MarketplaceHostApi } from "../🟦️.tsx";
+import scopes from "./app-extensions.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
 
 test("Marketplace exposes exactly the extension controls the host can perform", () => {
@@ -24,12 +25,26 @@ test("Marketplace exposes exactly the extension controls the host can perform", 
       if (id?.startsWith("framework.marketplace.extension")) controls.set(id, onClick);
       inspect(children);
     });
-    for (const section of tree.sections) for (const plugin of section.items) {
+    for (const section of tree.sections) for (const plugin of section.items ?? []) {
       inspect(plugin.control);
       for (const extension of plugin.items ?? []) inspect(extension.control);
     }
     expect([...controls.keys()].sort(), row.id).toEqual(row.controls);
     controls.get("framework.marketplace.extension.bundle.enable")?.();
     expect(toggleCalls).toEqual([true]);
+  }
+});
+
+test("an app exposes only extensions for its own plugin", () => {
+  for (const { activePlugin, expected } of scopes) {
+    const extensions = ["draw", "edit"].map(id => ({
+      extensionId: `${id}-extra`, extendsHost: id, label: id, status: "loaded" as const, enabled: true,
+    }));
+    const tab = createAppExtensionsPanelTab(activePlugin, { extensions, setExtensionEnabled: () => {} });
+    expect(tab?.id ?? null).toBe(expected.length ? "framework.extensions" : null);
+    if (tab?.kind !== "leaf") continue;
+    const tree = tab.trees[0]!.tree;
+    if (!("resolveTree" in tree)) throw Error("Expected an extension tree");
+    expect(tree.resolveTree().sections.flatMap(section => (section.items ?? []).map(item => item.id))).toEqual(expected);
   }
 });

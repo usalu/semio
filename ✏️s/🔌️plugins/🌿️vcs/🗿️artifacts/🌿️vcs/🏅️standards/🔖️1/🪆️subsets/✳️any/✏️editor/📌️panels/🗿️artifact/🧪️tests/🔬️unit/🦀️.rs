@@ -116,22 +116,45 @@ async fn a_window_request_materialises_exactly_its_newest_first_slice() {
     let tree = render(&history, semio_s_artifact_vcs_vcs_editor::editor::vcs::terminology::vcs_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(&view, VCS_PLAY_BODY_ARTIFACT)).expect("the document tree builds");
     let checkpoints = window_law_node(&tree, CHECKPOINTS_SECTION);
     assert_eq!(window_law_extent(checkpoints), (OVERSIZED as u32, 10));
-    let expected: Vec<String> = (0..4).map(|row| format!("vcs-play-document.checkpoint.checkpoint-{:03}", OVERSIZED - 1 - (10 + row))).collect();
+    let expected: Vec<String> = (0..4).map(|row| format!("checkpoint-{:03}", OVERSIZED - 1 - (10 + row))).collect();
     assert_eq!(window_law_keys(checkpoints), expected);
 }
 
-/// 🕹️ vcs is the domain-bound tree whose rows KEEP their own app action (`checkoutCheckpoint` is
-/// navigation, not selection), so law (d) reduces to: the tree still carries exactly one
-/// `interactionSelect`, and every row's own binding is its checkout action.
+/// 🕹️ Checkpoint and alternative rows are plain entity rows of the "history" domain: each carries its granularity,
+/// binds nothing of its own, activates nothing (selection is the tree's one `interactionSelect`) and offers the
+/// whole-artifact commands `checkoutCheckpoint`/`switchAlternative` only as per-entity row actions.
 #[semio_framework_async_macros::async_test]
-async fn the_tree_root_carries_one_interaction_select_and_rows_keep_their_checkout_action() {
+async fn rows_are_plain_history_entities_and_the_commands_are_row_actions() {
     let history = oversized_history(3);
     let tree = render(&history, semio_s_artifact_vcs_vcs_editor::editor::vcs::terminology::vcs_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the document tree builds");
     assert_eq!(tree.bindings.len(), 1);
     assert_eq!(tree.bindings.iter().next().expect("the tree binding").action.name.as_str(), INTERACTION_SELECT_ACTION_ID);
-    for row in window_law_node(&tree, CHECKPOINTS_SECTION).children.iter() {
-        assert_eq!(row.bindings.iter().next().expect("a checkout binding").action.name.as_str(), "checkoutCheckpoint");
+    let expectations = [(CHECKPOINTS_SECTION, "commit", "checkoutCheckpoint", "checkpointId"), ("vcs-play-document.alternatives", "alternative", "switchAlternative", "alternativeId")];
+    for (section, granularity, command, argument) in expectations {
+        let rows = window_law_node(&tree, section).children.iter().collect::<Vec<_>>();
+        assert!(!rows.is_empty(), "{section} materialises entity rows");
+        for row in rows {
+            assert!(row.bindings.iter().next().is_none(), "{} binds no action of its own", row.key.as_str());
+            let Component::TreeItem(props) = &row.component else { panic!("tree item") };
+            assert_eq!(props.granularity.as_ref().map(|text| text.as_str()), Some(granularity));
+            let target = props.target.as_ref().expect("the row names its entity");
+            assert!(target.activation.is_none(), "{} activates nothing: selection is the domain's", row.key.as_str());
+            assert!(target.args.as_ref().expect("entity args").iter().any(|(key, _)| key.as_str() == argument));
+            let verbs: Vec<_> = props.row_actions.iter().map(|action| action.verb.as_str().to_string()).collect();
+            assert_eq!(verbs, [command]);
+        }
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_command_row_action_labels_are_localized() {
+    let history = oversized_history(1);
+    let german = ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+    let tree = render(&history, semio_s_artifact_vcs_vcs_editor::editor::vcs::terminology::vcs_play_labels(&german), &TreeWindows::unhosted()).expect("the document tree builds");
+    let row = window_law_node(&tree, CHECKPOINTS_SECTION).children.iter().next().expect("a checkpoint row");
+    let Component::TreeItem(props) = &row.component else { panic!("tree item") };
+    let label = props.row_actions.iter().next().and_then(|action| action.label.as_ref()).expect("row action label");
+    assert_eq!(label.as_str(), "Auschecken");
 }
 
 //#endregion 🪟️WindowLaws

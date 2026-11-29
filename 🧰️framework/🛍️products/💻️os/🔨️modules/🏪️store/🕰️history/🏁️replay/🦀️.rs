@@ -178,8 +178,31 @@ impl<P,M> OriginalReplayPublication<P,M>where P: semio_os_spr::StoreState,M: sem
    _=>return Err(invalid("completed replay preparation phase changed").into()),
   }Ok(self.prepared())
  }
- /// 🪟️ One funded decision moves every prepared original head and appends the same paged message and causal IDs; once its receipt exists the frontier is its own, so settling it checks only the caller and Store.
- pub fn publish(&mut self,store:&mut ArtifactStore<P,M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(store,cx,self.receipt.is_none())?;if self.resident.constructing(){self.resident.settle(cx)?;return Ok(self.published())}if !self.prepared(){return Err(invalid("completed replay publication is not prepared").into())}let stage=self.stage.as_mut().unwrap();let d=stage.publication_demands(store,self.diagnostics.as_deref())?;let before=self.frontier.2;let output=self.output.as_ref().unwrap();let applied=output.applies_to_head;self.resident.action(cx,d,|grant|{let p=stage.publish(store,self.result.as_mut().unwrap(),output,self.metadata.as_deref_mut(),self.diagnostics.as_deref_mut(),&mut self.report,grant)?;if p.copied_items!=0{self.receipt=Some(OriginalReplayPublicationReceipt{generation_before:before,generation_after:store.parts_ref().cursor.generation,revision:store.parts_ref().cursor.content_revision,applies_to_head:applied});}Ok(p)})?;Ok(self.published())}
+ /// 🪟️ Reacquires any outbox slot recycled by delivery before moving the original head, message and causal IDs in one funded decision.
+ pub fn publish(&mut self, store: &mut ArtifactStore<P, M>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+  self.validate(store, cx, self.receipt.is_none())?;
+  if self.resident.constructing() { self.resident.settle(cx)?; return Ok(self.published()) }
+  if !self.prepared() { return Err(invalid("completed replay publication is not prepared").into()) }
+  if !store.parts_ref().wire.original_outbox.can_append(cx.retained_grant())? {
+   effected(cx, |effect| store.parts().wire.original_outbox.reserve_step(effect))?;
+   if !store.parts_ref().wire.original_outbox.can_append(cx.retained_grant())? { return Ok(false) }
+   eprintln!("[DEBUG] History publication reacquired its original outbox slot");
+  }
+  let stage = self.stage.as_mut().unwrap();
+  let demand = stage.publication_demands(store, self.diagnostics.as_deref())?;
+  let before = self.frontier.2;
+  let output = self.output.as_ref().unwrap();
+  let applied = output.applies_to_head;
+  self.resident.action(cx, demand, |grant| {
+   let progress = stage.publish(store, self.result.as_mut().unwrap(), output, self.metadata.as_deref_mut(), self.diagnostics.as_deref_mut(), &mut self.report, grant)?;
+   if progress.copied_items != 0 {
+    let cursor = &store.parts_ref().cursor;
+    self.receipt = Some(OriginalReplayPublicationReceipt { generation_before: before, generation_after: cursor.generation, revision: cursor.content_revision, applies_to_head: applied });
+   }
+   Ok(progress)
+  })?;
+  Ok(self.published())
+ }
  /// 🔏️ The visibility decision is complete only once its receipt exists and its resident construction has settled, so receipt custody never starts on a pending settle.
  fn published(&self)->bool{self.receipt.is_some()&&!self.resident.constructing()}
  /// 🧾️ Once the receipt exists the published frontier is the publication's own: its caller must not demand the pre-publication frontier again.

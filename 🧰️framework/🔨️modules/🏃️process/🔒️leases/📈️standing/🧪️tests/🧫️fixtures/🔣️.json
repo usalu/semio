@@ -2291,6 +2291,56 @@
    }
   },
   {
+   "id": "bursty-counter-beyond-history-uses-history",
+   "elapsedMs": 5600000,
+   "phaseElapsedMs": 5000000,
+   "done": 420,
+   "total": 5465,
+   "historyMs": [
+    6000000,
+    6600000,
+    7000000
+   ],
+   "expected": {
+    "seconds": 1000,
+    "source": "history",
+    "overdue": false
+   }
+  },
+  {
+   "id": "bursty-counter-beyond-history-and-past-it-is-overdue",
+   "elapsedMs": 12000000,
+   "phaseElapsedMs": 11000000,
+   "done": 420,
+   "total": 5465,
+   "historyMs": [
+    6000000,
+    6600000,
+    7000000
+   ],
+   "expected": {
+    "seconds": 0,
+    "source": "history",
+    "overdue": true
+   }
+  },
+  {
+   "id": "counter-within-history-keeps-progress",
+   "elapsedMs": 900000,
+   "phaseElapsedMs": 600000,
+   "done": 100,
+   "total": 400,
+   "historyMs": [
+    2000000,
+    2200000
+   ],
+   "expected": {
+    "seconds": 1800,
+    "source": "progress",
+    "overdue": false
+   }
+  },
+  {
    "id": "counter-complete",
    "elapsedMs": 1000000,
    "phaseElapsedMs": 50000,

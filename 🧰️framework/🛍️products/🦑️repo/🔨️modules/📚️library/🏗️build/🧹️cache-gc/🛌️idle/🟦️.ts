@@ -32,23 +32,25 @@ export async function compactOnIdleV1(input:Readonly<{partitions:readonly string
 
 /** 🪓️ What the retirement of one oversize image came to: `retired` (the next opener births it within the unmap limit), `kept` (its shards or the image are in use, `message` names the state and it retires at the next quiescent moment) or `refused` (retiring it was refused, as for an image a live link of the checkout points into, `message` is the reason); a refusal never stops the images after it. */
 export type OversizeRetirementV1=Readonly<{partition:string;result:"retired"|"kept"|"refused";message?:string}>;
-/** 🔌️ What the retirement of oversize images asks of the machine: the size rule, the dismantling of the shards (`busy` or `partial` keep the image) and the regrow, which answers `retired` or the reason it kept the image. */
+/** 🔌️ The size rule, the optional foreground drain under pressure, and the two retirement steps that consume the same wait bound. */
 export type OversizeRetirementPortsV1=Readonly<{
  oversize(partition:string):boolean;
- dismantle(partition:string):Promise<"busy"|"partial"|string>;
- regrow(partition:string):Promise<string>;
+ pressureDrain?(partition:string):number;
+ dismantle(partition:string,waitMilliseconds:number):Promise<"busy"|"partial"|string>;
+ regrow(partition:string,waitMilliseconds:number):Promise<string>;
 }>;
 
-/** 🪓️ Retires every oversize image in the given order, each on its own: an image that is in use is kept and an image whose retirement is refused is reported with its reason, and in both cases the collection goes on with the next image; only cancellation ends the pass. @see ../⌨️command/🟦️.ts */
-export async function retireOversizeImagesV1(input:Readonly<{partitions:readonly string[];ports:OversizeRetirementPortsV1;signal?:AbortSignal}>):Promise<readonly OversizeRetirementV1[]>{
+/** 🪓️ Idle retirement makes one immediate attempt per oversize image. Foreground retirement may wait for a bounded exclusive turn under pressure. @see ../⌨️command/🟦️.ts */
+export async function retireOversizeImagesV1(input:Readonly<{partitions:readonly string[];mode:"idle"|"foreground";ports:OversizeRetirementPortsV1;signal?:AbortSignal}>):Promise<readonly OversizeRetirementV1[]>{
  const out:OversizeRetirementV1[]=[];
  for(const partition of input.partitions){
   if(!input.ports.oversize(partition))continue;
   input.signal?.throwIfAborted();
   try{
-   const dismantled=await input.ports.dismantle(partition);
+   const wait=input.mode==="idle"?0:input.ports.pressureDrain?.(partition)??0;
+   const dismantled=await input.ports.dismantle(partition,wait);
    if(dismantled==="busy"||dismantled==="partial"){out.push({partition,result:"kept",message:dismantled});continue;}
-   const outcome=await input.ports.regrow(partition);
+   const outcome=await input.ports.regrow(partition,wait);
    out.push(outcome==="retired"?{partition,result:"retired"}:{partition,result:"kept",message:outcome});
   }catch(error){
    if(input.signal?.aborted)throw error;

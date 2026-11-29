@@ -79,6 +79,7 @@
         },
         "healStages": [
           "dependencies",
+          "tools",
           "workspace"
         ],
         "reliefBasisPoints": 2000,

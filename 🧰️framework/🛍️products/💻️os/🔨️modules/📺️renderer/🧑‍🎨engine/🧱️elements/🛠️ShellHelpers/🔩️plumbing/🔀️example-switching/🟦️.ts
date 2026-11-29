@@ -14,22 +14,29 @@ export const EMPTY_EXAMPLE_ID = "";
 /** 🎨️ The program action the navbar example picker dispatches. */
 export const SET_ACTIVE_EXAMPLE_ACTION_ID = "setActiveExample";
 
-/** 📚️ Whether the app itself declares `setActiveExample`. The navbar no longer uses this as the
- * visibility gate: an editor loads its registered catalogue even when the action was never declared. */
-export function appSwitchesExamples(appId: string, windowKinds: readonly WindowKindActionDeclaration[], appActions: readonly { readonly id: string }[] = []): boolean {
-  return undeclaredActionDiagnostic(appId, SET_ACTIVE_EXAMPLE_ACTION_ID, windowKinds, null, appActions) === null;
+/** 📚️ Whether the app itself declares `setActiveExample`, as an action or as an app or mode command (the example switch affects the whole artifact, so it is a command). The navbar no longer uses this as the
+ * visibility gate: an editor loads its registered catalogue even when the verb was never declared. */
+export function appSwitchesExamples(appId: string, windowKinds: readonly WindowKindActionDeclaration[], appActions: readonly { readonly id: string }[] = [], appCommands: readonly { readonly id: string }[] = []): boolean {
+  return appCommands.some((entry) => entry.id === SET_ACTIVE_EXAMPLE_ACTION_ID) || undeclaredActionDiagnostic(appId, SET_ACTIVE_EXAMPLE_ACTION_ID, windowKinds, null, appActions) === null;
 }
 
 /** 📚️ Whether the navbar lists registered examples. An editor always does when the catalogue is
  * non-empty — the framework loads the body. A viewer lists them only when it declares the action,
  * because it does not own the editor's example documents. */
 export function appOffersRegisteredExamples(
-  app: { readonly id: string; readonly role?: string; readonly windowKinds: readonly WindowKindActionDeclaration[]; readonly actions?: readonly { readonly id: string }[] },
+  app: {
+    readonly id: string;
+    readonly role?: string;
+    readonly windowKinds: readonly WindowKindActionDeclaration[];
+    readonly actions?: readonly { readonly id: string }[];
+    readonly commands?: readonly { readonly id: string }[];
+    readonly modes?: readonly { readonly commands?: readonly { readonly id: string }[] }[];
+  },
   exampleCount: number,
 ): boolean {
   if (exampleCount <= 0) return false;
   if (app.role === "editor") return true;
-  return appSwitchesExamples(app.id, app.windowKinds, app.actions ?? []);
+  return appSwitchesExamples(app.id, app.windowKinds, app.actions ?? [], [...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])]);
 }
 
 /** 🎨️ An editor may dispatch `setActiveExample` without declaring it. The guest loads the registered catalogue. */

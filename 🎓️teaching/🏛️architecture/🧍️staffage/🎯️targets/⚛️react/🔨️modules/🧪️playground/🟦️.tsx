@@ -3,6 +3,7 @@
  * The scene is one thing: placements with a position (x ahead, z sideways), a turn, a pose or clip and a window on one timeline, a scale, a representation and a ground. Switching playgrounds keeps all of it; the tab only chooses how it is looked at. One shared clock plays the timeline (play, pause, scrub, rate, loop); every placement can also be paused, scrubbed, looped, sped up and moved on the timeline on its own.
  * One pixel-per-millimetre factor serves every figure of a 2D playground, so relative scale is exact whatever drawing scale the line weights use; zoom is a separate screen factor (1 = print size on screen). The 3D playground is loaded on demand.
  * Edits are events on the local store (persisted, undoable in memory); the address carries a shareable scene (and the tab) that only the open page reads and only applies when the reader agrees. The pages follow the catalog: placements read the current asset of their row, so a new revision replaces a figure's geometry at once and a pose or clip it no longer has is named.
+ * In the thermal view every placement that moves air shows the thermodynamic flow of its asset in all three playgrounds ({@link ./🌊️flow/🟦️.tsx} on the stages, the flow layers of the 3D scene in {@link ./🧊️model/🟦️.tsx}), under one air the page holds (ephemeral, local: the layers, the reference environment, the wind dial, temperatures, humidity, turbulence and mark detail of the viewer's controls).
  * A little play, kept restrained: a dropped figure squashes and hops once, the ground takes a soft pat; reduced motion and the "playful" switch both silence it.
  *
  * @see ./🧱️compose/🟦️.ts — SVG composition
@@ -17,10 +18,13 @@ import { CSS_PX_PER_MM, SCALE_PRESETS, VIEWS, formatNumber, mmPerMetre } from "@
 import type { Asset, PlanarViewpoint, View } from "@teaching/staffage";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, ButtonGroup, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, Segmented, SelectField, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
+import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { useSize, type PaneView } from "../🥞️levels/🟦️.tsx";
 import { RowPreview } from "../🖼️previews/🟦️.tsx";
-import { isViewpoint } from "../🔭️viewpoints/🟦️.ts";
+import { DEFAULT_AIR, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
+import { flowsIn } from "../🌊️flow/🟦️.ts";
+import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
+import { VIEWPOINT_NAMES, isViewpoint } from "../🔭️viewpoints/🟦️.ts";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
 import { BACKGROUNDS, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
@@ -32,11 +36,12 @@ import { TimelinePanel } from "./🎞️timeline/🖼️panel/🟦️.tsx";
 import { clipDurationS, timelineLengthS } from "./🎞️timeline/🟦️.ts";
 import { PlanarStage, type Reaction } from "./🖼️stage/🟦️.tsx";
 import { snap } from "./🧱️compose/🟦️.ts";
-import { extentM, fitZoomOf, stageGeometry, MIN_HEIGHT_M } from "./📐️geometry/🟦️.ts";
+import { extentM, fitZoomOf, stageGeometry, GROUND_GAP_PX, MIN_HEIGHT_M, PAD_PX } from "./📐️geometry/🟦️.ts";
 import { downloadText, exportComposition } from "./📤️export/🟦️.ts";
 import { keyAction } from "./🧲️keys/🟦️.ts";
 import { useHistory } from "./📜️history/🟦️.ts";
 
+const ASSETS_PER_PAGE = 24;
 const DARK_VIEWS: readonly View[] = ["dark-line", "dark-solid"];
 
 /** 🎨️ The ground the figures really stand on: "paper" follows the view, so light ink never lands on cream and dark ink never on night. */
@@ -67,6 +72,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const viewpoint: PlanarViewpoint = tab === "plan" ? "plan" : pg.viewpoint;
   const [attach, size] = useSize({ width: 1000, height: 600 });
   const [selected, setSelected] = useState<string | null>(null);
+  const [air, setAir] = useState<AirView>(DEFAULT_AIR);
   const [zoom, setZoom] = useState<"fit" | number>(() => {
     const value = Number(address.params.get("pz"));
     return view.opened && Number.isFinite(value) && value > 0 ? Math.min(value, 64) : "fit";
@@ -83,6 +89,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
+  const [palettePage, setPalettePage] = useState(0);
   const [dismissed, setDismissed] = useState("");
   const [link, setLink] = useState<{ readonly href: string; readonly copied: boolean } | null>(null);
   const [job, setJob] = useState<{ readonly done: number; readonly total: number; readonly controller: AbortController } | null>(null);
@@ -105,19 +112,23 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const history = useHistory(current, useCallback((next: Playground) => store.dispatch({ type: "playground-replaced", playground: next }), [store]));
   const say = (text: string): void => setMessage(text);
   const k = mmPerMetre({ denominator: pg.scale });
-  const { acrossM } = extentM(viewpoint, pg);
-  const zoomFit = fitZoomOf(size.width, acrossM, k, CSS_PX_PER_MM);
+  const { acrossM, downM } = extentM(viewpoint, pg);
+  const tallestM = Math.max(MIN_HEIGHT_M, ...pg.placements.map((placement) => byId.get(placement.asset)?.asset?.dimensions.heightM ?? 0));
+  const heightForFit = size.height - GROUND_GAP_PX + PAD_PX;
+  const zoomFit = Math.min(fitZoomOf(size.width, acrossM, k, CSS_PX_PER_MM), fitZoomOf(heightForFit, viewpoint === "plan" ? downM : tallestM, k, CSS_PX_PER_MM));
   const zoomValue = zoom === "fit" ? zoomFit : zoom;
   const pxPerMm = CSS_PX_PER_MM * zoomValue;
   const metrePx = k * pxPerMm;
-  const tallestM = Math.max(MIN_HEIGHT_M, ...pg.placements.map((placement) => byId.get(placement.asset)?.asset?.dimensions.heightM ?? 0));
-  const geometry = stageGeometry(viewpoint, pg, tallestM, metrePx);
-  const sizes = { pxPerMm, metrePx, ...geometry };
+  const sizes = { pxPerMm, metrePx, ...stageGeometry(viewpoint, pg, tallestM, metrePx) };
   const surface = effectiveBackground(pg.view, pg.background);
   const mismatch = (DARK_VIEWS.includes(pg.view) && pg.background === "light") || (!DARK_VIEWS.includes(pg.view) && pg.background === "dark");
   const linked = view.opened && address.route.page === "playground" ? playgroundFromParams(address.params) : null;
   const offered = linked !== null && !sameComposition(linked, pg) && dismissed !== address.hash;
   const selectedPlacement = pg.placements.find((placement) => placement.id === selected) ?? null;
+  const thermal = pg.view === "thermal";
+  const flowTheme = surface === "dark" ? "dark" : "light";
+  const airPlacement = [selectedPlacement, ...pg.placements].find((placement) => placement !== null && readyAssets.has(placement.asset) && flowsIn(readyAssets.get(placement.asset)!, pg.view)) ?? null;
+  const airAsset = airPlacement === null ? undefined : readyAssets.get(airPlacement.asset);
   const titleOf = (id: string): string => byId.get(id)?.entry.title[language] ?? id;
   const mirrorAllowed = tab === "plan" || (tab === "section" && pg.viewpoint === "elevation");
   const act = (event: Parameters<typeof store.dispatch>[0], text: string): void => {
@@ -206,7 +217,10 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     }
   };
   useEffect(() => () => job?.controller.abort(), []);
-  const palette = useMemo(() => rows.filter((row) => row.status === "ready" && matches(row, { ...NO_FILTERS, q: search })).slice(0, 60), [rows, search]);
+  const palette = useMemo(() => rows.filter((row) => row.status === "ready" && matches(row, { ...NO_FILTERS, q: search })), [rows, search]);
+  const page = Math.min(palettePage, Math.max(0, Math.ceil(palette.length / ASSETS_PER_PAGE) - 1));
+  const start = page * ASSETS_PER_PAGE;
+  const pageRows = palette.slice(start, start + ASSETS_PER_PAGE);
   const interactive = view.opened;
   const unplaceable = pg.placements.filter((placement) => assets.get(placement.asset) === undefined);
   const catalogBusy = snapshot.manifestState === "loading" || Object.values(snapshot.categories).some((category) => category.state === "loading");
@@ -215,134 +229,152 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     <PageFrame
       page="playground"
       wide
-      eyebrow={t("playground.eyebrow")}
       title={t("playground.title")}
-      lede={t("playground.lede")}
-      actions={
-        interactive ? (
-          <ButtonGroup>
-            <Button grouped icon="rotate-ccw" disabled={!history.canUndo} onClick={() => { history.undo(); say(t("playground.said.undone")); }}>{t("playground.undo")}</Button>
-            <Button grouped icon="rotate-cw" disabled={!history.canRedo} onClick={() => { history.redo(); say(t("playground.said.redone")); }}>{t("playground.redo")}</Button>
-            <Button grouped icon="trash-2" disabled={pg.placements.length === 0} onClick={() => act({ type: "playground-cleared" }, t("playground.said.cleared"))}>{t("playground.clear")}</Button>
-          </ButtonGroup>
-        ) : undefined
-      }
+      {...(interactive ? { resultsLabel: t("playground.title") } : {})}
+      tools={interactive ? (
+        <Column>
+          <p role="status" aria-live="polite" className="sr-only">{message}</p>
+          <Bar below="never" wrap as="nav" aria-label={t("playground.tabs")}>
+            {PLAYGROUND_TABS.map((next) => (
+              <ButtonLink key={next} grouped href={tabLink(next)} icon={TAB_ICONS[next]} variant={tab === next ? "primary" : "default"} aria-current={tab === next ? "page" : undefined} data-tab={next}>{t(`playground.tab.${next}`)}</ButtonLink>
+            ))}
+          </Bar>
+          <details data-shared-border-cell="">
+            <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.settings")}</summary>
+            <Note>{t("playground.lede")}</Note>
+            <Bar below="never" wrap>
+              <Segmented inline label={t("playground.scale")} value={(SCALE_PRESETS as readonly number[]).includes(pg.scale) ? pg.scale : null} onChange={(scale) => config({ scale })} options={SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}` }))} />
+              <NumberField label={t("playground.scaleCustom")} value={pg.scale} min={1} max={100000} step={1} onChange={(scale) => scale !== null && scale >= 1 && config({ scale })} className="lg:max-w-40" />
+              {tab === "section" ? <ViewpointSelector inline value={pg.viewpoint} language={language} choices={SECTION_VIEWPOINTS} onChange={(choice) => isViewpoint(choice) && (SECTION_VIEWPOINTS as readonly string[]).includes(choice) && config({ viewpoint: choice as SectionViewpoint })} /> : null}
+              <SelectField label={t("playground.view")} value={pg.view} onChange={(next: View) => config({ view: next })} options={VIEWS.map((v) => ({ value: v, label: t(`playground.view.${v}`) }))} />
+              <Segmented inline label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
+              <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={200} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= 200 && config({ lengthM })} className="lg:max-w-40" />
+              <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={200} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= 200 && config({ depthM })} className="lg:max-w-40" />
+            </Bar>
+            {tab === "model" ? null : (
+              <Bar below="never" wrap>
+                <CheckField label={t("playground.printSize")} checked={zoom === 1} onChange={(on) => setZoom(on ? 1 : "fit")} />
+                <Button grouped onClick={() => setZoom("fit")} aria-pressed={zoom === "fit"} icon="maximize-2">{t("playground.fit")}</Button>
+                <Cell className="flex-1 py-single"><span className="font-mono text-xs text-muted-foreground">{t("playground.zoomNow", { percent: Math.round(zoomValue * 100) })}</span></Cell>
+              </Bar>
+            )}
+          </details>
+          {thermal ? (
+            <details data-shared-border-cell="" data-playground-air="">
+              <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.air")}</summary>
+              {airAsset === undefined || airPlacement === null ? <Note>{t("flow.none")}</Note> : (
+                <>
+                  <Note>{t("playground.airFor", { title: titleOf(airPlacement.asset) })}</Note>
+                  <FlowControls asset={airAsset} air={air} onChange={(patch) => setAir((before) => ({ ...before, ...patch }))} t={t} language={language} thermal flowable dial={{ view: tab === "model" ? "axonometric" : viewpoint, name: tab === "model" ? t("playground.tab.model") : VIEWPOINT_NAMES[viewpoint][language] }} open={{ environment: false, wind: true }} />
+                </>
+              )}
+            </details>
+          ) : null}
+        </Column>
+      ) : undefined}
     >
-      <p role="status" aria-live="polite" className="sr-only">{message}</p>
       {offered ? (
         <Notice kind="info" title={t("playground.linked.title", { count: linked.placements.length })} actions={<><Button variant="primary" onClick={() => act({ type: "playground-replaced", playground: linked }, t("playground.said.linked"))}>{t("playground.linked.use")}</Button><Button onClick={() => setDismissed(address.hash)}>{t("playground.linked.keep")}</Button></>}>
           {t("playground.linked.body")}
         </Notice>
       ) : null}
-      {interactive ? (
-        <Column>
-          <Bar below="tablet" as="nav" aria-label={t("playground.tabs")}>
-            {PLAYGROUND_TABS.map((next) => (
-              <ButtonLink key={next} grouped href={tabLink(next)} icon={TAB_ICONS[next]} variant={tab === next ? "primary" : "default"} aria-current={tab === next ? "page" : undefined} data-tab={next}>{t(`playground.tab.${next}`)}</ButtonLink>
-            ))}
-          </Bar>
-          <Bar below="tablet">
-            <Segmented inline label={t("playground.scale")} value={(SCALE_PRESETS as readonly number[]).includes(pg.scale) ? pg.scale : null} onChange={(scale) => config({ scale })} options={SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}` }))} />
-            <NumberField label={t("playground.scaleCustom")} value={pg.scale} min={1} max={100000} step={1} onChange={(scale) => scale !== null && scale >= 1 && config({ scale })} className="lg:max-w-40" />
-          </Bar>
-          <Bar below="tablet">
-            {tab === "section" ? <ViewpointSelector inline value={pg.viewpoint} language={language} choices={SECTION_VIEWPOINTS} onChange={(choice) => isViewpoint(choice) && (SECTION_VIEWPOINTS as readonly string[]).includes(choice) && config({ viewpoint: choice as SectionViewpoint })} /> : null}
-            <SelectField label={t("playground.view")} value={pg.view} onChange={(next: View) => config({ view: next })} options={VIEWS.map((v) => ({ value: v, label: t(`playground.view.${v}`) }))} />
-          </Bar>
-          <Bar below="tablet">
-            <Segmented inline label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
-            <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={200} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= 200 && config({ lengthM })} className="lg:max-w-40" />
-            <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={200} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= 200 && config({ depthM })} className="lg:max-w-40" />
-          </Bar>
-          {tab === "model" ? null : (
-            <Bar below="tablet">
-              <CheckField label={t("playground.printSize")} checked={zoom === 1} onChange={(on) => setZoom(on ? 1 : "fit")} />
-              <Button grouped onClick={() => setZoom("fit")} aria-pressed={zoom === "fit"} icon="maximize-2">{t("playground.fit")}</Button>
-              <Cell className="flex-1 py-single"><span className="font-mono text-xs text-muted-foreground">{t("playground.zoomNow", { percent: Math.round(zoomValue * 100) })}</span></Cell>
-            </Bar>
-          )}
-        </Column>
-      ) : null}
       {view.opened ? addressProblems(address.params, "playground", tab).map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {!mirrorAllowed && pg.placements.some((placement) => placement.mirrored) ? <Notice kind="info" compact title={t("playground.mirroredIgnored", { count: pg.placements.filter((placement) => placement.mirrored).length })} /> : null}
       {mismatch && interactive && tab !== "model" ? <Notice kind="info" compact title={t("playground.contrast.title")}>{t("playground.contrast.body")}</Notice> : null}
-      <Bar below="tablet" className="items-stretch">
+      <Bar below="never" className={interactive ? "staffage-playground-workspace" : "items-stretch"}>
         <Column className="min-w-0 flex-1">
           {tab === "model" && interactive ? (
-            <div className="relative min-h-80" data-surface={surface} data-stage="model">
-              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
+            <div className="relative" data-surface={surface} data-stage="model">
+              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
-            <div ref={attach} data-shared-border-cell="" data-border-probe-art="" className={cn("relative min-h-40 overflow-x-auto overflow-y-hidden", SURFACE[surface])} data-surface={surface} data-stage={tab}>
+            <div ref={attach} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>
+              <ScrollPane role="region" aria-label={t(`playground.tab.${tab}`)} tabIndex={interactive ? undefined : -1} className="absolute inset-0 overflow-auto overscroll-contain">
+                <PlanarStage pg={pg} viewpoint={viewpoint} byId={byId} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onKey={onKey} onDrop={onDrop} />
+              </ScrollPane>
               {pg.placements.length === 0 ? (
-                <div className="p-4"><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div>
-              ) : (
-                <PlanarStage pg={pg} viewpoint={viewpoint} byId={byId} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} onSelect={setSelected} onKey={onKey} onDrop={onDrop} />
-              )}
+                <div className="pointer-events-none absolute inset-x-0 top-0 p-4"><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div>
+              ) : null}
             </div>
           )}
-          {unplaceable.length > 0 ? <Notice kind={catalogBusy ? "loading" : "unavailable"} compact title={t("playground.unavailable.title", { count: unplaceable.length })}>{t("playground.unavailable.body")}</Notice> : null}
-          {interactive ? (
-            <>
-              <Note>{t(tab === "plan" ? "playground.keysPlan" : tab === "model" ? "playground.keys3d" : "playground.keys")}</Note>
-              {tab === "model" ? (
-                <Column as="section" aria-label={t("playground.placements")} data-placement-list="">
-                  <Cell><h2 className="m-0 text-sm font-semibold">{t("playground.placements")}</h2></Cell>
-                  {pg.placements.length === 0 ? <Cell className="py-single"><span className="text-xs text-muted-foreground">{t("playground.timeline.empty")}</span></Cell> : (
-                    <Bar className="flex-wrap">
-                      {pg.placements.map((placement) => (
-                        <Button key={placement.id} grouped data-placement={placement.id} aria-pressed={selected === placement.id} aria-label={t("playground.placementLabelPlan", { title: titleOf(placement.asset), x: formatNumber(placement.xM, 2, language), z: formatNumber(placement.zM, 2, language) })} onClick={() => setSelected(placement.id)} onFocus={() => setSelected(placement.id)} onKeyDown={onKey(placement)}>
-                          {titleOf(placement.asset)}
-                        </Button>
-                      ))}
-                    </Bar>
-                  )}
-                </Column>
-              ) : null}
-              <TimelinePanel placements={pg.placements} assets={assets} titleOf={titleOf} timelineS={timelineS} chosenS={pg.timelineS} clock={clock} selected={selected} onSelect={setSelected} onChange={change} onTimeline={(next) => config({ timelineS: next })} />
-              {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
-              <Column as="section" aria-label={t("playground.share")}>
-                <Bar below="tablet">
-                  <Button grouped className="flex-1" icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
-                  <Button grouped className="flex-1" icon="file-image" variant="primary" disabled={tab === "model" || pg.placements.length === 0 || job !== null} onClick={() => void runExport()}>{t("playground.exportSvg")}</Button>
-                  <Cell className="py-single"><Tag>{t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })}</Tag></Cell>
-                </Bar>
-                {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
-                  <>
-                    <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />
-                    <Bar><TextField readOnly label={t("playground.copyFailed.field")} value={link.href} onChange={() => undefined} inputRef={(element) => element?.select()} /></Bar>
-                  </>
-                )}
-                {job === null ? null : <ProgressNotice label={t("playground.export.progress")} done={job.done} total={job.total} cancelLabel={t("action.cancel")} onCancel={() => job.controller.abort()} />}
-                {outcome === null ? null : <Notice kind={outcome.kind === "error" ? "error" : "info"} compact title={outcome.text} />}
-              </Column>
-            </>
-          ) : null}
         </Column>
         {interactive ? (
-          <Column as="aside" aria-label={t("playground.palette")} className="w-full lg:w-80 lg:shrink-0">
-            <Cell><h2 className="m-0 text-sm font-semibold">{t("playground.palette")}</h2></Cell>
-            <Bar><TextField type="search" label={t("playground.paletteSearch")} value={search} onChange={setSearch} /></Bar>
-            {everything.busy ? <ProgressNotice label={t("state.loadingAssets")} done={everything.done} total={everything.total} cancelLabel={t("action.cancel")} onCancel={everything.cancel} /> : null}
-            {palette.length === 0 ? <Notice kind="empty" compact title={t(everything.busy ? "state.loading.title" : "playground.paletteEmpty")} /> : (
-              <Column className="max-h-[32rem] overflow-y-auto">
-                {Array.from({ length: Math.ceil(palette.length / 2) }, (_, at) => palette.slice(at * 2, at * 2 + 2)).map((pair) => (
-                  <Bar key={pair[0]!.entry.id}>
-                    {pair.map((row) => (
-                      <button key={row.entry.id} type="button" data-shared-border-cell="" onClick={() => add(row)} aria-label={t("playground.add", { title: row.entry.title[language] })} className="flex min-h-24 min-w-0 flex-1 flex-col gap-single border-0 bg-transparent p-single text-left text-xs hover:bg-hover-interactive-fill">
-                        <span className="h-16 w-full"><RowPreview row={row} viewpoint={viewpoint} compact /></span>
-                        <span className="font-medium">{row.entry.title[language]}</span>
-                        <span className="font-mono text-[0.65rem] text-muted-foreground">{formatNumber(row.entry.heightM, 2, language)} m</span>
+          <Column as="aside" data-staffage-scroll-parent="" aria-label={t("playground.palette")} className="staffage-playground-picker">
+            <Bar below="never"><TextField type="search" label={t("playground.paletteSearch")} value={search} onChange={value => { setSearch(value); setPalettePage(0); }} /></Bar>
+            <ScrollPane key={search + ":" + page} role="region" aria-label={t("playground.palette")} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {palette.length === 0 ? <Notice kind="empty" compact title={t(everything.busy ? "state.loading.title" : "playground.paletteEmpty")} /> : (
+                <Column as="ul" className="m-0 list-none p-0">
+                  {pageRows.map(row => (
+                    <li key={row.entry.id} data-shared-border-cell="">
+                      <button type="button" onClick={() => add(row)} aria-label={t("playground.add", { title: row.entry.title[language] })} className="flex min-h-11 w-full items-center gap-double border-0 bg-transparent px-single text-left text-xs hover:bg-hover-interactive-fill">
+                        <span aria-hidden="true" className="h-10 w-12 shrink-0 overflow-hidden"><RowPreview row={row} viewpoint={viewpoint} compact /></span>
+                        <span className="min-w-0 flex-1 break-words font-medium">{row.entry.title[language]}</span>
+                        <span className="shrink-0 font-mono text-muted-foreground">{formatNumber(row.entry.heightM, 2, language)} m</span>
                       </button>
-                    ))}
-                    {pair.length === 1 ? <div data-shared-border-cell="" className="min-w-0 flex-1" /> : null}
-                  </Bar>
-                ))}
-              </Column>
-            )}
+                    </li>
+                  ))}
+                </Column>
+              )}
+            </ScrollPane>
+            {palette.length > ASSETS_PER_PAGE ? (
+              <Bar below="never" data-playground-pages="">
+                <Button grouped icon="chevron-left" aria-label={t("playground.previousPage")} disabled={page === 0} onClick={() => setPalettePage(page - 1)} />
+                <Cell role="status" className="flex-1 justify-center text-xs">{t("playground.pageRange", { start: start + 1, end: start + pageRows.length, total: palette.length })}</Cell>
+                <Button grouped icon="chevron-right" aria-label={t("playground.nextPage")} disabled={start + pageRows.length >= palette.length} onClick={() => setPalettePage(page + 1)} />
+              </Bar>
+            ) : null}
           </Column>
         ) : null}
       </Bar>
+      {interactive && everything.busy ? <ProgressNotice label={t("state.loadingAssets")} done={everything.done} total={everything.total} cancelLabel={t("action.cancel")} onCancel={everything.cancel} /> : null}
+      {interactive && everything.cancelled ? (
+        <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} />
+      ) : null}
+      {unplaceable.length > 0 ? <Notice kind={catalogBusy ? "loading" : "unavailable"} compact title={t("playground.unavailable.title", { count: unplaceable.length })}>{t("playground.unavailable.body")}</Notice> : null}
+      {interactive ? (
+        <>
+          <details data-shared-border-cell="" data-playground-shortcuts="">
+            <summary>{t("playground.shortcuts")}</summary>
+            <Note>{t(tab === "plan" ? "playground.keysPlan" : tab === "model" ? "playground.keys3d" : "playground.keys")}</Note>
+          </details>
+          {tab === "model" ? (
+            <Column as="section" aria-label={t("playground.placements")} data-placement-list="">
+              <Cell><h2 className="m-0 text-sm font-semibold">{t("playground.placements")}</h2></Cell>
+              {pg.placements.length === 0 ? <Cell className="py-single"><span className="text-xs text-muted-foreground">{t("playground.timeline.empty")}</span></Cell> : (
+                <Bar className="flex-wrap">
+                  {pg.placements.map((placement) => (
+                    <Button key={placement.id} grouped data-placement={placement.id} aria-pressed={selected === placement.id} aria-label={t("playground.placementLabelPlan", { title: titleOf(placement.asset), x: formatNumber(placement.xM, 2, language), z: formatNumber(placement.zM, 2, language) })} onClick={() => setSelected(placement.id)} onFocus={() => setSelected(placement.id)} onKeyDown={onKey(placement)}>
+                      {titleOf(placement.asset)}
+                    </Button>
+                  ))}
+                </Bar>
+              )}
+            </Column>
+          ) : null}
+          <Bar below="never" wrap>
+            <Button grouped icon="rotate-ccw" disabled={!history.canUndo} onClick={() => { history.undo(); say(t("playground.said.undone")); }}>{t("playground.undo")}</Button>
+            <Button grouped icon="rotate-cw" disabled={!history.canRedo} onClick={() => { history.redo(); say(t("playground.said.redone")); }}>{t("playground.redo")}</Button>
+            <Button grouped icon="trash-2" disabled={pg.placements.length === 0} onClick={() => act({ type: "playground-cleared" }, t("playground.said.cleared"))}>{t("playground.clear")}</Button>
+          </Bar>
+          <TimelinePanel placements={pg.placements} assets={assets} titleOf={titleOf} timelineS={timelineS} chosenS={pg.timelineS} clock={clock} selected={selected} onSelect={setSelected} onChange={change} onTimeline={(next) => config({ timelineS: next })} />
+          {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
+          <Column as="section" aria-label={t("playground.share")}>
+            <Bar below="tablet">
+              <Button grouped className="flex-1" icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
+              <Button grouped className="flex-1" icon="file-image" variant="primary" disabled={tab === "model" || pg.placements.length === 0 || job !== null} onClick={() => void runExport()}>{t("playground.exportSvg")}</Button>
+              <Cell className="py-single"><Tag>{t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })}</Tag></Cell>
+            </Bar>
+            {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
+              <>
+                <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />
+                <Bar><TextField readOnly label={t("playground.copyFailed.field")} value={link.href} onChange={() => undefined} inputRef={(element) => element?.select()} /></Bar>
+              </>
+            )}
+            {job === null ? null : <ProgressNotice label={t("playground.export.progress")} done={job.done} total={job.total} cancelLabel={t("action.cancel")} onCancel={() => job.controller.abort()} />}
+            {outcome === null ? null : <Notice kind={outcome.kind === "error" ? "error" : "info"} compact title={outcome.text} />}
+          </Column>
+        </>
+      ) : null}
     </PageFrame>
   );
 }

@@ -47,25 +47,29 @@ function panelDropZone(key: string, title: string, hint: string, accept: string)
   };
 }
 
-/** ⏯️ `ToolRunAction::{chord, label}` for the five actions the Reconstruction section lists, in both native locales. */
-const REMODEL_TOOL_RUN_ACTIONS = [
-  { id: "start", chord: "mod+enter", en: "Start", de: "Starten" },
-  { id: "pause", chord: "mod+alt+enter", en: "Pause", de: "Pausieren" },
-  { id: "step", chord: "mod+alt+arrowright", en: "Step", de: "Einzelschritt" },
-  { id: "abort", chord: "mod+.", en: "Abort", de: "Abbrechen" },
-  { id: "finalize", chord: "mod+shift+enter", en: "Finalize", de: "Abschließen" },
-] as const;
-
-/** 🗿️ `📌️panels/🗿️artifact` — the Reconstruction section as it renders without a live run: "No reconstruction run", the stored trajectory's camera count, and the tool-run chords. A live run is framework tool-run state no story owns. */
-function pipelinePanel(scene: RemodelScene, config: RemodelConfig): BuiltNode {
-  const german = config.locale.toLowerCase().startsWith("de");
-  const say = (en: string, de: string): string => (german ? de : en);
-  return panelStack("remodeling-pipeline", [
-    panelText("remodeling-pipeline.reconstruction", say("Reconstruction", "Rekonstruktion")),
-    panelText("remodeling-pipeline.run", say("No reconstruction run", "Kein Rekonstruktionslauf")),
-    panelText("remodeling-pipeline.result", `${say("Stored cameras", "Gespeicherte Kameras")}: ${scene.results.trajectory?.poses.length ?? 0}`),
-    ...REMODEL_TOOL_RUN_ACTIONS.map((action) => panelText(`remodeling-pipeline.keys.${action.id}`, `${action.chord} — ${german ? action.de : action.en}`)),
-  ]);
+/** 🗿️ `📌️panels/🗿️artifact` — the artifact tree: the snapshot's own entities (media streams, reconstructed cameras, ground control points, motion tracks, result products), or the one empty hint. Run state and chords live on the framework Run tab. */
+function artifactPanel(scene: RemodelScene, labels: RemodelLabels): BuiltNode {
+  const cameras = scene.results.trajectory?.poses ?? [];
+  const products = [
+    ["mesh", labels.mesh, scene.results.mesh.source !== "placeholder"],
+    ["sparse", labels.sparseCloud, scene.results.sparse !== null],
+    ["dense", labels.denseCloud, scene.results.dense !== null],
+    ["geo", labels.geoProducts, scene.results.geo !== null],
+  ] as const;
+  const present = products.filter(([, , shown]) => shown);
+  const lines: BuiltNode[] = [];
+  const section = (key: string, label: string, rows: readonly (readonly [string, string])[]): void => {
+    if (rows.length === 0) return;
+    lines.push(panelText(`remodeling-document.${key}`, label));
+    for (const [id, text] of rows) lines.push(panelText(`remodeling-document.${key}.${id}`, text));
+  };
+  section("streams", labels.panelMedia, scene.streams.map((stream) => [stream.id, stream.name] as const));
+  section("cameras", labels.cameras, cameras.map((pose) => [pose.cameraId, pose.cameraId] as const));
+  section("gcps", labels.gcps, scene.gcps.map((gcp) => [gcp.id, gcp.name] as const));
+  section("tracks", labels.tracks, scene.results.tracks.map((track) => [track.id, track.id] as const));
+  section("products", labels.panelResults, present.map(([id, label]) => [id, label] as const));
+  if (lines.length === 0) lines.push(panelText("remodeling-document.empty.hint", labels.noStreams));
+  return panelStack("remodeling-document", lines);
 }
 
 /** 🗂️ `📌️panels/🗂️media` — the import drop zone, the stream/asset counts, and one line per stream (plus its decoded container facts). */
@@ -168,7 +172,7 @@ export function remodelPanelDocument(panelId: RemodelPanelId, scene: RemodelScen
     case "quality":
       return qualityPanel(scene, labels);
     default:
-      return pipelinePanel(scene, config);
+      return artifactPanel(scene, labels);
   }
 }
 //#endregion 🔖️PanelDocuments

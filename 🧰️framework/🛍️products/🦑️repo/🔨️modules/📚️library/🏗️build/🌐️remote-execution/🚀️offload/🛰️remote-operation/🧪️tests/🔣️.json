@@ -1,0 +1,671 @@
+{
+ "valid": {
+  "Request": [
+   {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   },
+   {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "graph",
+     "arguments": {
+      "policy": "fresh",
+      "json": true
+     }
+    },
+    "target": {
+     "kind": "any",
+     "capability": "graph",
+     "headroomMegabytes": 12288
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    },
+    "overlay": [
+     {
+      "path": "a/b.ts",
+      "op": "write",
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     }
+    ]
+   }
+  ],
+  "Result": [
+   {
+    "version": 1,
+    "kind": "operation",
+    "origin": "g1-m06",
+    "operation": "graph",
+    "status": "done",
+    "exitCode": 0,
+    "seconds": 1.5,
+    "tail": {
+     "stdout": "",
+     "stderr": "3 of 10"
+    },
+    "result": {
+     "owners": 5054
+    },
+    "adoption": {
+     "manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "origin": "g1-m06",
+     "generation": 7,
+     "scope": "all",
+     "identity": "i",
+     "platform": "darwin-arm64",
+     "implementation": "x",
+     "owners": 5054
+    }
+   }
+  ],
+  "Adoption": [
+   {
+    "manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "origin": "g1-m06",
+    "generation": 7,
+    "scope": "all",
+    "identity": "i",
+    "platform": "darwin-arm64",
+    "implementation": "x",
+    "owners": 5054
+   }
+  ],
+  "Fault": [
+   {
+    "code": "no-headroom",
+    "en": "this machine has 1 MB free",
+    "de": "dieser Rechner hat 1 MB frei"
+   }
+  ],
+  "Progress": [
+   {
+    "done": 3,
+    "total": 10,
+    "ratePerMinute": 1.5,
+    "etaSeconds": 280
+   }
+  ],
+  "Running": [
+   {
+    "version": 1,
+    "nonce": "00000000000000000000000000000000",
+    "operation": "graph",
+    "worker": "g1-m06",
+    "startedAtMilliseconds": 1,
+    "requesterPid": 4,
+    "progress": null
+   }
+  ]
+ },
+ "invalid": [
+  {
+   "definition": "Request",
+   "name": "extra-key",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    },
+    "extra": 1
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "no-kind",
+   "value": {
+    "version": 1,
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "shell-id",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "graph; rm -rf /",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "bad-nonce",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "x",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "bad-target",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "any",
+     "capability": "Graph",
+     "headroomMegabytes": 1
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "zero-budget",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ]
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 0,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "object-argument",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "tools setup",
+     "arguments": {
+      "targets": [
+       "all"
+      ],
+      "x": {
+       "a": 1
+      }
+     }
+    },
+    "target": {
+     "kind": "worker",
+     "name": "g1-m04"
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    }
+   }
+  },
+  {
+   "definition": "Request",
+   "name": "bad-overlay-digest",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "nonce": "00000000000000000000000000000000",
+    "operation": {
+     "id": "graph",
+     "arguments": {
+      "policy": "fresh",
+      "json": true
+     }
+    },
+    "target": {
+     "kind": "any",
+     "capability": "graph",
+     "headroomMegabytes": 12288
+    },
+    "cut": {
+     "g1-m01": {
+      "segment": 2,
+      "bytes": 50
+     }
+    },
+    "language": "en",
+    "budget": {
+     "seconds": 7200,
+     "memoryMegabytes": 2048
+    },
+    "overlay": [
+     {
+      "path": "a/b.ts",
+      "op": "write",
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "zz"
+     }
+    ]
+   }
+  },
+  {
+   "definition": "Result",
+   "name": "no-tail",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "origin": "g1-m06",
+    "operation": "graph",
+    "status": "done",
+    "exitCode": 0,
+    "seconds": 1.5,
+    "result": {
+     "owners": 5054
+    },
+    "adoption": {
+     "manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "origin": "g1-m06",
+     "generation": 7,
+     "scope": "all",
+     "identity": "i",
+     "platform": "darwin-arm64",
+     "implementation": "x",
+     "owners": 5054
+    }
+   }
+  },
+  {
+   "definition": "Result",
+   "name": "bad-status",
+   "value": {
+    "version": 1,
+    "kind": "operation",
+    "origin": "g1-m06",
+    "operation": "graph",
+    "status": "ok",
+    "exitCode": 0,
+    "seconds": 1.5,
+    "tail": {
+     "stdout": "",
+     "stderr": "3 of 10"
+    },
+    "result": {
+     "owners": 5054
+    },
+    "adoption": {
+     "manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "origin": "g1-m06",
+     "generation": 7,
+     "scope": "all",
+     "identity": "i",
+     "platform": "darwin-arm64",
+     "implementation": "x",
+     "owners": 5054
+    }
+   }
+  },
+  {
+   "definition": "Adoption",
+   "name": "bad-manifest",
+   "value": {
+    "manifest": "abc",
+    "origin": "g1-m06",
+    "generation": 7,
+    "scope": "all",
+    "identity": "i",
+    "platform": "darwin-arm64",
+    "implementation": "x",
+    "owners": 5054
+   }
+  },
+  {
+   "definition": "Fault",
+   "name": "empty-text",
+   "value": {
+    "code": "no-headroom",
+    "en": "",
+    "de": "dieser Rechner hat 1 MB frei"
+   }
+  },
+  {
+   "definition": "Progress",
+   "name": "negative",
+   "value": {
+    "done": -1,
+    "total": null,
+    "ratePerMinute": null,
+    "etaSeconds": null
+   }
+  }
+ ],
+ "resolve": [
+  {
+   "name": "tools setup all",
+   "id": "tools setup",
+   "arguments": {
+    "targets": [
+     "all"
+    ]
+   },
+   "ok": true,
+   "argv": [
+    "tools",
+    "setup",
+    "all"
+   ]
+  },
+  {
+   "name": "graph fresh json",
+   "id": "graph",
+   "arguments": {
+    "policy": "fresh",
+    "json": true
+   },
+   "ok": true,
+   "argv": [
+    "graph",
+    "--json",
+    "--graph-policy=fresh"
+   ]
+  },
+  {
+   "name": "doctor fix dry",
+   "id": "doctor",
+   "arguments": {
+    "fix": true,
+    "dryRun": true,
+    "only": "tools,storage"
+   },
+   "ok": true,
+   "argv": [
+    "doctor",
+    "--fix",
+    "--dry-run",
+    "--only=tools,storage"
+   ]
+  },
+  {
+   "name": "typecheck paths",
+   "id": "typecheck",
+   "arguments": {
+    "paths": [
+     "a/b.ts",
+     "c/d.ts"
+    ],
+    "json": true
+   },
+   "ok": true,
+   "argv": [
+    "typecheck",
+    "--json",
+    "--",
+    "a/b.ts",
+    "c/d.ts"
+   ]
+  },
+  {
+   "name": "clean names",
+   "id": "fleet clean",
+   "arguments": {
+    "names": [
+     "hpilot",
+     "hheap"
+    ]
+   },
+   "ok": true,
+   "argv": [
+    "fleet",
+    "clean",
+    "hpilot",
+    "hheap"
+   ]
+  },
+  {
+   "name": "false flag omitted",
+   "id": "leases status",
+   "arguments": {
+    "all": false
+   },
+   "ok": true,
+   "argv": [
+    "leases",
+    "status"
+   ]
+  },
+  {
+   "name": "not allowed run",
+   "id": "run",
+   "arguments": {},
+   "ok": false,
+   "code": "refused-operation"
+  },
+  {
+   "name": "not allowed service",
+   "id": "service host",
+   "arguments": {},
+   "ok": false,
+   "code": "refused-operation"
+  },
+  {
+   "name": "undeclared argument",
+   "id": "graph",
+   "arguments": {
+    "file": "x"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "bad choice",
+   "id": "graph",
+   "arguments": {
+    "policy": "stale"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "bad token",
+   "id": "doctor",
+   "arguments": {
+    "only": "tools; rm"
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "word with dash",
+   "id": "tools setup",
+   "arguments": {
+    "targets": [
+     "--all"
+    ]
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "path out of checkout",
+   "id": "typecheck",
+   "arguments": {
+    "paths": [
+     "../x.ts"
+    ]
+   },
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "paths required",
+   "id": "typecheck",
+   "arguments": {},
+   "ok": false,
+   "code": "refused-argument"
+  },
+  {
+   "name": "name with slash",
+   "id": "fleet clean",
+   "arguments": {
+    "names": [
+     "a/b"
+    ]
+   },
+   "ok": false,
+   "code": "refused-argument"
+  }
+ ]
+}

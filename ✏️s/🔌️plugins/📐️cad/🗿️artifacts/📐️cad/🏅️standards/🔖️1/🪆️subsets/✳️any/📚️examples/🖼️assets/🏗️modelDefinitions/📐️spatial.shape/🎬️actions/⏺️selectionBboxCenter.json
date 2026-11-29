@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "command.selectionBboxCenter",
   "version": "1.0.0",
-  "label": "SelectionBboxCenter",
+  "label": {
+    "native": { "en": "Selection Bbox Center", "de": "Mittelpunkt der Auswahlbox" },
+    "reuse": { "en": "Selection Bbox Center", "de": "Mittelpunkt der Auswahlbox" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

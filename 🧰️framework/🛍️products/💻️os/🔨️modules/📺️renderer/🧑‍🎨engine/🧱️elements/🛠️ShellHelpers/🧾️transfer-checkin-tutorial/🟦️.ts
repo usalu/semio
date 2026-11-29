@@ -68,16 +68,21 @@ export function naturalFileSaveNameV1(originalName: string | undefined, appId: s
   return stem === "" ? naturalFileNameV1(appId, extension, at) : `${stem}${extension}`;
 }
 
+/** 💾️ Why the Save command row is unavailable, or `undefined` when it is available: a time-travel session of the program Save acts on holds the document. Same text as the `file-save-history-active` notice `saveNaturalFile` raises. */
+export function saveCommandUnavailableReasonV1(commandId: string, timeTravelActive: boolean, locale: string): string | undefined {
+  return commandId === SAVE_ARTIFACT_FILE_ACTION_ID && timeTravelActive ? documentTransferNoticeTextV1("file-save-history-active", "", locale) : undefined;
+}
+
 /** 📄️ Exact natural representation mounted by one editor definition. */
 export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
 
-/** 📄️ Reads a native codec only from the paired Open/Save action declaration and matching App I/O lists. */
+/** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
 export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
-  const actions = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? [])];
-  const save = actions.find((candidate) => candidate.id === SAVE_ARTIFACT_FILE_ACTION_ID);
-  const open = actions.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID);
+  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+  const save = verbs.find((candidate) => candidate.id === SAVE_ARTIFACT_FILE_ACTION_ID);
+  const open = verbs.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID);
   if (save === undefined || open === undefined) return null;
-  const read = (action: ActionDefinition): NaturalFileFormatV1 | null => {
+  const read = (action: Readonly<{ args?: ActionDefinition["args"] }>): NaturalFileFormatV1 | null => {
     const defaults = new Map((action.args ?? []).map((argument) => [argument.id, argument.default]));
     const formatKind = defaults.get("formatKind");
     const extension = defaults.get("extension");
@@ -196,6 +201,7 @@ export type DocumentTransferNoticeV1 =
   | "file-saved"
   | "file-save-failed"
   | "file-save-cancelled"
+  | "file-save-history-active"
   | "file-opened"
   | "file-open-failed"
   | "no-document"
@@ -218,6 +224,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },
   "file-save-failed": { en: "The file could not be saved.", de: "Die Datei konnte nicht gespeichert werden." },
   "file-save-cancelled": { en: "Saving “{file}” was cancelled.", de: "Das Speichern von „{file}“ wurde abgebrochen." },
+  "file-save-history-active": { en: "Finish the history edit before saving the file.", de: "Schließe die Verlaufsbearbeitung ab, bevor du die Datei speicherst." },
   "file-opened": { en: "Opened “{file}”.", de: "„{file}“ geöffnet." },
   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },

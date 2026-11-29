@@ -1,0 +1,23 @@
+{
+  "schema": "spatial.action",
+  "id": "building.building.placeBeamFrom2PointsAndHeight",
+  "version": "1.0.0",
+  "label": {
+    "native": { "en": "Place Beam From 2 Points And Height", "de": "Träger aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Beam From 2 Points And Height", "de": "Träger aus 2 Punkten und Höhe platzieren" }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

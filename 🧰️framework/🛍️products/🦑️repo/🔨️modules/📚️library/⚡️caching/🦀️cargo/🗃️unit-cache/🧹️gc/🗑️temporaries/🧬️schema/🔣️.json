@@ -6,6 +6,7 @@
       "const": {
         "graceMilliseconds": 600000,
         "idleMilliseconds": 1800000,
+        "staleMilliseconds": 7200000,
         "batchFiles": 256,
         "scanYieldEntries": 512
       }
@@ -115,6 +116,9 @@
         "nowMs": {
           "type": "integer",
           "minimum": 0
+        },
+        "pressure": {
+          "type": "boolean"
         },
         "lanes": {
           "type": "array",

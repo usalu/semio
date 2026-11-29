@@ -93,6 +93,12 @@ impl EditorBuilder {
         self.inner = Box::new(::semio_framework_async::poll::resolve_ready((*self.inner).mutation(id, label)));
         self
     }
+    /// ✏️ Declares a whole-artifact document-mutating command — the command twin of [`Self::mutation`], likewise absent from `ViewerBuilder`.
+    #[inline(never)]
+    pub fn mutation_command(mut self, id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>) -> Self {
+        self.inner = Box::new(::semio_framework_async::poll::resolve_ready((*self.inner).mutation_command(id, label, category)));
+        self
+    }
     pub fn build_definition(self) -> AppDefinition {
         let mut definition = (*self.inner).build_definition();
         definition.role = AppRole::Editor;
@@ -173,6 +179,8 @@ surface_builder_forward!(
     interactive_jobs(classification: semio_framework::InteractiveJobClassification),
     command(command: CommandDefinition),
     app_command(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>, kind: ActionKind),
+    view_command(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>),
+    shell_command(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>),
     command_args(command_id: impl AsRef<str>, args: Vec<ActionArgDef>),
     utility(utility: UtilityDefinition),
     interaction(interaction: InteractionDefinition),

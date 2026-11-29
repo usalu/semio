@@ -1,6 +1,6 @@
 //! 📋 Resolves the manifest's exact checked file export for the mounted app.
 use semio_framework::{
-    ActionDefinition, AppDefinition, DslValue, MediaType,
+    ActionArgDef, AppDefinition, DslValue, MediaType,
     NATURAL_FILE_PORT_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID,
     manifest::{EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, MediaPortDirection},
 };
@@ -66,8 +66,8 @@ fn mime_valid(mime: &str) -> bool {
 fn declared_fields<'a>(app: &'a AppDefinition, action_id: &str) -> Option<([&'a str; 4], MediaType)> {
     if !matches!(action_id, EXPORT_MEDIA_FILE_ACTION_ID | EXPORT_SNAPSHOT_FILE_ACTION_ID) { return None; }
     let mut common: Option<[&str; 4]> = None;
-    for action in actions(app).filter(|action| action.id == action_id) {
-        let value = |id| argument(action, id)?.as_str();
+    for command in app.commands.iter().filter(|command| command.id == action_id) {
+        let value = |id| argument(&command.args, id)?.as_str();
         let row = [value("outputPort")?, value("filename")?, value("mediaType")?, value("formatKind")?];
         if common.is_some_and(|existing| existing != row) { return None; }
         common = Some(row);
@@ -80,12 +80,14 @@ fn declared_fields<'a>(app: &'a AppDefinition, action_id: &str) -> Option<([&'a 
     Some(([port, filename, mime, kind], owner.media_type))
 }
 
-fn actions(app: &AppDefinition) -> impl Iterator<Item = &ActionDefinition> {
-    app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter()))
+/// 🎛️ The argument declarations of every action, app command and mode command named `id` — a Save/Open verb may be declared on either side, never both.
+fn verb_args<'a>(app: &'a AppDefinition, id: &'a str) -> impl Iterator<Item = &'a [ActionArgDef]> {
+    app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).filter(move |action| action.id == id).map(|action| action.args.as_slice())
+        .chain(app.commands.iter().chain(app.modes.iter().flat_map(|mode| mode.commands.iter())).filter(move |command| command.id == id).map(|command| command.args.as_slice()))
 }
 
-fn argument<'a>(action: &'a ActionDefinition, id: &str) -> Option<&'a DslValue> {
-    let mut fields = action.args.iter().filter(|arg| arg.id == id);
+fn argument<'a>(args: &'a [ActionArgDef], id: &str) -> Option<&'a DslValue> {
+    let mut fields = args.iter().filter(|arg| arg.id == id);
     let selected = fields.next()?.default.as_ref()?;
     fields.next().is_none().then_some(selected)
 }
@@ -93,17 +95,17 @@ fn argument<'a>(action: &'a ActionDefinition, id: &str) -> Option<&'a DslValue> 
 fn natural_reference(app: &AppDefinition, kind: &str, mime: &str) -> bool {
     let mut extension = None;
     [SAVE_ARTIFACT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID].into_iter().all(|id| {
-        let mut declared = actions(app).filter(|action| action.id == id).peekable();
-        declared.peek().is_some() && declared.all(|action| {
-            let Some(suffix) = argument(action, "extension").and_then(DslValue::as_str).and_then(|s| s.strip_prefix('.'))
+        let mut declared = verb_args(app, id).peekable();
+        declared.peek().is_some() && declared.all(|args| {
+            let Some(suffix) = argument(args, "extension").and_then(DslValue::as_str).and_then(|s| s.strip_prefix('.'))
                 else { return false; };
             if suffix.is_empty() || !suffix.bytes().all(|byte| byte.is_ascii_alphanumeric())
                 || extension.is_some_and(|expected| expected != suffix)
             { return false; }
             extension = Some(suffix);
-            argument(action, "formatKind").and_then(DslValue::as_str) == Some(kind)
-                && argument(action, "mediaType").and_then(DslValue::as_str) == Some(mime)
-                && argument(action, "binary").and_then(DslValue::as_bool) == Some(true)
+            argument(args, "formatKind").and_then(DslValue::as_str) == Some(kind)
+                && argument(args, "mediaType").and_then(DslValue::as_str) == Some(mime)
+                && argument(args, "binary").and_then(DslValue::as_bool) == Some(true)
         })
     })
 }

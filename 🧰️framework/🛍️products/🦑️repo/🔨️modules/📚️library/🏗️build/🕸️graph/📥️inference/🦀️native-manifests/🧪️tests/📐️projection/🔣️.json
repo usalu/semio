@@ -1,0 +1,295 @@
+{
+ "version": 1,
+ "root": {
+  "workspace": {
+   "members": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "package": {
+    "version": "0.1.0"
+   },
+   "dependencies": {
+    "lib-a": {
+     "path": "a"
+    },
+    "lib-b": {
+     "path": "b",
+     "package": "real-b"
+    },
+    "lib-c": {
+     "path": "c"
+    },
+    "lib-z": {
+     "path": "z"
+    },
+    "serde": "1",
+    "regex": {
+     "version": "1"
+    }
+   }
+  },
+  "profile": {
+   "release": {
+    "opt-level": 3
+   }
+  }
+ },
+ "crates": {
+  "a": {
+   "package": {
+    "name": "a",
+    "version": "0.1.0"
+   }
+  },
+  "a2": {
+   "package": {
+    "name": "a2",
+    "version": "0.1.0"
+   }
+  },
+  "z": {
+   "package": {
+    "name": "z",
+    "version": "0.1.0"
+   }
+  },
+  "b": {
+   "package": {
+    "name": "b",
+    "version": "0.1.0"
+   },
+   "dependencies": {
+    "a": {
+     "path": "../a"
+    },
+    "serde": {
+     "workspace": true
+    }
+   }
+  },
+  "c": {
+   "package": {
+    "name": "c",
+    "version": "0.1.0"
+   },
+   "dependencies": {
+    "lib-a": {
+     "workspace": true
+    }
+   },
+   "target": {
+    "cfg(unix)": {
+     "dependencies": {
+      "lib-b": {
+       "workspace": true
+      }
+     }
+    }
+   }
+  },
+  "d": {
+   "package": {
+    "name": "d",
+    "version": "0.1.0"
+   },
+   "dependencies": {
+    "lib-c": {
+     "workspace": true
+    }
+   },
+   "dev-dependencies": {
+    "lib-z": {
+     "workspace": true
+    }
+   }
+  }
+ },
+ "owners": [
+  "a",
+  "b",
+  "c",
+  "d"
+ ],
+ "edits": [
+  {
+   "name": "a registry version of an inherited dependency",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "serde"
+   ],
+   "value": "2",
+   "stale": []
+  },
+  {
+   "name": "a new path dependency nobody inherits",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "extra"
+   ],
+   "value": {
+    "path": "z"
+   },
+   "stale": []
+  },
+  {
+   "name": "an unused entry removed",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "regex"
+   ],
+   "value": null,
+   "stale": []
+  },
+  {
+   "name": "an unused entry becomes a path dependency",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "regex"
+   ],
+   "value": {
+    "path": "z"
+   },
+   "stale": []
+  },
+  {
+   "name": "the member list",
+   "pointer": [
+    "workspace",
+    "members"
+   ],
+   "value": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "z"
+   ],
+   "stale": []
+  },
+  {
+   "name": "the workspace package version",
+   "pointer": [
+    "workspace",
+    "package",
+    "version"
+   ],
+   "value": "0.2.0",
+   "stale": []
+  },
+  {
+   "name": "a profile",
+   "pointer": [
+    "profile",
+    "release",
+    "opt-level"
+   ],
+   "value": 2,
+   "stale": []
+  },
+  {
+   "name": "lib-a points elsewhere",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "lib-a"
+   ],
+   "value": {
+    "path": "a2"
+   },
+   "stale": [
+    "c:0",
+    "c:1",
+    "d:0",
+    "d:1"
+   ]
+  },
+  {
+   "name": "lib-c gets a package name",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "lib-c"
+   ],
+   "value": {
+    "path": "c",
+    "package": "zz"
+   },
+   "stale": [
+    "d:0",
+    "d:1"
+   ]
+  },
+  {
+   "name": "lib-b loses its path",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "lib-b"
+   ],
+   "value": {
+    "version": "1"
+   },
+   "stale": [
+    "c:0",
+    "c:1",
+    "d:0",
+    "d:1"
+   ]
+  },
+  {
+   "name": "lib-z points elsewhere (a dev dependency of d)",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "lib-z"
+   ],
+   "value": {
+    "path": "a2"
+   },
+   "stale": [
+    "d:1"
+   ]
+  },
+  {
+   "name": "an inherited registry dependency becomes a path dependency",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "serde"
+   ],
+   "value": {
+    "path": "z"
+   },
+   "stale": [
+    "b:0",
+    "b:1",
+    "c:0",
+    "c:1",
+    "d:0",
+    "d:1"
+   ]
+  },
+  {
+   "name": "an inherited entry removed",
+   "pointer": [
+    "workspace",
+    "dependencies",
+    "lib-a"
+   ],
+   "value": null,
+   "stale": [
+    "c:0",
+    "c:1",
+    "d:0",
+    "d:1"
+   ]
+  }
+ ]
+}

@@ -30,8 +30,8 @@ const CHUNK_RUN:usize=64;
 const SEGMENT_RUN:usize=64;
 /// 📦️ Compressed bytes one kept block holds: the measure pass appends every segment's compressed bytes into such blocks, and one emit event of the second pass lends at most one block's remaining bytes.
 const STORE_BLOCK:usize=256;
-/// 🛑️ Compressor steps one segment event may chain at most, a backstop far above what one run of [`SEGMENT_RUN`] bytes needs.
-const SEGMENT_STEPS:usize=1<<16;
+/// 🛑️ Maximum compressor frontiers before control returns to the caller for another work and deadline check.
+const SEGMENT_STEPS:usize=128;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 enum Phase{ContentBirth,Schema,Segment,FrameCatalog,ChunkBirth,ChunkRead,ChunkCatalog,Header,Prefix,Checksum,ChunkPrefix,ChunkEmit,ChunkChecksum,TablePrefix,TableBody,TableChecksum,End,EndChecksum,Footer,Complete,Closing,Closed}
 
@@ -131,9 +131,9 @@ impl BorrowedPackDocumentCursor{
   Self::record_own(effect,before,u128::from(self.last_work),result)
  }
  /// 📦️ Performs up to `maximum_events` consecutive bounded events as ONE owner action: every event is still quoted, funded and recorded as its own work unit, byte currencies sum exactly, and the batch is one copied item because a byte-level codec event owns no item of its own. It stops before an event the remaining grant, output or work cannot fund, so an allocating or releasing event always starts the next action.
- pub fn advance_batch(&mut self,source:&dyn FieldProjectionSource,spec:BorrowedRecordSpec,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>,maximum_events:usize)->Result<BorrowedPackDocumentProgress,BorrowedPackDocumentFailure>{
+ pub fn advance_batch(&mut self,source:&dyn FieldProjectionSource,spec:BorrowedRecordSpec,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>,maximum_events:usize,mut should_yield:impl FnMut()->bool)->Result<BorrowedPackDocumentProgress,BorrowedPackDocumentFailure>{
   let grant=effect.grant();let mut total=BorrowedPackDocumentProgress::default();let mut events=0usize;
-  while events<maximum_events&&total.written_bytes<output.len()&&effect.remaining_work_units().is_ok_and(|left|left>0){
+  while events<maximum_events&&(events==0||!should_yield())&&total.written_bytes<output.len()&&effect.remaining_work_units().is_ok_and(|left|left>0){
    let spent=total.progress;
    let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(spent.released_bytes),..grant};
    let step=match self.advance(source,spec,&mut output[total.written_bytes..],&mut effect.nested(left)){
@@ -150,6 +150,7 @@ impl BorrowedPackDocumentCursor{
  fn segment_run(&mut self,source:&dyn FieldProjectionSource,spec:BorrowedRecordSpec,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>,grant:RetainedCloneGrant)->Result<BorrowedPackDocumentProgress,BorrowedPackDocumentFailure>{
   let mut total=RetainedCloneProgress{copied_items:1,..Default::default()};let(mut written,mut steps)=(0usize,0usize);
   while self.phase==Phase::Segment&&steps<SEGMENT_STEPS{
+   if steps!=0&&effect.remaining_work_units()?==0{break}
    let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
    let pull=self.need_raw&&self.staged_start==self.staged_end&&!self.source_boundary()&&self.segment<2;
    if steps!=0{let(capacity,copy,depth)=self.demands()?;if capacity!=0||left.maximum_copy_bytes<copy||left.maximum_depth<depth||pull{break}}

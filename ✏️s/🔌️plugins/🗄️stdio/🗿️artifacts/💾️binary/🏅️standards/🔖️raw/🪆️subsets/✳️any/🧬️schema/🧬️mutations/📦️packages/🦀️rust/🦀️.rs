@@ -1,5 +1,6 @@
 //! 🧬️ mutations of `semio-s-artifact-stdio-binary` — a path-preserving carve of the artifact root mounts.
 
+#![recursion_limit = "256"]
 #![allow(async_fn_in_trait)]
 
 extern crate semio_os_kernel as dsl;

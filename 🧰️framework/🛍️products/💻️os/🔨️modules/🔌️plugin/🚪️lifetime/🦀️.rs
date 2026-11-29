@@ -99,3 +99,7 @@ pub fn plugin_capture_instance_close<PA: PluginApp>(runtime: &PluginRuntime<PA>,
     Ok(PluginInstanceCloseLease { instance_id, cell: std::sync::Arc::downgrade(cell), admitted: None, terminal: Cell::new(false) })
 }
 //#endregion 🚪️RuntimeInstanceCloseAuthority
+
+#[cfg(test)]
+#[path = "🧪️tests/🧪️aggregate-admission/🦀️.rs"]
+mod aggregate_admission_tests;

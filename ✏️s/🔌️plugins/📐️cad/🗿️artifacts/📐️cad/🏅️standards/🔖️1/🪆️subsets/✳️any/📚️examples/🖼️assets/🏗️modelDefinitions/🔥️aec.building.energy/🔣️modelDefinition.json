@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.energy",
   "version": "1.0.0",
-  "label": "Building Energy",
-  "description": "Energy analysis model definition assets.",
+  "label": {
+    "native": { "en": "Building Energy", "de": "Gebäudeenergie" },
+    "reuse": { "en": "Building Energy", "de": "Gebäudeenergie" }
+  },
+  "description": {
+    "native": { "en": "Energy analysis model definition assets.", "de": "Assets der Modelldefinition für die Energieanalyse." },
+    "reuse": { "en": "Energy analysis model definition assets.", "de": "Assets der Modelldefinition für die Energieanalyse." }
+  },
   "kinds": ["attribute", "property", "stat", "transformation", "typology"]
 }

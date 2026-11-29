@@ -1,62 +1,36 @@
 /** 🟠️ The workbench left tabs phase of useDocumentTransferAndTabs. */
-import { DefaultAppToggle } from "../../🌟️default-app-toggle/🟦️.tsx";
 import { useCallback, useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { type AppRole, FRAMEWORK_PANEL_TAB_ARTIFACT_ICON_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_ID } from "@semio-tech/framework";
+import { FRAMEWORK_PANEL_TAB_ARTIFACT_ICON_ID, FRAMEWORK_PANEL_TAB_ARTIFACT_ID } from "@semio-tech/framework";
 import { type PanelTabNode, singleTreeLeaf, staticTreePanelDefinition } from "@semio-tech/ui-react";
-import { type OpenWithEntry } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { openArtifactWithText, setAsDefaultText, shellLabel, shellTabIcon, surfaceRoleChipText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { shellLabel, shellTabIcon } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { panelAnchorForGroup, panelTabDefinitionToNode, integrateAppSettingsPanelTabsIntoFrameworkBranch, partitionFrameworkHistoryPanelTab } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { flattenPanelTabNodes } from "../../🧱️built-node-stores/🟦️.ts";
 import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
 import type { useDocumentTransferRefState } from "../🔸️document-transfer-ref/🟦️.tsx";
 
+/** 🌳️ The artifact panel tab every app without its own gets: only the artifact root section with its empty hint row — "Open with…" and default apps live in the framework settings branch. */
+export function fallbackArtifactPanelTab(): PanelTabNode {
+  return singleTreeLeaf({
+    id: FRAMEWORK_PANEL_TAB_ARTIFACT_ID,
+    icon: shellTabIcon(FRAMEWORK_PANEL_TAB_ARTIFACT_ICON_ID),
+    name: shellLabel("ui.panel.artifact"),
+    order: 0,
+    tree: staticTreePanelDefinition({
+      sections: [{ id: "artifact.root", label: shellLabel("ui.panel.artifact"), items: [{ id: "artifact.empty", label: shellLabel("ui.panel.artifactEmpty") }] }],
+    }),
+  });
+}
+
 /** 🟡 Builds workbenchLeftTabs, detailsRightTabs, appTabsForBottomAnchor, displayBottomLeftTabs of useDocumentTransferAndTabs. */
-export function useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, panel, openWithEntries, treeWindowGeneration, frameworkSettingsTab }: Pick<ReturnType<typeof buildScopeState>, "session" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "treeWindowHost" | "panelTreeConfigCacheRef" | "hostMode" | "hostAppId" | "openWithFocusRole" | "openArtifactWithAppRef" | "dispatchClearDefaultApp" | "dispatchSetDefaultApp" | "panel" | "openWithEntries" | "treeWindowGeneration" | "frameworkSettingsTab"> & Pick<ReturnType<typeof useDocumentTransferRefState>, "focusedBrowserActorPanels">) {
+export function useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, hostMode, hostAppId, treeWindowGeneration, frameworkSettingsTab }: Pick<ReturnType<typeof buildScopeState>, "session" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "treeWindowHost" | "panelTreeConfigCacheRef" | "hostMode" | "hostAppId" | "treeWindowGeneration" | "frameworkSettingsTab"> & Pick<ReturnType<typeof useDocumentTransferRefState>, "focusedBrowserActorPanels">) {
   const workbenchLeftTabs = useMemo((): PanelTabNode[] => {
     if (!session || !focusedApp) return [];
     const pluginLeftTabs = focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === "top-left").map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels));
     if (hostMode && focusedApp.id === hostAppId && pluginLeftTabs.length > 0) return pluginLeftTabs;
     const hasPluginArtifactTab = flattenPanelTabNodes(pluginLeftTabs).some((tab) => tab.id === FRAMEWORK_PANEL_TAB_ARTIFACT_ID);
     if (hasPluginArtifactTab) return pluginLeftTabs;
-    const openWithSection = (role: AppRole, entries: readonly OpenWithEntry[]) => ({
-      id: `artifact.openWith.${role}`,
-      label: `${openArtifactWithText(uiLocale)} — ${surfaceRoleChipText(role, uiLocale)}`,
-      defaultOpen: openWithFocusRole == null || openWithFocusRole === role,
-      items: entries.map((entry) => ({
-        id: `artifact.openWith.${role}.${entry.app.pluginId}.${entry.app.appId}`,
-        label: entry.current ? `${entry.pluginLabel} ✓` : entry.pluginLabel,
-        onClick: entry.current ? undefined : () => void openArtifactWithAppRef(entry.app, session.app.dialect, role),
-        control: (
-          <DefaultAppToggle
-            isDefault={entry.isDefault}
-            label={setAsDefaultText(uiLocale)}
-            onToggle={() => {
-              if (entry.isDefault) dispatchClearDefaultApp(session.app.dialect, role);
-              else dispatchSetDefaultApp(session.app.dialect, role, entry.app);
-            }}
-          />
-        ),
-      })),
-    });
-    const artifactTab = singleTreeLeaf({
-      id: FRAMEWORK_PANEL_TAB_ARTIFACT_ID,
-      icon: shellTabIcon(FRAMEWORK_PANEL_TAB_ARTIFACT_ICON_ID),
-      name: shellLabel("ui.panel.artifact"),
-      order: 0,
-      tree: staticTreePanelDefinition({
-        sections: [
-          {
-            id: "artifact.root",
-            label: shellLabel("ui.panel.artifact"),
-            items: [{ id: "artifact.empty", label: hostMode ? `${panel?.spawnedApps.length ?? 0} ${shellLabel("ui.panel.spawnedAppsSuffix")}` : shellLabel("ui.panel.artifactEmpty") }],
-          },
-          ...(openWithEntries && openWithEntries.viewer.length > 0 ? [openWithSection("viewer", openWithEntries.viewer)] : []),
-          ...(openWithEntries && openWithEntries.editor.length > 0 ? [openWithSection("editor", openWithEntries.editor)] : []),
-        ],
-      }),
-    });
-    return [artifactTab, ...pluginLeftTabs];
-  }, [appLabelsOverlay, focusedBrowserActorPanels, onAction, panel?.spawnedApps.length, focusedPanelBodyStores, session, focusedApp, hostMode, uiLocale, uiTerminology, hostAppId, openWithEntries, openWithFocusRole, openArtifactWithAppRef, dispatchSetDefaultApp, dispatchClearDefaultApp, treeWindowHost, treeWindowGeneration]);
+    return [fallbackArtifactPanelTab(), ...pluginLeftTabs];
+  }, [appLabelsOverlay, focusedBrowserActorPanels, onAction, focusedPanelBodyStores, session, focusedApp, hostMode, uiLocale, uiTerminology, hostAppId, treeWindowHost, treeWindowGeneration]);
 
   const detailsRightTabs = useMemo((): PanelTabNode[] => {
     if (!session || !focusedApp) return [];

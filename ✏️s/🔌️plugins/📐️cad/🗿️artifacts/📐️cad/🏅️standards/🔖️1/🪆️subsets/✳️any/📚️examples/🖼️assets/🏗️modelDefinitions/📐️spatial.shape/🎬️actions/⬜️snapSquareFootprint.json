@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.snapSquareFootprint",
   "version": "1.0.0",
-  "label": "BoxSnapSquareFootprint",
+  "label": {
+    "native": { "en": "Box Snap Square Footprint", "de": "Quadratische Grundfläche einrasten" },
+    "reuse": { "en": "Box Snap Square Footprint", "de": "Quadratische Grundfläche einrasten" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

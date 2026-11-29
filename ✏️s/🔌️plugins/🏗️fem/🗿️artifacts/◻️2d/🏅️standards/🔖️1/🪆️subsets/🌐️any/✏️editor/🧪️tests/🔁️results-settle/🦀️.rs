@@ -43,17 +43,22 @@ async fn pump_host(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, bla
         } else { effects };
         for effect in effects {
             match effect {
-                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
-                semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
+                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { eprintln!("[DEBUG] spawn {job}"); if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
+                semio_plugin::Effect::CancelJob { job } => { eprintln!("[DEBUG] cancel {job} known={}", drivers.contains_key(&job)); if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
                 _ => {}
             }
         }
         let mut ended = Vec::new();
-        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
+        for (job, driver) in drivers.iter_mut() { let step = driver.step().expect("job step"); if !matches!(step, semio_plugin::reactor::jobs::JobStep::Running(_)) { eprintln!("[DEBUG] ended {job} {}", match &step { semio_plugin::reactor::jobs::JobStep::Failed(detail) => String::from_utf8_lossy(detail).into_owned(), semio_plugin::reactor::jobs::JobStep::Done(_) => "done".into(), _ => "other".into() }); ended.push(*job); } else if refusals_probe() { eprintln!("[DEBUG] running {job} {:?}", matches!(step, semio_plugin::reactor::jobs::JobStep::Running(None))); } }
         for job in ended { drivers.remove(&job); }
         let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
     render(app, results_window::BODY_KEY)
+}
+
+fn refusals_probe() -> bool {
+    thread_local! { static N: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
+    N.with(|n| { n.set(n.get() + 1); n.get() % 40 == 0 })
 }
 
 fn settled(json: &str) -> bool {
@@ -77,6 +82,7 @@ async fn assert_settles(app: &mut Fem2dApp, drivers: &mut Drivers, why: &str) {
     }
     let ok = settled(&json) && drivers.is_empty();
     let left = drivers.len();
+    eprintln!("[DEBUG] jobs left {:?}", drivers.keys().collect::<Vec<_>>());
     drain(drivers);
     assert!(ok, "{why}: results settle within {SETTLE_ROUNDS} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
 }
@@ -305,6 +311,7 @@ async fn a_refused_spawn_is_repeated_exactly_once_per_refusal_event_2d() {
         let repeated = seen.iter().filter(|entry| entry.starts_with("spawn:")).map(|entry| seen.iter().filter(|other| *other == entry).count()).max().unwrap_or(0);
         assert_eq!(repeated, 1 + refused as usize, "one repeat per refusal event: {seen:?}");
         assert_settles(&mut app, &mut drivers, &format!("after {refused} refused spawns")).await;
+        eprintln!("[DEBUG] body-ok refused={refused}");
     }
 }
 
@@ -325,4 +332,5 @@ async fn a_spawn_refused_past_the_bound_ends_in_the_coded_refusal_and_the_next_e
     drain(&mut drivers);
     dispatch(&mut app, node(2.0)).await;
     assert_settles(&mut app, &mut drivers, "the edit after the refused spawn").await;
+    eprintln!("[DEBUG] body-ok bound");
 }

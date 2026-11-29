@@ -1,0 +1,406 @@
+{
+ "policy": {
+  "memoryOverrunFactor": 2,
+  "memoryOverrunMilliseconds": 300000,
+  "memoryShortMegabytes": 2048,
+  "memoryShedSettleMilliseconds": 120000
+ },
+ "rows": [
+  {
+   "name": "read 41605 at 08:20: parent 3500 + 3 children 3200 vs grant 3072, machine has 8693 MB free",
+   "pressure": "warn",
+   "availableMegabytes": 8693,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    },
+    {
+     "pid": 103,
+     "megabytes": 500
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "calm",
+    "pids": []
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "same read, machine critical, children unfunded: all of them go, largest first",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    },
+    {
+     "pid": 103,
+     "megabytes": 500
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "shed",
+    "why": "over-budget",
+    "pids": [
+     101,
+     102,
+     103
+    ]
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "children funded 2 x 1200 and below twice their funding: one largest child goes",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 5472,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    },
+    {
+     "pid": 103,
+     "megabytes": 500
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "shed",
+    "why": "largest",
+    "pids": [
+     101
+    ]
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "children above twice their funding of 1500: the two largest go, the rest fits",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 4572,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    },
+    {
+     "pid": 103,
+     "megabytes": 500
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "shed",
+    "why": "over-budget",
+    "pids": [
+     101,
+     102
+    ]
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "the parent has not grown to its grant, the workers are lent from the rest of it: within, the largest child goes",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 1000,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1500
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "shed",
+    "why": "largest",
+    "pids": [
+     101
+    ]
+   },
+   "oldRuleStops": false
+  },
+  {
+   "name": "shed 60 s ago: wait for the farm to answer",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": 60000,
+   "expected": {
+    "action": "none",
+    "why": "settling",
+    "pids": []
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "shed 130 s ago and the machine is still short: shed again",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": 130000,
+   "expected": {
+    "action": "shed",
+    "why": "over-budget",
+    "pids": [
+     101
+    ]
+   },
+   "oldRuleStops": false
+  },
+  {
+   "name": "pressure warn with 1500 MB available is short",
+   "pressure": "warn",
+   "availableMegabytes": 1500,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "shed",
+    "why": "over-budget",
+    "pids": [
+     101,
+     102
+    ]
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "pressure warn with exactly 2048 MB available is not short",
+   "pressure": "warn",
+   "availableMegabytes": 2048,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    },
+    {
+     "pid": 102,
+     "megabytes": 1300
+    }
+   ],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "calm",
+    "pids": []
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "a read that published 100 s ago is working",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 3500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [
+    {
+     "pid": 101,
+     "megabytes": 1400
+    }
+   ],
+   "silentMilliseconds": 100000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "working",
+    "pids": []
+   },
+   "oldRuleStops": false
+  },
+  {
+   "name": "no children left, parent 6500 against grant 3072, critical, silent: stop",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 6500,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "stop",
+    "why": "parent-over-grant",
+    "pids": []
+   },
+   "oldRuleStops": true
+  },
+  {
+   "name": "no children, parent 5000 against grant 3072: it is what it is, no stop",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 5000,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "within-grant",
+    "pids": []
+   },
+   "oldRuleStops": false
+  },
+  {
+   "name": "no children, no grant known: nothing to judge against",
+   "pressure": "critical",
+   "availableMegabytes": 900,
+   "parentMegabytes": 9000,
+   "parentGrantMegabytes": null,
+   "grantedMegabytes": 0,
+   "children": [],
+   "silentMilliseconds": 332000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "unfunded",
+    "pids": []
+   },
+   "oldRuleStops": false
+  },
+  {
+   "name": "calm host never stops, whatever the read holds",
+   "pressure": "normal",
+   "availableMegabytes": 20000,
+   "parentMegabytes": 9000,
+   "parentGrantMegabytes": 3072,
+   "grantedMegabytes": 3072,
+   "children": [],
+   "silentMilliseconds": 900000,
+   "shedAgeMilliseconds": null,
+   "expected": {
+    "action": "none",
+    "why": "calm",
+    "pids": []
+   },
+   "oldRuleStops": false
+  }
+ ],
+ "sample": {
+  "table": [
+   [
+    100,
+    1,
+    50,
+    "read"
+   ],
+   [
+    101,
+    100,
+    3151,
+    "reader"
+   ],
+   [
+    102,
+    101,
+    1400,
+    "child"
+   ],
+   [
+    103,
+    101,
+    1300,
+    "child"
+   ],
+   [
+    104,
+    1,
+    40,
+    "other"
+   ]
+  ],
+  "grants": [
+   {
+    "pid": 100,
+    "reservedMegabytes": 3072
+   },
+   {
+    "pid": 102,
+    "reservedMegabytes": 1200
+   },
+   {
+    "pid": 999,
+    "reservedMegabytes": 5000
+   }
+  ]
+ }
+}

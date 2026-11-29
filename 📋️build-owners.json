@@ -6286,6 +6286,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/plugin-tests-05-5-rs",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥦️tests-05-5/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥦️tests-05-5/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/plugin-tests-05-rs",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍌️tests-05/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍌️tests-05/📦️packages/🦀️rust/📋️project.json",
@@ -7827,6 +7833,12 @@
       "name": "@semio-tech/stdio-artifact-contract-assembly-rs",
       "root": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/stdio-artifact-contract-editing-artifact-tree-view-rs",
+      "root": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -10386,6 +10398,18 @@
       "packages": []
     },
     {
+      "name": "semio-framework-3d-brep-boolean-certified",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-3d-brep-solid-boundaries",
+      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-3d-brep-boolean",
       "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust/Cargo.toml",
@@ -11204,6 +11228,42 @@
       "packages": []
     },
     {
+      "name": "semio-hub-stdio-pdf14-editor-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-pdf14-viewer-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-pdf17-base-editor-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️base-a-e-h/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️base-a-e-h/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-pdf17-base-viewer-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️base-a-e-h/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️base-a-e-h/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-pdf17-profile-editor-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️ua-vt-x/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️ua-vt-x/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-pdf17-profile-viewer-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️ua-vt-x/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️ua-vt-x/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-hub-stdio-tsv-apps",
       "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/📑️tsv/📦️packages/🦀️rust/Cargo.toml",
@@ -11985,6 +12045,12 @@
       "name": "semio-s-artifact-bim-model-window-config",
       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️window-config/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️window-config/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-io-commands",
+      "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -12903,6 +12969,24 @@
       "name": "semio-s-plugin-norm-ndp-din4108",
       "root": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-spatial-kernel-semio-invoke",
+      "root": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🌉️generic-invoke/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🌉️generic-invoke/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-spatial-kernel-semio-mesh-export",
+      "root": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-spatial-kernel-semio-operator-registration",
+      "root": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

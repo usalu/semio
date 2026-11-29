@@ -1,0 +1,180 @@
+{
+  "lofts": {
+    "50": [
+      "shorts"
+    ]
+  },
+  "bodies": {
+    "50": [
+      [
+        "hand-l",
+        "hand-l"
+      ],
+      [
+        "finger-1-l",
+        "finger-1-l",
+        "hand-l"
+      ],
+      [
+        "finger-1-mid-l",
+        "finger-1-mid-l",
+        "hand-l"
+      ],
+      [
+        "finger-1-tip-l",
+        "finger-1-tip-l",
+        "hand-l"
+      ],
+      [
+        "finger-2-l",
+        "finger-2-l",
+        "hand-l"
+      ],
+      [
+        "finger-2-mid-l",
+        "finger-2-mid-l",
+        "hand-l"
+      ],
+      [
+        "finger-2-tip-l",
+        "finger-2-tip-l",
+        "hand-l"
+      ],
+      [
+        "finger-3-l",
+        "finger-3-l",
+        "hand-l"
+      ],
+      [
+        "finger-3-mid-l",
+        "finger-3-mid-l",
+        "hand-l"
+      ],
+      [
+        "finger-3-tip-l",
+        "finger-3-tip-l",
+        "hand-l"
+      ],
+      [
+        "finger-4-l",
+        "finger-4-l",
+        "hand-l"
+      ],
+      [
+        "finger-4-mid-l",
+        "finger-4-mid-l",
+        "hand-l"
+      ],
+      [
+        "finger-4-tip-l",
+        "finger-4-tip-l",
+        "hand-l"
+      ],
+      [
+        "thumb-l",
+        "thumb-l",
+        "hand-l"
+      ],
+      [
+        "thumb-tip-l",
+        "thumb-tip-l",
+        "hand-l"
+      ],
+      [
+        "shoe-l",
+        "shoe-l"
+      ],
+      [
+        "sole-l",
+        "sole-l",
+        "shoe-l"
+      ],
+      [
+        "shoe-r",
+        "shoe-r"
+      ],
+      [
+        "sole-r",
+        "sole-r",
+        "shoe-r"
+      ],
+      [
+        "pack",
+        "pack"
+      ],
+      [
+        "pack-handle-1",
+        "pack-handle-1",
+        "pack"
+      ],
+      [
+        "pack-handle-2",
+        "pack-handle-2",
+        "pack"
+      ],
+      [
+        "pack-handle-3",
+        "pack-handle-3",
+        "pack"
+      ],
+      [
+        "shirt",
+        "shirt"
+      ],
+      [
+        "strap-l",
+        "strap-l",
+        "shirt"
+      ],
+      [
+        "strap-top-l",
+        "strap-top-l",
+        "shirt"
+      ],
+      [
+        "strap-r",
+        "strap-r",
+        "shirt"
+      ],
+      [
+        "strap-top-r",
+        "strap-top-r",
+        "shirt"
+      ]
+    ]
+  },
+  "sets": {
+    "100": [
+      [
+        "elevation",
+        "shirt-hem",
+        {
+          "points": [
+            [
+              -0.0777,
+              -0.09274
+            ],
+            [
+              -0.0777,
+              0.0955
+            ]
+          ]
+        }
+      ]
+    ]
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "Drawn as the body solids themselves, the same solid in the three views: hands, heels of the hand and thumbs, the backpack with its handle, the upper garment, the shoes with soles and toe boxes, seat and hips. Added as shapes of their own, because the body has them and no shape drew them: the fingers, the backpack with its handle, the shoes with soles and toe boxes, the shoulder straps, hands, heels of the hand and thumbs.",
+        "de": "Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Hände, Handballen und Daumen, der Rucksack mit seinem Griff, das Oberteil, die Schuhe mit Sohlen und Zehenkappen, Gesäß und Hüfte. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: die Finger, der Rucksack mit seinem Griff, die Schuhe mit Sohlen und Zehenkappen, die Schulterriemen, Hände, Handballen und Daumen."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "Shortened to end on the body: the hem.",
+        "de": "Gekürzt, sodass sie auf dem Körper enden: der Saum."
+      }
+    }
+  }
+}

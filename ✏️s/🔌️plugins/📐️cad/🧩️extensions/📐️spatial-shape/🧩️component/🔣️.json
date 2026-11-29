@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "cad-extension-spatial-shape",
-    "label": "CAD Spatial Shape",
+    "label": {
+      "native": {
+        "en": "CAD Spatial Shape",
+        "de": "CAD Räumliche Form"
+      },
+      "reuse": {
+        "en": "CAD Spatial Shape",
+        "de": "CAD Räumliche Form"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

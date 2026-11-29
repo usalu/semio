@@ -17,7 +17,7 @@ const pythonGraph=(dir:string)=>JSON.parse(Bun.spawnSync([python!,"-I",oracle,"g
 const forgetful=(victim:string)=>(compute:any)=>async(spec:any,signal?:AbortSignal)=>{const result=await compute(spec,signal);if(spec.edgeStale?.length)return result;return{...result,owners:result.owners.filter((owner:any)=>!(owner.partial==="edges"&&owner.name===victim)),carried:(result.carried??[]).filter((name:string)=>name!==victim)};};
 const grow=(dir:string)=>seed(dir,{"pkg/p5/project.json":JSON.stringify({name:"p5",package:"@syn/p5",uses:[]}),"pkg/p5/src/index.ts":"import \"@syn/p0\";\nexport const v5=5;\n"});
 
-test("a stored owner under environment A and a present environment B that the compute did not refresh gets its edges again without inference and the generation equals the oracle",async()=>{
+test("a stored owner under environment A whose read components did not move is restamped for the present environment B without a pass and without inference, and the generation equals the oracle",async()=>{
  const dir=scratch();
  try{
   await seed(dir,ringFiles(5));
@@ -29,13 +29,11 @@ test("a stored owner under environment A and a present environment B that the co
   const result=await world.refresh();
   expect(result.published).toBe(true);
   expect((await world.store.read())!.pointer.generation).toBe(before+1);
-  expect(world.log.some(entry=>entry.full.includes("p2"))).toBe(false);
-  const healed=world.log[world.log.length-1]!;
-  expect(healed.full).toEqual([]);
-  expect(healed.edges).toEqual(["p2"]);
+  expect(world.log.some(entry=>entry.full.includes("p2")||entry.edges.includes("p2"))).toBe(false);
+  expect(world.log.map(entry=>entry.full)).toEqual([["p5"]]);
+  expect(world.log.flatMap(entry=>entry.edges)).toEqual([]);
   const{generation:_g,membership:_m,...rest}=await world.store.assemble(result.current,{});
   expect(JSON.parse(canonicalJsonV1(rest))).toEqual(pythonGraph(dir));
-  expect(world.log.length).toBeGreaterThan(1);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 

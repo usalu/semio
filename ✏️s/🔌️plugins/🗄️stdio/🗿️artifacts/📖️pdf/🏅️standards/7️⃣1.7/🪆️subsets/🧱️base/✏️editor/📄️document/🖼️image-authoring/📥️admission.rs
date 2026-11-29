@@ -88,8 +88,8 @@ pub fn png_invocation(action: &str, args: Option<&DslValue>) -> Result<PngInvoca
 }
 
 
-pub fn png_actions() -> [semio_plugin::ActionDefinition; 3] {
-    use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, InteractiveJobClassification};
+pub fn png_commands() -> [semio_plugin::CommandDefinition; 3] {
+    use semio_plugin::{ActionArgDef, ActionKind, CommandDefinition, InteractiveJobClassification};
     use semio_plugin::LocalizedLabel;
     let label = LocalizedLabel::native;
     let page = || ActionArgDef::number("page", label("Page number", "Seitenzahl")).required();
@@ -101,13 +101,13 @@ pub fn png_actions() -> [semio_plugin::ActionDefinition; 3] {
         ActionArgDef::number("height", label("Height", "Höhe")).required(),
     ];
     let action = |id, en, de, args| {
-        let mut definition = ActionDefinition::bounded_catalog(id, label(en, de), ActionKind::Mutation).with_args(args);
+        let mut definition = CommandDefinition::bounded_catalog(id, label(en, de), "document", ActionKind::Mutation).with_args(args);
         definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
         definition
     };
     [
         action(INSERT, "Insert PNG Image", "PNG-Bild einfügen", [vec![page()], geometry().to_vec()].concat()),
-        action(REPLACE, "Replace Image with PNG", "Bild durch PNG ersetzen", vec![page(), operator(), ActionArgDef::text("text", label("Revision", "Revision")).min_length(16).required()]).in_palette(false),
+        action(REPLACE, "Replace Image with PNG", "Bild durch PNG ersetzen", vec![page(), operator(), ActionArgDef::text("text", label("Revision", "Revision")).min_length(16).required()]).with_in_palette(false),
         action(IMPORT, "Import PNG Samples", "PNG-Bildpunkte importieren", [
             vec![page(), operator(),
                 ActionArgDef::text("revision", label("Revision", "Revision")).min_length(64).required(),
@@ -115,7 +115,7 @@ pub fn png_actions() -> [semio_plugin::ActionDefinition; 3] {
                 ActionArgDef::text("name", label("File name", "Dateiname")).min_length(1),
             ],
             geometry().to_vec(),
-        ].concat()).in_palette(false),
+        ].concat()).with_in_palette(false),
     ]
 }
 

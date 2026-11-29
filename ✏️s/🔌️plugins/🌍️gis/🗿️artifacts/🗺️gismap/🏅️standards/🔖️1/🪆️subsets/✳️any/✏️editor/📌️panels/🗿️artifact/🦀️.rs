@@ -9,9 +9,15 @@
 //! `interactionSelect` binding [`PanelTreeBuilder::interaction_domain`] stamps, and every row is
 //! keyed by its RAW layer id, which is what the framework matches selection presence against.
 
-use crate::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
+use crate::editor::gis2d::modes::edit::windows::map::config::{layer_visible, MapWindowConfig};
 use crate::editor::gis2d::terminology::{gis2d_layer_label, Gis2dPlayLabels};
-use crate::editor::gis2d::{gis2d_layer_tree_item, ui_label, GIS2D_INTERACTION_DOMAIN, GIS2D_LAYER_GRANULARITY, GIS2D_PLAY_APP_ID, GIS_MAP_LAYER_IDS};
+use crate::editor::gis2d::{ui_label, ui_value_map, ui_value_text, GIS2D_FEATURE_GRANULARITY, GIS2D_INTERACTION_DOMAIN, GIS2D_LAYER_GRANULARITY, GIS2D_PLAY_APP_ID, GIS_MAP_LAYER_IDS};
+use crate::{GisMapSnapshot, MapFeature};
+use semio_plugin::plugin_app_close_prelude::RowActionPlacement;
+use semio_plugin::row_action;
+use semio_plugin::{Buildable, HasBase};
+use semio_plugin::row_target;
+use semio_plugin::tree_window_item;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
@@ -40,15 +46,49 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🕹️ `_cfg` is unused now — layer selection moved into the framework-owned `"features"` interaction
-/// domain (granularity `"layer"`, ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM);
-/// `.interaction_domain(..)?` below has the framework's renderer translate clicks into the tree's
-/// one injected `interactionSelect` and stamp presence from `InteractionState`, replacing the deleted
-/// `.selected()?`/`.selection_change()` calls.
-pub fn render(_cfg: &MapWindowConfig, labels: &Gis2dPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+/// 🌳️ One feature row, keyed by its RAW feature id: a pick target of the `features` domain at `feature` granularity.
+fn feature_item(feature: &MapFeature) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "gis feature row admission failed");
+    semio_ui_contract::tree_item(ui_label(feature.id.as_str())?)
+        .try_id(&feature.id)
+        .map_err(|_| admission())?
+        .icon(semio_plugin::UiText::try_from_str("crosshair").ok_or_else(admission)?)
+        .granularity(semio_plugin::UiText::try_from_str(GIS2D_FEATURE_GRANULARITY).ok_or_else(admission)?)
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🌳️ One layer row, keyed by its RAW layer id: the pick is the tree's domain selection; the one row verb is its
+/// visibility, named against the row's own target so a stale view sets a value and never flips one.
+fn layer_item(windows: &TreeWindows<'_>, id: &str, icon: &str, cfg: &MapWindowConfig, labels: &Gis2dPlayLabels, features: &[MapFeature]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "gis layer row admission failed");
+    let visible = layer_visible(cfg, id);
+    let args = ui_value_map([("layerId", ui_value_text(id)?)])?;
+    let item = semio_ui_contract::tree_item(ui_label(gis2d_layer_label(id, labels))?)
+        .try_id(id)
+        .map_err(|_| admission())?
+        .icon(semio_plugin::UiText::try_from_str(icon).ok_or_else(admission)?)
+        .granularity(semio_plugin::UiText::try_from_str(GIS2D_LAYER_GRANULARITY).ok_or_else(admission)?)
+        .dimmed(!visible)
+        .target(row_target(GIS2D_PLAY_APP_ID, Some(args), None)?)
+        .try_row_action(row_action(if visible { "eye-off" } else { "eye" }, if visible { labels.hide.as_str() } else { labels.show.as_str() }, "toggleLayerVisibility", RowActionPlacement::Row)?)
+        .map_err(|(_, _)| admission())?;
+    if features.is_empty() {
+        return item.try_build().map_err(|_| admission());
+    }
+    tree_window_item(windows, item, id, false, features, feature_item)
+}
+
+pub fn render(snapshot: &GisMapSnapshot, cfg: &MapWindowConfig, labels: &Gis2dPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     PanelTreeBuilder::new(GIS2D_PLAY_DOCUMENT_ROOT)?
         .window_section(windows, GIS2D_PLAY_DOCUMENT_LAYERS, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, GIS_MAP_LAYER_IDS, |(id, _, icon)| {
-            gis2d_layer_tree_item(id, ui_label(gis2d_layer_label(id, labels))?, Some((*id).into()), icon, None, Some(GIS2D_LAYER_GRANULARITY))
+            let features: &[MapFeature] = match *id {
+                "positions" => &snapshot.positions,
+                "routes" => &snapshot.routes,
+                "regions" => &snapshot.regions,
+                _ => &[],
+            };
+            layer_item(windows, id, icon, cfg, labels, features)
         })?
         .interaction_domain(GIS2D_PLAY_APP_ID, GIS2D_INTERACTION_DOMAIN)?
         .build()

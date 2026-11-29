@@ -24,13 +24,13 @@ export const extentM = (viewpoint: PlanarViewpoint, ground: Pick<Playground, "le
 export function stageGeometry(viewpoint: PlanarViewpoint, ground: Pick<Playground, "lengthM" | "depthM">, tallestM: number, metrePx: number): { readonly widthPx: number; readonly heightPx: number; readonly groundPx: number } {
   const { acrossM, downM } = extentM(viewpoint, ground);
   const widthPx = 2 * PAD_PX + acrossM * metrePx;
-  if (viewpoint === "plan") return { widthPx, heightPx: Math.max(160, 2 * PAD_PX + downM * metrePx), groundPx: PAD_PX + (downM / 2) * metrePx };
-  const heightPx = Math.max(160, tallestM * metrePx + GROUND_GAP_PX + 24);
+  if (viewpoint === "plan") return { widthPx, heightPx: Math.max(160, PAD_PX + GROUND_GAP_PX + downM * metrePx), groundPx: PAD_PX + (downM / 2) * metrePx };
+  const heightPx = Math.max(160, tallestM * metrePx + GROUND_GAP_PX + PAD_PX);
   return { widthPx, heightPx, groundPx: heightPx - GROUND_GAP_PX };
 }
 
 /** 🔍️ The zoom that fits the ground into a width: pixels per millimetre of paper divided by the CSS pixels of a millimetre. */
-export const fitZoomOf = (widthPx: number, acrossM: number, mmPerM: number, cssPxPerMm: number): number => Math.max(0.05, (widthPx - 2 * PAD_PX) / (acrossM * mmPerM * cssPxPerMm));
+export const fitZoomOf = (widthPx: number, acrossM: number, mmPerM: number, cssPxPerMm: number): number => Math.max(1, widthPx - 2 * PAD_PX) / (acrossM * mmPerM * cssPxPerMm);
 
 /** 🧲️ Where a pointer drag puts a placement: the side elevation moves it along x, the front elevation sideways, the plan both (paper up is +z). Positions snap to 5 cm and stay on the ground. */
 export function dragPosition(viewpoint: PlanarViewpoint, start: { readonly xM: number; readonly zM: number }, deltaPx: { readonly x: number; readonly y: number }, metrePx: number, ground: Pick<Playground, "lengthM" | "depthM">): { readonly xM?: number; readonly zM?: number } {

@@ -148,7 +148,7 @@ fn preview_ops_and_the_ops_actually_committed_are_the_same_bytes() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     let preview_ops_count = prepared.preview["opsCount"]["document"].as_u64().unwrap();
 
     let report = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap();
@@ -156,7 +156,7 @@ fn preview_ops_and_the_ops_actually_committed_are_the_same_bytes() {
 
     let log = channel.frame_log();
     assert!(log.iter().any(|(_, command)| matches!(command, AppCommand::PureCommand { .. })), "a PureCommand was sent during preview");
-    let expected_op = serde_json::to_vec(&serde_json::json!({ "capabilityId": "cad.editor.translateSelection", "input": {"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]} })).unwrap();
+    let expected_op = serde_json::to_vec(&serde_json::json!({ "capabilityId": "cad.editor.cmd.translateSelection", "input": {"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]} })).unwrap();
     let prepare_ops: Vec<Vec<u8>> = log
         .iter()
         .find_map(|(_, command)| match command {
@@ -175,12 +175,12 @@ fn preview_ops_and_the_ops_actually_committed_are_the_same_bytes() {
 #[test]
 fn an_action_whose_preview_produced_no_operation_commits_nothing_and_says_so() {
     let (adapter, channel, _handles, audit) = harness(AutoApprovePolicy::Never);
-    let catalog = single_capability_catalog(synthetic_capability("note.editor.duplicateSelection", &["artifacts.write"], ApprovalMode::Never, false));
+    let catalog = single_capability_catalog(synthetic_capability("note.editor.cmd.duplicateSelection", &["artifacts.write"], ApprovalMode::Never, false));
     let session = SessionHandle::new("sess_no_change");
     let principal = principal(&["artifact.write"]);
     channel.force_empty_preview(0);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "note.editor.duplicateSelection", serde_json::json!({}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "note.editor.cmd.duplicateSelection", serde_json::json!({}), 0, 0).unwrap();
     assert_eq!(prepared.preview["opsCount"], serde_json::json!({ "document": 0, "config": 0, "draft": 0, "childOpBytes": 0 }));
     let report = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle.clone()), ..Default::default() }, 0, 1).unwrap();
 
@@ -282,7 +282,7 @@ fn stale_expected_revision_is_a_revision_conflict_with_no_mutation_sent() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
 
     channel.bump_generation(0);
     let before_invoke = channel.frame_log().len();
@@ -309,7 +309,7 @@ fn idempotent_replay_performs_exactly_one_mutation() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     let request = InvokeRequest { prepared_handle: Some(prepared.prepared_handle), idempotency_key: Some("key-1".into()), ..Default::default() };
 
     let first = adapter.invoke(&catalog, &principal, &session, request.clone(), 0, 1).unwrap();
@@ -335,7 +335,7 @@ fn undo_token_round_trips_through_history_undo_and_redo() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     let report = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap();
     let undo_token = report.undo_token.expect("a committed invocation mints an undo token");
 
@@ -411,11 +411,11 @@ fn a_capability_whose_scopes_exceed_the_principals_is_permission_denied_and_audi
     let session = SessionHandle::new("sess_1");
     let principal = principal(&[]);
 
-    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap_err();
+    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::PermissionDenied);
 
     let events = assert_events(&audit);
-    assert!(events.iter().any(|event| matches!(&event.decision, AuditDecision::Denied { code } if *code == GatewayErrorCode::PermissionDenied) && event.capability == "cad.editor.translateSelection"));
+    assert!(events.iter().any(|event| matches!(&event.decision, AuditDecision::Denied { code } if *code == GatewayErrorCode::PermissionDenied) && event.capability == "cad.editor.cmd.translateSelection"));
 }
 
 //#endregion 🔖️ScopeDenialAudited
@@ -429,7 +429,7 @@ fn cancel_drops_a_prepared_handle() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     assert_eq!(handles.len(), 1);
     adapter.cancel(&session, &prepared.prepared_handle, 1).unwrap();
     assert_eq!(handles.len(), 0);
@@ -456,7 +456,7 @@ fn instance_busy_retries_then_precondition_failed() {
         vec![AppCommand::TransactionPrepare { txn_id: "external".into(), ops: PreparedOps::default(), origin: MutationOrigin::Agent { principal: "someone-else".into(), invocation_id: "x".into() } }],
     );
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     let error = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::PreconditionFailed);
 
@@ -478,7 +478,7 @@ fn a_concurrent_edit_between_prepare_and_commit_is_a_revision_conflict() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     channel.force_commit_fault(0, Fault { code: "transaction.generation-mismatch".into(), message: "base generation stale".into() });
 
     let error = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap_err();
@@ -497,7 +497,7 @@ fn a_commit_the_hub_did_not_acknowledge_is_reverted_and_never_reported_as_a_writ
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
     let invoke = |outcome: HubRelayOutcome, at: u64| {
-        let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, at).unwrap();
+        let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, at).unwrap();
         channel.force_relay(0, outcome);
         adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, at + 1)
     };
@@ -536,7 +536,7 @@ fn budget_exceeded_fault_maps_to_budget_exceeded_code() {
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
 
-    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
+    let prepared = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": 1.0, "dy": 0.0, "dz": 0.0, "objectIds": ["a"]}), 0, 0).unwrap();
     channel.force_budget_exceeded(0);
     let error = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 1).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::BudgetExceeded);
@@ -703,7 +703,7 @@ fn invalid_input_against_the_capabilitys_schema_is_input_invalid() {
     let catalog = real_fixture_catalog();
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
-    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"dx": "not a number"}), 0, 0).unwrap_err();
+    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"dx": "not a number"}), 0, 0).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::InputInvalid);
 }
 
@@ -716,7 +716,7 @@ fn an_unrecognised_field_against_the_capabilitys_schema_is_input_invalid() {
     let catalog = real_fixture_catalog();
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
-    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({"notARealArg": 1}), 0, 0).unwrap_err();
+    let error = adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({"notARealArg": 1}), 0, 0).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::InputInvalid);
 }
 
@@ -754,7 +754,7 @@ fn empty_input_is_valid_for_a_capability_with_no_required_args() {
     let catalog = real_fixture_catalog();
     let session = SessionHandle::new("sess_1");
     let principal = principal(&["artifact.write"]);
-    adapter.prepare(&catalog, &principal, &session, "cad.editor.translateSelection", serde_json::json!({}), 0, 0).expect("no arg is required, so {} must be accepted");
+    adapter.prepare(&catalog, &principal, &session, "cad.editor.cmd.translateSelection", serde_json::json!({}), 0, 0).expect("no arg is required, so {} must be accepted");
 }
 
 #[test]

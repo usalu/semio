@@ -1,14 +1,15 @@
 /** 📥️ The model definition catalog: manifests, registered asset modules, their caches and listeners, and asset path ownership. */
 import { ephemeralBox, ephemeralMap } from "@semio-tech/framework";
 import type { KernelTopologyKind } from "../🟦️.ts";
+import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 /** 🏷️ Parsed model-definition manifest (`spatial.modelDefinition/v1` on disk). */
 export interface ModelDefinitionManifest {
   readonly schema: "spatial.modelDefinition";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly kinds: readonly string[];
   readonly default?: boolean;
   readonly baseObjectTypology?: string;
@@ -166,15 +167,17 @@ export function parseModelDefinitionManifest(raw: unknown): ModelDefinitionManif
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.modelDefinition" && r.schema !== "spatial.extension") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   if (!Array.isArray(r.kinds) || r.kinds.length === 0) return null;
   const kernelTypologies = parseKernelTypologies(r.kernelTypologies);
   return {
     schema: "spatial.modelDefinition",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     kinds: r.kinds as string[],
     ...(r.default === true ? { default: true } : {}),
     ...(typeof r.baseObjectTypology === "string" && r.baseObjectTypology.length > 0 ? { baseObjectTypology: r.baseObjectTypology } : {}),

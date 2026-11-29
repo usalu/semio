@@ -13,7 +13,7 @@ export function diff(
   occupiedKeys:readonly string[],
 ): { layers: { removed: never[]; inserted: Array<{ parentId?: string; index: number; layer: DrawingLayerNode }>; moved: never[]; modified: never[] } } {
   if(source.id!==payload.layerId)throw Error("Drawing duplicate source differs");
-  const duplicate=cloneDrawingLayerNode(source," copy",payload.identities);
+  const duplicate=cloneDrawingLayerNode(source,payload.nameSuffix,payload.identities);
   if(payload.identities.some(assignment=>occupiedKeys.includes(assignment.target)))throw Error("Drawing duplicate target already exists");
   const target = sourceLocation ? { parentId: sourceLocation.parentId, index: sourceLocation.index + 1 } : { parentId: undefined, index: rootLength };
   return { layers: { removed: [], inserted: [{ ...(target.parentId !== undefined ? { parentId: target.parentId } : {}), index: target.index, layer: duplicate }], moved: [], modified: [] } };

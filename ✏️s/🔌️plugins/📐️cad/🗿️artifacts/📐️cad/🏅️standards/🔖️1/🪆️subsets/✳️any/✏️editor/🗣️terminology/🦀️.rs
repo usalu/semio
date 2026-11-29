@@ -2,7 +2,7 @@
 //! from the shared OS-owned view context. Every taxonomy node that renders text reads its
 //! strings from here; there is deliberately no second label set anywhere in the plugin.
 
-use crate::TYPOLOGY_CATALOG;
+use semio_s_artifact_cad_cad_typology::load_typology;
 use semio_ui_locale::{AppLabels, Locale, Terminology};
 use semio_plugin::ViewModel;
 use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName};
@@ -21,14 +21,6 @@ semio_ui_locale::app_labels! {
         references: native_en "References", native_de "Referenzen", reuse_en "References", reuse_de "Referenzen";
         nodes: native_en "Nodes", native_de "Knoten", reuse_en "Nodes", reuse_de "Knoten";
         typologies: native_en "Typologies", native_de "Typologien", reuse_en "Typologies", reuse_de "Typologien";
-        typology_box: native_en "Box", native_de "Quader", reuse_en "Box", reuse_de "Quader";
-        typology_slab: native_en "Slab", native_de "Platte", reuse_en "Slab", reuse_de "Platte";
-        typology_column: native_en "Column", native_de "Stütze", reuse_en "Column", reuse_de "Stütze";
-        typology_beam: native_en "Beam", native_de "Träger", reuse_en "Beam", reuse_de "Träger";
-        typology_wall: native_en "Wall", native_de "Wand", reuse_en "Wall", reuse_de "Wand";
-        typology_external_wall: native_en "External Wall", native_de "Außenwand", reuse_en "External Wall", reuse_de "Außenwand";
-        typology_hull: native_en "Hull", native_de "Hülle", reuse_en "Hull", reuse_de "Hülle";
-        typology_windows: native_en "Windows", native_de "Fenster", reuse_en "Windows", reuse_de "Fenster";
         reference: native_en "Reference", native_de "Referenz", reuse_en "Reference", reuse_de "Referenz";
         node: native_en "Node", native_de "Knoten", reuse_en "Node", reuse_de "Knoten";
         hide: native_en "Hide", native_de "Ausblenden", reuse_en "Hide", reuse_de "Ausblenden";
@@ -78,19 +70,9 @@ pub fn cad_labels(view_state: &ViewModel) -> &'static CadLabels {
     semio_plugin::resolve_labels::<CadLabels>(view_state)
 }
 
-/// 🗣️ Resolves a typology catalog entry's display label from its stable id; unknown ids fall back to the catalog's native English text or the raw id.
+/// 🗣️ A typology's display label in the viewer's language, read from its `spatial.typology` asset; an unknown id reads as the raw id.
 pub fn typology_label<'a>(typology: &'a str, labels: &CadLabels) -> &'a str {
-    match typology {
-        "spatial.shape.primitive.box" => labels.typology_box.as_str(),
-        "building.building.slab" | "structure.structure.onewayreinforcedconcreteslab" => labels.typology_slab.as_str(),
-        "building.building.column" | "structure.structure.reinforcedconcretecolumn" => labels.typology_column.as_str(),
-        "building.building.beam" => labels.typology_beam.as_str(),
-        "building.building.wall" => labels.typology_wall.as_str(),
-        "energy.energy.externalwall" => labels.typology_external_wall.as_str(),
-        "energy.energy.hull" => labels.typology_hull.as_str(),
-        "energy.energy.windows" => labels.typology_windows.as_str(),
-        other => TYPOLOGY_CATALOG.iter().find(|entry| entry.typology == other).map_or(other, |entry| entry.label),
-    }
+    load_typology(typology).map_or(typology, |spec| spec.label.resolve(Terminology::Native, labels.locale()))
 }
 
 /// 🏷️ A cad object's name as the viewer reads it: typed text as is, a generated name resolved from its stable key with the viewer's `axes`. Without a view context (`None`) a generated name reads as its language-neutral key, never as text of any language.

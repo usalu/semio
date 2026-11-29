@@ -374,7 +374,7 @@
       "target": "generation3d-app-laws-editor-surface",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "71bac2d2f59dab0266228c790623c1eeccd7551fbf17d3f37895b2ab7e1aa7c3",
+      "sha256": "dc5735a53442204e82fc848e496dea54b50613817e4e750acebb31a475164886",
       "laws": [
         "editor_domain::editor_laws::preview_eval_exact_window_transient_isolates_and_resets_in_the_registered_app",
         "editor_domain::editor_laws::generation_preview_is_one_evaluation_shared_by_two_generation_windows",
@@ -418,7 +418,7 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️engine-compute/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "ca3b41b007759ca50d4090dcddaaadf4bab0d08e075a7a6761e55ff6ed269b41",
+      "sha256": "4fb2148f7df764a54646053977ea6c0e71ceb2e9681b889b189e66c39339c593",
       "laws": [
         "editor_domain::editor_laws::preview_payload_has_meshes_and_instances",
         "editor_domain::editor_laws::document_from_mesh_rejects_empty_or_invalid_geometry",
@@ -459,8 +459,9 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "d537f0706c3b0f4bc7df2fb16153be76707f1193a8eafa49a07bb9be15ce2216",
+      "sha256": "9f494450fe1a55934c8a1f44ddf519c68ded9d07c616f9bd7216fc6b4156690a",
       "laws": [
+        "editor_domain::editor_laws::typed_publication_future_fits_the_bounded_reactor_dispatch",
         "editor_domain::editor_laws::hex_column_evaluates_end_to_end_through_the_extension_round_trip",
         "editor_domain::editor_laws::host_pushed_contribution_pages_install_the_registry_the_served_chain_needs",
         "editor_domain::editor_laws::the_shell_boot_surface_burst_renders_inside_one_turn",
@@ -477,7 +478,7 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📈️hot-path-and-fault-laws/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "979d03af2b7c11725d75ce2207c8910273d8c0ee08537b30236217a676dfe67a",
+      "sha256": "4cfe7467dacce8b68ee1ac054574cc44d05dbc98b3e97bdd8f2c1bb8d6ff764b",
       "laws": [
         "editor_domain::editor_laws::hex_column_boot_stays_inside_the_interactive_turn_budget",
         "editor_domain::editor_laws::every_emitted_action_is_declared_on_its_window_kind",
@@ -490,7 +491,7 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "8c77d788af44e65bdec51e647b1dc91fdeb7de46ef4235af248f9db2f2ba9f22",
+      "sha256": "6eb422655c05b723b9b27c8ce20dbda504294ea7d51c8a015437acca5d573505",
       "laws": [
         "editor_domain::editor_laws::mesh_gumball_splices_typed_transforms_and_preserves_analysis_consumers",
         "editor_domain::editor_laws::mesh_component_edits_insert_typed_widgets_and_update_downstream_analysis",
@@ -509,7 +510,7 @@
       "target": "generation3d-app-laws-editor-modes",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️archive-and-brep-laws/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "7c51461ca11632c5397942580d661319e1795207446c0d106dddab25cdbacb3b",
+      "sha256": "e8b9abb48db1e139d8811f7e1ac06c19b1a8b022606d1fdcbb5db586962fc4e1",
       "laws": [
         "editor_domain::editor_laws::a_document_archive_loads_into_a_fresh_instance_through_the_import_door",
         "editor_domain::editor_laws::a_hub_genesis_pair_is_produced_and_parses_back_without_trapping",
@@ -760,7 +761,7 @@
       "target": "generation3d-app-laws-editor-commands",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➖️remove-widget/🧪️tests/🔬️unit/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➖️remove-widget/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "52a70522769bacfe96ab7e3c4baebd934aeba5e8c611aeadc49e16af30e85cb6",
+      "sha256": "09ca4b0d22e52d16ceac81e5706598ee84a70edd3ab4bdb8dc7d6fb3616abc9c",
       "laws": [
         "editor_generation3d_commands_remove_widget_tests_laws::laws::add_widget_action_appends_widget",
         "editor_generation3d_commands_remove_widget_tests_laws::laws::patch_flow_widgets_edits_slider_value",
@@ -960,7 +961,7 @@
         "kind": "lib",
         "name": "semio_s_artifact_procedural_3d_viewer"
       },
-      "sha256": "61151571a0b9e2c00b6a1d259480f57aa5082115cd247ecf7bfb78a4c0e428ab",
+      "sha256": "648129e1ddd47f2d1a6d101a9120b604841f822f564ed9fde060510e50403164",
       "laws": [
         "unit_tests::every_declared_viewer_action_is_migrated",
         "unit_tests::every_viewer_tool_id_is_declared_in_all_four_tables",
@@ -1169,13 +1170,14 @@
         "kind": "lib",
         "name": "semio_s_artifact_procedural_3d_preview_eval"
       },
-      "sha256": "8ecb473c831c395b475310507a4aa935ed95ff0409811905beaf21ae43990357",
+      "sha256": "0db2284eb51cf64061b73591ae3f9d3514697bdcca6d43d035f396745a1fc612",
       "laws": [
         "tests::every_run_effects_row_starts_finalizes_or_leaves_the_run",
         "tests::every_gesture_rearm_row_owes_one_tick_per_preview_and_at_most_one_start",
         "tests::a_history_verb_owes_the_previews_the_evaluation_a_gesture_would_have",
         "tests::every_job_supersession_row_lets_only_the_owning_job_quiesce_the_session",
-        "tests::bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation"
+        "tests::bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation",
+        "tests::a_poll_that_changed_nothing_never_wakes_a_parked_run_job"
       ]
     },
     {

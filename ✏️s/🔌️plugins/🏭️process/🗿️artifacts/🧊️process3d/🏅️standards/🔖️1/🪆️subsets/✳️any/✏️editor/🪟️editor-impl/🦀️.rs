@@ -46,6 +46,12 @@ static PROCESS3D_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigur
     mutation: |json| Process3dConfigMutation::SetContributions(Process3dConfigSetContributions { json }),
 };
 
+/// 🕹️ The selected ids of the geometry domain, or of any domain when the geometry selection is empty (a tree row pick can land outside it).
+fn process3d_selected_ids(interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<String> {
+    let ids = &interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids;
+    if ids.is_empty() { interaction.leftover_selected_ids() } else { ids.clone() }
+}
+
 impl ArtifactEditor for Process3dPlayApp {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
@@ -56,7 +62,7 @@ impl ArtifactEditor for Process3dPlayApp {
             ("process3d.media.export", LocalizedLabel::native("The model cannot be exported.", "Das Modell lässt sich nicht exportieren.")),
             ("process3d.capability.stock-limit", LocalizedLabel::native("This stock does not satisfy the machine's limits for this operation.", "Das Rohteil erfüllt die Grenzen der Maschine für diese Operation nicht.")),
             ("process3d.stock.display-only", LocalizedLabel::native("This stock is a display-only mesh; load a closed solid to add process steps.", "Dieses Rohteil ist nur ein Anzeigenetz; für Prozessschritte ein geschlossenes Volumenmodell laden.")),
-            ("process3d.media.import", LocalizedLabel::native("The model file cannot be imported.", "Die Modelldatei lässt sich nicht importieren.")),
+            ("process3d.media.import", LocalizedLabel::native("The file cannot be imported.", "Die Datei lässt sich nicht importieren.")),
             ]
         });
         &*NOTICES
@@ -412,7 +418,7 @@ impl ArtifactEditor for Process3dPlayApp {
     }
 
     fn copy_fragment(doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
-        step::clipboard::copy_fragment(doc.snapshot, &interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids)
+        step::clipboard::copy_fragment(doc.snapshot, &process3d_selected_ids(interaction))
     }
 
     /// 🕹️ The `"geometry"` domain stays `Flat` (no parent/child structure) but enumerates its entities for `selectAll`: the stock, every step and every workshop machine at the object granularity, in the order the document tree lists them. Faces are canvas picks, never document entities.
@@ -428,11 +434,11 @@ impl ArtifactEditor for Process3dPlayApp {
     }
 
     fn cut_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation> {
-        step::clipboard::cut_emit(doc.snapshot, cfg.snapshot, &interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids)
+        step::clipboard::cut_emit(doc.snapshot, cfg.snapshot, &process3d_selected_ids(interaction))
     }
 
-    fn paste_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, fragment: &semio_framework::kernel::ClipboardFragment, _placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation>, semio_framework::kernel::ClipboardError> {
-        step::clipboard::paste_emit(doc.snapshot, cfg.snapshot, fragment)
+    fn paste_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, fragment: &semio_framework::kernel::ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation>, semio_framework::kernel::ClipboardError> {
+        step::clipboard::paste_emit(doc.snapshot, cfg.snapshot, fragment, placement)
     }
 
     /// 🧮️ process3d exposes no genuinely settings-like sticky defaults — every `Process3dConfig` field

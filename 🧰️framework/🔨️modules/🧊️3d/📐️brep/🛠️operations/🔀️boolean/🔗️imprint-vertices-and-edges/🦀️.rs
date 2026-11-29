@@ -14,7 +14,7 @@ use super::*;
 /// endpoints) must share one vertex id, otherwise the segments never read as a connected chain and
 /// each half-open segment fails the two-crossing chord rule on its own.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn welded_imprint_vertex(body: &mut Body, weld: &mut Vec<(Pnt3, VertexId)>, position: Pnt3, tol_v: Tol, tol: f64, rec: &mut OpRecorder) -> VertexId {
+pub(super) fn welded_imprint_vertex(body: &mut Body, weld: &mut Vec<(Pnt3, VertexId)>, position: Pnt3, tol_v: Tol, tol: f64, rec: &mut OpRecorder) -> VertexId {
     let radius = tol.max(1e-9);
     if let Some(&(_, existing)) = weld.iter().find(|(p, _)| p.distance(position) <= radius) {
         return existing;
@@ -83,19 +83,26 @@ fn boundary_vertex_at(body: &mut Body, face: FaceId, position: Pnt3, (tol, weld)
 /// 🔀 Subdivides `face`'s coincident boundary so exactly one edge spans `endpoints`, and returns
 /// it — the shared edge the OTHER operand imprints against. See [`coincident_boundary_edge`].
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn boundary_subedge(body: &mut Body, face: FaceId, (p0, p1): (Pnt3, Pnt3), (tol, weld): (f64, &mut Vec<(Pnt3, VertexId)>), rec: &mut OpRecorder) -> Result<EdgeId, KernelError> {
+pub(super) fn boundary_subedge(body: &mut Body, face: FaceId, (p0, p1): (Pnt3, Pnt3), middle: Pnt3, (tol, weld): (f64, &mut Vec<(Pnt3, VertexId)>), rec: &mut OpRecorder) -> Result<EdgeId, KernelError> {
     let va = boundary_vertex_at(body, face, p0, (tol, weld), rec)?;
     let vb = boundary_vertex_at(body, face, p1, (tol, weld), rec)?;
     if va == vb {
         return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("coincident imprint on face {face} collapsed to a single boundary vertex"))));
     }
     let outer = body.faces.get(face).and_then(|f| f.outer).ok_or_else(|| KernelError::Operation(format!("face {face} has no outer loop")))?;
+    let mut best: Option<(EdgeId, f64)> = None;
     for coedge_id in body.loop_coedges(outer) {
         let Some(coedge) = body.coedges.get(coedge_id) else { continue };
         let Some(edge) = body.edges.get(coedge.edge) else { continue };
         if (edge.v0 == va && edge.v1 == vb) || (edge.v0 == vb && edge.v1 == va) {
-            return Ok(coedge.edge);
+            let gap = body.curves3.get(edge.curve).map_or(0.0, |curve| curve.eval(0.5 * (edge.range.0 + edge.range.1)).distance(middle));
+            if best.is_none_or(|(_, g)| gap < g) {
+                best = Some((coedge.edge, gap));
+            }
         }
+    }
+    if let Some((edge, _)) = best {
+        return Ok(edge);
     }
     Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("coincident imprint on face {face} did not resolve to one boundary edge between its endpoints"))))
 }
@@ -117,23 +124,42 @@ pub(super) fn unify_closed_boundary_vertices(body: &mut Body, from: EdgeId, to: 
     Ok(())
 }
 
-/// 🔀 Re-points every coedge of `from` at `to` — the same physical segment, already bounded by the
-/// same welded vertices on both operands — flipping the coedge's sense when the two edges run in
-/// opposite vertex order. A coedge's p-curve is parameterised along its own edge's curve, so one
-/// carried over from `from` is dropped (a planar ring needs none; a periodic one is rebuilt by the
-/// splitters from the shared edge). `from` is left without coedges for the job's orphan sweep.
+/// 🔀 Re-points every coedge of `from` at `to` — the same physical segment, whose end vertices are welded onto `to`'s when
+/// the two operands minted distinct vertex ids at the same position (two coincident boundary edges meeting at a shared
+/// corner) — flipping the coedge's sense when the two edges run in opposite vertex order. A coedge's p-curve is
+/// parameterised along its own edge's curve, so one carried over from `from` is dropped (a planar ring needs none; a
+/// periodic one is rebuilt by the splitters from the shared edge). `from` is left without coedges for the job's orphan sweep.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn unify_boundary_edges(body: &mut Body, from: EdgeId, to: EdgeId) -> Result<(), KernelError> {
+pub(super) fn unify_boundary_edges(body: &mut Body, from: EdgeId, to: EdgeId, tol: f64, weld: &mut [(Pnt3, VertexId)]) -> Result<(), KernelError> {
     let (from_v0, from_v1) = body.edges.get(from).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {from}")))?;
     let (to_v0, to_v1) = body.edges.get(to).map(|edge| (edge.v0, edge.v1)).ok_or_else(|| KernelError::MissingEntity(format!("edge {to}")))?;
     let same_order = if from_v0 == from_v1 && to_v0 == to_v1 {
         body.edges.get(from).and_then(|edge| body.curves3.get(edge.curve).and_then(|curve| curve.tangent(edge.range.0)))
             .zip(body.edges.get(to).and_then(|edge| body.curves3.get(edge.curve).and_then(|curve| curve.tangent(edge.range.0))))
             .is_some_and(|(a, b)| a.dot(b) >= 0.0)
-    } else { from_v0 == to_v0 && from_v1 == to_v1 };
-    if !same_order && !(from_v0 == to_v1 && from_v1 == to_v0) {
-        return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("boundary edges {from} and {to} do not span the same welded vertices"))));
-    }
+    } else {
+        let position = |id: VertexId| body.vertices.get(id).map(|vertex| vertex.position);
+        let (Some(f0), Some(f1), Some(t0), Some(t1)) = (position(from_v0), position(from_v1), position(to_v0), position(to_v1)) else {
+            return Err(KernelError::MissingEntity(format!("end vertices of boundary edges {from} and {to}")));
+        };
+        let linear = tol.max(1e-9);
+        let forward = f0.distance(t0) <= linear && f1.distance(t1) <= linear;
+        if !forward && !(f0.distance(t1) <= linear && f1.distance(t0) <= linear) {
+            return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("boundary edges {from} and {to} do not span the same welded vertices"))));
+        }
+        let (map0, map1) = if forward { (to_v0, to_v1) } else { (to_v1, to_v0) };
+        for (old, new) in [(from_v0, map0), (from_v1, map1)] {
+            if old == new {
+                continue;
+            }
+            for (_, edge) in body.edges.iter_mut() {
+                if edge.v0 == old { edge.v0 = new; }
+                if edge.v1 == old { edge.v1 = new; }
+            }
+            for (_, vertex) in weld.iter_mut() { if *vertex == old { *vertex = new; } }
+        }
+        forward
+    };
     let coedges: Vec<CoedgeId> = body.coedges.iter().filter(|(_, co)| co.edge == from).map(|(id, _)| id).collect();
     for cid in coedges {
         if let Some(co) = body.coedges.get_mut(cid) {

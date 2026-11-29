@@ -5,6 +5,7 @@
     "parallelism": 4,
     "timeoutOverrides": {
       "tools": 30000,
+      "replica": 120000,
       "typecheck": 600000
     }
   },

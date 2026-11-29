@@ -1,4 +1,6 @@
 //! 🫨️ Complete handwritten seismic site, building and parts-two-through-six relational ownership.
+const TABLE_COUNT: usize = 31;
+const MAX_TABLE_COLUMNS: usize = 98;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::En1998Snapshot;
 use semio_s_plugin_norm_compliance::design_case::{CaseNumber, CaseRow, CaseText};
@@ -121,7 +123,7 @@ impl En1998Snapshot {
         }
         Ok(())
     }
-    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1998Snapshot::SQLITE_SCHEMA,31,95,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
+    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1998Snapshot::SQLITE_SCHEMA,TABLE_COUNT,MAX_TABLE_COLUMNS,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
 }
 impl ArtifactSqliteSnapshotHost for En1998Snapshot{
  fn decode_sqlite_snapshot_native(payload:&store::io::IoPayload,control:&mut SqliteSnapshotControl<'_>,native_control: &mut semio_os_kernel::NativeSnapshotDecodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<Self>>)->store::os_store::serialization::SnapshotReceivingOutcome {let limits=control.limits();store::decode_sqlite_snapshot_record_native(payload,<Self as pack::snapshot::ArtifactDsl>::envelope_id(),Self::__dsl_spec_producer(), &mut |record,snapshot_output,native| { let constructed: Result<_, ValueError> = (|| {admission::admit(record,native,limits)?;Self::__dsl_from_record_controlled(record,native)})(); *snapshot_output = Some(constructed?); Ok(()) },control,native_control,output)}

@@ -67,29 +67,18 @@ pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase)
     let gamma_m = m::AnnexParams::for_document(document.annex, document.masonry_class, if matches!(sit, DesignSituation::Persistent) { document.design_situation } else { sit }).gamma_m();
     let f_d = m::f_k_pa(document.annex, wall) / gamma_m;
     let area = m::area_m2(wall);
-    let all = effects(document.annex, wall, lc, document.design_situation, document.reliability_class);
-    let ge = all.iter().max_by(|a, b| a.n[2].total_cmp(&b.n[2])).unwrap_or(&all[0]).clone();
-    let gs = all.iter().max_by(|a, b| (a.v / a.n[1].max(1.0)).total_cmp(&(b.v / b.n[1].max(1.0)))).unwrap_or(&all[0]).clone();
-    let t = wall.thickness_m;
-    let e_slab = m::eccentricity_from_slab_bearing_m(wall);
-    let e_theta = m::eccentricity_from_slab_rotation_m(document.annex, wall, lc, ge.n[0].max(ge.n[1]));
-    let phi2 = m::phi_2_slab_span(document.annex, lc.slab_span_m);
-    let e_top = (wall.eccentricity_top_m + e_slab + e_theta).abs();
-    let e_bottom = wall.eccentricity_bottom_m.abs();
-    let h_ef = m::h_ef_m(wall);
-    let e_init = h_ef / 450.0;
-    let e_hm = ge.w * wall.height_m.powi(2) / 8.0 * m::effective_length_m(wall) / ge.n[1].max(1.0);
-    let e_m = 0.5 * (e_top + e_bottom) + e_init + e_hm;
-    let e_k = m::creep_eccentricity_m(wall, e_m);
-    let e_mk = (e_m + e_k).abs().max(0.05 * t);
-    let phi = [m::phi_i(e_top + e_init, t) * phi2, m::phi_m(m::slenderness(wall), e_mk, t, m::k_e(document.annex)) * phi2, m::phi_i(e_bottom + e_init, t) * phi2];
-    let utilisation = [0, 1, 2].map(|i| ge.n[i] / (phi[i] * f_d * area).max(1e-9));
+    let all = m::design_effects(document.annex, wall, lc, document.design_situation, document.reliability_class);
+    let ge = m::governing_compression(&all);
+    let gs = m::governing_shear(&all);
+    let n = [ge.n_top, ge.n_mid, ge.n_bot];
+    let m::CompressionStations { phi, phi2, e_top, e_bottom, e_init, e_hm, e_k, e_mk, e_slab, e_theta } = m::compression_stations(document.annex, wall, lc, ge);
+    let utilisation = [0, 1, 2].map(|i| n[i] / (phi[i] * f_d * area).max(1e-9));
     Profile {
         load_case: lc.id.clone(),
         gamma_m,
         f_d,
         area,
-        n: ge.n,
+        n,
         e_top,
         e_bottom,
         e_init,
@@ -102,9 +91,9 @@ pub fn profile(document: &En1996Snapshot, wall: &MasonryWall, lc: &WallLoadCase)
         phi2,
         utilisation,
         lambda: m::slenderness(wall),
-        wind: ge.w,
-        shear_sigma: gs.n[1] / area.max(1e-9),
-        n_min: all.iter().map(|e| e.n[1]).fold(f64::INFINITY, f64::min),
+        wind: ge.w_pa,
+        shear_sigma: gs.n_mid / area.max(1e-9),
+        n_min: all.iter().map(|e| e.n_mid).fold(f64::INFINITY, f64::min),
     }
 }
 

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.initPeakAboveOrigin",
   "version": "1.0.0",
-  "label": "BoxInitPeakAboveOrigin",
+  "label": {
+    "native": { "en": "Box Init Peak Above Origin", "de": "Quaderspitze über dem Ursprung initialisieren" },
+    "reuse": { "en": "Box Init Peak Above Origin", "de": "Quaderspitze über dem Ursprung initialisieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -112,7 +112,7 @@ test("actual Cargo planning never retries an output refusal as stale-lock failur
  const source='process.stderr.write('+JSON.stringify(planning.failures[0]!.stderr)+');process.stdout.write("x".repeat('+planning.refusal.bytes+'));setInterval(()=>{},1000);';
  let failure:unknown;
  try{await planningInvocation(control=>actualCargoCompilerPlanningPortV1().capture("node",["-e",source],process.cwd(),process.env,control,planning.refusal.maximumBytes));}catch(error){failure=error;}
- expect(String(failure)).toContain("output byte limit");
+ expect(String(failure)).toContain("process.execution.output-limit");
  expect(failure).not.toBeInstanceOf(OwnedCommandFailure);
  expect(cargoLockStaleFailureV1(failure)).toBe(false);
 },planning.maximumElapsedMilliseconds);

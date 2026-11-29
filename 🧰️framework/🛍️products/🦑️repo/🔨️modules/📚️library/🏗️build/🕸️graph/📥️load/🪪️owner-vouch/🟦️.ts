@@ -32,8 +32,9 @@ export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVou
  if(answer!==undefined&&answer.exact!==true)answer=undefined;
  const lineage:JournalCursorV1=stored!==undefined&&answer!==undefined?{epoch:stored.epoch,seq:stored.seq}:at as JournalCursorV1,usable=stored!==undefined&&answer!==undefined;
  const vouched=new Set<string>(usable?stored!.owners:[]),recorded=new Set<string>(vouched),excluded=feed.excluder(),links=linkIndexV1(root,usable?stored!.links:undefined,usable?{rows:answer!.rows,excluded,insensitive}:undefined);
- const state={skipped:0};let lastFlush=now();
- const flush=()=>{try{const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,JSON.stringify({version:1,key,epoch:lineage.epoch,seq:lineage.seq,owners:[...recorded],links:links.state()}));renameSync(temporary,file);lastFlush=now();}catch{}};
+ const state={skipped:0};let lastFlush=now(),written=recorded.size;
+ const flush=()=>{try{const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,JSON.stringify({version:1,key,epoch:lineage.epoch,seq:lineage.seq,owners:[...recorded],links:links.state()}));renameSync(temporary,file);lastFlush=now();written=recorded.size;}catch{}};
+ signal?.addEventListener("abort",flush,{once:true});
  return Object.freeze({
   async cleanFor(owner,rows){
    if(!usable||!vouched.has(owner))return undefined;
@@ -54,7 +55,7 @@ export async function openOwnerVouchV1(ports:OwnerVouchPortsV1):Promise<OwnerVou
   record(owner){
    if(recorded.size>=limits.maximumOwners&&!recorded.has(owner))return;
    recorded.add(owner);
-   if(now()-lastFlush>=limits.flushMilliseconds)flush();
+   if(recorded.size-written>=limits.flushOwners||now()-lastFlush>=limits.flushMilliseconds)flush();
   },
   flush,
   clear(){try{rmSync(file,{force:true});}catch{}},

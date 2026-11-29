@@ -37,7 +37,7 @@ fn apply_field(config: &mut results::config::Fem3dResultsWindowConfig, field: &s
         },
         "modeIndex" => {
             let index = value.trim().parse::<f64>().map_err(|_| Fault::from(format!("fem3d.results.value: '{value}' is not a number")))?;
-            config.result_mode_index = index.max(0.0) as u32;
+            config.result_mode_index = semio_s_fem_app_surface::mode_index_of_number(index);
         }
         other => return Err(Fault::from(format!("fem3d.results.field: '{other}' is not a display field"))),
     }

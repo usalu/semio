@@ -45,7 +45,7 @@ fn the_slider_range_and_the_absent_default_are_the_fixture_bounds() {
     assert_eq!(GIS3D_EXAGGERATION_MAXIMUM, bounds["maximum"].as_f64().unwrap());
     assert_eq!(GIS3D_EXAGGERATION_STAGED_DEFAULT, bounds["staged"].as_f64().unwrap());
     let manifest = context::gis3d_app_manifest_for_tests();
-    let slider = manifest.definition.actions.iter().find(|action| action.id == "setExaggeration").unwrap().args.iter().find(|arg| arg.id == "value").unwrap();
+    let slider = manifest.definition.commands.iter().find(|command| command.id == "setExaggeration").unwrap().args.iter().find(|arg| arg.id == "value").unwrap();
     assert_eq!(slider.schema, ArgSchema::number(Some(GIS3D_EXAGGERATION_MINIMUM), Some(GIS3D_EXAGGERATION_MAXIMUM), None, false));
     let absent = Gis3dPlayApp::command_from_action("setExaggeration", &mut action(&serde_json::json!({})), &mut None).unwrap();
     assert!(matches!(absent, Gis3dCommand::SetExaggeration(payload) if payload.exaggeration == bounds["absent"].as_f64().unwrap()));

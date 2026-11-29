@@ -261,8 +261,9 @@ fn aabb_overlaps(a: &Aabb, b: &Aabb) -> bool {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn faces_share_edge(body: &Body, a: FaceId, b: FaceId) -> bool {
-    let edges_a: std::collections::HashSet<EdgeId> = body.face_coedges(a).into_iter().filter_map(|c| body.coedges.get(c).map(|co| co.edge)).collect();
-    body.face_coedges(b).into_iter().filter_map(|c| body.coedges.get(c).map(|co| co.edge)).any(|e| edges_a.contains(&e))
+    let carriers = |face: FaceId| -> std::collections::HashSet<(EdgeId, semio_framework_3d_brep_representation::arena::Curve3Id)> { body.face_coedges(face).into_iter().filter_map(|c| body.coedges.get(c).and_then(|co| body.edges.get(co.edge).map(|edge| (co.edge, edge.curve)))).collect() };
+    let (edges_a, edges_b) = (carriers(a), carriers(b));
+    edges_b.iter().any(|(edge, curve)| edges_a.iter().any(|(other, carrier)| edge == other || curve == carrier))
 }
 
 /// 🩺️ The positions of the vertices two faces share TOPOLOGICALLY (the same `VertexId` on both

@@ -147,11 +147,24 @@ impl LdltJob {
         } else if let Some(step) = numerical_writer_close(&mut self.output_writer, effect) {
             step?
         } else {
-            numerical_ladder_turn(self.close_retained_step(grant.maximum_release_bytes))
+            let maximum_bytes = grant.maximum_release_bytes;
+            let (mut complete, mut items, mut bytes) = self.close_retained_step(maximum_bytes);
+            for _ in 1..LDLT_CLOSE_RUNGS_PER_TURN {
+                if complete || (items == 0 && bytes == 0) || bytes >= maximum_bytes { break; }
+                let (next_complete, next_items, next_bytes) = self.close_retained_step(maximum_bytes - bytes);
+                if next_items == 0 && next_bytes == 0 { break; }
+                complete = next_complete;
+                items = items.max(next_items);
+                bytes += next_bytes;
+            }
+            numerical_ladder_turn((complete, items, bytes))
         };
         step.admit(grant, self.terminal_is_empty())
     }
 }
+
+/// 🏃️ Most single-owner close rungs one factorization close turn runs back to back under the same release grant.
+const LDLT_CLOSE_RUNGS_PER_TURN: usize = 4096;
 
 impl InteractiveJob for LdltJob {
     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {

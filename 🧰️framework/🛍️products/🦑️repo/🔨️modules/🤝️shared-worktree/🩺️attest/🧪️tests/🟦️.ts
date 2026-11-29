@@ -13,7 +13,8 @@ import {listOriginsV1} from "../../📒️journal/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
 import {platformV1} from "../../🗺️topology/🟦️.ts";
 import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
-import {closeReplicaV1,CompactTableV1,compactV1,homedOriginsV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,relayOnceV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
+import {closeReplicaV1,CompactTableV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
+import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
 import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,fleetReportV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
 

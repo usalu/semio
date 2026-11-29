@@ -25,7 +25,7 @@ export const REMODEL_MODES = [
 
 /** 🪟️ Every panel tab `create_remodeling_app` registers, in registration order, with its body key. */
 export const REMODEL_PANELS = [
-  { id: "pipeline", bodyKey: "remodeling.play.pipeline", labelKey: "panelPipeline" },
+  { id: "artifact", bodyKey: "remodeling.play.artifact", labelKey: "panelArtifact" },
   { id: "media", bodyKey: "remodeling.play.media", labelKey: "panelMedia" },
   { id: "results", bodyKey: "remodeling.play.results", labelKey: "panelResults" },
   { id: "parameters", bodyKey: "remodeling.play.parameters", labelKey: "panelParameters" },

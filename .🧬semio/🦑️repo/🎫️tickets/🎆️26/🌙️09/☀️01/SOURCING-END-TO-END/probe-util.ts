@@ -1,0 +1,10 @@
+import { awaitBeacon, dismissIntroduction, session, chromium, url } from "./journey-kit.ts";
+const browser = await chromium.launch();
+const s = await session(browser, "en");
+const { page } = s;
+await page.goto(url); await awaitBeacon(page, Date.now() + 300_000); await dismissIntroduction(page); await s.settle(3000);
+await page.locator('[id="framework.window.sourcingGrid.utilityBar.unfold"]').click(); await s.settle(800);
+const u = page.locator('[id="framework.window.sourcingGrid.utilityBar"]');
+console.log(await u.evaluate(e => [...e.querySelectorAll("button")].map(b => `${b.id}|${b.getAttribute("aria-label")}|${b.getAttribute("aria-pressed")}|${b.innerText}`)));
+await page.screenshot({ path: "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated/probe-util.png" });
+await browser.close();

@@ -145,7 +145,9 @@
           "stallOutput": "graph-server:   last output of the read: {last}",
           "stallTree": "graph-server:   process tree: {processes} processes, {running} running, {idle} idle, {paging} paging; resident {rss} MB, physical footprint {footprint} MB; largest pid {pid} with {largest} MB",
           "stallOverrun": "graph-server:   the read holds {footprint} MB, {times} times its grant of {grant} MB: it pages against the swap and waits for no lease and no queue",
-          "memoryOverrun": "the read held {footprint} MB against a grant of {grant} MB with the host under memory pressure and published no wave for {minutes} min: it was paging, not working; it is stopped and the next one starts from the waves published so far",
+          "memoryOverrun": "the read held {footprint} MB, {times} times its grant of {grant} MB, with {available} MB of the machine free under memory pressure, after its farm children were shed first, and published no wave for {minutes} min: it was paging, not working; it is stopped and the next one starts from the waves published so far",
+          "memoryShed": "graph-server: the machine is short of memory ({available} MB free, pressure {pressure}) and the read holds {footprint} MB against a plan of {budget} MB: its farm children {pids} are stopped first, the farm sends their jobs again",
+          "readStopped": "graph-server: stopping the read (pid {pid}) by the rule {rule} of this server (pid {sender}): {reason} / {silent} s without progress, generation {generation}, counters {counters}",
           "cross": "graph-server: {requester} ({platform}, class {class}) is served across platform classes by a machine of the class {own}: {served} projects served, {left} bound to the host and left to a machine of its class{named}",
           "leftHere": "graph: {count} projects are bound to the host ({named}); the servers of other platform classes leave them, this machine infers them itself"
         },
@@ -198,7 +200,9 @@
           "stallOutput": "Graph-Server:   letzte Ausgabe des Lesens: {last}",
           "stallTree": "Graph-Server:   Prozessbaum: {processes} Prozesse, {running} laufen, {idle} ruhen, {paging} lagern aus; resident {rss} MB, physischer Fußabdruck {footprint} MB; größte pid {pid} mit {largest} MB",
           "stallOverrun": "Graph-Server:   das Lesen belegt {footprint} MB, das {times}-Fache seiner Zusage von {grant} MB: es lagert in den Swap aus und wartet auf keine Sperre und keine Warteschlange",
-          "memoryOverrun": "das Lesen belegte {footprint} MB bei einer Zusage von {grant} MB, der Speicherdruck der Maschine war hoch und seit {minutes} min wurde keine Welle veröffentlicht: es lagerte aus, statt zu arbeiten; es wird beendet und das nächste beginnt bei den bisher veröffentlichten Wellen",
+          "memoryOverrun": "das Lesen belegte {footprint} MB, das {times}-Fache seiner Zusage von {grant} MB, bei {available} MB freiem Speicher der Maschine unter Speicherdruck, nachdem zuerst seine Farm-Kinder beendet wurden, und seit {minutes} min wurde keine Welle veröffentlicht: es lagerte aus, statt zu arbeiten; es wird beendet und das nächste beginnt bei den bisher veröffentlichten Wellen",
+          "memoryShed": "Graph-Server: der Maschine fehlt Speicher ({available} MB frei, Druck {pressure}) und das Lesen belegt {footprint} MB bei einem Plan von {budget} MB: zuerst werden seine Farm-Kinder {pids} beendet, die Farm sendet ihre Aufträge neu",
+          "readStopped": "Graph-Server: das Lesen (pid {pid}) wird nach der Regel {rule} dieses Servers (pid {sender}) beendet: {reason} / {silent} s ohne Fortschritt, Generation {generation}, Zähler {counters}",
           "cross": "Graph-Server: {requester} ({platform}, Klasse {class}) wird klassenübergreifend von einer Maschine der Klasse {own} bedient: {served} Projekte bedient, {left} an den Host gebunden und einer Maschine seiner Klasse überlassen{named}",
           "leftHere": "Graph: {count} Projekte sind an den Host gebunden ({named}); die Server anderer Plattformklassen überlassen sie, diese Maschine berechnet sie selbst"
         }
@@ -382,10 +386,20 @@
       "description": "EN: why the server stopped a graph read, written to read-stop.json BEFORE the signal is sent: the verdict, the milliseconds without progress, the newest generation and each phase or owner ledger's highest completed count with its reported total. DE: warum der Server ein Graph-Lesen beendet hat, vor dem Signal in read-stop.json geschrieben: Urteil, Millisekunden ohne Fortschritt, neueste Generation und der höchste Fertigzähler jeder Phase oder Projektbilanz samt gemeldeter Gesamtzahl.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "verdict", "atMs", "silentMilliseconds", "generation", "counters", "runner", "read"],
+      "required": ["version", "verdict", "sender", "reason", "atMs", "silentMilliseconds", "generation", "counters", "runner", "read"],
       "properties": {
         "version": { "const": 1 },
         "verdict": { "enum": ["stalled", "too-long", "memory-overrun"] },
+        "sender": {
+          "description": "EN: who sent the stop: the rule of the graph server that decided it and the pid of the server process that watched the read. DE: wer das Beenden sandte: die Regel des Graph-Servers, die es entschied, und die pid des Serverprozesses, der das Lesen beobachtete.",
+          "type": "object", "additionalProperties": false, "required": ["rule", "pid"],
+          "properties": { "rule": { "enum": ["stall-rule", "maximum-rule", "overrun-rule"] }, "pid": { "type": "integer", "minimum": 1 } }
+        },
+        "reason": {
+          "description": "EN: the reason in words, both languages. DE: der Grund in Worten, beide Sprachen.",
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+        },
         "atMs": { "type": "integer", "minimum": 0 },
         "silentMilliseconds": { "type": "integer", "minimum": 0 },
         "generation": { "type": ["integer", "null"] },
@@ -509,6 +523,8 @@
         "memorySampleMilliseconds": 30000,
         "memoryOverrunFactor": 2,
         "memoryOverrunMilliseconds": 300000,
+        "memoryShortMegabytes": 2048,
+        "memoryShedSettleMilliseconds": 120000,
         "leasePollMilliseconds": 5000,
         "leaseNoticeMilliseconds": 60000,
         "leaseWaitMilliseconds": 1200000,

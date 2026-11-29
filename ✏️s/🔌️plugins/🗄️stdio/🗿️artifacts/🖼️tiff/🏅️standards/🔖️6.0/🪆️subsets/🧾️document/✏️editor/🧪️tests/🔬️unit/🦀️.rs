@@ -24,7 +24,8 @@ async fn create_editor_builds_a_definition_for_the_editor_role() {
     let def = create_tiff_any_editor();
     assert_eq!(def.role, semio_framework::AppRole::Editor);
     assert_eq!(def.dialect, TIFF_ANY_DIALECT.into());
-    let select = def.window_kinds.iter().flat_map(|window| &window.actions).find(|action| action.id == main::SELECT_IFD_ACTION_ID).expect("TIFF page selection action");
+    assert!(def.window_kinds.iter().all(|window| window.actions.is_empty()), "the page selection and the paint are app commands, never window actions");
+    let select = def.commands.iter().find(|command| command.id == main::SELECT_IFD_ACTION_ID).expect("TIFF page selection command");
     assert_eq!(select.kind, semio_plugin::ActionKind::View);
     assert!(!select.in_palette);
     assert_eq!(select.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Select Image Page");
@@ -133,7 +134,7 @@ fn drive_paint(command: &TiffAnyEditCommand, snapshot: &TiffSnapshot, config: &T
 #[semio_framework_async_macros::async_test]
 async fn image_window_exposes_bilingual_tiled_paint_controls() {
     let definition = create_tiff_any_editor();
-    let action = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == paint_region::ACTION_ID).expect("TIFF paint action");
+    let action = definition.commands.iter().find(|command| command.id == paint_region::ACTION_ID).expect("TIFF paint command");
     assert_eq!(action.args.len(), 8);
     assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     assert!(action.args.iter().all(|argument| argument.required && matches!(argument.schema, semio_plugin::ArgSchema::Number { integer: true, .. })));

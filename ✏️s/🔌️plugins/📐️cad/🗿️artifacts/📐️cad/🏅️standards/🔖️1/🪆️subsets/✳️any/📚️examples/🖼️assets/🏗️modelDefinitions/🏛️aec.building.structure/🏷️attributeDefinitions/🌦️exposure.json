@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.exposure",
   "version": "1.0.0",
-  "label": "Exposure",
-  "description": "Marks whether a surface is internal or external.",
+  "label": {
+    "native": { "en": "Exposure", "de": "Exposition" },
+    "reuse": { "en": "Exposure", "de": "Exposition" }
+  },
+  "description": {
+    "native": { "en": "Marks whether a surface is internal or external.", "de": "Kennzeichnet, ob eine Fläche innen oder außen liegt." },
+    "reuse": { "en": "Marks whether a surface is internal or external.", "de": "Kennzeichnet, ob eine Fläche innen oder außen liegt." }
+  },
   "field": "exposure",
   "targets": ["face"],
   "value": {

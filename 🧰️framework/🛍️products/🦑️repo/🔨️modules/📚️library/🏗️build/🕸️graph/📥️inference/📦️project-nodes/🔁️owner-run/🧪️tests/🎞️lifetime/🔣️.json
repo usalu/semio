@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "widths": [
+  {"grantMegabytes": 2341, "liveMegabytes": 339, "cores": 8, "width": 3},
+  {"grantMegabytes": 12000, "liveMegabytes": 339, "cores": 8, "width": 8},
+  {"grantMegabytes": 12000, "liveMegabytes": 339, "cores": 4, "width": 4},
+  {"grantMegabytes": 2341, "liveMegabytes": 2300, "cores": 8, "width": 1},
+  {"grantMegabytes": 0, "liveMegabytes": 0, "cores": 16, "width": 8}
+ ],
+ "rates": [
+  {"stamps": [0, 6000, 12000, 18000], "rate": 10, "eta": 7, "total": 4, "done": 4, "remaining": 70}
+ ]
+}

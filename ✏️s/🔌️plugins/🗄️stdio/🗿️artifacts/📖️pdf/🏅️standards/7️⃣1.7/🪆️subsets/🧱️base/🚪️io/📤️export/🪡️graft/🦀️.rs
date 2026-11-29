@@ -308,15 +308,15 @@ impl<'a> Graft<'a> {
         }
         let mut fresh = HashMap::new();
         if content {
-            let missing = self.missing_resources(&typed.content, targets, &dict);
+            let missing = self.missing_resources(&probe.content, targets, &dict);
             if !missing.fonts.is_empty() || !missing.images.is_empty() || !missing.forms.is_empty() || !missing.ext_g_states.is_empty() || !missing.shadings.is_empty() || !missing.patterns.is_empty() {
                 let first = scratch.keys().copied().max().unwrap_or(0).max(reference.num).max(self.next) + 1;
-                let (objects, refs) = lower_resources_standalone(&missing, &typed.content, first, LowerOptions::default())?;
+                let (objects, refs) = lower_resources_standalone(&missing, &probe.content, first, LowerOptions::default())?;
                 scratch.extend(objects.into_iter().map(|object| (object.id.num, object.value)));
                 fresh = refs;
             }
         }
-        if content && !self.bind_resources(&mut dict, &typed.content, targets, &fresh, &scratch, &mut adopted) {
+        if content && !self.bind_resources(&mut dict, &probe.content, targets, &fresh, &scratch, &mut adopted) {
             return Ok(false);
         }
         self.set_dict(reference, dict);

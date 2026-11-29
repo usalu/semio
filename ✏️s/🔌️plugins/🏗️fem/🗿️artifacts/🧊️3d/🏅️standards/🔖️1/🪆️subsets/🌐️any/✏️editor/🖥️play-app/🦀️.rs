@@ -161,10 +161,11 @@ impl ArtifactEditor for Fem3dPlayApp {
     /// current), and a panel-tagged transport gesture names it the same way so a pause can rest
     /// where the running clock is. The runtime validates the id against the trusted roster and
     /// captures that exact window's mutation authority.
-    fn retained_window_transient_target<'a>(command: &'a Fem3dCommand, _view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+    fn retained_window_transient_target<'a>(command: &'a Fem3dCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        let kind = window_results::transient::WINDOW_KIND_ID;
         Ok(match command {
-            Fem3dCommand::ResultAnimationTick(payload) if !payload.window_id.is_empty() => Some((payload.window_id.as_str(), window_results::transient::WINDOW_KIND_ID)),
-            Fem3dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).map(|id| (id, window_results::transient::WINDOW_KIND_ID)),
+            Fem3dCommand::ResultAnimationTick(payload) if !payload.window_id.is_empty() => set_result_animation::playback_transient_target(payload.window_id.as_str(), view, kind),
+            Fem3dCommand::SetResultAnimation(payload) => payload.window_id.as_deref().filter(|id| !id.is_empty()).and_then(|id| set_result_animation::playback_transient_target(id, view, kind)),
             _ => None,
         })
     }
@@ -463,7 +464,7 @@ impl ArtifactEditor for Fem3dPlayApp {
             "setResultDisplay" => Ok(Fem3dCommand::SetResultDisplay(set_result_display::SetResultDisplay {
                 source_id: text("sourceId").filter(|id| !id.is_empty()),
                 mode: text("mode").unwrap_or_else(|| "static".into()),
-                mode_index: number("modeIndex").map(|value| value.max(0.0) as u32).unwrap_or_default(),
+                mode_index: number("modeIndex").map(semio_s_fem_app_surface::mode_index_of_number).unwrap_or_default(),
                 field: text("field"),
                 value: scalar_text("value"),
                 window_id: text("windowId"),

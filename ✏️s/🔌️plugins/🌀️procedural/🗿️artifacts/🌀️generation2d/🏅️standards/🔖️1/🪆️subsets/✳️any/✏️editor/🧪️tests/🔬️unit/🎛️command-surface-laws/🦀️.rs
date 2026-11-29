@@ -385,4 +385,11 @@ pub(super) fn every_command() -> Vec<Generation2dCommand> {
         Generation2dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
     ]
 }
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = crate::app_fixture::app_with_registry().await;
+    let json = crate::app_fixture::render(&mut app, "generation2d.play.artifact").await;
+    crate::app_fixture::close(app);
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
 //#endregion 🔖️CommandSurface

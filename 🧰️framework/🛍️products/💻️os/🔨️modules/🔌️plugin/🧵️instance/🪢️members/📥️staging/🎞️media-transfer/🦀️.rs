@@ -48,7 +48,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                     }
                 };
                 Ok(Ok(Some(artifact)))
-            })().map(|value| { *result = Some(value); }).map_err(Into::into) })).result.map_err(|failure| ValueError::new(failure.kind(), failure.message().to_owned()).with_retained_progress(failure.retained_progress()))?;
+            })().map(|value| { *result = Some(value); }).map_err(Into::into) })).result.map_err(|failure| failure.to_value_error())?;
             let exported = produced.ok_or_else(|| ValueError::invariant("media export produced no result"))??;
             return Ok(exported);
         }

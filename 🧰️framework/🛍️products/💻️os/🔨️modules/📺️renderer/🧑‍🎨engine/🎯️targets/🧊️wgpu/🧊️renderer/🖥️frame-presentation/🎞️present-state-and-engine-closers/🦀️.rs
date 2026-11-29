@@ -153,14 +153,42 @@ impl AppPresentPhase {
 }
 
 
-/// 🎞️ Media step for input.
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum MediaInputStep{Collect,Release,Hold}
-pub fn media_input_step(pending:bool,released:&mut bool,donated:bool)->MediaInputStep{use MediaInputStep::*;if donated||!pending{*released=false;Collect}else if *released{Hold}else{Release}}
-pub fn media_holds_input_barrier(released:bool,donated:bool)->bool{!released&&!donated}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum MediaInputState {
+    #[default]
+    Collecting,
+    Releasing,
+    Released,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MediaInputStep { Collect, Release, Hold }
+
+impl MediaInputState {
+    /// 🎞️ Once release starts, finish closing the original roster before opening a new one.
+    pub(crate) fn step(&mut self, pending: bool, donated: bool) -> MediaInputStep {
+        if *self == Self::Releasing {
+            return MediaInputStep::Release;
+        }
+        if donated || !pending {
+            *self = Self::Collecting;
+            return MediaInputStep::Collect;
+        }
+        if *self == Self::Released {
+            return MediaInputStep::Hold;
+        }
+        *self = Self::Releasing;
+        MediaInputStep::Release
+    }
+
+    pub(crate) fn holds_barrier(self, donated: bool) -> bool {
+        self != Self::Released && !donated
+    }
+}
 
 pub(super) struct AppPresentCursor {
     pub(super) media_collect:semio_renderer_wgpu_media_slots::original_collect::OriginalPresentedRoster,
-    pub(super) media_input_released:bool,
+    pub(super) media_input:MediaInputState,
     pub(super) media_close:Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<semio_renderer_wgpu_media_slots::PresentedMediaSlot>>>,
     pub(super) media_slots: Vec<semio_renderer_wgpu_media_slots::PresentedMediaSlot>,
     pub(super) has_animated_primitives: bool,

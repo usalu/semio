@@ -23,6 +23,29 @@ pub fn resolve_keybinding_target_window_v1(app: &AppDefinition, mounted: &[Windo
     (WindowScopeTargetKindV1::Unowned, None)
 }
 
+/// ⌨️ Where one matched app chord goes — twin of `AppKeybindingRouteV1`, pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AppKeybindingRouteV1 {
+    Suppressed,
+    Command,
+    Window(WindowScopeTargetKindV1, String),
+    Unowned,
+}
+
+/// ⌨️ Routes one matched app chord — twin of `routeAppKeybindingV1`: an editable field suppresses it, an id the program declares as a command (active mode, then app) dispatches app-wide with no window, anything else follows the window-owner rule.
+pub fn route_app_keybinding_v1(plugin_id: &str, app: &AppDefinition, active_mode_id: Option<&str>, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, action_id: &str, editable_focused: bool) -> AppKeybindingRouteV1 {
+    if editable_focused {
+        return AppKeybindingRouteV1::Suppressed;
+    }
+    if semio_framework::resolve_declared_command_address(plugin_id, app, active_mode_id, action_id).is_some() {
+        return AppKeybindingRouteV1::Command;
+    }
+    match resolve_keybinding_target_window_v1(app, mounted, focused_window_id, action_id) {
+        (kind, Some(window_id)) => AppKeybindingRouteV1::Window(kind, window_id),
+        (_, None) => AppKeybindingRouteV1::Unowned,
+    }
+}
+
 /// 🚦️ `⌘⇧G · Add Generation — not available in this mode`, in the reader's language.
 pub fn keybinding_unowned_text_v1(locale: &str, chord: &str, label: &str) -> String {
     let tail = match locale {

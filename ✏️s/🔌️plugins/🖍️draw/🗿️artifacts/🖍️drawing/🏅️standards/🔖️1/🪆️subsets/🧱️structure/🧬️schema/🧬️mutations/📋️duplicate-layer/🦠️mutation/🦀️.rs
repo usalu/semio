@@ -4,7 +4,7 @@ use semio_s_artifact_draw_drawing_diff::DrawingDiff;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 
 //#region 🔖️Mutation
-/// 📋️ Copies a layer using the complete admitted identity assignment set.
+/// 📋️ Copies a layer using the complete admitted identity assignment set; `name_suffix` (the localized "copy" word) is appended to the copy's name.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree,semio_framework_value::NativeReceive)]
 #[canonical_json(owner=semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
@@ -15,11 +15,12 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 pub struct DuplicateLayer {
     pub identities: semio_framework_value_persistent::list::PagedList<semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment,{usize::MAX}>,
     pub layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
+    pub name_suffix: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
 }
 
 /// 🏗️ Builder — wraps the payload in its dispatch variant.
-pub fn duplicate_layer<Op: From<DuplicateLayer>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, identities: semio_framework_value_persistent::list::PagedList<semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment,{usize::MAX}>) -> Op {
-    Op::from(DuplicateLayer { layer_id, identities })
+pub fn duplicate_layer<Op: From<DuplicateLayer>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, identities: semio_framework_value_persistent::list::PagedList<semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment,{usize::MAX}>, name_suffix: semio_framework_value::paged::PagedUtf8<{usize::MAX}>) -> Op {
+    Op::from(DuplicateLayer { layer_id, identities, name_suffix })
 }
 
 impl<Op> protocol::MutationKind<DrawingSnapshot, Op> for DuplicateLayer where Op: protocol::Mutation<DrawingSnapshot, Diff = semio_s_artifact_draw_drawing_diff::DrawingDiff> + From<crate::delete_layer::mutation::DeleteLayer> {

@@ -69,13 +69,15 @@
     "maximumDepth": 128
   },
   "batchedRetirement": {
-    "uiPatches": []
+    "uiPatches": [],
+    "maximumBatchedTurns": 1
   },
   "batchedEncoding": {
     "expectedBytes": 751,
     "tinyGrantItems": 1,
-    "cancelAfterTurns": [0, 1, 3],
-    "minimumTurnReduction": 4
+    "cancelAfterTurns": [0, 1, 2],
+    "minimumTurnReduction": 4,
+    "maximumBatchedTurns": 3
   },
   "states": [
     {

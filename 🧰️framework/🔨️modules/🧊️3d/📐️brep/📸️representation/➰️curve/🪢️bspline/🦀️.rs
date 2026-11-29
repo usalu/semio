@@ -363,17 +363,23 @@ fn binomial(n: usize, k: usize) -> f64 {
 /// channel is the weight, so this works for any point dimension (2D pcurves, 3D curves) unchanged.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn curve_derivatives_rational(knots: &KnotVector, controls_h: &[Vec<f64>], u: f64, order: usize) -> Vec<Vec<f64>> {
-    let dim = controls_h[0].len() - 1;
+    curve_derivatives_rational_with(knots, u, order, controls_h[0].len() - 1, |index| controls_h[index].clone())
+}
+
+/// 🧮️ [`curve_derivatives_rational`] reading only the `degree + 1` homogeneous control points of the span `u` falls in, through `control(index)` (each `dim + 1` long, weight last): the cost of one evaluation no longer grows with the number of control points, which is what a traced intersection curve with hundreds of Bézier spans needs.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn curve_derivatives_rational_with(knots: &KnotVector, u: f64, order: usize, dim: usize, control: impl Fn(usize) -> Vec<f64>) -> Vec<Vec<f64>> {
     let p = knots.degree;
     let span = knots.find_span(u);
     let deriv_order = order.min(p);
     let basis_derivs = basis_function_derivatives(knots, span, u, deriv_order);
+    let window: Vec<Vec<f64>> = (0..=p).map(|j| control(span - p + j)).collect();
     let mut a = vec![vec![0.0; dim + 1]; order + 1];
     for (k, row) in a.iter_mut().enumerate().take(deriv_order + 1) {
         for c in 0..=dim {
             let mut sum = 0.0;
             for j in 0..=p {
-                sum += basis_derivs[k][j] * controls_h[span - p + j][c];
+                sum += basis_derivs[k][j] * window[j][c];
             }
             row[c] = sum;
         }

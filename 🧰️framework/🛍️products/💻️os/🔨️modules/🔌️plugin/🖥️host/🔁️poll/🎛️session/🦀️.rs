@@ -6,6 +6,7 @@ use semio_framework_pack_json::{JsonReadLimits, JsonWriteSource};
 use semio_framework_pack_json_output_receiving::{OriginalJsonOutputClose, OriginalJsonOutputOutcome, OriginalJsonOutputSource};
 use semio_framework_value::{DslValue, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ValueError, ValueRefusalKind, retirement::{RetireOwned, controlled::ControlledRetirement}};
 use semio_framework_value_native_owned::NativeReceive;
+use semio_plugin_guest_contract::operation_authority::owned_result::{self, OwnedReturn};
 use semio_plugin_guest_contract::original_actor_context::{OriginalActorFixedCall, OriginalActorFixedKind, OriginalActorFixedReceipt};
 use semio_plugin_host_guest_runtime::{CompiledHandle, GuestInstance, GuestRuntimes, OriginalCoreValue, OwnedOriginalCallProgress, OwnedOriginalCallResult, OwnedOriginalCallStatus, OwnedSemioExport};
 use semio_plugin_host_actor_failure::{ActorFailureRecipient,ActorFailureFetch,GuestOperationLedger};
@@ -71,7 +72,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   Self{driver:ManuallyDrop::new(driver),admission:ManuallyDrop::new(admission),unopened:ManuallyDrop::new(unopened),producer:ManuallyDrop::new(None),history_input:ManuallyDrop::new(Some(GuestIssuedHistoryHome::empty())),history:ManuallyDrop::new(None),fault_input:ManuallyDrop::new(Some(semio_plugin_host_actor_failure::ActorFailureHome::empty())),fault:ManuallyDrop::new(None),fault_id:None,failure:ManuallyDrop::new(failure),cleanup_failure:ManuallyDrop::new(None),next_place:OriginalCallerReturnPlace::empty(),next_result:ManuallyDrop::new(None),diagnostic:GuestRelayFaultHome::empty(),trace:PollTrace::enabled(),failure_step:None,actor_fault_bytes:ManuallyDrop::new(None),actor_fault_place:OriginalCallerReturnPlace::empty(),actor_fault_complete:false,guest:None,request:None,frozen:None,producer_id:None,history_id:None,witness:None,stage:0,capture:GuestFrozenHistoryCapture::default(),close_phase:0,opened:false,closing:false,closed:false,delivered:false,limits:None}
  }
  #[cfg(test)]
- pub(super) fn fixture_guest_request(&self)->Option<(bool,OriginalJobBudget,GuestPollGuestLoan)>{
+ pub(crate) fn fixture_guest_request(&self)->Option<(bool,OriginalJobBudget,GuestPollGuestLoan)>{
   Some((self.stage==4,self.guest?.budget(),self.request?))
  }
  /// 📊️ Reports the last committed execution counters without driving or charging the pending operation.
@@ -82,13 +83,13 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   report
  }
  #[cfg(test)]
- pub(super) fn fixture_execution_spent(&self)->u64{self.driver.original_execution_spent().unwrap()}
+ pub(crate) fn fixture_execution_spent(&self)->u64{self.driver.original_execution_spent().unwrap()}
  #[cfg(test)]
- pub(super) fn fixture_drive_copy(&self)->usize{self.driver.original_operation_drive_grant().unwrap().unwrap().maximum_copy_bytes}
+ pub(crate) fn fixture_drive_copy(&self)->usize{self.driver.original_operation_drive_grant().unwrap().unwrap().maximum_copy_bytes}
  #[cfg(test)]
- pub(super) fn fixture_drive_capacity(&self)->usize{self.driver.original_operation_drive_grant().unwrap().unwrap().maximum_capacity_bytes}
+ pub(crate) fn fixture_drive_capacity(&self)->usize{self.driver.original_operation_drive_grant().unwrap().unwrap().maximum_capacity_bytes}
  #[cfg(test)]
- pub(super) fn fixture_guest_owner(&self)->OriginalNativeRecipientIdentity{self.guest.unwrap().producer_identity()}
+ pub(crate) fn fixture_guest_owner(&self)->OriginalNativeRecipientIdentity{self.guest.unwrap().producer_identity()}
 
  pub fn failure(&self)->Option<&GuestRelayAdmissionFailure>{self.failure.as_ref()}
  pub fn cleanup_failure(&self)->Option<&GuestRelayAdmissionFailure>{self.cleanup_failure.as_ref()}

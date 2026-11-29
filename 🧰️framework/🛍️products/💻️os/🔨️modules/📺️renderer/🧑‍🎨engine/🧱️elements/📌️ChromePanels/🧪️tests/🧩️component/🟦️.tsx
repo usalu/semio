@@ -4,10 +4,12 @@ import { createFrameworkSettingsPanelTab } from "../../🟦️.tsx";
 import { createFrameworkDisplayPanelTabs, type DisplayHostApi } from "../../🖥️display-panel/🟦️.tsx";
 import { buildSettingsGeneralTree, type SettingsHostApi } from "../../⚙️settings-general/🟦️.tsx";
 import { syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import openWithFixture from "../🧫️fixtures/📂️open-with-sections/🔣️.json";
+import { fallbackArtifactPanelTab } from "../../../🏛️ShellHost/📤️document-transfer-tabs/🟠️workbench-left-tabs/🟦️.tsx";
 import selectorNames from "../🧫️fixtures/🔽️selector-names/🔣️.json";
 import { themeAlphaInput, themeContrastBadgeText, themeContrastRatioFormatter, themeNumberInputRow, themeTextInputRow } from "../../🎨️settings-theme/🟦️.tsx";
 import { keybindingCaptureStepV1, type KeybindingCaptureKeyV1 } from "../../⌨️settings-keybindings/🟦️.tsx";
-import { type ConflictsHostApi } from "../../📱️settings-defaults-and-conflicts/🟦️.tsx";
+import { buildSettingsDefaultAppsTree, type ConflictsHostApi, type DefaultAppsHostApi } from "../../📱️settings-defaults-and-conflicts/🟦️.tsx";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -239,5 +241,62 @@ describe("keybinding row names", () => {
     expect(labels["ui.fullscreen.toggle"]).not.toBe("Toggle");
     expect(labels["ui.fullscreen.toggle"]?.length).toBeGreaterThan(0);
     expect(labels["plugin.frobnicateWidget"]).toBe("Frobnicate Widget");
+  });
+});
+
+describe("Open with… placement", () => {
+  const entry = (role: "viewer" | "editor") => (row: (typeof openWithFixture.entries.viewer)[number]) => ({ app: { pluginId: row.pluginId, appId: row.appId }, pluginLabel: row.label, current: row.current, isDefault: row.isDefault, role });
+  const hostFor = (focusRole: "viewer" | "editor" | null) => {
+    const open = vi.fn();
+    const setDefault = vi.fn();
+    const clearDefault = vi.fn();
+    const host: DefaultAppsHostApi = {
+      rows: [],
+      locale: "en",
+      setDefault,
+      clearDefault,
+      openWith: { dialect: openWithFixture.dialect, entries: { viewer: openWithFixture.entries.viewer.map(entry("viewer")), editor: openWithFixture.entries.editor.map(entry("editor")) }, focusRole, open },
+    };
+    return { host, open, setDefault, clearDefault };
+  };
+
+  it("keeps the fallback artifact tab to the artifact tree with its empty hint row", () => {
+    const tab = fallbackArtifactPanelTab();
+    if (tab.kind !== "leaf") throw new Error("the fallback artifact tab must be a leaf");
+    const source = tab.trees[0]!.tree;
+    const sections = ("resolveTree" in source ? source.resolveTree() : source).sections;
+    expect(tab.id).toBe("framework.panel.artifact");
+    expect(sections.map((section) => section.id)).toEqual(["artifact.root"]);
+    expect(sections[0]!.items?.map((item) => item.id)).toEqual(["artifact.empty"]);
+  });
+
+  it("offers one section per role in the Default apps settings leaf with the focused role expanded", () => {
+    for (const fixtureCase of openWithFixture.cases) {
+      const { host } = hostFor(fixtureCase.focusRole as "viewer" | "editor" | null);
+      const sections = buildSettingsDefaultAppsTree(host).sections;
+      expect(sections.map((section) => ({ id: section.id, label: section.label, defaultOpen: section.defaultOpen }))).toEqual(fixtureCase.sections);
+    }
+  });
+
+  it("opens, pins and unpins from the rows and leaves the current app inert", () => {
+    const { host, open, setDefault, clearDefault } = hostFor(null);
+    const viewer = buildSettingsDefaultAppsTree(host).sections.find((section) => section.id === "artifact.openWith.viewer")!;
+    expect(viewer.items!.map((item) => item.label)).toEqual(openWithFixture.rows);
+    expect(viewer.items![0]!.onClick).toBeUndefined();
+    (viewer.items![1] as unknown as { onClick: () => void }).onClick();
+    expect(open).toHaveBeenCalledWith({ pluginId: "b", appId: "view" }, "viewer");
+    const { container } = render(<>{viewer.items!.map((item) => <div key={item.id}>{item.control}</div>)}</>);
+    const toggles = Array.from(container.querySelectorAll("button"));
+    expect(toggles.map((toggle) => toggle.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    fireEvent.click(toggles[0]!);
+    expect(setDefault).toHaveBeenCalledWith(openWithFixture.dialect, "viewer", { pluginId: "a", appId: "view" });
+    fireEvent.click(toggles[1]!);
+    expect(clearDefault).toHaveBeenCalledWith(openWithFixture.dialect, "viewer");
+  });
+
+  it("reaches every app through the framework settings branch whenever a host is wired", () => {
+    const { host } = hostFor(null);
+    const settings = createFrameworkSettingsPanelTab(() => null, () => host);
+    expect(settings.children.map((child) => child.id)).toContain("framework.settings.default-apps");
   });
 });

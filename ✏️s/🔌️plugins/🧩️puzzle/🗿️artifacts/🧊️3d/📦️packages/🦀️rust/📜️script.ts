@@ -1,5 +1,7 @@
 #!/usr/bin/env repo
 import { GenerateScript as GraphGenerateScript, PreviewGeneratedScript as GraphPreviewScript, OwnerGraphWireCheckScript } from "../../../../../../../🧰️framework/📦️packages/🟦️typescript/🕸️graph/🛂️manifest/🏃️execution/🟦️.ts";
+import { resolve } from "node:path";
+import { runPuzzleOracles } from "../../../../🧪️tests/🐍️oracles/🟦️.ts";
 /** 📦️ puzzle-3d Rust artifact package router. */
 import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import {BundleScript, ScriptRouter} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -22,5 +24,12 @@ class OwnedVerifyScript extends BundleScript {
  */
 process.env.RUST_MIN_STACK ??= "134217728";
 
-const router = new ScriptRouter(import.meta.dir).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript);
+/** 🐍️ Runs every standalone Python oracle of this artifact. */
+class OraclesScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    if (args.length) throw new Error("Expected test-oracles without arguments");
+    await runPuzzleOracles(this.repoRoot, resolve(this.root, "../.."));
+  }
+}
+const router = new ScriptRouter(import.meta.dir).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript).register("test-oracles", OraclesScript);
 await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-puzzle-3d", {commands: router,snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"] });

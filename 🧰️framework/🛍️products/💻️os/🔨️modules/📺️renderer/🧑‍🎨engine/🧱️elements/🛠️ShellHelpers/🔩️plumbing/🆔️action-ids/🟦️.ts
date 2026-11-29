@@ -1,5 +1,5 @@
 /** 🆔️ Shell plumbing, action ids: the note world-navigation and shell-command action ids, the framework-reserved action id set, the undeclared-action diagnostic, the note shell-command action builder, the shell and manifest label texts and the tutorial-recording exclusion set. */
-import { type ActionDescriptor, type LocalizedLabel, RECORD_TUTORIAL_ACTION_ID, SHELL_LOCALES, type ShellLocale, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, HOST_EVENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@semio-tech/framework";
+import { type ActionDescriptor, type LocalizedLabel, RECORD_TUTORIAL_ACTION_ID, SHELL_LOCALES, type ShellLocale, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, HOST_EVENT_ACTION_ID } from "@semio-tech/framework";
 import { resolveTranslationLabel, uiI18n, type UiTranslationKey } from "@semio-tech/ui-react";
 import { resolveManifestLabel } from "../../🏷️labels/🟦️.tsx";
 
@@ -37,10 +37,6 @@ export const FRAMEWORK_RESERVED_ACTION_IDS: ReadonlySet<string> = new Set([
   "startTutorial",
   "setActiveUtility",
   "setActiveTool",
-  EXPORT_ARTIFACT_DOCUMENT_ACTION_ID,
-  IMPORT_ARTIFACT_DOCUMENT_ACTION_ID,
-  OPEN_ARTIFACT_FILE_ACTION_ID,
-  SAVE_ARTIFACT_FILE_ACTION_ID,
   HOST_EVENT_ACTION_ID,
 ]);
 

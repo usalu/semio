@@ -28,7 +28,7 @@ import { computeStat, formatStatOutputValue, listStatDefinitionsForModelDefiniti
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { listAttributeDefinitionsForModelDefinitionEntity, attributeDefinitionEditorKind, attributeDefinitionValueOptions, validateAttributeValue } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { derivePropertyValue, listApplicablePropertyDefinitionsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/primitive-document";
-import { useCadReplLabels } from "../🗣️labels/🟦️.ts";
+import { useCadLabelText, useCadReplLabels } from "../🗣️labels/🟦️.ts";
 import { type SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { type SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { primaryAttributeSelectionTarget } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
@@ -46,19 +46,20 @@ export interface SelectionAttributesPaneProps {
 /** 🏷️ Edits {@link Model.metadata} fields for the primary selection using active model-definition attribute assets. */
 export function SelectionAttributesPane({ model, activeModelDefinitionId, selection, selectionCount, onModelChange }: SelectionAttributesPaneProps): ReactNode {
   const labels = useCadReplLabels();
+  const labelText = useCadLabelText();
   const target = reactHostPort.useMemo(() => primaryAttributeSelectionTarget(selection), [selection]);
   const definitions = reactHostPort.useMemo(() => (target ? listAttributeDefinitionsForModelDefinitionEntity(activeModelDefinitionId, target.kind) : []), [activeModelDefinitionId, target]);
   if (!target) {
     return (
       <SharedBorderRowCell className="text-muted-foreground block text-xs leading-snug">
-        Select a primitive or object to edit attributes for <code className="text-foreground">{activeModelDefinitionId}</code>.
+        {labels.selectToEditAttributes(activeModelDefinitionId)}
       </SharedBorderRowCell>
     );
   }
   if (!definitions.length) {
     return (
       <SharedBorderRowCell className="text-muted-foreground block text-xs leading-snug">
-        No attribute definitions for <code className="text-foreground">{target.kind}</code> on this model definition.
+        {labels.noAttributeDefinitions(labels.primitiveKind(target.kind))}
       </SharedBorderRowCell>
     );
   }
@@ -75,10 +76,10 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
   };
   const fieldRow = (defn: AttributeDefinitionSpec, current: unknown, control: ReactNode, controlId: string) => (
     <SharedBorderRow key={defn.id}>
-      <SharedBorderRowLabel htmlFor={controlId}>{defn.label}</SharedBorderRowLabel>
+      <SharedBorderRowLabel htmlFor={controlId}>{labelText(defn.label)}</SharedBorderRowLabel>
       {control}
       {current !== undefined ? (
-        <Button id={`cad.attribute.${defn.id}.clear`} type="button" variant="outline" icon="x" className="flex-none h-auto px-half py-0 text-2xs" aria-label={labels.clearField(defn.label)} onClick={() => clearField(defn)}>
+        <Button id={`cad.attribute.${defn.id}.clear`} type="button" variant="outline" icon="x" className="flex-none h-auto px-half py-0 text-2xs" aria-label={labels.clearField(labelText(defn.label))} onClick={() => clearField(defn)}>
           {labels.clear}
         </Button>
       ) : null}
@@ -89,7 +90,7 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
       <SharedBorderRowCell className="block">
         <span className="text-foreground block text-sm font-semibold">{labels.attributes}</span>
         <span className="text-muted-foreground block text-2xs">
-          {target.kind} · <code className="text-foreground">{target.id}</code>
+          {labels.primitiveKind(target.kind)} · <code className="text-foreground">{target.id}</code>
           {count > 1 ? ` · ${labels.selected(count)}` : ""}
         </span>
       </SharedBorderRowCell>
@@ -192,6 +193,7 @@ export interface ModelStatsPaneProps {
 /** 📊️ Displays live model-definition stats for whole-model and selection scopes. */
 export function ModelStatsPane({ model, kernel, activeModelDefinitionId, selection, selectionCount }: ModelStatsPaneProps): ReactNode {
   const labels = useCadReplLabels();
+  const labelText = useCadLabelText();
   const definitions = reactHostPort.useMemo(() => listStatDefinitionsForModelDefinition(activeModelDefinitionId), [activeModelDefinitionId]);
   const selectionObjects = reactHostPort.useMemo(() => {
     const objectTargets = selection.filter((row) => row.kind === "object");
@@ -229,14 +231,14 @@ export function ModelStatsPane({ model, kernel, activeModelDefinitionId, selecti
       <span className="text-foreground text-sm font-semibold">{labels.stats}</span>
       {definitions.map((defn) => (
         <div key={defn.id} className="flex flex-col gap-half">
-          <span className="font-medium">{defn.label}</span>
+          <span className="font-medium">{labelText(defn.label)}</span>
           {statDefinitionAppliesToScope(defn, "model") ? (
             <div className="flex flex-col gap-half">
               <span className="text-muted-foreground text-2xs">{labels.model}</span>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-single gap-y-half">
                 {defn.outputs.map((output) => (
                   <Fragment key={`${defn.id}:model:${output.key}`}>
-                    <span>{output.label}</span>
+                    <span>{labelText(output.label)}</span>
                     <span className="text-element text-right tabular-nums">
                       {formatStatOutputValue(values[defn.id]?.model?.[output.key] ?? 0, output.format)}
                       {output.unit ? ` ${output.unit}` : ""}
@@ -252,7 +254,7 @@ export function ModelStatsPane({ model, kernel, activeModelDefinitionId, selecti
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-single gap-y-half">
                 {defn.outputs.map((output) => (
                   <Fragment key={`${defn.id}:selection:${output.key}`}>
-                    <span>{output.label}</span>
+                    <span>{labelText(output.label)}</span>
                     <span className="text-element text-right tabular-nums">
                       {formatStatOutputValue(values[defn.id]?.selection?.[output.key] ?? 0, output.format)}
                       {output.unit ? ` ${output.unit}` : ""}
@@ -270,6 +272,7 @@ export function ModelStatsPane({ model, kernel, activeModelDefinitionId, selecti
 
 export function SelectionPropertiesPane({ model, kernel, activeModelDefinitionId, selection, selectionCount }: SelectionPropertiesPaneProps): ReactNode {
   const labels = useCadReplLabels();
+  const labelText = useCadLabelText();
   const objectRow = reactHostPort.useMemo(() => {
     const objectTarget = selection.find((row) => row.kind === "object");
     return objectTarget ? (model.objects[objectTarget.id] ?? null) : null;
@@ -299,12 +302,12 @@ export function SelectionPropertiesPane({ model, kernel, activeModelDefinitionId
     <div className="flex flex-col gap-single text-xs">
       <span className="text-foreground text-sm font-semibold">{labels.properties}</span>
       <span className="text-muted-foreground text-2xs">
-        object · <code className="text-foreground">{objectRow.id}</code>
+        {labels.objectWord} · <code className="text-foreground">{objectRow.id}</code>
         {count > 1 ? ` · ${labels.selected(count)}` : ""}
       </span>
       {definitions.map((defn) => (
         <div key={defn.id} className="flex flex-col gap-half">
-          <span>{defn.label}</span>
+          <span>{labelText(defn.label)}</span>
           <pre className="text-muted-foreground m-0 overflow-auto text-2xs">{JSON.stringify(values[defn.id] ?? {}, null, 2)}</pre>
         </div>
       ))}

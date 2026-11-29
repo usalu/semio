@@ -115,10 +115,11 @@
         assert_eq!(all_panel.children.len(), 2, "Actions + Commands sections");
         let Component::TreeSection(actions_props) = &all_panel.children[0].component else { panic!("expected a TreeSection") };
         assert_eq!(actions_props.label.as_ref().map(|label| label.0.as_str()), Some("Actions"));
-        assert_eq!(all_panel.children[0].children.len(), 6, "undo/redo/commit/checkin/alternative/filter");
-        assert_eq!(all_panel.children[0].children[3].key.as_str(), "framework.history.checkin", "the check-in row follows Commit Checkpoint");
+        assert_eq!(all_panel.children[0].children.len(), 7, "undo/redo/commit/checkout/checkin/alternative/filter");
+        assert_eq!(all_panel.children[0].children[3].key.as_str(), "framework.history.checkoutCheckpoint", "Checkout Checkpoint follows Commit Checkpoint");
+        assert_eq!(all_panel.children[0].children[4].key.as_str(), "framework.history.checkin", "the check-in row follows Checkout Checkpoint");
         let viewer_panel = ui_history_panel(&history, None, None, &Default::default(), "ctrl", Locale::En, true, false, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("viewer history panel");
-        assert_eq!(viewer_panel.children[0].children.len(), 5, "a viewer never gets the check-in row at all \u{2014} React's `canCheckIn` gate removes it rather than disabling it");
+        assert_eq!(viewer_panel.children[0].children.len(), 6, "a viewer never gets the check-in row at all \u{2014} React's `canCheckIn` gate removes it rather than disabling it");
         assert!(all_panel.children[0].children.iter().all(|item| !item.children.is_empty()), "Actions rows carry their control as a child node");
         let Component::TreeSection(commands_props) = &all_panel.children[1].component else { panic!("expected a TreeSection") };
         assert_eq!(commands_props.label.as_ref().map(|label| label.0.as_str()), Some("Commands"));

@@ -256,10 +256,9 @@ export interface WindowChromeProps {
   readonly stackDataAttrs?: Record<string, string | undefined>;
   /** 💸️ Chip row shrink-wraps to its chips (context menus). */
   readonly capFitContent?: boolean;
+  readonly centerCap?: boolean;
   /** 🔗️ Which frame edge the chip row docks to — `"bottom"` for panels that grow upward from a bottom anchor. */
   readonly capDock?: "top" | "bottom";
-  /** ↔ Inline layout overrides for the chip row (e.g. chrome-hosted trailing navbar reserve). */
-  readonly capRowStyle?: React.CSSProperties;
   readonly capSlot?: string;
   readonly chipSlot?: string;
   readonly controlsSlot?: string;
@@ -403,8 +402,8 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
       stackBindProps,
       stackDataAttrs,
       capFitContent = false,
+      centerCap = false,
       capDock = "top",
-      capRowStyle,
       capSlot = "window-chrome-cap",
       chipSlot = "window-chrome-chip-cap",
       controlsSlot = "window-chrome-controls",
@@ -455,14 +454,20 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
     const chipContent = (node: React.ReactNode) => <SurfaceScope level={chipLevel} fill="glass">{node}</SurfaceScope>;
 
     if (chipOnly) {
+      const chipCap = titleChips ? (
+        <div className="relative flex min-w-0">
+          <div data-slot={chipSlot} data-window-frame-chip data-dock={capDock} data-level={chipLevel} data-ui-reveal-region="window-cap" data-dim className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
+            {chipContent(titleChips)}
+          </div>
+        </div>
+      ) : null;
       return (
         <div ref={setStackRef} data-slot={stackSlot} data-window-frame data-frame-state={geometry.state} data-level={level} className={cn("relative inline-flex min-w-0 bg-transparent", className, stackClassName)} style={style} {...stackDataAttrs}>
           <WindowChromeFrameBorder stack={stackEl} geometry={geometry} active={active} borderKind={borderKind} frameBorderSlot={frameBorderSlot} />
-          {titleChips ? (
-            <div data-slot={chipSlot} data-window-frame-chip data-dock={capDock} data-level={chipLevel} data-ui-reveal-region="window-cap" data-dim className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
-              {chipContent(titleChips)}
-            </div>
-          ) : null}
+          {false}
+          {capDock === "bottom" ? null : chipCap}
+          {false}
+          {capDock === "bottom" ? chipCap : null}
         </div>
       );
     }
@@ -476,8 +481,8 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           data-dock={capDock}
           data-ui-reveal-region="window-cap"
           data-dim
-          className={cn("pointer-events-none absolute inset-x-0 flex min-w-0 items-stretch justify-between bg-transparent", capDock === "bottom" ? "bottom-0" : "top-0", capFitContent ? "w-fit max-w-full" : "w-full")}
-          style={{ ...capRowStyle, ...WINDOW_CHROME_CHIP_ROW_STYLE }}
+          className={cn("pointer-events-none absolute inset-x-0 flex min-w-0 items-stretch bg-transparent", centerCap ? "justify-center" : "justify-between", capDock === "bottom" ? "bottom-0" : "top-0", capFitContent ? "w-fit max-w-full" : "w-full")}
+          style={WINDOW_CHROME_CHIP_ROW_STYLE}
         >
           {titleChips ? (
             <div data-slot={chipSlot} data-window-frame-chip data-chip-reach="next" data-dock={capDock} data-level={chipLevel} className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
@@ -485,7 +490,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
             </div>
           ) : null}
           {capRightChips || enlarge || close ? (
-            <div data-slot={controlsSlot} data-window-frame-chip data-dock={capDock} data-level={chipLevel} className={cn("ms-auto flex shrink-0 items-stretch", controlsSurfaceClass)}>
+            <div data-slot={controlsSlot} data-window-frame-chip data-dock={capDock} data-level={chipLevel} className={cn(controlsSurfaceClass, "ms-auto min-w-0", capRightChips && "shrink overflow-x-auto")}>
               <SurfaceScope level={chipLevel} fill="glass">
                 {capRightChips}
                 {enlarge ? (

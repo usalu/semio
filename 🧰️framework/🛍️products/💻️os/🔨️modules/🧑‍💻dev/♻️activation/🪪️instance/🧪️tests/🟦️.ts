@@ -25,13 +25,17 @@ const layout = (name: string, variant = vectors.isolation.variant): ServeInstanc
 const lease = (target: ServeInstanceLayoutV1, pid: number, port = 51000): ServeInstanceLeaseV1 => ({ version: 1, owner: target.owner, variant: target.variant, profile: target.profile, pid, port, origin: `http://127.0.0.1:${port}`, state: "starting", startedAtMs: 1 });
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
+function pythonOracle(): { failures: string[]; coreDigests: { before: string; after: string }; bridgeRebuildDigest: string } {
+  const oracle = spawnSync("python3", ["-I", join(here, "🐍️.py")], { encoding: "utf8" });
+  expect(oracle.status, oracle.stderr).toBe(0);
+  return JSON.parse(oracle.stdout);
+}
+
 afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 describe("serve instance vectors", () => {
   test("owner keys and lease admission agree with the Python oracle", () => {
-    const oracle = spawnSync("python3", ["-I", join(here, "🐍️.py")], { encoding: "utf8" });
-    expect(oracle.status, oracle.stderr).toBe(0);
-    expect(JSON.parse(oracle.stdout).failures).toEqual([]);
+    expect(pythonOracle().failures).toEqual([]);
     for (const row of vectors.ownerKeys) expect(serveInstanceOwnerKeyV1(row.owner)).toBe(row.key);
   });
   test("lease admission agrees with Ajv 2020", () => {
@@ -86,14 +90,40 @@ function sharedBuild(): Readonly<{ root: string; receipt: ReturnType<typeof next
 const directoryOf = (pluginId: string) => vectors.isolation.components.find(row => row.pluginId === pluginId)!.directoryName;
 
 describe("serve instance staging", () => {
-  test("a rebuild stages into one instance only and changes only that component's row", () => {
+  test("a changed core stages and publishes even when its bridge is unchanged", async () => {
+    const shared = sharedBuild(), a = layout("core-a"), b = layout("core-b");
+    const pluginId = vectors.isolation.rebuilt, directoryName = directoryOf(pluginId), core = vectors.coreOnlyRebuild;
+    const input = { sourceModuleRoot: shared.root, pluginId, directoryName };
+    const source = join(shared.root, directoryName, core.file);
+    const expected = pythonOracle().coreDigests;
+    try {
+      mkdirSync(dirname(source), { recursive: true });
+      writeFileSync(source, core.before);
+      for (const target of [a, b]) await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf });
+      const original = readActivationReceipt(a.activation).plugins.find(row => row.pluginId === pluginId);
+      writeFileSync(source, core.after);
+
+      await expect(stageServeInstanceComponentV1(a, { ...input, signal: AbortSignal.abort() })).rejects.toThrow();
+      expect(readFileSync(join(a.modules, directoryName, core.file), "utf8")).toBe(core.before);
+      expect((await stageServeInstanceComponentV1(a, input)).changed).toBe(true);
+      expect(original?.artifactSha256).toBe(expected.before);
+      expect(readActivationReceipt(a.activation).plugins.find(row => row.pluginId === pluginId)?.artifactSha256).toBe(expected.after);
+      expect(readFileSync(join(a.modules, directoryName, core.file), "utf8")).toBe(core.after);
+      expect(readFileSync(join(b.modules, directoryName, core.file), "utf8")).toBe(core.before);
+      expect((await stageServeInstanceComponentV1(a, input)).changed).toBe(false);
+    } finally {
+      rmSync(shared.root, { recursive: true, force: true });
+    }
+  });
+
+  test("a rebuild stages into one instance only and changes only that component's row", async () => {
     const shared = sharedBuild(), a = layout("stage-a"), b = layout("stage-b");
-    for (const target of [a, b]) expect(seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 }).every(row => row.changed)).toBe(true);
+    for (const target of [a, b]) expect((await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 })).every(row => row.changed)).toBe(true);
     const before = { a: readActivationReceipt(a.activation), b: readFileSync(join(b.activation, ACTIVATION_RECEIPT_FILE), "utf8") };
     const rebuilt = vectors.isolation.components.find(row => row.pluginId === vectors.isolation.rebuilt)!;
     shared.write(rebuilt.pluginId, rebuilt.after!);
-    expect(stageServeInstanceComponentV1(a, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName, now: 200 })).toEqual({ pluginId: rebuilt.pluginId, changed: true, artifactSha256: sha(rebuilt.after!) });
-    expect(stageServeInstanceComponentV1(a, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName, now: 300 }).changed).toBe(false);
+    expect(await stageServeInstanceComponentV1(a, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName, now: 200 })).toEqual({ pluginId: rebuilt.pluginId, changed: true, artifactSha256: pythonOracle().bridgeRebuildDigest });
+    expect((await stageServeInstanceComponentV1(a, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName, now: 300 })).changed).toBe(false);
     const after = readActivationReceipt(a.activation);
     for (const id of vectors.isolation.expect.a.unchangedRows) expect(after.plugins.find(row => row.pluginId === id)).toEqual(before.a.plugins.find(row => row.pluginId === id)!);
     expect(readFileSync(join(a.modules, rebuilt.directoryName, "🌉️bridge.js"), "utf8")).toBe(rebuilt.after!);
@@ -106,12 +136,16 @@ describe("serve instance staging", () => {
 describe.skipIf(!longLevel)("two agents, two private servers", () => {
   test("one agent's rebuild reloads one component on its own server and nothing on the other", async () => {
     const { createServer } = await import("vite"), shared = sharedBuild(), names = ["a", "b"] as const, browser = await launchBrowserV1({ headless: true });
+    const core = vectors.coreOnlyRebuild, pluginId = vectors.isolation.rebuilt, directoryName = directoryOf(pluginId);
+    const coreSource = join(shared.root, directoryName, core.file);
+    mkdirSync(dirname(coreSource), { recursive: true });
+    writeFileSync(coreSource, core.before);
     const sandbox = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "semio-instance-page-"));
     writeFileSync(join(sandbox, "index.html"), `<!doctype html><script type="module">const n=Number(sessionStorage.getItem("loads")??0)+1;sessionStorage.setItem("loads",String(n));window.__loads=n;window.__served=[];setInterval(async()=>{const r=await fetch(document.body.dataset.bridge+"?t="+Date.now());window.__served.push((await r.text()).match(/"(\\w+)"/)[1]);},100);</script><body></body>`);
     const instances = await Promise.all(names.map(async name => {
       const target = layout(`live-${name}`), port = await allocateServeInstancePortV1();
       claimServeInstanceV1(target, lease(target, process.pid, port));
-      seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 });
+      await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 });
       const server = await createServer({ root: sandbox, configFile: false, logLevel: "silent", appType: "spa", server: { host: "127.0.0.1", port, strictPort: true, fs: { allow: [sandbox, target.root] } }, plugins: [...staticDirMountVitePlugins(workspace, [{ kind: "static-dir" as const, route: `/plugin-modules/${directoryOf(vectors.isolation.rebuilt)}`, root: relative(workspace, join(target.modules, directoryOf(vectors.isolation.rebuilt))) }]), semioActivationVitePlugin({ receiptDirectory: target.activation, moduleRoot: target.modules, installRoot: target.extensions, components: vectors.isolation.components.map(row => ({ pluginId: row.pluginId, directoryName: row.directoryName, role: "plugin" as const, sourceRoot: sandbox })) })] as unknown as import("vite").PluginOption[] });
       await server.listen();
       const built: string[] = [], reloads: unknown[] = [], mux = devStreamMuxServer(server.httpServer as never), publish = mux.publish.bind(mux), send = server.ws.send.bind(server.ws), http = server.httpServer;
@@ -120,7 +154,7 @@ describe.skipIf(!longLevel)("two agents, two private servers", () => {
       const page = await (await browser.newContext()).newPage();
       await page.goto(`http://127.0.0.1:${port}/`);
       await page.evaluate(bridge => { document.body.dataset.bridge = bridge; }, `/plugin-modules/${directoryOf(vectors.isolation.rebuilt)}/🌉️bridge.js`);
-      return { name, target, server, http, built, reloads, page, receipt: () => readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8") };
+      return { name, target, server, http, built, reloads, page, port, receipt: () => readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8") };
     }));
     try {
       const [a, b] = instances, bReceipt = b!.receipt(), served = async (row: typeof a) => (await row!.page.evaluate(() => (window as unknown as { __served: string[] }).__served)).at(-1);
@@ -128,7 +162,7 @@ describe.skipIf(!longLevel)("two agents, two private servers", () => {
       await new Promise(resolve => setTimeout(resolve, 500));
       const rebuilt = vectors.isolation.components.find(row => row.pluginId === vectors.isolation.rebuilt)!;
       shared.write(rebuilt.pluginId, rebuilt.after!);
-      stageServeInstanceComponentV1(a!.target, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName });
+      await stageServeInstanceComponentV1(a!.target, { sourceModuleRoot: shared.root, pluginId: rebuilt.pluginId, directoryName: rebuilt.directoryName });
       const deadline = Date.now() + vectors.isolation.boundMs;
       while ((await served(a) !== vectors.isolation.expect.a.served || a!.built.length === 0) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -142,6 +176,18 @@ describe.skipIf(!longLevel)("two agents, two private servers", () => {
         expect(row.http?.listening).toBe(true);
       }
       expect(b!.receipt()).toBe(bReceipt);
+
+      const getCore = (port: number) => fetch(new URL(`/plugin-modules/${directoryName}/${core.file}`, `http://127.0.0.1:${port}`)).then(response => response.text());
+      expect(await getCore(a!.port)).toBe(core.before);
+      writeFileSync(coreSource, core.after);
+      const eventsBefore = a!.built.length;
+      expect((await stageServeInstanceComponentV1(a!.target, { sourceModuleRoot: shared.root, pluginId, directoryName })).changed).toBe(true);
+      const coreDeadline = Date.now() + vectors.isolation.boundMs;
+      while (a!.built.length === eventsBefore && Date.now() < coreDeadline) await new Promise(resolve => setTimeout(resolve, 100));
+      expect(a!.built.slice(eventsBefore)).toEqual([pluginId]);
+      expect(b!.built).toEqual([]);
+      expect(await getCore(a!.port)).toBe(core.after);
+      expect(await getCore(b!.port)).toBe(core.before);
     } finally {
       await browser.close();
       for (const row of instances) { await row.server.close(); releaseServeInstanceV1(row.target, process.pid); }

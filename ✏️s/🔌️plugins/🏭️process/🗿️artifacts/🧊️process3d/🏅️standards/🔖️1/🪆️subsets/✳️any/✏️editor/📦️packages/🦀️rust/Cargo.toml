@@ -20,6 +20,10 @@ name = "process3d_example_archive_door"
 path = "../../🧪️tests/🚪️archive-door/🦀️.rs"
 
 [[test]]
+name = "process3d_history_archive_door"
+path = "../../🧪️tests/🕰️history-archive-door/🦀️.rs"
+
+[[test]]
 name = "process3d_undo_latency"
 path = "../../🧪️tests/⏱️undo-latency/🦀️.rs"
 
@@ -101,6 +105,7 @@ semio-s-artifact-process-process3d-mut-steps = { workspace = true }
 semio-s-artifact-stdio-step = { workspace = true }
 serde_json = { workspace = true }
 semio-s-artifact-process-process3d-host = { workspace = true, features = ["testkit"] }
+semio-s-artifact-process-process3d-viewer = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true, features = ["testkit"] }
 
 [[test]]

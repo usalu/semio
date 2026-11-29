@@ -12,9 +12,6 @@ use semio_s_artifact_block_3d_model::{Block3dSnapshot, Block3dVortexKindExtra, B
 use ::semio_framework_schema::ArtifactSchema;
 use semio_s_artifact_stdio_semio_kit::schema::snapshot::SemioKitSnapshot;
 
-#[path = "♻️retirement/🦀️.rs"]
-pub mod retirement;
-
 //#region 🔖️Artifact
 /// 🧬️ block3d document artifact state.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema)]

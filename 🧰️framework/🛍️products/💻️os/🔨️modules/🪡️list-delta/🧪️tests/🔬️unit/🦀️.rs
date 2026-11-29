@@ -27,8 +27,14 @@ struct Item {
 
 row_patch! { PartPatch of Part { set { weight: i64 } } }
 list_delta! { PartDelta { removal: PartRemoval, insertion: PartInsertion, relocation: PartRelocation, modification: PartModification, row: Part, patch: PartPatch, key: id } }
-row_patch! { ItemPatch of Item { set { value: i64, label: String } nest { parts: PartDelta } } }
+row_patch! { ItemPatch of Item { set { value: i64 } nest { parts: PartDelta } set { label: String } } }
 list_delta! { ItemDelta { removal: ItemRemoval, insertion: ItemInsertion, relocation: ItemRelocation, modification: ItemModification, row: Item, patch: ItemPatch, key: id } }
+
+#[test]
+fn row_patch_keeps_nested_fields_between_scalar_blocks() {
+    let json = semio_framework_pack_json::to_json_string(&ItemPatch::default());
+    assert_eq!(json, r#"{"value":null,"parts":{"removed":[],"inserted":[],"moved":[],"modified":[]},"label":null}"#);
+}
 
 thread_local! {
     static CAPABILITY: std::cell::Cell<Option<ApplyCapability>> = const { std::cell::Cell::new(None) };

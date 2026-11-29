@@ -82,9 +82,17 @@ fn pump_returns(issuer: &mut Store, active: &mut Option<Box<dyn semio_framework_
         *active = owner;
         receipt
     }));
+    pump_trace("owned", active.is_some(), issuer.returned_snapshot_read_count(), &demand, &grant, &receipt);
     assert!(receipt.fits(grant));
     assert!(!physical.overflowed);
     assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
+}
+
+/// 🔬️ Prints the first pump turns and a sample of the stalled ones: which phase, the quoted demand, the grant and the receipt.
+fn pump_trace(law: &str, active: bool, count: usize, demand: &semio_framework_value::RetirementDemand, grant: &RetainedCloneGrant, receipt: &RetainedCloneProgress) {
+    static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if turn < 8 || turn % 20_000 == 0 { eprintln!("[returned-pump:{law}] turn={turn} active={active} count={count} demand={demand:?} grant={grant:?} receipt={receipt:?}"); }
 }
 
 fn close_job(mut job: Box<dyn OwnedSerializerJob>, issuer: &mut Store, caller: &mut OriginalJobFixtureCaller) {

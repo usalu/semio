@@ -203,18 +203,12 @@ class LayeredBrowserOracleTest(unittest.TestCase):
         output = Path(os.environ["SEMIO_TEACHING_OUTPUT_ROOT"]).resolve()
         output.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="layered-", dir=output)).resolve()
+        cls.addClassCleanup(shutil.rmtree, work, ignore_errors=True)
         script = Path(__file__).parent / "🥞️layered/🟨️.mjs"
         runtime.run_command([browser._repo(), "tools", "exec", "--light", "node", "--", str(script), str(work)], cwd=ROOT, log=work / "run.log")
         fixture = json.loads(script.with_name("🔣️.cases.json").read_text(encoding="utf-8"))
         measured = json.loads((work / "oracle.json").read_text(encoding="utf-8"))
         cls.work, cls.output, cls.fixture, cls.measured, cls.catalog = work, output, fixture, measured, importlib.import_module(PACKAGE + ".🎬️clip.🪟️presentation.🖼️posters.🧪️tests.🧰️synthetic.🐍️").catalog()
-
-    @classmethod
-    def tearDownClass(cls):
-        work, output = cls.work, cls.output
-        if work.parent != output or not work.name.startswith("layered-"):
-            raise RuntimeError("Layered oracle cleanup escaped its owned output directory")
-        shutil.rmtree(work)
 
     def test_shared_components_match_portable_pan_reveal_open_and_return_cases(self):
         self.assertEqual(self.measured["schema"], self.fixture["schema"])

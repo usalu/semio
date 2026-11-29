@@ -33,7 +33,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::attach::testing;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::attach::testing::close;
 use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
-use semio_framework_test_fixtures::fixture_text;
+use semio_framework_test_fixtures::{fixture_path, fixture_text};
 use serde_json::{json, Value};
 
 fn model(sweeps: Value, extra: Value) -> ModelSnapshot {
@@ -217,7 +217,7 @@ fn bless_the_wall_depth_meshes() {
     if std::env::var_os("BIM_BLESS").is_none() {
         return;
     }
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🧫️fixtures/💡️inferences/🧗️wall-depth/🏠️attic/🧊️meshes/🔣️.json");
+    let path = fixture_path!("../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧗️wall-depth/🏠️attic/🧊️meshes/🔣️.json");
     std::fs::write(path, serde_json::to_string_pretty(&attic_meshes()).expect("meshes serialise") + "\n").expect("meshes are written");
 }
 //#endregion 🔖️Attic

@@ -63,7 +63,7 @@ test("the charge: whole reservation while warming up, never under the peak or wh
 });
 
 test("the policy carries the elastic rule and every field is bounded",()=>{
- expect(buildPolicy.hostCapacity.memory.elastic).toEqual({warmupMilliseconds:60000,convergeMilliseconds:120000,minimumObservations:3,marginMinimumMegabytes:256,deviationFactor:3,classKeepBasisPoints:1500});
+ expect(buildPolicy.hostCapacity.memory.elastic).toEqual({warmupMilliseconds:60000,convergeMilliseconds:120000,minimumObservations:3,marginMinimumMegabytes:256,deviationFactor:3,classKeepBasisPoints:1500,planPeakKeepBasisPoints:8000});
  expect(()=>readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,elastic:{...buildPolicy.hostCapacity.memory.elastic,deviationFactor:99}}} as never)).toThrow();
 });
 

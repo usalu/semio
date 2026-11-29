@@ -1,0 +1,102 @@
+{
+  "schema": "cad.io.analyzer-sniff",
+  "note": "sniff reads only the container identity: the exact cad dsl/pack envelope is high, the same artifact at another version or a bare cad.document body is medium, everything else is low.",
+  "cases": [
+    {
+      "name": "native dsl preamble",
+      "kind": "text",
+      "text": "semio cad.cad.dsl v1\nschema=cad.document id=fixture",
+      "confidence": "high"
+    },
+    {
+      "name": "native dsl preamble with CRLF",
+      "kind": "text",
+      "text": "semio cad.cad.dsl v1\r\nschema=cad.document id=fixture",
+      "confidence": "high"
+    },
+    {
+      "name": "native dsl at another version",
+      "kind": "text",
+      "text": "semio cad.cad.dsl v2\nschema=cad.document id=fixture",
+      "confidence": "medium"
+    },
+    {
+      "name": "bare cad.document body without preamble",
+      "kind": "text",
+      "text": "schema=cad.document id=fixture",
+      "confidence": "medium"
+    },
+    {
+      "name": "another artifact's dsl",
+      "kind": "text",
+      "text": "semio gis.gismap.dsl v1\nschema=gis.map id=m",
+      "confidence": "low"
+    },
+    {
+      "name": "pack component named in a text preamble",
+      "kind": "text",
+      "text": "semio cad.cad.pack v1\nschema=cad.document",
+      "confidence": "low"
+    },
+    {
+      "name": "plain json",
+      "kind": "text",
+      "text": "{\"schema\":\"cad.document\"}",
+      "confidence": "low"
+    },
+    {
+      "name": "empty",
+      "kind": "text",
+      "text": "",
+      "confidence": "low"
+    },
+    {
+      "name": "native pack envelope",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0a0f0000006361642e6361642e7061636b207631010203",
+      "confidence": "high"
+    },
+    {
+      "name": "native pack at another version",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0a0f0000006361642e6361642e7061636b207633010203",
+      "confidence": "medium"
+    },
+    {
+      "name": "another artifact's pack",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0a120000006769732e6769736d61702e7061636b207631010203",
+      "confidence": "low"
+    },
+    {
+      "name": "dsl component in a binary envelope",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0a0e0000006361642e6361642e64736c207631010203",
+      "confidence": "low"
+    },
+    {
+      "name": "magic only",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0a",
+      "confidence": "low"
+    },
+    {
+      "name": "token longer than the file",
+      "kind": "binary",
+      "hex": "8953454d0d0a1a0aa00f00006361642e6361642e7061636b207631",
+      "confidence": "low"
+    },
+    {
+      "name": "bad magic",
+      "kind": "binary",
+      "hex": "0053454d0d0a1a0a0f0000006361642e6361642e7061636b207631",
+      "confidence": "low"
+    },
+    {
+      "name": "empty",
+      "kind": "binary",
+      "hex": "",
+      "confidence": "low"
+    }
+  ]
+}

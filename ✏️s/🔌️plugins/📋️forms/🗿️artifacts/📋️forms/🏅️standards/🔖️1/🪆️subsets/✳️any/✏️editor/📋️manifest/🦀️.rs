@@ -31,25 +31,25 @@ pub fn create_forms_app() -> AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"))
-            .mutation("addBlock", LocalizedLabel::native("Add Question", "Frage hinzufügen"))
-            .mutation("removeBlock", LocalizedLabel::native("Remove Question", "Frage entfernen"))
-            .mutation("patchQuestions", LocalizedLabel::native("Patch Questions", "Fragen aktualisieren"))
-            .mutation("patchQuestionOptions", LocalizedLabel::native("Patch Question Options", "Fragenoptionen aktualisieren"))
-            .mutation("addQuestionOption", LocalizedLabel::native("Add Question Option", "Fragenoption hinzufügen"))
-            .mutation("removeQuestionOption", LocalizedLabel::native("Remove Question Option", "Fragenoption entfernen"))
-            .mutation("patchVectorField", LocalizedLabel::native("Patch Vector Field", "Vektorfeld aktualisieren"))
-            .mutation("addVectorField", LocalizedLabel::native("Add Vector Field", "Vektorfeld hinzufügen"))
-            .mutation("removeVectorField", LocalizedLabel::native("Remove Vector Field", "Vektorfeld entfernen"))
-            .mutation("moveBlock", LocalizedLabel::native("Move Question", "Frage verschieben"))
-            .mutation("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"))
-            .mutation("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"))
-            .mutation("patchStep", LocalizedLabel::native("Patch Step", "Schritt aktualisieren"))
-            .mutation("updateForm", LocalizedLabel::native("Update Form", "Formular aktualisieren"))
+            .mutation_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document")
+            .mutation_command("addBlock", LocalizedLabel::native("Add Question", "Frage hinzufügen"), "document")
+            .mutation_command("removeBlock", LocalizedLabel::native("Remove Question", "Frage entfernen"), "document")
+            .mutation_command("patchQuestions", LocalizedLabel::native("Patch Questions", "Fragen aktualisieren"), "document")
+            .mutation_command("patchQuestionOptions", LocalizedLabel::native("Patch Question Options", "Fragenoptionen aktualisieren"), "document")
+            .mutation_command("addQuestionOption", LocalizedLabel::native("Add Question Option", "Fragenoption hinzufügen"), "document")
+            .mutation_command("removeQuestionOption", LocalizedLabel::native("Remove Question Option", "Fragenoption entfernen"), "document")
+            .mutation_command("patchVectorField", LocalizedLabel::native("Patch Vector Field", "Vektorfeld aktualisieren"), "document")
+            .mutation_command("addVectorField", LocalizedLabel::native("Add Vector Field", "Vektorfeld hinzufügen"), "document")
+            .mutation_command("removeVectorField", LocalizedLabel::native("Remove Vector Field", "Vektorfeld entfernen"), "document")
+            .mutation_command("moveBlock", LocalizedLabel::native("Move Question", "Frage verschieben"), "document")
+            .mutation_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document")
+            .mutation_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document")
+            .mutation_command("patchStep", LocalizedLabel::native("Patch Step", "Schritt aktualisieren"), "document")
+            .mutation_command("updateForm", LocalizedLabel::native("Update Form", "Formular aktualisieren"), "document")
             .mutation("dropQuestionKind", LocalizedLabel::native("Drop Question Kind", "Frageart ablegen"))
             .action_audience("dropQuestionKind", semio_plugin::CapabilityAudience::Agent)
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Use Form Template", "Formularvorlage verwenden"), ActionKind::Mutation, "panel-left"))
-            .mutation("setSpecJson", LocalizedLabel::native("Import Form Design JSON", "Formularentwurf aus JSON importieren"))
+            .mutation_command("setActiveExample", LocalizedLabel::native("Use Form Template", "Formularvorlage verwenden"), "document")
+            .mutation_command("setSpecJson", LocalizedLabel::native("Import Form Design JSON", "Formularentwurf aus JSON importieren"), "document")
             .view_action("setTryValue", LocalizedLabel::native("Set Try Value", "Testwert festlegen"))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(set_try_value::SET_TRY_VALUE_STEP_ACTION_ID, LocalizedLabel::native("Set Try Value Step", "Testwert-Schritt festlegen"), ActionKind::View) })
             .action_interactive_job("setTryValue", InteractiveJobClassification::Migrated)
@@ -59,10 +59,10 @@ pub fn create_forms_app() -> AppDefinition {
             .view_action("previousStep", LocalizedLabel::native("Previous Step", "Vorheriger Schritt"))
             .view_action("nextStep", LocalizedLabel::native("Next Step", "Nächster Schritt"))
             .mutation("submit", LocalizedLabel::native("Submit", "Absenden"))
-            .shell_action("exportSnapshot", LocalizedLabel::native("Export Form", "Formular exportieren"))
-            .shell_action("exportResponses", LocalizedLabel::native("Export Responses", "Antworten exportieren"))
-            .mutation("discardResponse", LocalizedLabel::native("Remove Response", "Antwort entfernen"))
-            .action_args("exportResponses", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("json", LocalizedLabel::data("JSON")), ActionArgOption::new("csv", LocalizedLabel::data("CSV"))]).default_value(&"json")])
+            .shell_command("exportSnapshot", LocalizedLabel::native("Export Form", "Formular exportieren"), "transfer")
+            .shell_command("exportResponses", LocalizedLabel::native("Export Responses", "Antworten exportieren"), "transfer")
+            .mutation_command("discardResponse", LocalizedLabel::native("Remove Response", "Antwort entfernen"), "document")
+            .command_args("exportResponses", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("json", LocalizedLabel::data("JSON")), ActionArgOption::new("csv", LocalizedLabel::data("CSV"))]).default_value(&"json")])
             .action_describe("exportResponses", LocalizedLabel::native("Downloads stored submissions with their original labels and typed answer values.", "Lädt gespeicherte Antworten mit ihren ursprünglichen Bezeichnungen und typisierten Werten herunter."))
             .action_describe("discardResponse", LocalizedLabel::native("Removes one saved response. Undo restores it.", "Entfernt eine gespeicherte Antwort. Rückgängig stellt sie wieder her."))
             .action_describe("addStep", LocalizedLabel::native("Appends a new step (a page of questions) to the form.", "Fügt dem Formular einen neuen Schritt (eine Seite mit Fragen) hinzu."))
@@ -128,7 +128,7 @@ pub fn create_forms_app() -> AppDefinition {
             .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportResponses", InteractiveJobClassification::Migrated)
             .action_interactive_job("discardResponse", InteractiveJobClassification::Migrated)
-            .action_args("addBlock", vec![
+            .command_args("addBlock", vec![
                 ActionArgDef::select(
                     "kind",
                     LocalizedLabel::native("Kind", "Art"),
@@ -136,7 +136,7 @@ pub fn create_forms_app() -> AppDefinition {
                 )
                 .default_value(&"text"),
             ])
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Template", "Vorlage"), vec![
                     ActionArgOption::new("", LocalizedLabel::native("Blank Form", "Leeres Formular")),
                     ActionArgOption::new("default", LocalizedLabel::native("Contact", "Kontakt")),
@@ -144,7 +144,7 @@ pub fn create_forms_app() -> AppDefinition {
                     ActionArgOption::new("building-component", LocalizedLabel::native("Building Component", "Baukomponente")),
                 ]).default_value(&"default"),
             ])
-            .action_args("setSpecJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Spec JSON", "Spezifikations-JSON"))])
+            .command_args("setSpecJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Spec JSON", "Spezifikations-JSON"))])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .interaction(InteractionDefinition {

@@ -67,6 +67,56 @@ fn register_fixture(){assert!(register_bounded_job_kind("test.fixed-original",Bo
 #[test]
 fn step_job_on_an_unknown_id_fails_without_panicking(){let mut fx=Fixture::default();assert_eq!(value_kind(&fx.step(999,WORK_UNITS_EXECUTE).unwrap_err()),ValueRefusalKind::InvalidValue)}
 
+/// 🛑️ LAW: cancel is idempotent. Over a host and guest boundary a cancel always races with self-completion, so a cancel of an unknown job, of a job already cancelled and closing, and of a job already closed answers a no-op receipt (`true`, nothing charged), never a fault, and the closing job still ends in its own terminal.
+#[test]
+fn a_cancel_of_an_unknown_closing_or_closed_job_is_a_no_op_receipt(){
+ let mut fx=Fixture::default();register_fixture();
+ let receipt=|fx:&mut Fixture,job:u64|fx.driver(job).turn(fixture_grant(),1,|cx|{let before=cx.retained_progress();let signalled=abi::cancel(job,cx)?;Ok((signalled,delta(cx.retained_progress(),before)))}).unwrap();
+ assert_eq!(receipt(&mut fx,424_242),(true,RetainedCloneProgress::default()),"unknown id");
+ let mut source=source_fixture(9301,"test.fixed-original",b"pending".to_vec(),None);assert!(fx.admit(&mut source,fixture_grant()).unwrap());
+ for _ in 0..8{assert!(matches!(fx.step(9301,WORK_UNITS_EXECUTE).unwrap(),JobStep::Running(None)))}
+ fx.cancel(9301);
+ assert_eq!(receipt(&mut fx,9301),(true,RetainedCloneProgress::default()),"closing");
+ assert!(matches!(fx.terminal(9301),JobStep::Failed(_)),"the closing job still ends in its own terminal");
+ assert_eq!(receipt(&mut fx,9301),(true,RetainedCloneProgress::default()),"closed");
+}
+
+/// 🧠️ A cancel ends a job in tens of steps, whatever it still had to do: the old ladder encoded a typed fault one pack unit per step (2314 steps).
+const CANCEL_STEP_BOUND:usize=64;
+
+/// 🎛️ The browser's per-host-turn grant but for its item count: 16 MiB capacity, 1 MiB release, 688,784 B indivisible copy (`MountedOwnerPolicyV1::INTERACTIVE_COMPONENT`).
+const GENEROUS_GRANT_FOR_BROWSER:RetainedCloneGrant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<20,maximum_capacity_bytes:16_777_216,maximum_release_bytes:1_048_576,maximum_depth:4096};
+
+/// 🧠️ LAW: a job whose body faults ends through its typed fault reply in steps proportional to the reply's pack units divided by the turn grant: within [`CANCEL_STEP_BOUND`] doubled under the browser's 64-item grant, and within a pinned bound under the small fixture grant (the reply is 3280 paid units for 222 bytes; one unit per step would cost 3280 steps).
+#[test]
+fn a_faulted_job_ends_through_its_typed_reply_in_a_bounded_step_count(){
+ register_fixture();
+ for (name,grant,bound) in [("browser grant",GENEROUS_GRANT_FOR_BROWSER,CANCEL_STEP_BOUND*2),("fixture grant",fixture_grant(),1100)]{
+  let mut driver=RegistryJobDriver::new(9004,grant);driver.start("test.fixed-original",b"fixed".to_vec(),None).unwrap();
+  let mut steps=0usize;
+  let terminal=loop{steps+=1;match driver.step().unwrap(){JobStep::Running(_)=>assert!(steps<100_000,"wedged"),terminal=>break terminal}};
+  assert!(matches!(terminal,JobStep::Failed(_)));
+  assert!(steps<bound,"the faulted job needed {steps} steps under the {name}");
+ }
+}
+
+/// 🛑️ LAW: a cancel that races with the job's own completion at any step (before its outcome, while it holds its own terminal outcome, in its close stage, after it ended) never wedges it: the job reaches a terminal within [`CANCEL_STEP_BOUND`] steps and its retained owner is released exactly once (a double or a missing release aborts the fixture's ledger at close).
+#[test]
+fn a_cancel_racing_the_jobs_own_completion_at_every_step_still_ends_it(){
+ let mut fx=Fixture::default();register_fixture();let mut slow=Vec::new();
+ for k in 0..12u64{
+  let job=9400+k;let mut source=source_fixture(job,"test.fixed-original",b"fixed".to_vec(),None);assert!(fx.admit(&mut source,fixture_grant()).unwrap());
+  let mut ended=false;
+  for _ in 0..k{if !matches!(fx.step(job,WORK_UNITS_EXECUTE).unwrap(),JobStep::Running(_)){ended=true;break}}
+  let (signalled,_)=fx.driver(job).turn(fixture_grant(),1,|cx|{let before=cx.retained_progress();let signalled=abi::cancel(job,cx)?;Ok((signalled,delta(cx.retained_progress(),before)))}).unwrap();
+  assert!(signalled,"cancel after {k} steps is a receipt, never a fault");
+  if ended{continue}
+  let mut bound=0;
+  loop{match fx.step(job,WORK_UNITS_EXECUTE).unwrap(){JobStep::Running(_)=>{bound+=1;if bound>=CANCEL_STEP_BOUND{slow.push((k,bound));break}},_=>break}}
+ }
+ assert!(slow.is_empty(),"jobs cancelled after these step counts needed {CANCEL_STEP_BOUND} or more steps to end: {slow:?}");
+}
+
 /// 📜️ Every declared normal builtin resolves to a real admission/demand pair.
 #[test]
 fn the_admitted_builtin_set_is_exactly_the_declared_builtin_set(){for kind in BUILTIN_JOB_KINDS{assert!(builtin_factory(kind).is_some())}assert!(builtin_factory("semio.not-a-kind").is_none());assert!(builtin_factory(semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND).is_some())}

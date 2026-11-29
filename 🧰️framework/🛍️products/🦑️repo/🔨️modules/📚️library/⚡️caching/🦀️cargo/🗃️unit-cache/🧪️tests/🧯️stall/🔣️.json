@@ -1,0 +1,651 @@
+{
+  "limits": {
+    "idleMilliseconds": 1000,
+    "progressMilliseconds": 50,
+    "starvedFactor": 4
+  },
+  "sequences": [
+    {
+      "name": "a tree that waits for admission never stalls and its window runs only from the last moment it waited",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": true,
+          "overloaded": false
+        },
+        {
+          "at": 5000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": true,
+          "overloaded": false
+        },
+        {
+          "at": 5900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 6000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 6900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        }
+      ],
+      "expected": [
+        "progress",
+        "queued",
+        "queued",
+        "idle",
+        "hung",
+        "hung"
+      ]
+    },
+    {
+      "name": "after the admission the window runs in full and then stalls",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": true,
+          "overloaded": false
+        },
+        {
+          "at": 3000,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": true,
+          "overloaded": false
+        },
+        {
+          "at": 3500,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 3900,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 4000,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        }
+      ],
+      "expected": [
+        "progress",
+        "queued",
+        "idle",
+        "idle",
+        "hung"
+      ]
+    },
+    {
+      "name": "a queue answer never hides progress, and a tree that is not asked about is judged by CPU alone",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": false
+        },
+        {
+          "at": 1000,
+          "tree": [
+            [
+              1,
+              "S",
+              0.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": false
+        },
+        {
+          "at": 1100,
+          "tree": [
+            [
+              1,
+              "S",
+              2.0
+            ]
+          ],
+          "queued": true,
+          "overloaded": false
+        },
+        {
+          "at": 2200,
+          "tree": [
+            [
+              1,
+              "S",
+              2.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": false
+        }
+      ],
+      "expected": [
+        "progress",
+        "hung",
+        "progress",
+        "hung"
+      ]
+    },
+    {
+      "name": "a silent compiler on an overloaded host is starved for the extended window and hung only after it",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": true
+        },
+        {
+          "at": 900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 1000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 3900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 4000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 4100,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        }
+      ],
+      "expected": [
+        "progress",
+        "idle",
+        "starved",
+        "starved",
+        "hung",
+        "hung"
+      ]
+    },
+    {
+      "name": "a compiler that is silent on a calm host is hung at the plain window even if the host was overloaded earlier",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": false
+        },
+        {
+          "at": 500,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 999,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        },
+        {
+          "at": 1000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": false
+        }
+      ],
+      "expected": [
+        "progress",
+        "idle",
+        "idle",
+        "hung"
+      ]
+    },
+    {
+      "name": "a compiler stopped by the warden restarts the window on every sample and is never starved or hung",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": false
+        },
+        {
+          "at": 5000,
+          "tree": [
+            [
+              1,
+              "T",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": true
+        },
+        {
+          "at": 9000,
+          "tree": [
+            [
+              1,
+              "T",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": true
+        },
+        {
+          "at": 9900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 10900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 12900,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 14000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        }
+      ],
+      "expected": [
+        "progress",
+        "suspended",
+        "suspended",
+        "idle",
+        "starved",
+        "starved",
+        "hung"
+      ]
+    },
+    {
+      "name": "CPU growth on an overloaded host is progress and restarts the extended window",
+      "samples": [
+        {
+          "at": 0,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": null,
+          "overloaded": true
+        },
+        {
+          "at": 3500,
+          "tree": [
+            [
+              1,
+              "S",
+              1.0
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 3600,
+          "tree": [
+            [
+              1,
+              "S",
+              1.2
+            ]
+          ],
+          "queued": null,
+          "overloaded": true
+        },
+        {
+          "at": 7000,
+          "tree": [
+            [
+              1,
+              "S",
+              1.2
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        },
+        {
+          "at": 7600,
+          "tree": [
+            [
+              1,
+              "S",
+              1.2
+            ]
+          ],
+          "queued": false,
+          "overloaded": true
+        }
+      ],
+      "expected": [
+        "progress",
+        "starved",
+        "progress",
+        "starved",
+        "hung"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "name": "progress beats every other fact",
+      "facts": {
+        "progressed": true,
+        "suspended": true,
+        "queued": true,
+        "overloaded": true,
+        "idleMilliseconds": 99999
+      },
+      "expected": "progress"
+    },
+    {
+      "name": "a stopped process is suspended, not hung",
+      "facts": {
+        "progressed": false,
+        "suspended": true,
+        "queued": false,
+        "overloaded": false,
+        "idleMilliseconds": 99999
+      },
+      "expected": "suspended"
+    },
+    {
+      "name": "a stopped process beats the broker queue",
+      "facts": {
+        "progressed": false,
+        "suspended": true,
+        "queued": true,
+        "overloaded": true,
+        "idleMilliseconds": 99999
+      },
+      "expected": "suspended"
+    },
+    {
+      "name": "a queued unit is queued however long it is silent",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": true,
+        "overloaded": true,
+        "idleMilliseconds": 99999
+      },
+      "expected": "queued"
+    },
+    {
+      "name": "silent inside the window is idle on a calm host",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": false,
+        "idleMilliseconds": 999
+      },
+      "expected": "idle"
+    },
+    {
+      "name": "silent inside the window is idle on an overloaded host",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": true,
+        "idleMilliseconds": 999
+      },
+      "expected": "idle"
+    },
+    {
+      "name": "silent at the window on a calm host is hung",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": false,
+        "idleMilliseconds": 1000
+      },
+      "expected": "hung"
+    },
+    {
+      "name": "silent at the window on an overloaded host is starved",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": true,
+        "idleMilliseconds": 1000
+      },
+      "expected": "starved"
+    },
+    {
+      "name": "silent just inside the extended window on an overloaded host is starved",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": true,
+        "idleMilliseconds": 3999
+      },
+      "expected": "starved"
+    },
+    {
+      "name": "silent at the extended window on an overloaded host is hung",
+      "facts": {
+        "progressed": false,
+        "suspended": false,
+        "queued": false,
+        "overloaded": true,
+        "idleMilliseconds": 4000
+      },
+      "expected": "hung"
+    }
+  ]
+}

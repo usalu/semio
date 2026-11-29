@@ -79,7 +79,7 @@ pub use crate::causal::transition::{
     Author, TransitionCheckpoint, TransitionPin, EffectiveSupersession, InputReplacement, HistoryInputDrafts, SupersededInput, TransitionSupersede, HISTORY_TRANSITION_SCHEMA, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES,
 };
 pub use crate::channel::{
-    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, DocumentArchiveArtifactRef,
+    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, DocumentArchiveArtifactRef,
     AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
 };
 pub use crate::command::{

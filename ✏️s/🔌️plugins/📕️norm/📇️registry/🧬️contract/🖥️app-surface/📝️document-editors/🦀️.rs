@@ -1,4 +1,4 @@
-//! 📝️ Document editors of the norm app surface: the section ids and the summary. See [`super`]; the typed editors live in `🪟️visual-windows/🧾️properties`.
+//! 📝️ Document editors of the norm app surface: the section ids. See [`super`]; the typed editors live in `🪟️visual-windows/🧾️properties`.
 
 use super::*;
 
@@ -13,39 +13,5 @@ pub fn inputs_section_id(path: &str) -> String {
     } else {
         format!("norm-inputs-{path}")
     }
-}
-
-/// 🧾️ Localized summary headline from the report rollup.
-pub fn render_summary<F: NormFamily>(host: &NormHost<F>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let report = host.report();
-    let summary = &report.summary;
-    let verdict = if summary.complies {
-        chrome("complies", "erfüllt", locale)
-    } else {
-        chrome("does not comply", "nicht erfüllt", locale)
-    };
-    let parts = summary
-        .parts
-        .iter()
-        .map(|part| {
-            let mark = if part.complies { "✓" } else { "✗" };
-            format!("{mark}{}", part.part)
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    render_text(format!(
-        "{} — {} {}: {verdict}: {} {}, {} {}, {} {} · {}={:.2} · {parts}",
-        F::family_id().label(),
-        summary.total,
-        chrome("checks", "Nachweise", locale),
-        summary.fail,
-        chrome("failing", "nicht bestanden", locale),
-        summary.warning,
-        chrome("warnings", "Warnungen", locale),
-        summary.pass,
-        chrome("passing", "bestanden", locale),
-        chrome("worst u", "max. Ausnutzung", locale),
-        summary.worst_utilization
-    ))
 }
 //#endregion 🔖️Render

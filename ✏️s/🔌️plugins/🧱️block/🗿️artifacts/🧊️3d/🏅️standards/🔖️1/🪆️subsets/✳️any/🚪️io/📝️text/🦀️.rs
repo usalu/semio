@@ -4,8 +4,7 @@ pub use semio_s_artifact_block_3d_model::text_snapshot as snapshot;
 
 pub use semio_s_artifact_block_3d_mutations::text_mutations as mutations;
 
-#[path = "🔺️diff/🦀️.rs"]
-pub mod diff;
+pub use semio_s_artifact_block_3d_diff::text_diff as diff;
 
 #[path = "💡️inferences/🦀️.rs"]
 pub mod inferences;

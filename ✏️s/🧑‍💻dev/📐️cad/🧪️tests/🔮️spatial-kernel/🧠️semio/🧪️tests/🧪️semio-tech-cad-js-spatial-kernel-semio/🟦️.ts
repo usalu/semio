@@ -267,7 +267,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const { default: Ajv2020 } = await import("ajv");
       const catalog = JSON.parse(await readFile(new URL(`${BREP_INVOKE_CATALOG_PATH}🔣️.json`, source.url), "utf8")) as { readonly verbs: readonly BrepInvokeVerb[] };
       const schema = JSON.parse(await readFile(new URL(`${BREP_INVOKE_CATALOG_PATH}🧬️schema/🔣️.json`, source.url), "utf8")) as object;
-      const validate = new Ajv2020({ strict: true, allErrors: true }).addKeyword("x-semio-formats").compile({ $ref: "https://json.schemas.assets.semio-tech.com/s/modules/spatial-kernel/engines/semio/session/component.json#/$defs/SemioGeometryVerbsV1", ...schema });
+      const validate = new Ajv2020({ strict: true, allErrors: true }).addKeyword("x-semio-formats").compile({ ...schema, $ref: "https://json.schemas.assets.semio-tech.com/s/modules/spatial-kernel/engines/semio/session/component.json#/$defs/SemioGeometryVerbsV1" });
       expect(validate(catalog), JSON.stringify(validate.errors)).toBe(true);
       const verbs = new Map(catalog.verbs.map((verb) => [verb.method, verb]));
       expect(verbs.size).toBe(catalog.verbs.length);

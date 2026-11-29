@@ -233,14 +233,11 @@ def yield_line_pressure(code, L, H, m1, m2):
 
 
 def mn_capacity(b, depth, fd, fyd, bars, n_ed):
-    """🧱️ Fibre integration of the 0.8 x stress block; neutral axis found with Brent's method."""
-    ys = (np.arange(4000) + 0.5) * depth / 4000
-    dy = depth / 4000
-
+    """🧱️ Integrate stress through the compressed depth and solve axial equilibrium with Brent's method."""
     def at(c):
-        inside = ys <= BLOCK * c
-        cm = float(np.sum(inside) * dy * b * fd)
-        mm = float(np.sum(inside * (depth / 2 - ys)) * dy * b * fd)
+        compressed = min(BLOCK * c, depth)
+        cm = integrate.quad(lambda y: b * fd, 0, compressed)[0]
+        mm = integrate.quad(lambda y: b * fd * (depth / 2 - y), 0, compressed, epsabs=b * fd * depth**2 * 1e-12)[0]
         n, m = cm, mm
         for y, a in bars:
             s = min(max(E_S * EPS_MU * (c - y) / c, -fyd), fyd)
@@ -329,6 +326,17 @@ def geometry(case):
         return arch(case["t_m"], case["span_m"], case["fd_pa"], case["samples"])
     if kind == "relocation":
         return relocation(case["at"], case["movable"], case["limits"])
+    if kind == "remedy-m40":
+        n = case["num"]
+        b, d, fd, fyd, moment = (n[k] for k in ("b_m", "d_m", "fd_pa", "fyd_pa", "m_ed_nm"))
+        maximum = min(0.04 * b * d, b * d * fd / fyd)
+        def residual(area):
+            arm = min(0.95 * d, d - area * fyd / (2 * b * fd))
+            return min(area * fyd * arm, 0.4 * fd * b * d**2) - moment
+        if residual(maximum) < 0:
+            return {"area": None}
+        area = optimize.brentq(residual, 0, maximum, xtol=1e-15)
+        return {"area": math.ceil(max(area, 0.0005 * b * d) * 1e6 - 1e-9) / 1e6}
     if kind == "remedy-m43":
         n = case["num"]
         at = [0.0] + case["pos_m"] + [n["l_m"]]

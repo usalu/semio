@@ -4,10 +4,10 @@
 //! ONE transform-tool transaction of child-lane leaves on the panes' composed model children (design §20.15).
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
-use semio_s_artifact_cad_cad_interaction::{apply_event, inject_selection};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, CadEngagementScratch};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
-use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_transform_tool_emit, CadToolEntry};
-use semio_s_artifact_cad_cad_kit::{cad_pane_id_from_suffix, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
+use semio_s_artifact_cad_cad_kit::{cad_commit_scene, cad_pane_id_from_suffix, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
 use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
@@ -19,12 +19,19 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🧵️ The emit every engagement command ends with: the step publishes the runtime's engagement state to the addressed
 /// window's transient, and a commit is ONE transform-tool transaction — the interaction's child leaves as one composite
 /// group stamped with its `TransactionRef` (tool `<appId>#<interaction id>`).
-fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, runtime: &CadPlayRuntime, entries: Vec<CadToolEntry>, ctx: &mut CadDispatchCtx) -> Emit<CadMutation, CadConfigMutation> {
+fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, runtime: &CadPlayRuntime, entries: Vec<CadToolEntry>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     publish_engagement(runtime, ctx);
     if entries.is_empty() {
-        return Emit::default();
+        return Ok(Emit::default());
     }
-    cad_transform_tool_emit(doc, runtime.last_finalized_interaction_id.as_deref().unwrap_or("engagement"), entries)
+    cad_tool_entries_emit(doc, runtime.last_finalized_interaction_id.as_deref().unwrap_or("engagement"), entries)
+}
+
+/// 🎯️ Feeds the window's selection into the session, reading the pane's scene only when the state takes a selection.
+fn inject(session: &mut CadEngagementScratch, doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, ids: &[String]) {
+    if !ids.is_empty() && accepts_selection(session) {
+        inject_selection(session, &cad_commit_scene(doc.snapshot, &doc.children, pane), ids);
+    }
 }
 
 //#region 🔖️EngagementSubmit
@@ -41,10 +48,10 @@ pub mod engagement_submit {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let pane_id = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         if let Some(session) = runtime.engagement_session.as_mut() {
-            inject_selection(session, &ctx.interaction.ids);
+            inject(session, doc, pane_id, &ctx.interaction.ids);
         }
-        let entries = engagement_submit_entries(&cad_pane_models(doc.snapshot, &doc.children), &mut runtime, pane_id);
-        Ok(engagement_emit(doc, &runtime, entries, ctx))
+        let entries = engagement_submit_entries(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id);
+        engagement_emit(doc, &runtime, entries, ctx)
     }
 }
 //#endregion 🔖️EngagementSubmit
@@ -64,7 +71,7 @@ pub mod engagement_input {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         runtime.engagement_input = payload.value.clone();
         runtime.engagement_pane = payload.pane.clone();
-        Ok(engagement_emit(doc, &runtime, Vec::new(), ctx))
+        engagement_emit(doc, &runtime, Vec::new(), ctx)
     }
 }
 //#endregion 🔖️EngagementInput
@@ -84,23 +91,23 @@ pub mod engagement_possible_select {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let pane_id = payload.pane.as_deref().map_or(CadPaneId::Shape, cad_pane_id_from_suffix);
         let step = runtime.engagement_session.as_mut().and_then(|session| {
-            inject_selection(session, &ctx.interaction.ids);
+            inject(session, doc, pane_id, &ctx.interaction.ids);
             apply_event(session, &payload.possible_id, None).then(|| (session.state.clone(), session.clone()))
         });
         if let Some((step, snapshot)) = step {
             runtime.engagement_step = step;
-            let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &mut runtime, pane_id, &snapshot);
-            return Ok(engagement_emit(doc, &runtime, entries, ctx));
+            let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id, &snapshot);
+            return engagement_emit(doc, &runtime, entries, ctx);
         }
         if start_interaction_session(&mut runtime, pane_id, &payload.possible_id) {
             if let Some(session) = runtime.engagement_session.as_mut() {
-                inject_selection(session, &ctx.interaction.ids);
+                inject(session, doc, pane_id, &ctx.interaction.ids);
                 runtime.engagement_step = session.state.clone();
             }
         } else {
             runtime.engagement_input = payload.possible_id.clone();
         }
-        Ok(engagement_emit(doc, &runtime, Vec::new(), ctx))
+        engagement_emit(doc, &runtime, Vec::new(), ctx)
     }
 }
 //#endregion 🔖️EngagementPossibleSelect
@@ -121,11 +128,11 @@ pub mod engagement_repeat_last {
         if runtime.engagement_session.is_none() {
             if let Some(interaction_id) = runtime.last_finalized_interaction_id.clone() {
                 start_interaction_session(&mut runtime, pane_id, &interaction_id);
-                return Ok(engagement_emit(doc, &runtime, Vec::new(), ctx));
+                return engagement_emit(doc, &runtime, Vec::new(), ctx);
             }
         }
         runtime.engagement_step = "Idle".into();
-        Ok(engagement_emit(doc, &runtime, Vec::new(), ctx))
+        engagement_emit(doc, &runtime, Vec::new(), ctx)
     }
 }
 //#endregion 🔖️EngagementRepeatLast
@@ -143,7 +150,7 @@ pub mod engagement_abort {
         runtime.engagement_input.clear();
         runtime.engagement_session = None;
         runtime.engagement_step = "Idle".into();
-        Ok(engagement_emit(doc, &runtime, Vec::new(), ctx))
+        engagement_emit(doc, &runtime, Vec::new(), ctx)
     }
 }
 //#endregion 🔖️EngagementAbort
@@ -168,13 +175,13 @@ pub mod world_pointer_down {
         let point_value =
             (payload.x.is_some() || payload.y.is_some() || payload.z.is_some()).then(|| DslValue::Array(vec![DslValue::float(payload.x.unwrap_or(0.0)), DslValue::float(payload.y.unwrap_or(0.0)), DslValue::float(payload.z.unwrap_or(0.0))]));
         let commit = runtime.engagement_session.as_mut().and_then(|session| {
-            inject_selection(session, &ctx.interaction.ids);
+            inject(session, doc, pane_id, &ctx.interaction.ids);
             apply_event(session, "pointer.down", point_value.as_ref()).then(|| (session.state.clone(), session.clone()))
         });
         if let Some((step, snapshot)) = commit {
             runtime.engagement_step = step;
-            let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &mut runtime, pane_id, &snapshot);
-            return Ok(engagement_emit(doc, &runtime, entries, ctx));
+            let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id, &snapshot);
+            return engagement_emit(doc, &runtime, entries, ctx);
         }
         Ok(Emit::default())
     }
@@ -199,7 +206,7 @@ pub mod world_pointer_move {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         if let Some(session) = runtime.engagement_session.as_mut() {
             apply_event(session, "pointer.move", point_value.as_ref());
-            Ok(engagement_emit(doc, &runtime, Vec::new(), ctx))
+            engagement_emit(doc, &runtime, Vec::new(), ctx)
         } else {
             Ok(Emit::default())
         }

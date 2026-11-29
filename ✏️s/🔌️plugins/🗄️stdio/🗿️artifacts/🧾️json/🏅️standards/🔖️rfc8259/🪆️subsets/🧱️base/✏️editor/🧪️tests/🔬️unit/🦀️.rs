@@ -108,7 +108,7 @@ async fn op_text_roundtrip() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn editor_declares_all_typed_snapshot_edit_actions() {
+async fn editor_declares_all_typed_snapshot_edit_commands() {
     let definition = create_json_editor();
     for action_id in semio_s_artifact_stdio_contract::editing::SNAPSHOT_EDIT_ACTION_IDS {
         let action = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == *action_id).expect("typed snapshot edit action (window-owned actions live on their window kind)");
@@ -142,7 +142,7 @@ async fn set_node_preserves_every_json_value_kind_and_rejects_invalid_source() {
 #[semio_framework_async_macros::async_test]
 async fn the_editor_declares_the_example_pickers_verb() {
     let definition = create_json_editor();
-    let action = definition.actions.iter().find(|action| action.id == semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID).expect("declared example verb");
+    let action = definition.commands.iter().find(|action| action.id == semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID).expect("declared example verb");
     assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     assert!(action.semantics.effects.destructive);
     assert!(action.args.iter().any(|arg| arg.id == "exampleId"));

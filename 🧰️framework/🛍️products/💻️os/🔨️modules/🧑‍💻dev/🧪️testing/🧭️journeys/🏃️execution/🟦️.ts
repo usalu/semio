@@ -51,7 +51,7 @@ export class JourneysScript extends BundleScript {
     let lease = readServeInstanceLeaseV1(layout), serving: Promise<unknown> | undefined;
     if (lease?.state === "serving") {
       const receipt = readActivationReceipt(join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation")), modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
-      const staged = seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, suite.profile), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules) });
+      const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, suite.profile), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal: this.invocation.control.signal });
       say("staged", { app: suite.app, count: staged.filter(row => row.changed).length, origin: lease.origin });
     } else {
       say("starting", { app: suite.app, variant: suite.variant });

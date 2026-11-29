@@ -208,6 +208,7 @@ impl ArtifactEditor for $editor {
         if let Some(tree) = canvas::render_body(body_key, doc, $controller, None, None, view_state.locale) { return tree; }
         match body_key {
             main::BODY_KEY => main::render_windowed(doc.snapshot, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), view_state.locale).map(built_to_component_tree),
+            semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, $controller).map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
                 doc,
                 view_state.locale,
@@ -219,6 +220,10 @@ impl ArtifactEditor for $editor {
         }
     }
 
+
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+        canvas::object_hover_scope(verb, domains)
+    }
 
     fn render_with_peers(
         _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
@@ -313,12 +318,27 @@ pub fn $create() -> semio_plugin::AppDefinition {
     let builder = canvas::window_kinds().into_iter().fold(builder, |builder, kind| builder.window_kind_def(kind));
     let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition());
     let builder = builder.default_layout(canvas::document_layout(main::WINDOW_KIND_ID));
-    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_actions_with(canvas::edit_actions_with(builder)).build_definition();
+    let builder = canvas::edit_commands_with(builder).command(page::replace_page_text_command());
+    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
     canvas::install_object_interaction(&mut definition);
     definition
 }
 
 
 
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::$create();
+        let snapshot = (<super::$editor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document");
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::$editor>(&definition, &snapshot).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}
     };
 }

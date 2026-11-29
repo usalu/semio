@@ -1,0 +1,75 @@
+{
+  "note": "Open with… lives in the Default apps leaf of the framework settings branch, for every app. One section per non-empty role of the current document; the focused role (or both when none) opens first. A row is the plugin label, suffixed with a check for the current app; the current app is not clickable.",
+  "dialect": {
+    "artifactKind": "text",
+    "standard": "plain",
+    "subset": "v1"
+  },
+  "entries": {
+    "viewer": [
+      {
+        "pluginId": "a",
+        "appId": "view",
+        "label": "Alpha",
+        "current": true,
+        "isDefault": false
+      },
+      {
+        "pluginId": "b",
+        "appId": "view",
+        "label": "Beta",
+        "current": false,
+        "isDefault": true
+      }
+    ],
+    "editor": [
+      {
+        "pluginId": "b",
+        "appId": "edit",
+        "label": "Beta",
+        "current": false,
+        "isDefault": false
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "no-focus",
+      "focusRole": null,
+      "locale": "en",
+      "sections": [
+        {
+          "id": "artifact.openWith.viewer",
+          "label": "Open with… — Viewer",
+          "defaultOpen": true
+        },
+        {
+          "id": "artifact.openWith.editor",
+          "label": "Open with… — Editor",
+          "defaultOpen": true
+        }
+      ]
+    },
+    {
+      "id": "editor-focus",
+      "focusRole": "editor",
+      "locale": "en",
+      "sections": [
+        {
+          "id": "artifact.openWith.viewer",
+          "defaultOpen": false,
+          "label": "Open with… — Viewer"
+        },
+        {
+          "id": "artifact.openWith.editor",
+          "defaultOpen": true,
+          "label": "Open with… — Editor"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    "Alpha ✓",
+    "Beta"
+  ]
+}

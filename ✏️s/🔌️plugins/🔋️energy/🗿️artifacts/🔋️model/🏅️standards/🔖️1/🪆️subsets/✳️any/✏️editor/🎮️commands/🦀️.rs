@@ -532,23 +532,13 @@ pub const SURFACE_ROUGHNESS_IDS: &[&str] = &["veryRough", "rough", "mediumRough"
 //#endregion 🆔️KindIds
 
 //#region 🔍️InspectorActions
-/// 🎬️ One inspector-dispatchable verb, declared APP-level rather than on a window kind.
-///
-/// ⚠️ This placement is load-bearing, not a style choice. A panel action is dispatched in the
-/// ACTIVE WINDOW's context, and `AppBuilder::build_definition` copies an app-level action onto every
-/// window kind — but SKIPS any id that some window already declares itself
-/// (`explicitly_owned_action_ids`). So the moment one of these verbs is listed in
-/// `structure::actions()` or `zones::actions()`, it belongs to that window ALONE and the shell
-/// refuses it from anywhere else with `window kind energy.model.3d does not own action
-/// set-fenestration-property` — exactly the defect the first browser probe of this ticket hit.
-fn inspector_action(id: &str, en: &str, de: &str, args: Vec<semio_framework::ActionArgDef>) -> semio_framework::ActionDefinition {
-    semio_framework::ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), semio_framework::ActionKind::Mutation).with_args(args)
+/// 🎬️ One inspector-dispatchable verb, declared as a command of the artifact rather than as an action of a window kind: it affects the whole artifact, so every window and panel reaches it.
+fn inspector_action(id: &str, en: &str, de: &str, args: Vec<semio_framework::ActionArgDef>) -> semio_framework::CommandDefinition {
+    semio_framework::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", semio_framework::ActionKind::Mutation).with_args(args)
 }
 
-/// 🗂️ Every verb the inspection panel can dispatch, in one place. They must be reachable while ANY
-/// window kind is active — the structure tree, the zones table, the simulation window and the 3d
-/// model window alike.
-pub fn inspector_action_definitions() -> Vec<semio_framework::ActionDefinition> {
+/// 🗂️ Every verb the inspection panel can dispatch, in one place, as commands of the artifact.
+pub fn inspector_action_definitions() -> Vec<semio_framework::CommandDefinition> {
     use semio_framework::ActionArgDef as Arg;
     let property = || Arg::text("property", LocalizedLabel::native("Property", "Eigenschaft")).required();
     let text_value = || Arg::text("value", LocalizedLabel::native("Value", "Wert")).required();
@@ -644,7 +634,7 @@ pub fn inspector_action_definitions() -> Vec<semio_framework::ActionDefinition> 
 //#endregion 🔍️InspectorActions
 
 /// 🧬️ Each native mutation receives one precise schema-derived action form and one retained tool identity.
-pub fn native_mutation_actions() -> Vec<semio_framework::ActionDefinition> {
+pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
     use protocol::Mutation;
     use semio_s_artifact_energy_model_mutations::EnergyModelMutation;
     use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
@@ -684,7 +674,7 @@ pub fn native_mutation_actions() -> Vec<semio_framework::ActionDefinition> {
                 field.map_or_else(|| format!("{verb} · {entity}"), |field| format!("{verb} · {entity} · {field}"))
             } else { descriptor.display_name.to_string() }
         });
-        action.category = Some("🔋".to_string());
+        action.category = "document".to_string();
         if descriptor.semantic_kind.starts_with("delete-") { action = action.destructive(); }
         action
     }).collect()

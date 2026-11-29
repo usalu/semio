@@ -71,7 +71,7 @@ async fn authored_fields_with_a_mutation_write_it_and_the_rest_stay_read_only() 
 #[semio_framework_async_macros::async_test]
 async fn every_kind_has_a_create_delete_and_rename_mutation() {
     for row in ENTITIES {
-        let named_by_content = matches!(row.kind, "tag" | "text-note" | "leader" | "curtain-panel-override");
+        let named_by_content = matches!(row.kind, "tag" | "text-note" | "leader" | "curtain-panel-override" | "viewport" | "sheet-revision" | "issue-comment");
         let keyed_by_its_parameter = row.kind == "component-override";
         assert!((row.create.is_some() || keyed_by_its_parameter) && row.delete.is_some() && (row.rename.is_some() || named_by_content || keyed_by_its_parameter), "{} is fully wired", row.kind);
         assert!(!keyed_by_its_parameter || (row.create.is_none() && row.rename.is_none()), "an override is made by setOverride, keyed by its component and parameter");
@@ -114,6 +114,8 @@ async fn every_kind_creates_a_mutation_that_applies_and_the_library_comes_first(
             "storey" | "grid" => "bldg-1",
             "opening" | "wall-sweep" => "w-south",
             "curtain-panel-override" => "x-new-curtain-wall",
+            "viewport" | "sheet-revision" => "x-new-sheet",
+            "issue-comment" => "x-new-issue",
             "family-solid" => "x-new-family",
             "site" | "family" | "material" | "wall-type" | "slab-type" | "roof-type" | "column-type" | "beam-type" | "window-type" | "door-type" | "curtain-wall-type" => "",
             _ => "st-ground",

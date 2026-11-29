@@ -418,3 +418,27 @@ fn the_superseded_status_is_localized_and_is_not_the_failure_noun() {
         assert_ne!(labels.superseded.as_str(), labels.failed.as_str());
     }
 }
+
+/// 🧭️ LAW: every unsolved eigen outcome of the language-agnostic vector `🧭️eigen-outcome` (no load, tension dominated, not converged, index beyond the available modes) composes its own English and German 2D caption with the analysis name, the available count and the typed code, and no two outcomes share a caption.
+#[test]
+fn every_unsolved_eigen_outcome_has_its_own_localized_caption_and_code_2d() {
+    use semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::EigenOutcome;
+    use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/🧫️fixtures/🧭️eigen-outcome/🔣️.json")).unwrap();
+    let mut seen = Vec::new();
+    for case in corpus["carriers"].as_array().unwrap() {
+        let outcome = EigenOutcome::from_carrier(case["carrier"].as_f64().unwrap());
+        assert_eq!(outcome.code(), case["code"].as_str().unwrap(), "{}", case["name"]);
+        for (language, labels) in [("en", &Fem2dLabels::NATIVE_EN), ("de", &Fem2dLabels::NATIVE_DE)] {
+            let caption = outcome.caption(case["index"].as_u64().unwrap() as usize, &eigen_caption_terms(labels, case["analysis"] == "buckling"));
+            for needle in case["captionContains"][language].as_array().unwrap() {
+                assert!(caption.contains(needle.as_str().unwrap()), "{} ({language}) lacks {needle}: {caption}", case["name"]);
+            }
+            seen.push(caption);
+        }
+    }
+    let mut unique = seen.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), seen.len(), "every outcome and language composes its own caption");
+}

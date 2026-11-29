@@ -286,6 +286,11 @@ export function programHistoryProjectionV1<Projection>(projections: ProgramHisto
   return projections[key] ?? empty;
 }
 
+/** ⏪️ Whether `program` holds an open time-travel session — the ONE predicate that decides both Save's refusal (`saveNaturalFile`) and the Save command row's "unavailable" hint, so they always read the same program's history. */
+export function programTimeTravelActiveV1(projections: ProgramHistoryProjectionsV1<{ readonly timeTravel?: unknown }>, program: { readonly pluginId: string; readonly instanceId: number } | null | undefined): boolean {
+  return programHistoryProjectionV1<{ readonly timeTravel?: unknown }>(projections, programHistoryKeyV1(program), {}).timeTravel != null;
+}
+
 /** 🧾️ Admits one `HistoryPatch` into the projection of the program that PRODUCED it.
  *
  * 🧯️ What this exists for, measured on the live `s` host (ticket 26/09/18 slice S7,

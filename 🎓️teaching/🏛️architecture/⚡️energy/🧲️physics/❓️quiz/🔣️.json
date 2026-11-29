@@ -392,8 +392,8 @@
           },
           "category": "power",
           "explanation": {
-            "en": "About 1 kW: ten seated adults × about 100 W each (1 met = 58 W per m² of skin × 1.8 m²; ISO 7730). It is a heat flow; only the hours they stay turn it into an energy.",
-            "de": "Rund 1 kW: zehn sitzende Erwachsene × rund 100 W (1 met = 58 W pro m² Haut × 1,8 m²; ISO 7730). Das ist ein Wärmestrom; erst die Aufenthaltsdauer macht daraus eine Energie."
+            "en": "About 1 kW: ten seated adults × about 100 W each (1 met = 58 W per m² of skin × 1.8 m²; ISO 7730:2025). It is a heat flow; only the hours they stay turn it into an energy.",
+            "de": "Rund 1 kW: zehn sitzende Erwachsene × rund 100 W (1 met = 58 W pro m² Haut × 1,8 m²; ISO 7730:2025). Das ist ein Wärmestrom; erst die Aufenthaltsdauer macht daraus eine Energie."
           },
           "short": {
             "en": "Body heat of ten seated adults",
@@ -792,8 +792,8 @@
           },
           "category": "power",
           "explanation": {
-            "en": "About 8 kW: roughly 130 m² × 60 W/m² on the coldest design day (DIN EN 12831), well below the 18 kW of an unrenovated 1960s house. It is the heat flow the heating must be able to deliver.",
-            "de": "Rund 8 kW: etwa 130 m² × 60 W/m² am kältesten Auslegungstag (DIN EN 12831), deutlich weniger als die 18 kW eines unsanierten Hauses der 1960er-Jahre. Es ist der Wärmestrom, den die Heizung liefern können muss."
+            "en": "About 8 kW: roughly 130 m² × 60 W/m² on the coldest design day (DIN EN 12831-1:2017-09), well below the 18 kW of an unrenovated 1960s house. It is the heat flow the heating must be able to deliver.",
+            "de": "Rund 8 kW: etwa 130 m² × 60 W/m² am kältesten Auslegungstag (DIN EN 12831-1:2017-09), deutlich weniger als die 18 kW eines unsanierten Hauses der 1960er-Jahre. Es ist der Wärmestrom, den die Heizung liefern können muss."
           },
           "short": {
             "en": "House design heating load",

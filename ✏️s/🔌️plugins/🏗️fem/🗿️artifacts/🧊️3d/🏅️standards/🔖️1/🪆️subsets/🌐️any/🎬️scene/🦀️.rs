@@ -34,8 +34,6 @@ pub const FEM3D_GRANULARITY_MATERIAL: &str = "material";
 pub const FEM3D_GRANULARITY_SECTION: &str = "section";
 pub const FEM3D_GRANULARITY_LOAD_CASE: &str = "loadCase";
 pub const FEM3D_GRANULARITY_COMBINATION: &str = "combination";
-pub const FEM3D_GRANULARITY_ANALYSIS: &str = "analysis";
-pub const FEM3D_ANALYSIS_ID: &str = "settings";
 
 /// 🪪️ The canonical interaction address of an entity in its semantic namespace.
 pub fn fem3d_entity_target(kind: &str, id: &str) -> Result<String, protocol::wire::ScopedIdentityError> {
@@ -337,6 +335,23 @@ fn fem3d_unmeshable_solid_marker(solid: &FemSolid, reason: &str, locale: semio_p
     (mesh, fem3d_unmeshable_solid_label(&solid.id, reason, locale))
 }
 
+/// 🔢️ Significant decimal digits of the vertex positions a solid mesh entry emits: the renderer draws in single precision (about seven digits), so more digits only inflate the surface — full-precision deformed coordinates and contour colours made the House results meshes about three times larger and the surface faulted at `items 4098 > 4097`.
+pub const FEM3D_MESH_SIGNIFICANT_DIGITS: usize = 6;
+
+/// 🎨️ Significant digits of vertex colour channels and face normals: an 8-bit channel resolves 1/255 and a unit normal needs 1e-4.
+pub const FEM3D_MESH_UNIT_SIGNIFICANT_DIGITS: usize = 4;
+
+/// 🔢️ `value` rounded to `digits` significant digits; zero and non-finite values pass through.
+pub fn fem3d_mesh_number_to(value: f64, digits: usize) -> f64 {
+    if value == 0.0 || !value.is_finite() { return value; }
+    format!("{:.*e}", digits.saturating_sub(1), value).parse().unwrap_or(value)
+}
+
+/// 🔢️ `value` rounded to [`FEM3D_MESH_SIGNIFICANT_DIGITS`] significant digits.
+pub fn fem3d_mesh_number(value: f64) -> f64 {
+    fem3d_mesh_number_to(value, FEM3D_MESH_SIGNIFICANT_DIGITS)
+}
+
 /// 🧱️ Every `FemSolid`'s boundary surface as a custom `meshes_json` entry with indexed vertices and
 /// flat face normals, plus its identity-transform instance keyed by the
 /// solid's own id — `nodal_stress`, when present, colors each vertex by
@@ -380,9 +395,10 @@ pub fn fem3d_solid_mesh_entries(doc: &Fem3dSnapshot, displacements: Option<&Hash
             let [pa, pb, pc] = face.map(|point| {
                 let index = *boundary_index[point as usize].get_or_insert_with(|| {
                     let index = (positions.len() / 3) as u32;
-                    positions.extend_from_slice(&vertex_pos(point));
+                    positions.extend(vertex_pos(point).map(fem3d_mesh_number));
                     let (r, g, b) = vertex_color(point);
-                    colors.extend_from_slice(&[r, g, b, 1.0]);
+                    colors.extend_from_slice(&[r, g, b].map(|channel| fem3d_mesh_number_to(channel, FEM3D_MESH_UNIT_SIGNIFICANT_DIGITS)));
+                    colors.push(1.0);
                     index
                 });
                 indices.push(index);
@@ -393,7 +409,7 @@ pub fn fem3d_solid_mesh_entries(doc: &Fem3dSnapshot, displacements: Option<&Hash
             let e1 = [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]];
             let raw = [e0[1] * e1[2] - e0[2] * e1[1], e0[2] * e1[0] - e0[0] * e1[2], e0[0] * e1[1] - e0[1] * e1[0]];
             let length = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt();
-            normals.push(if length > 0.0 { raw.map(|value| value / length) } else { [0.0, 0.0, 1.0] });
+            normals.push(if length > 0.0 { raw.map(|value| fem3d_mesh_number_to(value / length, FEM3D_MESH_UNIT_SIGNIFICANT_DIGITS)) } else { [0.0, 0.0, 1.0] });
         }
 
         let mesh_id = format!("solid-{}", solid.solid_id);

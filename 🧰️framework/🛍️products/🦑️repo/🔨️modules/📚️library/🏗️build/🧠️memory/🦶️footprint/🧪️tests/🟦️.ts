@@ -15,6 +15,7 @@ import{mkdirSync,writeFileSync}from"node:fs";
 import{releaseOwnerStateV1,createScriptInputCache}from"../../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs";
 import{INFERENCE_LIMITS_V1}from"../../../🕸️graph/📥️inference/🧬️schema/🟨️.mjs";
 import{createSharedSourceFilesV1}from"../../../🕸️graph/📥️inference/🧭️script-inputs/♨️reuse/🟨️.mjs";
+import{PLAN_STAGE_POLICY_V1}from"../../🪜️plan-stage/🟨️.mjs";
 import{partInferenceEngagementV1}from"../../../🕸️graph/🧭️discovery/🟦️.ts";
 import{openProjectFarmV1,closeProjectFarmsV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs";
 import{noteSlowV1,releaseIfGrownV1,footprintPulseV1,bindProcessGateV1,createHeapSamplerV1,footprintStepV1,noteFootprintStepV1,useEnvironmentGateV1}from"../🟨️.mjs";
@@ -314,7 +315,7 @@ test("without the settling the same read keeps all waves and its managed heap gr
 
 test("the closure settle asks the gate of the process before every derivation, registers a reliever that drops the pass round while it runs and removes it afterwards",async()=>{
  const asked:string[]=[],relievers=new Set<()=>unknown>();let dropped=0;
- const gate={admit:async()=>{asked.push("admit");return"run" as const;},relieve:(reliever:()=>unknown)=>{relievers.add(reliever);return()=>relievers.delete(reliever);},watch:()=>undefined,stop:()=>undefined,settle:async()=>0,headroomBytes:()=>Infinity,footprintBytes:()=>0,grantBytes:()=>undefined,stats:()=>({admitted:0,settled:0,waits:0,waitedMilliseconds:0,peakBytes:0})};
+ const gate={admit:async()=>{asked.push("admit");return"run" as const;},relieve:(reliever:()=>unknown)=>{relievers.add(reliever);return()=>relievers.delete(reliever);},watch:()=>undefined,stop:()=>undefined,settle:async()=>0,headroomBytes:()=>Infinity,footprintBytes:()=>0,liveBytes:()=>0,admissionBytes:()=>0,basis:"live" as const,grantBytes:()=>undefined,stats:()=>({admitted:0,settled:0,waits:0,waitedMilliseconds:0,peakBytes:0,declaredBytes:0,peakLiveBytes:0})};
  useFootprintGateV1(gate);
  try{
   const rows:GenerationRowV1[]=Array.from({length:6},(_,index)=>({kind:"derived",path:`q${index}`,fact:"answer"})),names=rows.map(derivedOwnerNameV1);
@@ -444,7 +445,7 @@ test("a process that holds no grant object but runs inside a granted run install
 test("a cold part engages the farm, a warm part does not, and an engaged farm opens at the first miss while a not engaged one waits for 24 misses",async()=>{
  expect(partInferenceEngagementV1({cold:true})).toEqual({coldInference:true});expect(partInferenceEngagementV1({cold:false})).toEqual({});
  const asked:number[]=[];
- const open=(engage:boolean)=>openProjectFarmV1({workspaceRoot:"/w",context:{registry:null} as any,contracts:{},closureStore:undefined,projects:5000,commandInputs:undefined,lateClosures:true,projectsByRoot:new Map(),componentRoots:[],environment:{SEMIO_GRAPH_FARM:"on",SEMIO_LANGUAGE:"en"} as any,launch:null as any,cores:8,engage,request:((input:any)=>{asked.push(input.preferredJobs);return{granted:Promise.resolve(undefined),release:()=>undefined};}) as any,spawnProcess:(() => {throw Error("no process in this proof");}) as any,write:()=>undefined});
+ const open=(engage:boolean)=>openProjectFarmV1({workspaceRoot:"/w",context:{registry:null} as any,contracts:{},closureStore:undefined,projects:5000,commandInputs:undefined,lateClosures:true,projectsByRoot:new Map(),componentRoots:[],environment:{SEMIO_GRAPH_FARM:"on",SEMIO_LANGUAGE:"en",[PLAN_STAGE_POLICY_V1.limitEnvironment]:PLAN_STAGE_POLICY_V1.off} as any,launch:null as any,cores:8,engage,request:((input:any)=>{asked.push(input.preferredJobs);return{granted:Promise.resolve(undefined),release:()=>undefined};}) as any,spawnProcess:(() => {throw Error("no process in this proof");}) as any,write:()=>undefined});
  try{
   const cold=open(true);expect(asked.length).toBe(1);await cold?.close();await closeProjectFarmsV1();
   asked.length=0;const warm=open(false);expect(asked.length).toBe(0);
@@ -462,7 +463,7 @@ test("a slow stretch names itself in the trace, a fast one does not",()=>{
 
 test("the walk caches of the owners are released every declared interval whatever the footprint reads and whatever the governor's headroom said; only the shrink and the spill of entries follow the footprint",()=>{
  const graph={nodes:1},scripts=createScriptInputCache({workspaceRoot:"/w"}) as any,fill=()=>{scripts.files.set("a",1);scripts.closures.set("b",1);scripts.commandDependencies.set("c",1);scripts.walkNodes=new Map([["n",1]]);scripts.sharedBytes=7;scripts.closureGraph=graph;};
- const gate=(share:number)=>({grantBytes:()=>1000*MB,footprintBytes:()=>1000*MB*share/100});
+ const gate=(share:number)=>({grantBytes:()=>1000*MB,admissionBytes:()=>1000*MB*share/100});
  const interval=INFERENCE_LIMITS_V1.ownersPerRelease;
  fill();for(let owner=0;owner<interval-1;owner++)releaseOwnerStateV1(scripts,{shrink:true,gate:gate(30)});
  expect([scripts.files.size,scripts.closures.size,scripts.commandDependencies.size,scripts.walkNodes.size,scripts.sharedBytes]).toEqual([1,1,1,1,7]);
@@ -653,7 +654,7 @@ test("R57 law: a forced release is bounded to releaseDutyPercent of the wall tim
 });
 
 test("R57 law: the release decision of a process reads the footprint gate it holds: below soft nothing, from soft a release",()=>{
- let footprint=100*MB;const state={quietUntil:-Infinity,releasedAt:0},gate={grantBytes:()=>1000*MB,footprintBytes:()=>footprint,stop:()=>undefined};let released=0,used=0,at=1_000_000;
+ let footprint=100*MB;const state={quietUntil:-Infinity,releasedAt:0},gate={grantBytes:()=>1000*MB,admissionBytes:()=>footprint,stop:()=>undefined};let released=0,used=0,at=1_000_000;
  const call=()=>releaseIfGrownV1({usage:()=>used,release:()=>{released++;at+=5;},threshold:50*MB,state,now:()=>at});
  try{
   useFootprintGateV1(gate as never);

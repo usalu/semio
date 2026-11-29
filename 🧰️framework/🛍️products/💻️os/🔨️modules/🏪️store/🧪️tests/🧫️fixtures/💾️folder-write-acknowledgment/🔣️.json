@@ -194,6 +194,59 @@
           }
         }
       ]
+    },
+    {
+      "name": "resumes-only-when-folder-bytes-match-again",
+      "steps": [
+        {
+          "archive": "a1",
+          "folder": "accept"
+        },
+        {
+          "expect": {
+            "pending": 0,
+            "persisted": true,
+            "puts": [
+              "a1"
+            ]
+          }
+        },
+        {
+          "external": "changed"
+        },
+        {
+          "admit": "m1"
+        },
+        {
+          "archive": "a2",
+          "folder": "accept"
+        },
+        {
+          "expect": {
+            "pending": 1,
+            "persisted": false,
+            "puts": [
+              "a1"
+            ]
+          }
+        },
+        {
+          "external": "a1"
+        },
+        {
+          "poll": true
+        },
+        {
+          "expect": {
+            "pending": 0,
+            "persisted": true,
+            "puts": [
+              "a1",
+              "a2"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

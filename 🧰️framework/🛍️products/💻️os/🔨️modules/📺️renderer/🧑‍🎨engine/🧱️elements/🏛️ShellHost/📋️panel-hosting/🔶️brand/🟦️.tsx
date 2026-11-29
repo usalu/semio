@@ -1,8 +1,8 @@
 /** 🔶️ The brand phase of usePanelHosting. */
 import { useInitialExampleReadiness } from "../../../🐚️Shell/🎬️initial-example/🟦️.ts";
-import { type ReactNode, useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
-import { type Anchor, cn, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, type PanelTabSelectionOptions, SemioLogo, SharedBorderRow, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
+import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, type PanelTabSelectionOptions, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
 import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
@@ -110,27 +110,36 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
   const navbarItems = useMemo((): NavbarItem[] => {
     if (!session || !focusedApp) return [];
     const modeChip = activeModeChip(focusedApp, session.viewState.activeModeId ?? focusedApp.modes[0]?.id ?? "", appLabelsOverlay, uiTerminology, uiLocale);
-    const logoAndTitle = (
-      <div key="logoAndTitle" className="flex min-w-0 shrink-0 items-center gap-single">
-        {brand?.logoSvg ? <ShellBrandLogo svg={brand.logoSvg} className="size-workbench shrink-0" /> : <SemioLogo className="size-workbench shrink-0" />}
-        <span data-slot="app-name" className={cn("px-single", shellChromeTitleClassName)}>
-          <ResponsiveLabel full={brand?.windowTitle ?? appBreadcrumb(resolveAppBreadcrumb(focusedApp, uiTerminology, uiLocale))} short={brand?.shortWindowTitle} />
-        </span>
-        <SharedBorderRow as="span" data-slot="surface-role-chip" data-role={focusedApp.role} data-app-id={focusedApp.id} title={focusedApp.role === "viewer" ? viewerReadOnlyNoticeText(uiLocale) : undefined} className="px-single text-xs text-muted-foreground">
-          {surfaceRoleChipText(focusedApp.role, uiLocale)}
-        </SharedBorderRow>
-        {modeChip ? (
-          <SharedBorderRow as="span" data-slot="surface-mode-chip" data-mode={modeChip.id} aria-label={modeChip.ariaLabel} role="note" className="inline-flex items-center gap-single px-single text-xs text-muted-foreground">
+    const roleModeId = focusedApp.role === "editor" ? "edit" : "view";
+    const brandCells = (
+      <>
+        <SharedBorderRowCell className="gap-single py-0">
+          {brand?.logoSvg ? <ShellBrandLogo svg={brand.logoSvg} className="size-workbench shrink-0" /> : <SemioLogo className="size-workbench shrink-0" />}
+          <span data-slot="app-name" className={shellChromeTitleClassName}>
+            <ResponsiveLabel full={brand?.windowTitle ?? appBreadcrumb(resolveAppBreadcrumb(focusedApp, uiTerminology, uiLocale))} short={brand?.shortWindowTitle} />
+          </span>
+        </SharedBorderRowCell>
+        {!roleSwitcherElement && (
+          <SharedBorderRowCell as="span" data-slot="surface-role-chip" data-role={focusedApp.role} data-app-id={focusedApp.id} title={focusedApp.role === "viewer" ? viewerReadOnlyNoticeText(uiLocale) : undefined} className="shrink-0 py-0 text-xs text-muted-foreground">
+            {surfaceRoleChipText(focusedApp.role, uiLocale)}
+          </SharedBorderRowCell>
+        )}
+        {modeChip && modeChip.id !== roleModeId && (
+          <SharedBorderRowCell as="span" data-slot="surface-mode-chip" data-mode={modeChip.id} aria-label={modeChip.ariaLabel} role="note" className="shrink-0 gap-single py-0 text-xs text-muted-foreground">
             <Icon icon={modeChip.iconId as IconName} size="small" />
             {modeChip.text}
-          </SharedBorderRow>
-        ) : null}
-      </div>
+          </SharedBorderRowCell>
+        )}
+      </>
     );
     const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);
     if (mobile) {
       return [
-        { key: "logoAndTitle", content: logoAndTitle },
+        {
+          key: "logoAndTitle",
+          className: "shrink",
+          content: <SharedBorderRow framed={false} className="h-full">{brandCells}{roleSwitcherElement}</SharedBorderRow>,
+        },
         navbarFillItem("navbarTrailingFill"),
         {
           key: "mobilePanelToggle",
@@ -139,10 +148,6 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         ...(navbarTrailingItems ?? []),
       ];
     }
-    const centerContent: ReactNode[] = [logoAndTitle];
-    if (showExampleSelect && exampleSelectElement) centerContent.push(exampleSelectElement);
-    if (modeSwitcherElement) centerContent.push(modeSwitcherElement);
-    if (roleSwitcherElement) centerContent.push(roleSwitcherElement);
     return [
       { key: "topLeftPanelTabs", content: <PanelChromeTabBar anchor="top-left" {...buildPanelSelectionProps("top-left")} /> },
       navbarFillItem("navbarTrailingFill"),
@@ -151,10 +156,13 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         key: "center",
         centered: true,
         content: (
-          <div className="flex min-w-0 items-center gap-double">
-            {centerContent}
+          <SharedBorderRow framed={false} className="h-full">
+            {brandCells}
+            {showExampleSelect && exampleSelectElement}
+            {modeSwitcherElement}
+            {roleSwitcherElement}
             <PanelChromeTabBar anchor="top-middle" {...buildPanelSelectionProps("top-middle")} />
-          </div>
+          </SharedBorderRow>
         ),
       },
       ...(navbarTrailingItems ?? []),

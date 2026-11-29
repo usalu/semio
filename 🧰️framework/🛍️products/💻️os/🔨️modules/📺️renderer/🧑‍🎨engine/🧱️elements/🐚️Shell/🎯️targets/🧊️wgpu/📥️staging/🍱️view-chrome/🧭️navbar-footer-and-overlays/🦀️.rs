@@ -3,9 +3,77 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_dock::shared_borders::BorderState;
+
+const NAVBAR_ROLE_STATUS_ID: &str = "shell.navbar.role-status";
+
+fn append_navbar_frame(cursor: &mut ShellChromeChildCursor, frames: &mut Vec<ChromeBorderFrame>, id: &str, rect: Rect, state: BorderState) {
+    frames.push(ChromeBorderFrame { owner: id.into(), rect: [rect.x, rect.y, rect.w, rect.h], state });
+    cursor.shared_border_rects.insert(id.into(), rect);
+}
+
+fn navbar_control_state(rect: Rect, input: &InputState<ActionDescriptor>, active: bool) -> BorderState {
+    if rect.contains(input.pointer_x, input.pointer_y) { BorderState::Hover } else if active { BorderState::Active } else { BorderState::Normal }
+}
 
 //#region ShellChrome
 impl<'ctx> ChromeViewCtx<'ctx> {
+    fn append_navbar_control_frames(&self, cursor: &mut ShellChromeChildCursor, atlas: &mut FontAtlas, input: &InputState<ActionDescriptor>, theme: &Theme, controls: &[ShellNavbarControl], mut x: f32, y: f32, height: f32, frames: &mut Vec<ChromeBorderFrame>) -> f32 {
+        for control in controls {
+            let Some(width) = self.navbar_control_width(atlas, theme, control) else { continue };
+            let Some(rect) = shell_chrome_clip_horizontal(Rect::new(x, y, width, height), ShellChromeBandSpan { left: x, right: cursor.right }) else { break };
+            append_navbar_frame(cursor, frames, &control.control_id, rect, navbar_control_state(rect, input, control.active));
+            x = rect.x + rect.w;
+        }
+        x
+    }
+
+    fn prepare_navbar_borders(&mut self, cursor: &mut ShellChromeChildCursor, atlas: &mut FontAtlas, input: &InputState<ActionDescriptor>, theme: &Theme, width: f32, y: f32, height: f32, mobile: bool) {
+        if cursor.shared_border_planned {
+            return;
+        }
+        cursor.shared_border_planned = true;
+        let mut frames = Vec::new();
+        let mut x = cursor.x;
+        if let Some(label) = cursor.navbar_role_chip {
+            let item = ChromeGroupItem { control_id: "", icon_id: None, label: Some(label), active: false, disabled: false, kind: HitKind::Button };
+            let rect = retained_chrome_group_item_width(atlas, theme, &item).and_then(|role_width| {
+                shell_chrome_clip_horizontal(Rect::new(x, y, role_width, height), ShellChromeBandSpan { left: x, right: cursor.right })
+            });
+            if let Some(rect) = rect {
+                append_navbar_frame(cursor, &mut frames, NAVBAR_ROLE_STATUS_ID, rect, BorderState::Normal);
+                x = rect.x + rect.w;
+            }
+        }
+        let controls = std::mem::take(&mut cursor.navbar_controls);
+        let center_right = self.append_navbar_control_frames(cursor, atlas, input, theme, &controls, x, y, height, &mut frames);
+        cursor.navbar_controls = controls;
+        let edge = width - theme.padding_standard;
+        let fullscreen_width = self.prefs.fullscreen_item_width(atlas, theme, &self.chrome);
+        let fullscreen_left = edge - fullscreen_width;
+        let band = ShellChromeBandSpan { left: theme.padding_standard, right: edge };
+        if let Some(rect) = shell_chrome_clip_horizontal(Rect::new(fullscreen_left, y, fullscreen_width, height), band) {
+            append_navbar_frame(cursor, &mut frames, "ui.fullscreen.toggle", rect, navbar_control_state(rect, input, self.chrome.fullscreen_active));
+        }
+        if mobile {
+            let id = "ui.mobilePanel.toggle";
+            let active = self.dock.mobile_panel_visible;
+            let item = ChromeGroupItem { control_id: id, icon_id: Some("panel-left"), label: None, active, disabled: false, kind: HitKind::Toggle };
+            let toggle_width = retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(height);
+            if let Some(rect) = shell_chrome_clip_horizontal(Rect::new(fullscreen_left - toggle_width, y, toggle_width, height), band) {
+                append_navbar_frame(cursor, &mut frames, id, rect, navbar_control_state(rect, input, active));
+            }
+        } else {
+            let center_limit = cursor.right;
+            self.append_panel_row_frames(cursor, atlas, input, theme, PanelAnchor::TopMiddle, center_right, center_limit, y, height, false, &mut frames);
+            self.append_panel_row_frames(cursor, atlas, input, theme, PanelAnchor::TopRight, theme.padding_standard, fullscreen_left, y, height, true, &mut frames);
+        }
+        match chrome_border_plan(&frames, theme.stroke_hairline) {
+            Ok(plan) => cursor.shared_border_plan = plan,
+            Err(error) => self.chrome.error = Some(error.into()),
+        }
+    }
+
     /// 🔝️ The navbar is a glass band above the canvas (`Theme::band_glass`); its content is the glass's foreground, opened and closed around every opportunity of the walk.
     pub fn render_navbar_step(&mut self, cursor: &mut ShellChromeChildCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, width: f32) -> bool {
         if cursor.band_glass == 0 {
@@ -23,6 +91,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let mobile = self.chrome.mobile_panel_active();
         match cursor.phase {
             0 => {
+                (cursor.navbar_controls, cursor.navbar_role_chip) = self.navbar_center_controls(mobile);
                 cursor.x = theme.padding_standard;
                 cursor.right = width - theme.padding_standard;
                 cursor.phase = 1;
@@ -41,7 +110,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     let toggle = ChromeGroupItem { control_id: "ui.mobilePanel.toggle", icon_id: Some("panel-left"), label: None, active: self.dock.mobile_panel_visible, disabled: false, kind: HitKind::Toggle };
                     let toggle_width = retained_chrome_group_item_width(atlas, theme, &toggle).unwrap_or(btn_h);
                     cursor.x = theme.padding_standard;
-                    cursor.right = (width - theme.padding_standard - fullscreen_width - theme.gap_standard - toggle_width - theme.gap_standard).max(cursor.x);
+                    cursor.right = (width - theme.padding_standard - fullscreen_width - toggle_width).max(cursor.x);
                     cursor.item = 0;
                     cursor.phase = 2;
                     return false;
@@ -104,17 +173,16 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     };
                     cursor.window = Some(title);
                 }
-                let role_width = self.docs
-                    .session
-                    .as_ref()
-                    .map(|session| {
-                        let label = shell_surface_role_chip_text(session.app.role, self.prefs.locale_id == "de");
-                        let item = ChromeGroupItem { control_id: "", icon_id: None, label: Some(label), active: false, disabled: false, kind: HitKind::Button };
-                        retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(0.0) + theme.gap_standard
-                    })
-                    .unwrap_or(0.0);
                 let Some(title) = cursor.window.as_ref() else { return false };
                 if cursor.rect.is_none() {
+                    let role_width = match cursor.navbar_role_chip {
+                        Some(label) => {
+                            let item = ChromeGroupItem { control_id: "", icon_id: None, label: Some(label), active: false, disabled: false, kind: HitKind::Button };
+                            retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(0.0)
+                        }
+                        None if mobile => self.navbar_control_band_width(atlas, theme, &cursor.navbar_controls),
+                        None => 0.0,
+                    };
                     let wanted = atlas.measure_text(title.as_str(), theme.font_size_body).0 + theme.padding_standard * 2.0;
                     let available = (cursor.right - cursor.x - role_width).max(0.0);
                     cursor.rect = Some(Rect::new(cursor.x, btn_y, wanted.min(available), btn_h));
@@ -140,83 +208,44 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                         }
                     }
                 }
-                cursor.x = (rect.x + rect.w + theme.gap_standard).min(cursor.right);
+                cursor.x = rect.x + rect.w;
                 cursor.window = None;
                 cursor.rect = None;
                 cursor.phase = 11;
             }
             11 => {
-                let Some(role) = self.docs.session.as_ref().map(|session| session.app.role) else {
-                    cursor.phase = if mobile { 7 } else { 4 };
+                self.prepare_navbar_borders(cursor, atlas, input, theme, width, btn_y, btn_h, mobile);
+                let Some(label) = cursor.navbar_role_chip else {
+                    cursor.phase = 4;
                     return false;
                 };
-                let label = shell_surface_role_chip_text(role, self.prefs.locale_id == "de");
                 let item = ChromeGroupItem { control_id: "", icon_id: None, label: Some(label), active: false, disabled: false, kind: HitKind::Button };
-                if cursor.rect.is_none() {
-                    let Some(item_w) = retained_chrome_group_item_width(atlas, theme, &item) else {
-                        self.chrome.error = Some("Shell navbar role chip exceeded the retained chrome boundary".to_string());
-                        cursor.phase = if mobile { 7 } else { 4 };
-                        return false;
-                    };
-                    cursor.rect = shell_chrome_clip_horizontal(Rect::new(cursor.x, btn_y, item_w, btn_h), ShellChromeBandSpan { left: cursor.x, right: cursor.right });
-                }
-                let Some(rect) = cursor.rect else {
-                    cursor.phase = if mobile { 7 } else { 4 };
+                let Some(rect) = cursor.shared_border_rects.get(NAVBAR_ROLE_STATUS_ID).copied() else {
+                    cursor.phase = 4;
                     return false;
                 };
-                match render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, false) {
+                let borders = cursor.shared_border_plan.get(NAVBAR_ROLE_STATUS_ID).map(Vec::as_slice);
+                match render_retained_chrome_group_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, false, borders) {
                     RetainedChromeGroupStep::Pending => return false,
                     RetainedChromeGroupStep::Complete => {}
                     RetainedChromeGroupStep::Fault => self.chrome.error = Some("Shell navbar role chip exceeded the retained glyph boundary".to_string()),
                 }
-                cursor.x = rect.x + rect.w + if mobile { 0.0 } else { theme.gap_standard * 2.0 };
+                cursor.x = rect.x + rect.w;
                 cursor.rect = None;
-                cursor.phase = if mobile { 7 } else { 4 };
+                cursor.phase = 4;
             }
             4 => {
-                let rows = if semio_renderer_wgpu_host_base::boot_locks().example_id.is_empty() { self.docs.session_example_rows(&self.plugins, &self.prefs) } else { Vec::new() };
-                let controls: Vec<ShellNavbarControl> = shell_example_control(&rows, matches!(&self.input.overlay_state, OverlayState::Dropdown(id) if id == "example"), self.prefs.locale_id == "de").into_iter().collect();
-                if !self.render_navbar_cluster_step(cursor, draw, atlas, icons, input, theme, &controls, btn_y, btn_h) {
+                let controls = std::mem::take(&mut cursor.navbar_controls);
+                let complete = self.render_navbar_cluster_step(cursor, draw, atlas, icons, input, theme, &controls, btn_y, btn_h);
+                if !complete {
+                    cursor.navbar_controls = controls;
                     return false;
-                }
-                if !controls.is_empty() {
-                    cursor.x += theme.gap_standard * 2.0;
-                }
-                cursor.phase = 5;
-            }
-            5 => {
-                let controls = self.docs.session.as_ref().map(|session| shell_mode_controls(&session.app, session.view_state.active_mode_id.as_deref(), self.prefs.active_terminology(), self.prefs.active_locale())).unwrap_or_default();
-                if !self.render_navbar_cluster_step(cursor, draw, atlas, icons, input, theme, &controls, btn_y, btn_h) {
-                    return false;
-                }
-                if !controls.is_empty() {
-                    cursor.x += theme.gap_standard * 2.0;
-                }
-                cursor.phase = 6;
-            }
-            6 => {
-                let controls = self.docs
-                    .session
-                    .as_ref()
-                    .and_then(|session| {
-                        self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).map(|entry| shell_role_controls(&entry.manifest.apps, &session.app, self.prefs.active_terminology(), self.prefs.active_locale(), &self.chrome.shortcut_table()))
-                    })
-                    .unwrap_or_default();
-                if !self.render_navbar_cluster_step(cursor, draw, atlas, icons, input, theme, &controls, btn_y, btn_h) {
-                    return false;
-                }
-                if !controls.is_empty() {
-                    cursor.x += theme.gap_standard * 2.0;
                 }
                 cursor.item = 0;
-                cursor.phase = 12;
+                cursor.phase = if mobile { 7 } else { 12 };
             }
             12 => {
-                let (left, right) = (cursor.x, cursor.right);
-                self.prepare_panel_row_borders(cursor, atlas, input, theme, PanelAnchor::TopMiddle, left, right, btn_y, btn_h, false);
                 let Some((anchor, node)) = self.navbar_center_tab_row_item(cursor.item) else {
-                    cursor.shared_border_plan.clear();
-                    cursor.shared_border_rects.clear();
                     cursor.item = 0;
                     cursor.rect = None;
                     cursor.phase = 7;
@@ -232,11 +261,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     kind: HitKind::Toggle,
                 };
                 if cursor.rect.is_none() {
-                    let Some(item_width) = retained_panel_chrome_item_width(atlas, theme, &item) else {
-                        cursor.item += 1;
-                        return false;
-                    };
-                    cursor.rect = shell_chrome_clip_horizontal(Rect::new(cursor.x, btn_y, item_width, btn_h), ShellChromeBandSpan { left: cursor.x, right: cursor.right });
+                    cursor.rect = cursor.shared_border_rects.get(&control_id).copied();
                 }
                 let Some(rect) = cursor.rect else {
                     cursor.item += 1;
@@ -264,15 +289,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     disabled: false,
                     kind: HitKind::Toggle,
                 };
-                if cursor.rect.is_none() {
-                    let item_w = retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(btn_h);
-                    cursor.rect = shell_chrome_clip_horizontal(Rect::new(width - theme.padding_standard - item_w, btn_y, item_w, btn_h), ShellChromeBandSpan { left: theme.padding_standard, right: width - theme.padding_standard });
-                }
-                let Some(rect) = cursor.rect else {
+                let Some(rect) = cursor.shared_border_rects.get(item.control_id).copied() else {
                     cursor.phase = 8;
                     return false;
                 };
-                match render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, true) {
+                let borders = cursor.shared_border_plan.get(item.control_id).map(Vec::as_slice);
+                match render_retained_chrome_group_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, true, borders) {
                     RetainedChromeGroupStep::Pending => return false,
                     RetainedChromeGroupStep::Complete => {}
                     RetainedChromeGroupStep::Fault => self.chrome.error = Some("Shell fullscreen item exceeded the retained glyph boundary".to_string()),
@@ -282,14 +304,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 cursor.phase = 8;
             }
             8 => {
-                if !mobile {
-                    let right = self.navbar_chrome_layout(atlas, theme, width).trailing_right;
-                    self.prepare_panel_row_borders(cursor, atlas, input, theme, PanelAnchor::TopRight, theme.padding_standard, right, btn_y, btn_h, true);
-                }
                 let row = (!mobile).then(|| self.navbar_trailing_tab_row_item(cursor.item)).flatten();
                 if !mobile && row.is_none() {
-                    cursor.shared_border_plan.clear();
-                    cursor.shared_border_rects.clear();
                     cursor.phase = 9;
                     return false;
                 }
@@ -309,35 +325,15 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     },
                     None => ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some("panel-left"), label: None, active: self.dock.mobile_panel_visible, disabled: false, kind: HitKind::Toggle },
                 };
-                if cursor.rect.is_none() {
-                    let item_w = if row.is_some() { retained_panel_chrome_item_width(atlas, theme, &item).unwrap_or(btn_h) } else { retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(btn_h) };
-                    let right = if mobile {
-                        width - theme.padding_standard - self.prefs.fullscreen_item_width(atlas, theme, &self.chrome) - theme.gap_standard
-                    } else {
-                        self.navbar_chrome_layout(atlas, theme, width).trailing_right
-                            - self.dock
-                                .dock_tabs
-                                .tabs(PanelAnchor::TopRight)
-                                .iter()
-                                .rev()
-                                .take(cursor.item)
-                                .map(|node| {
-                                    let item = ChromeGroupItem { control_id: "", icon_id: Some(node.icon_id.as_str()), label: Some(node.label.as_str()), active: false, disabled: false, kind: HitKind::Toggle };
-                                    retained_panel_chrome_item_width(atlas, theme, &item).unwrap_or(0.0)
-                                })
-                                .sum::<f32>()
-                    };
-                    cursor.rect = shell_chrome_clip_horizontal(Rect::new(right - item_w, btn_y, item_w, btn_h), ShellChromeBandSpan { left: theme.padding_standard, right: width - theme.padding_standard });
-                }
-                let Some(rect) = cursor.rect else {
+                let Some(rect) = cursor.shared_border_rects.get(&control_id).copied() else {
                     cursor.item += 1;
                     return false;
                 };
+                let borders = cursor.shared_border_plan.get(&control_id).map(Vec::as_slice);
                 let step = if row.is_some() {
-                    let borders = cursor.shared_border_plan.get(&control_id).map(Vec::as_slice);
                     render_retained_panel_chrome_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, true, borders)
                 } else {
-                    render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, true)
+                    render_retained_chrome_group_item_step_with_borders(&mut cursor.group_phase, &mut cursor.glyph, draw, atlas, icons, input, theme, rect, &item, true, borders)
                 };
                 match step {
                     RetainedChromeGroupStep::Pending => return false,
@@ -351,7 +347,11 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 cursor.item += 1;
                 return false;
             }
-            9 => return true,
+            9 => {
+                cursor.shared_border_plan.clear();
+                cursor.shared_border_rects.clear();
+                return true;
+            }
             _ => return false,
         }
         false
@@ -434,18 +434,10 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         btn_y: f32,
         btn_h: f32,
     ) -> bool {
-        if cursor.item == 0 && cursor.group_phase == 0 && cursor.shared_border_rects.is_empty() {
-            let mut x = cursor.x;
+        if !cursor.shared_border_planned && cursor.item == 0 && cursor.group_phase == 0 && cursor.shared_border_rects.is_empty() {
+            let x = cursor.x;
             let mut frames = Vec::new();
-            for control in controls {
-                let Some(width) = self.navbar_control_width(atlas, theme, control) else { continue };
-                let Some(rect) = shell_chrome_clip_horizontal(Rect::new(x, btn_y, width, btn_h), ShellChromeBandSpan { left: x, right: cursor.right }) else { break };
-                let hovered = rect.contains(input.pointer_x, input.pointer_y);
-                let state = if hovered { semio_renderer_wgpu_dock::shared_borders::BorderState::Hover } else if control.active { semio_renderer_wgpu_dock::shared_borders::BorderState::Active } else { semio_renderer_wgpu_dock::shared_borders::BorderState::Normal };
-                frames.push(ChromeBorderFrame { owner: control.control_id.clone(), rect: [rect.x, rect.y, rect.w, rect.h], state });
-                cursor.shared_border_rects.insert(control.control_id.clone(), rect);
-                x = rect.x + rect.w;
-            }
+            self.append_navbar_control_frames(cursor, atlas, input, theme, controls, x, btn_y, btn_h, &mut frames);
             match chrome_border_plan(&frames, theme.stroke_hairline) {
                 Ok(plan) => cursor.shared_border_plan = plan,
                 Err(error) => {
@@ -456,8 +448,10 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let Some(control) = controls.get(cursor.item) else {
             cursor.item = 0;
             cursor.rect = None;
-            cursor.shared_border_plan.clear();
-            cursor.shared_border_rects.clear();
+            if !cursor.shared_border_planned {
+                cursor.shared_border_plan.clear();
+                cursor.shared_border_rects.clear();
+            }
             return true;
         };
         let label = self.chrome.chrome_control_label(&control.control_id, &control.label);

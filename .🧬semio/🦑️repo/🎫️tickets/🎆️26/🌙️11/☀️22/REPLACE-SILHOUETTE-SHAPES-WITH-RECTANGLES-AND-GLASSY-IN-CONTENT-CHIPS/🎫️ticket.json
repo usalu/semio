@@ -3,11 +3,12 @@
   "emoji": "🪟",
   "status": "closed",
   "description": "The UI design system shifts away from the silhouette shape (rectangles with chips outside, producing gap shapes between elements) towards plain rectangles where chips sit inside the content, layered on top of it with a different, glassy background through which the content stays visible. Migrate the complete monorepo end to end: schemas, shared geometry, React, wgpu, TUI and print targets, all consumers, tests, fixtures, stories and docs, so UI elements compose without gap shapes.",
-  "summary": "Round 2 of the shift to rectangles with glassy in-content chips is done across web, sites, OS renderer, wgpu, TUI, Python clips, clip presentation and LaTeX. Chip glass and tint come from one token source (CSS, Rust, Python, LaTeX). Fixed on the way: covered tab text, incomplete active borders, duplicated select arrows, menu focus ring, canvas stopping at the bands, drag previews, unreadable semantic text inks, embedded video id clash, missing staffage clip, stale tests. Verified: UI 1713 tests, OS renderer 3594 (7 tests and 2 suites environmental), new Storybook frame visuals 9 of 9, every touched Rust group 0 failures in its last run (some not rerun after the ink change), print on macOS, clip tests and stills (bim retirement unfinished, 4 primary-energy scale tests red). Not verified: running OS shell, wgpu on screen, D3D12 and Vulkan, full clip renders. Details and open points: summary.md.",
+  "summary": "Migrated remaining app dock and panel tabs to in-content chips across React and native renderers. Chromium, surface fixtures and isolated native geometry passed. Full native suites were blocked in a dependency and on host capacity. See app-chip-audit.md.",
   "goal": "🎯runningframework",
   "sessions": [
     "467708bf-7ed2-4a9b-9055-8ee851147b57",
-    "9eb0b10c-f6af-40a3-8530-273beb29ffb8"
+    "9eb0b10c-f6af-40a3-8530-273beb29ffb8",
+    "2bed72cd-4299-4b9d-8aca-659a4e612f78"
   ],
   "interactions": [
     {
@@ -2508,6 +2509,24 @@
           "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 00:09:11",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "prompt": "Audit remaining exterior application chips and window tabs"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 01:47:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Migrated remaining app dock and panel tabs to in-content chips across React and native renderers. Chromium, surface fixtures and isolated native geometry passed. Full native suites were blocked in a dependency and on host capacity. See app-chip-audit.md."
     }
   ]
 }

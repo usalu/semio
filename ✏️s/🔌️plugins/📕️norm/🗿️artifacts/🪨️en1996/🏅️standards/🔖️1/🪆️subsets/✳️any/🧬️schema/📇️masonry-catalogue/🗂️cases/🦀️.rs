@@ -12,7 +12,8 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
 
 /// 🧾 The evaluator input of a design case.
 pub fn case_input(annex: AnnexChoice, case: &DesignCase) -> Case {
-    let mut input = Case::new(&case.id, annex);
+    let subject = case.subject();
+    let mut input = Case::new(&case.id, annex).bound(&subject.entity_id, &subject.path, subject.label);
     input.num.extend(case.values.numbers.iter().map(|(key, value)| (key.clone(), *value)));
     input.text.extend(case.values.texts.iter().map(|(key, value)| (key.clone(), value.clone())));
     for spec in super::case_inputs::VOCABULARY.iter().filter(|spec| spec.kind == design_case::InputKind::Vector) {

@@ -58,6 +58,9 @@ mod tests_appends_drawing_2;
 #[cfg(test)]
 #[path = "🧹delete-drawing/🧪️tests/🚫️removes-drawing-1/🦀️.rs"]
 mod tests_removes_drawing_1;
+#[cfg(test)]
+#[path = "🧪️tests/🔬️outcome-vectors/🦀️.rs"]
+mod tests_outcome_vectors;
 #[path = "."]
 pub mod standards {
     #[path = "."]

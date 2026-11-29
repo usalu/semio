@@ -135,19 +135,19 @@ export async function applyGcYieldingV1(root:string,plan:GcPlanV1,nowMs:number,o
 }
 
 /** 🌱️ What a collection removed: lanes, lane incremental sets, the incremental sessions of the build and target directories, the stale build units and the cache entries that are stale against the synchronized tree. */
-export type GcAppliedV1={lanes:number;incremental:number;sessions:number;units:number;targets?:number;retired?:number;temporaries?:number};
+export type GcAppliedV1={lanes:number;incremental:number;sessions:number;units:number;targets?:number;retired?:number;temporaries?:number;temporariesBytes?:number};
 
-/** 🚰️ Collects once at a time: a second collector finds the claim taken and reports `running` instead of racing the first. Under need the compiler temporaries of every lane go first (garbage no compiler reads, no rebuild cost; kept while space is plentiful, debuggers read them), then the incremental sessions of every build, target and lane directory of the image go first (lock-aware, least recently used first, they regrow within hours), then lanes and objects are planned on what the image looks like afterwards. `demandBytes` is what waiting compiles need freed beyond the water marks: it raises the need of every stage, and the stages stop as soon as it is met. */
+/** 🚰️ Collects once at a time: a second collector finds the claim taken and reports `running` instead of racing the first. Under need the compiler temporaries of every lane go first (garbage no compiler reads, no rebuild cost; while space is plentiful only the files untouched for the stale age go, debuggers read the younger ones), then the incremental sessions of every build, target and lane directory of the image go first (lock-aware, least recently used first, they regrow within hours), then lanes and objects are planned on what the image looks like afterwards. `demandBytes` is what waiting compiles need freed beyond the water marks: it raises the need of every stage, and the stages stop as soon as it is met. */
 export async function collectGarbageSingleFlightV1(root:string,capacityBytes:number,options:Readonly<{signal?:AbortSignal;progress?:(done:number,total:number)=>void;nowMs?:number;report?:IncrementalReportV1;volume?:(root:string,capacityBytes:number)=>VolumeFactsV1;demandBytes?:number}>={}):Promise<{running:true}|{running:false;plan:GcPlanV1;applied:GcAppliedV1}>{
  const measure=options.volume??measureVolumeV1,claim=tryClaimWithBallastV1(join(root,layout.locks),policy.collectorClaim);if(!claim)return{running:true};
  try{
   capacityBytes=gcCapacityBytesV1(root,capacityBytes);
-  const nowMs=options.nowMs??Date.now(),demand=Math.max(0,options.demandBytes??0),start=measure(root,capacityBytes),images=measureUnitImagesV1(root);let sessions=0,units=0,targets=0,retired=0,temporaries=0;
+  const nowMs=options.nowMs??Date.now(),demand=Math.max(0,options.demandBytes??0),start=measure(root,capacityBytes),images=measureUnitImagesV1(root);let sessions=0,units=0,targets=0,retired=0,temporaries=0,temporariesBytes=0;
   if(basename(root)==="u")retired=await retireLocalStaleUnitsV1(root,nowMs,options.signal);
   if(basename(root)==="u")pruneSpillObjectsV1(root,{nowMs});
   if(basename(root)==="u"){
    const before=start,need=Math.max(gcNeedBytesV1(before.volumeBytes,before.freeBytes),before.imageNeedBytes??0,demand);
-   if(need>0)temporaries=(await collectTemporariesV1(root,{dryRun:false,needBytes:()=>need,satisfied:()=>measure(root,capacityBytes).freeBytes-before.freeBytes>=need,signal:options.signal,progress:options.progress,report:options.report})).removedFiles;
+   const swept=await collectTemporariesV1(root,{dryRun:false,pressure:need>0,needBytes:()=>need,satisfied:()=>measure(root,capacityBytes).freeBytes-before.freeBytes>=need,signal:options.signal,progress:options.progress,report:options.report});temporaries=swept.removedFiles;temporariesBytes=swept.freedBytes;
    const result=await collectIncrementalV1(dirname(root),{dryRun:false,volumeBytes:before.volumeBytes,needBytes:()=>Math.max(0,need-Math.max(0,measure(root,capacityBytes).freeBytes-before.freeBytes)),satisfied:()=>need>0&&measure(root,capacityBytes).freeBytes-before.freeBytes>=need,nowMs,signal:options.signal,report:options.report});
    sessions=result.removed.length;
    const middle=measure(root,capacityBytes),remaining=Math.max(gcNeedBytesV1(middle.volumeBytes,middle.freeBytes),middle.imageNeedBytes??0,demand-(middle.freeBytes-before.freeBytes)),stamp=join(root,policy.unitStamp);let last=0;try{last=statSync(stamp).mtimeMs;}catch{}
@@ -159,7 +159,7 @@ export async function collectGarbageSingleFlightV1(root:string,capacityBytes:num
    const settled=measure(root,capacityBytes),stillNeeded=Math.max(gcNeedBytesV1(settled.volumeBytes,settled.freeBytes),settled.imageNeedBytes??0,demand-(settled.freeBytes-before.freeBytes));
    if(stillNeeded>0)targets=(await collectStaleTargetsV1(dirname(root),{dryRun:false,needBytes:()=>stillNeeded,satisfied:()=>measure(root,capacityBytes).freeBytes-settled.freeBytes>=stillNeeded,signal:options.signal,report:options.report})).removed.length;
   }
-  const measured=measureGcV1(root,capacityBytes,nowMs,measure),plan=planGcV1({...measured,demandBytes:Math.max(0,demand-(measured.freeBytes-start.freeBytes))}),applied={...await applyGcYieldingV1(root,plan,nowMs,options),sessions,units,targets,retired,temporaries};recordEvictionV1(root,{sessions,units,retired});
+  const measured=measureGcV1(root,capacityBytes,nowMs,measure),plan=planGcV1({...measured,demandBytes:Math.max(0,demand-(measured.freeBytes-start.freeBytes))}),applied={...await applyGcYieldingV1(root,plan,nowMs,options),sessions,units,targets,retired,temporaries,temporariesBytes};recordEvictionV1(root,{sessions,units,retired});
   await pruneAdmissionsV1(root,nowMs,{retentionMs:policy.admissionRetentionMilliseconds,temporaryMs:policy.admissionTemporaryMilliseconds,maximumBytes:Math.floor(capacityBytes*policy.admissionShare)},options.signal);
   return{running:false,plan,applied};
  }finally{claim.release();ensureBallastV1(root);}

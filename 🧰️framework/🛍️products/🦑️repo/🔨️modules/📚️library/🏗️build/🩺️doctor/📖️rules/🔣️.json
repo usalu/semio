@@ -1152,6 +1152,34 @@
       }
     }
   },
+  "caches.remote-retention-low": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "percent",
+      "puts",
+      "threshold"
+    ],
+    "title": {
+      "en": "The remote cache keeps only {percent} % of what it is given",
+      "de": "Der Remote-Cache behält nur {percent} % dessen, was er bekommt"
+    },
+    "detail": {
+      "en": "Of the {puts} entries put in the last 24 hours only {percent} % are still stored, below the {threshold} % the policy asks for: the next builds find less than they should.",
+      "de": "Von den {puts} Einträgen der letzten 24 Stunden sind nur noch {percent} % gespeichert, weniger als die {threshold} %, die die Richtlinie verlangt: die nächsten Builds finden weniger, als sie sollten."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo remote-cache status --text",
+      "note": {
+        "en": "Shows the drops by reason and what the budget funds; `repo cache verify --remote` lists entries whose blobs are gone.",
+        "de": "Zeigt die Abwürfe nach Grund und was das Budget finanziert; `repo cache verify --remote` listet Einträge, deren Blobs fehlen."
+      }
+    }
+  },
   "processes.orphan": {
     "area": "processes",
     "owner": "processes",
@@ -1208,6 +1236,49 @@
       "note": {
         "en": "Check what the process waits for; stop it if it is stuck so the queue moves.",
         "de": "Prüfen, worauf der Prozess wartet; hängt er, ihn beenden, damit die Warteschlange vorankommt."
+      }
+    }
+  },
+  "replica.backlog": {
+    "area": "replica",
+    "owner": "replica",
+    "severities": ["warn"],
+    "data": ["origin", "events", "bound", "source", "share"],
+    "title": {
+      "en": "Replica {origin} is {events} events behind (bound {bound})",
+      "de": "Replikat {origin} liegt {events} Ereignisse zurück (Grenze {bound})"
+    },
+    "detail": {
+      "en": "The busiest source of the events it still has to read is {source} with {share} percent. A replica that stays behind applies old state to its worktree.",
+      "de": "Die aktivste Quelle der Ereignisse, die es noch lesen muss, ist {source} mit {share} Prozent. Ein Replikat, das zurückbleibt, wendet alten Zustand auf sein Arbeitsverzeichnis an."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo fleet status --section=findings",
+      "note": {
+        "en": "Lists every replica behind the bound with its busiest source; wait for it to catch up or ask the owner of that source to move its files.",
+        "de": "Listet jedes Replikat über der Grenze mit seiner aktivsten Quelle auf; warte, bis es aufholt, oder bitte den Eigentümer dieser Quelle, seine Dateien zu verschieben."
+      }
+    }
+  },
+  "replica.tool-output": {
+    "area": "replica",
+    "owner": "ticket",
+    "severities": ["info"],
+    "data": ["path", "megabytes", "rewrites", "hours", "folder"],
+    "title": {
+      "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times)",
+      "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal neu geschrieben)"
+    },
+    "detail": {
+      "en": "It was rewritten {rewrites} times in {hours} h and every rewrite is replicated to every machine. Move it to a folder named {folder}, which is never replicated.",
+      "de": "Es wurde in {hours} h {rewrites} Mal neu geschrieben und jede Fassung wird auf jede Maschine repliziert. Verschiebe es in einen Ordner namens {folder}, der nie repliziert wird."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Ask the author of the ticket to move the file to the generated folder of the ticket.",
+        "de": "Bitte den Autor des Tickets, die Datei in den generated-Ordner des Tickets zu verschieben."
       }
     }
   },
@@ -1488,6 +1559,60 @@
       "note": {
         "en": "Measures the whole library again (takes minutes).",
         "de": "Misst die ganze Bibliothek neu (dauert Minuten)."
+      }
+    }
+  },
+  "caches.remote-retention-unfunded": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "fundedHours",
+      "minimumHours"
+    ],
+    "title": {
+      "en": "The remote cache budget funds only {fundedHours} h, below the {minimumHours} h minimum age",
+      "de": "Das Budget des Remote-Caches finanziert nur {fundedHours} h, weniger als das Mindestalter von {minimumHours} h"
+    },
+    "detail": {
+      "en": "At the measured put volume the blob bound keeps {fundedHours} hours of entries, fewer than the {minimumHours} hours the retention law asks for: the store evicts the oldest entries below the minimum age and keeps accepting writes, so the next builds find less than they should.",
+      "de": "Beim gemessenen Put-Volumen hält die Blob-Grenze {fundedHours} Stunden an Einträgen, weniger als die {minimumHours} Stunden, die das Aufbewahrungsgesetz verlangt: der Speicher verdrängt die ältesten Einträge unter dem Mindestalter und nimmt weiter Schreibvorgänge an, die nächsten Builds finden daher weniger, als sie sollten."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo remote-cache status --text",
+      "note": {
+        "en": "Shows the funded hours against the minimum age; free host space or lower the put volume to fund it.",
+        "de": "Zeigt die finanzierten Stunden gegen das Mindestalter; Host-Platz freigeben oder das Put-Volumen senken, um es zu finanzieren."
+      }
+    }
+  },
+  "caches.sidecar-code-stale": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "role",
+      "minutes"
+    ],
+    "title": {
+      "en": "The {role} sidecar has run old code for {minutes} min",
+      "de": "Der Sidecar {role} läuft seit {minutes} min mit altem Code"
+    },
+    "detail": {
+      "en": "The code of the {role} role on disk differs from the code it runs since {minutes} minutes, longer than the 15 minutes every role needs to reload after the first edit: its restart or hand-over did not complete, so fixes that landed are not in force on this machine.",
+      "de": "Der Code der Rolle {role} auf der Platte weicht seit {minutes} Minuten von dem ab, den sie ausführt, länger als die 15 Minuten, die jede Rolle nach der ersten Änderung zum Neuladen braucht: ihr Neustart oder ihre Übergabe wurde nicht fertig, gelandete Korrekturen gelten auf dieser Maschine daher noch nicht."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo fleet status",
+      "note": {
+        "en": "Shows the state of the fleet; a role that runs old code restarts at its next quiet moment (the cache role hands over without a gap).",
+        "de": "Zeigt den Zustand der Flotte; eine Rolle mit altem Code startet im nächsten ruhigen Moment neu (die Cache-Rolle übergibt ohne Lücke)."
       }
     }
   }

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "feature.extrudeWireToSolid",
   "version": "1.0.0",
-  "label": "ExtrudeWireToSolid",
+  "label": {
+    "native": { "en": "Extrude Wire To Solid", "de": "Kantenzug zum Volumenkörper extrudieren" },
+    "reuse": { "en": "Extrude Wire To Solid", "de": "Kantenzug zum Volumenkörper extrudieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

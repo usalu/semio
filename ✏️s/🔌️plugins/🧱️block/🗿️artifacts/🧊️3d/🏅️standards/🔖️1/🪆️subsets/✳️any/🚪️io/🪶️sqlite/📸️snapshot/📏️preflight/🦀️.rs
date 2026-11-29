@@ -1,5 +1,5 @@
 //! 📏️ Complete semantic cells and exact canonical wire borrow the actual retained owner.
-use crate::snapshot::*;
+use crate::sqlite_snapshot::*;
 use semio_framework_value::ValueRefusalKind;
 #[path="🫳️borrowed/🦀️.rs"]mod borrowed;
 pub(crate)fn check(value:&Block3dSnapshot,encoding:SnapshotEncoding,control:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{
@@ -12,8 +12,8 @@ pub(crate)fn check(value:&Block3dSnapshot,encoding:SnapshotEncoding,control:&mut
   let mut native=allocation.encode(remaining,&mut progress);
   let result=(||{
    let body=match encoding{
-    SnapshotEncoding::Text=>semio_framework_dsl_record::measure_print_borrowed(value,&crate::snapshot::preflight::borrowed::spec(),usize::MAX,&mut native)?,
-    SnapshotEncoding::Binary=>{let mut options=store::os_pack::record::EncodeOptions::default();options.limits.max_file_len=u64::MAX;store::os_pack::record::measure_document_borrowed(value,&crate::snapshot::preflight::borrowed::spec(),&options,&mut native)?},
+    SnapshotEncoding::Text=>semio_framework_dsl_record::measure_print_borrowed(value,&crate::sqlite_snapshot::preflight::borrowed::spec(),usize::MAX,&mut native)?,
+    SnapshotEncoding::Binary=>{let mut options=store::os_pack::record::EncodeOptions::default();options.limits.max_file_len=u64::MAX;store::os_pack::record::measure_document_borrowed(value,&crate::sqlite_snapshot::preflight::borrowed::spec(),&options,&mut native)?},
    };
    if body>maximum{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"exact canonical native wire exceeds caller file limit"))}Ok(())
   })();(result,native.owned_bytes())

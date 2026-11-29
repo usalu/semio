@@ -1,0 +1,19 @@
+[
+  {"op": "loft", "scale": "50", "solid": "sleeve-l", "z": {"elevation": 0.4995, "plan": 4.4995}},
+  {"op": "loft", "scale": "100", "solid": "boot-r", "like": "shoe-r", "z": {"elevation": 2.0995, "front": 1.0995, "plan": 0.9995}},
+  {"op": "trace", "scale": "50", "view": "plan", "id": "upper-arm-r", "bone": "upper-arm-r", "solids": ["sleeve-r"]},
+  {"op": "loft", "scale": "50", "solid": "shank-r", "id": "shank-r-body", "like": "shank-r", "z": {"elevation": 2.0195, "front": 1.0195, "plan": 1.0495}},
+  {"op": "loft", "scale": "50", "solid": "buttock-l", "like": "pelvis", "z": {"elevation": 2.9995, "front": 2.9995, "plan": 2.9995}},
+  {"op": "loft", "scale": "50", "solid": "boot-r", "like": "shoe-r", "z": {"elevation": 2.0995, "front": 1.0995, "plan": 0.9995}},
+  {"op": "loft", "scale": "50", "solid": "vest"},
+  {"op": "loft", "scale": "50", "solid": "shirt", "like": "torso", "z": {"elevation": 3.8995, "front": 3.8995, "plan": 3.8995}},
+  {"op": "loft", "scale": "50", "solid": "hand-r"},
+  {"op": "loft", "scale": "50", "solid": "thumb-r-0", "z": {"elevation": 7.1995}},
+  {"op": "loft", "scale": "50", "solid": "finger-r-0b", "z": {"elevation": 7.1995}},
+  {"op": "loft", "scale": "50", "solid": "finger-r-0c", "z": {"elevation": 7.1995}},
+  {"op": "loft", "scale": "50", "solid": "thenar-r", "z": {"elevation": 7.1995}},
+  {"op": "loft", "scale": "50", "solid": "finger-r-1b", "z": {"elevation": 7.1995}},
+  {"op": "trace", "scale": "50", "view": "elevation", "id": "thumb-r-1", "bone": "hand-r", "solids": ["thumb-r-1", "thumb-r-0", "finger-r-0a", "finger-r-0b", "hand-r"], "like": "hand-r", "z": 7.1996},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: sleeve-l, shank-r-body, buttock-l, boot-r, vest, shirt, hand-r, thumb-r-0, finger-r-0b, finger-r-0c, thenar-r, finger-r-1b. Drawn as the outline of their body solids in the default pose: upper-arm-r (plan), thumb-r-1 (side elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: sleeve-l, shank-r-body, buttock-l, boot-r, vest, shirt, hand-r, thumb-r-0, finger-r-0b, finger-r-0c, thenar-r, finger-r-1b. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: upper-arm-r (Grundriss), thumb-r-1 (Seitenansicht)."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: boot-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-r."}
+]

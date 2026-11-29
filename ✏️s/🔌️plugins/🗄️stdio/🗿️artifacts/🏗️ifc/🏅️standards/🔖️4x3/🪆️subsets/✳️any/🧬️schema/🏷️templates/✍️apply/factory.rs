@@ -10,10 +10,10 @@ use semio_plugin::{
 };
 
 pub const PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: APPLY_TEMPLATE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] }];
-pub fn action() -> semio_plugin::ActionDefinition {
-    use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind};
+pub fn command() -> semio_plugin::CommandDefinition {
+    use semio_plugin::{ActionArgDef, ActionArgOption, ActionKind, CommandDefinition};
     use semio_ui_locale::LocalizedLabel;
-    ActionDefinition::bounded_catalog(APPLY_TEMPLATE_ACTION, LocalizedLabel::native("Apply Released Template", "Veröffentlichtes Template anwenden"), ActionKind::Mutation).with_args(vec![
+    CommandDefinition::bounded_catalog(APPLY_TEMPLATE_ACTION, LocalizedLabel::native("Apply Released Template", "Veröffentlichtes Template anwenden"), "document", ActionKind::Mutation).with_args(vec![
         ActionArgDef::select("template", LocalizedLabel::native("Template", "Template"), crate::templates::ifc4x3_template_catalog().templates.iter().map(|template| ActionArgOption::new(template.name, LocalizedLabel::data(template.name))).collect()).required(),
         ActionArgDef::text("target", LocalizedLabel::native("Target Entity", "Zielelement")).required(),
         ActionArgDef::any("entries", LocalizedLabel::native("Selected Entries", "Ausgewählte Einträge")).required(),

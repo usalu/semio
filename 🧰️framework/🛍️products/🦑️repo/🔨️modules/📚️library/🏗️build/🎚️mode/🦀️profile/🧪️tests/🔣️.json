@@ -463,6 +463,27 @@
       "lto": "off"
     },
     {
+      "name": "prototype-norm-component-closure",
+      "request": {
+        "version": 1,
+        "mode": "prototype",
+        "target": "wasm32-wasip2",
+        "producer": "artifact",
+        "operation": "build",
+        "compositions": [
+          "semio-hub-norm-component",
+          "semio-hub-norm-energy-component",
+          "semio-hub-norm-eurocode-component",
+          "semio-hub-norm-eurocode-materials-component",
+          "semio-hub-norm-eurocode-structural-component"
+        ]
+      },
+      "role": "component",
+      "optLevel": "s",
+      "debug": 0,
+      "lto": "off"
+    },
+    {
       "name": "prototype-browser-canvas",
       "request": {
         "version": 1,

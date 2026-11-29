@@ -95,6 +95,8 @@ impl NativeSnapshotFailure{
  pub fn with_settlement_refusal(mut self,error:ValueError)->Result<Self,(Self,ValueError)>{if self.settlement_refusal.is_some(){return Err((self,error))}self.settlement_refusal=Some(error);Ok(self)}
  pub fn kind(&self)->ValueRefusalKind{self.primary_value().map_or(ValueRefusalKind::InvalidValue,|error|error.kind)}
  pub fn message(&self)->&str{self.primary_value().map_or("original native snapshot refused",|error|error.message.as_ref())}
+ /// 📤️ Projects the primary refusal and enclosing progress while preserving its borrowed literal message.
+ pub fn to_value_error(&self)->ValueError{self.primary_value().cloned().unwrap_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"original native snapshot refused")).with_retained_progress(self.progress)}
  fn primary_value(&self)->Option<&ValueError>{self.cause.as_ref().and_then(|cause|match cause{NativeSnapshotCause::Value(error)=>Some(error),NativeSnapshotCause::Receiving(error)=>receiving_primary(error),NativeSnapshotCause::Retirement(error)=>retirement_primary(error)}).or_else(||self.encode_effect.as_ref().and_then(encode_effect_primary)).or_else(||self.allocation.as_ref().and_then(NativeSnapshotAllocationFailure::primary)).or(self.receipt_refusal.as_ref()).or(self.context_refusal.as_ref()).or(self.work_refusal.as_ref()).or(self.settlement_refusal.as_ref())}
  /// 🧾️ Adopts the first failed receipt after its caller has cut further validation.
  pub fn with_receipt_refusal(mut self,error:ValueError)->Self{assert!(self.receipt_refusal.is_none(),"native failure already owns its first receipt refusal");self.receipt_refusal=Some(error);self}

@@ -1,6 +1,6 @@
 //! 📶️ order an engineer builds a model (geometry, then restraints, then actions, then the properties
 //! 📄️ Fem3d play app panel — the artifact tree (outliner): every document entity as one row, in the
-//! they reference, then the analysis settings).
+//! they reference).
 //!
 //! 🕹️ The tree is bound to the framework-owned `"fem3d"` interaction domain and every row's key is
 //! the RAW entity id, so a row click, a viewport pick and the inspector address the one selection.
@@ -14,8 +14,6 @@
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_target;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_load_target;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::Fem3dInteractionSnapshot;
-use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_ANALYSIS_ID;
-use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ANALYSIS;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_LOAD;
@@ -67,8 +65,8 @@ pub const BODY_KEY: &str = "fem3d.play.artifact";
 /// 🌳️ Id namespace every section key is minted under; row keys stay RAW entity ids.
 pub const TREE_NAMESPACE: &str = "fem3d-play-artifact";
 /// 🧾️ Sections this tree assembles, in order — nodes, elements, solids, supports, load cases,
-/// combinations, materials, sections, analysis.
-pub const SECTIONS: usize = 9;
+/// combinations, materials, sections.
+pub const SECTIONS: usize = 8;
 /// 🎯️ Ids the builder records as selected/hovered — one `UiFixedList`, so a wider selection marks
 /// its first page rather than refusing the whole render.
 pub const MARKED_IDS_LIMIT: usize = semio_ui_contract::UI_FIXED_LIST_ITEMS;
@@ -188,18 +186,6 @@ pub fn fem3d_material_label(material: &FemMaterial) -> String {
 pub fn fem3d_section_label(section: &FemSection) -> String {
     format!("{} · A {} m² · Iy {} m⁴", section.name, fem3d_scalar(section.area), fem3d_scalar(section.iy))
 }
-
-pub fn fem3d_analysis_description(document: &Fem3dSnapshot, labels: &Fem3dLabels) -> String {
-    format!(
-        "{} {} · {} {} · {} {}",
-        labels.modal_count.as_str(),
-        document.analysis.modal_count,
-        labels.buckling_count.as_str(),
-        document.analysis.buckling_count,
-        labels.deformation_scale.as_str(),
-        fem3d_scalar(document.analysis.deformation_scale)
-    )
-}
 //#endregion 🔖️Formatting
 
 //#region 🔖️Rows
@@ -213,7 +199,7 @@ fn entity_item(id: &str, granularity: &str, label: &str, description: &LabelText
     entity_item_text(id, granularity, label, description.as_str(), icon, dimmed)
 }
 
-/// 🌳️ [`entity_item`] with a description that is data (the analysis settings summary) rather than a label.
+/// 🌳️ [`entity_item`] with a description that is data rather than a label.
 fn entity_item_text(id: &str, granularity: &str, label: &str, description: &str, icon: &str, dimmed: bool) -> UiAssemblyResult<ui::TreeItemBuilder> {
     let identity = if granularity == FEM3D_GRANULARITY_LOAD {
         let segments = protocol::wire::decode_scoped_identity(id).map_err(|_| capacity_error("fem3d load identity refused"))?;
@@ -271,7 +257,6 @@ pub fn marked_ids(ids: &[String]) -> Vec<String> {
 /// materialises only the slice the host is looking at and stamps its own `total`.
 pub fn build_artifact_tree(document: &Fem3dSnapshot, interaction: &Fem3dInteractionSnapshot, labels: &Fem3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let placeholder = ui_label(labels.none.as_str())?;
-    let analysis = [fem3d_analysis_description(document, labels)];
     let nodes: Vec<&FemNode> = document.nodes.iter().collect();
     let materials: Vec<&FemMaterial> = document.materials.iter().collect();
     PanelTreeBuilder::new(TREE_NAMESPACE)?
@@ -361,9 +346,6 @@ pub fn build_artifact_tree(document: &Fem3dSnapshot, interaction: &Fem3dInteract
             |section| entity_row(&section.id, FEM3D_GRANULARITY_SECTION, &fem3d_section_label(section), &labels.section, "beam", false),
             placeholder,
         )?
-        .window_section(windows, &format!("{TREE_NAMESPACE}.analysis"), Some(ui_label(labels.analysis.as_str())?), false, &analysis, |description| {
-            entity_item_text(FEM3D_ANALYSIS_ID, FEM3D_GRANULARITY_ANALYSIS, labels.analysis.as_str(), description, "settings-2", false)?.default_open(false).try_build().map_err(|_| capacity_error("fem3d analysis row admission failed"))
-        })?
         .interaction_domain(FEM3D_PLAY_CONTROLLER_ID, FEM3D_INTERACTION_DOMAIN)?
         .selected(marked_ids(&interaction.selected_ids))?
         .highlighted(marked_ids(&interaction.hovered_ids))?

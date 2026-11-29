@@ -256,8 +256,9 @@ describe("framework renderer hosts", () => {
       return {
         id: row.appId,
         actions: [],
+        commands: [{ id: SAVE_ARTIFACT_FILE_ACTION_ID, args }, { id: OPEN_ARTIFACT_FILE_ACTION_ID, args }],
         io: { exportFormats: [row.formatKind], importFormats: [row.formatKind] },
-        windowKinds: [{ actions: [{ id: SAVE_ARTIFACT_FILE_ACTION_ID, args }, { id: OPEN_ARTIFACT_FILE_ACTION_ID, args }] }],
+        windowKinds: [{ actions: [] }],
       } as unknown as AppDefinition;
     };
     for (const row of naturalFileLifecycleFixture.formats) {

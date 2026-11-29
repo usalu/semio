@@ -172,6 +172,10 @@
             "verb": {
               "type": "string"
             },
+            "command": {
+              "const": true,
+              "description": "The verb is a whole-artifact command (a footer command row), not a window action (an Actions pane row)."
+            },
             "args": {
               "type": "object",
               "additionalProperties": {

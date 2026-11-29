@@ -56,6 +56,7 @@ staffage_motion = _staffage.staffage_motion
 staffage_height = _staffage.staffage_height
 staffage_width = _staffage.staffage_width
 staffage_parts = _staffage.staffage_parts
+staffage_strokes = _staffage.staffage_strokes
 ensure_casts = _staffage.ensure_casts
 resolve = _staffage.resolve
 bind_staffage = _staffage.bind_staffage
@@ -304,18 +305,15 @@ _WATT_UNITS: dict[str, str] = {"sun": "W/m²"}
 _WATT_RATES: dict[str, float] = {"laptop": 6.0, "toaster": 60.0, "heater": 180.0, "person": 1.0, "seated": 1.0}
 
 
-def lamella_faces(polygons: dict[str, np.ndarray]) -> list[tuple[np.ndarray, np.ndarray]]:
+def lamella_faces(strokes: dict[str, np.ndarray]) -> list[tuple[np.ndarray, np.ndarray]]:
     """🪭 Sun-facing face of each lamella of a blind cast as (outer end, inner end), ordered by slat index from top to bottom.
 
-    @see ../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamella polygons are read from this cast
+    A lamella is the open stroke of its profile; the face is the run between its two lips (the ends curled away from the flat), left end first.
+
+    @see ../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamellae are read from this asset (`staffage_strokes`)
     """
-    faces = []
-    for _, polygon in sorted(polygons.items(), key=lambda item: int(item[0].rsplit("-", 1)[1])):
-        edges = sorted(((polygon[i], polygon[(i + 1) % len(polygon)]) for i in range(len(polygon))),
-                       key=lambda edge: -float(np.linalg.norm(edge[1] - edge[0])))[:2]
-        upper = max(edges, key=lambda edge: edge[0][1] + edge[1][1])
-        faces.append(tuple(sorted(upper, key=lambda point: float(point[0]))))
-    return faces
+    return [tuple(sorted((stroke[1], stroke[-2]), key=lambda point: float(point[0])))
+            for _, stroke in sorted(strokes.items(), key=lambda item: int(item[0].rsplit("-", 1)[1]))]
 
 
 ROOM_HEIGHT_M = 2.5

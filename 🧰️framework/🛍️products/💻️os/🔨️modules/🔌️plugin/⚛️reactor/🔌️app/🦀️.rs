@@ -156,7 +156,8 @@ pub trait PluginApp: Send + 'static {
     /// 🧬️ Compiler-derived concrete `ArtifactApp` identity used by fail-closed tool proof admission.
     async fn tool_owner_witness(&self) -> ToolOwnerWitness;
     async fn tool_public_contracts(&self) -> Vec<ArtifactToolPublicContract>;
-    /// 📬️ Advances at most one typed-operation store or host publication unit.
+    /// 📬️ Advances at most one typed-operation store or host publication unit. The first poll
+    /// returns immediately. The instance retains any work that needs another publication unit.
     async fn advance_typed_operation_publication(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
     /// 🧾️ Returns one exact preparation receipt without deriving work from its checkpoint.
     fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)>;
@@ -538,6 +539,8 @@ pub trait PluginApp: Send + 'static {
     /// 📨️ The original staged input lends its stationary donor to one retained controller work owner.
     /// 🛂️ Admit only the auxiliary body declared by the captured action and actual window.
     fn staged_action_matches(&self,_action:&str,_body:&str,_view:&ViewModel)->bool{false}
+    /// 📜️ The declared app definition the fixture laws judge a rendered body against; `None` when the app was built without one.
+    fn fixture_app_definition(&self)->Option<&semio_framework::AppDefinition>{None}
     /// 🧷️ Identify only render work retained under this exact original caller.
     fn render_work_request_owned(&mut self,_cx:&semio_framework_job::StepContext<'_>)->bool{false}
     fn receive_render_work_request(&mut self,_body_key:&str,_request:&mut Option<semio_framework::action_staging::StagedFormRequest>,_view:&ViewModel,_cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"staging.render-request-unsupported").into())}

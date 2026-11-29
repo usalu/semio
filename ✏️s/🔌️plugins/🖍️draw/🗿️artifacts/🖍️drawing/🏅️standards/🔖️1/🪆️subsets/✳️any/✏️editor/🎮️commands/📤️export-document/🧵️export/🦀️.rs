@@ -1,5 +1,6 @@
 //! 📤️ Registered captured serializers publish through the existing sealed download completion.
-use crate::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_EXPORT_PUBLICATION_CONTRACTS, DRAWING_EXPORT_TOOL_IDS, DrawingCommand, DrawingPlayApp};
+use crate::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_EXPORT_PUBLICATION_CONTRACTS, DRAWING_EXPORT_TOOL_IDS};
+use semio_plugin::ArtifactApp;
 use semio_s_artifact_draw_drawing_editor_commands::export_document;
 use semio_plugin::retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep};
 use semio_plugin::app::{ArtifactDownloadOutput,ArtifactOutputChunks};
@@ -10,9 +11,10 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;
 use semio_framework::Fault;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
-type App=semio_plugin::EditorApp<DrawingPlayApp>;
+/// 🔌️ Reads the typed export payload out of the owning app's command, so the app's command enum stays outside this crate.
+pub type ExportExtractor=for<'a> fn(&'a dyn std::any::Any)->Option<&'a export_document::ExportDocument>;
 const OUTPUT_LIMIT:usize=ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
-pub(super) const EXECUTION_CONTRACT: semio_framework::ToolExecutionContract =
+pub const EXECUTION_CONTRACT: semio_framework::ToolExecutionContract =
     semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 1, OUTPUT_LIMIT, 7_500, 1, 1);
 const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
 const ENCODING:&str="base64";
@@ -98,9 +100,9 @@ impl<'a> Header<'a> {
 }
 #[derive(semio_framework_value::RetireOwned)]
 struct DownloadOwners{chunks:Option<ArtifactOutputChunks>,raw:Option<OwnedSerializerOutput>,pending_page:Option<Vec<u8>>,filename:String,mime:String,metadata:Option<((ArtifactDialect,ArtifactDialect),DslValue)>,refusal:Option<ValueError>}
-pub struct Work{read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,request:Option<OwnedSerializerRequest>,job:Option<Box<dyn OwnedSerializerJob>>,download:ControlledRetirement<DownloadOwners>,phase:&'static str,page:usize,cursor:usize,complete:bool,closing:bool}
+pub struct Work{extract:ExportExtractor,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,request:Option<OwnedSerializerRequest>,job:Option<Box<dyn OwnedSerializerJob>>,download:ControlledRetirement<DownloadOwners>,phase:&'static str,page:usize,cursor:usize,complete:bool,closing:bool}
 impl Work{
- pub fn new()->Self{let download=ControlledRetirement::new(DownloadOwners{chunks:None,raw:None,pending_page:None,filename:String::new(),mime:String::new(),metadata:None,refusal:None}).unwrap_or_else(|_|unreachable!());Self{read:None,read_close:None,request:None,job:None,download,phase:"header",page:0,cursor:0,complete:false,closing:false}}
+ pub fn new(extract:ExportExtractor)->Self{let download=ControlledRetirement::new(DownloadOwners{chunks:None,raw:None,pending_page:None,filename:String::new(),mime:String::new(),metadata:None,refusal:None}).unwrap_or_else(|_|unreachable!());Self{extract,read:None,read_close:None,request:None,job:None,download,phase:"header",page:0,cursor:0,complete:false,closing:false}}
  fn header<'a>(&self, payload: &'a export_document::ExportDocument, buffer: &'a mut [u8; export_document::EXPORT_STEM_BYTES]) -> Result<Header<'a>, ValueError> {
   let source = self.read.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export source read missing"))?;
   Header::new(payload, export_document::export_stem_in(source.get(), buffer))
@@ -123,7 +125,7 @@ impl Work{
   result?;
   Ok(true)
  }
- fn handoff(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, semio_framework_job::OriginalTurnFailure> {
+ fn handoff<A: ArtifactApp>(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
   if !cx.retained_work_can_enter(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }) {
    return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" });
   }
@@ -200,16 +202,16 @@ impl Work{
  fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))||self.request.as_ref().is_some_and(|request|request.source.commit_authority_matches(generation,revision))||self.job.as_ref().is_some_and(|job|job.source_authority_matches(generation,revision))}
  pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if self.request.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<OwnedSerializerRequest>(),depth:1,..Default::default()});}if !self.download.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:self.download.next_copy_byte_demand()?,capacity_bytes:self.download.next_capacity_byte_demand(body)?,release_bytes:self.download.next_release_byte_demand()?,depth:self.download.next_depth_demand()?});}if let Some(job)=&self.job{if let Some(release_bytes)=job.terminal_frame_release_bytes(){return Ok(semio_framework_value::RetirementDemand{release_bytes,depth:1,..Default::default()});}return Ok(semio_framework_value::RetirementDemand{copy_bytes:job.next_close_copy_byte_demand()?,capacity_bytes:job.next_close_capacity_byte_demand(body)?,release_bytes:job.next_close_release_byte_demand()?,depth:job.next_close_depth_demand()?});}if let Some(read)=&self.read_close{return store::os_store::snapshot_read::artifact_retirement_box_demands(read,body);}store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.read)}
 }
-impl ArtifactCommandWork<App> for Work{
+impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work where A::Command: 'static {
  fn tool_id(&self)->&'static str{"exportDocument"}
- fn work_demands(&self, input: &ArtifactCommandInputs<'_,App>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+ fn work_demands(&self, input: &ArtifactCommandInputs<'_,A>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
   if let Some(request) = self.request.as_ref().filter(|_| self.phase == "admit") {
    let birth = io_owned_serialization_demand(request)?;
    return Ok(semio_framework_value::RetirementDemand { capacity_bytes: birth.capacity_bytes, depth: birth.depth, ..Default::default() });
   }
   match self.phase {
    "header" if self.read.is_some() => {
-    let DrawingCommand::ExportDocument(payload) = input.command else {
+    let Some(payload) = (self.extract)(input.command) else {
      return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Drawing export command required"));
     };
     let mut stem = [0; export_document::EXPORT_STEM_BYTES];
@@ -221,15 +223,15 @@ impl ArtifactCommandWork<App> for Work{
    _ => Ok(RetirementDemand { copy_bytes: size_of::<Self>(), depth: 1, ..Default::default() }),
   }
  }
- fn extent(&self,command:&DrawingCommand,_snapshot:&DrawingSnapshot,_interaction:&protocol::InteractionState,_context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>)->Option<usize>{(!self.complete&&matches!(command,DrawingCommand::ExportDocument(_))).then_some(1)}
- fn step(&mut self,input:&ArtifactCommandInputs<'_,App>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<App>, semio_framework_job::OriginalTurnFailure> {
+ fn extent(&self,command:&A::Command,_snapshot:&A::Snapshot,_interaction:&protocol::InteractionState,_context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>)->Option<usize>{(!self.complete&&(self.extract)(command).is_some()).then_some(1)}
+ fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         if self.read.is_none()&&self.phase=="header"&&self.request.is_none()&&!self.complete&&!self.closing{self.read=input.snapshot_read.take_current(input.operation.generation,input.operation.canonical_base_revision,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:self.phase,preview:b""})}
         if self.complete || self.closing || cx.is_cancelled() { return Err(Fault::from("Drawing export cancelled or terminal").into()); }
         let generation = input.operation.generation;
         let revision = input.operation.canonical_base_revision;
         if self.phase != "handoff-fault" && !self.source_authority_matches(generation, revision) { return Err(Fault::from("Drawing export source authority changed").into()); }
         if cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" }); }
-        let DrawingCommand::ExportDocument(payload) = input.command else { return Err(Fault::from("Drawing export command required").into()); };
+        let Some(payload) = (self.extract)(input.command) else { return Err(Fault::from("Drawing export command required").into()); };
         if self.phase == "header-refused" {
             return Err(ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export header allocation refused").into());
         }
@@ -319,7 +321,7 @@ impl ArtifactCommandWork<App> for Work{
  fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
   use semio_framework_job::InteractiveJobCloseStep;
   if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
-  if self.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
+  if <Self as ArtifactCommandWork<A>>::terminal_is_empty(self) { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
   if self.request.is_none() && self.download.terminal_is_empty() {
    if let Some(job) = self.job.as_mut() {
     if job.terminal_frame_release_bytes().is_none() { return job.close_step(cx); }
@@ -369,24 +371,24 @@ impl ArtifactCommandWork<App> for Work{
  fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.close_demands(body)?.capacity_bytes)}
  fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_demands(0)?.release_bytes)}
  fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(self.close_demands(0)?.depth)}
- fn terminal_frame_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
+ fn terminal_frame_release_bytes(&self)->Option<usize>{<Self as ArtifactCommandWork<A>>::terminal_is_empty(self).then_some(size_of::<Self>())}
  fn terminal_is_empty(&self)->bool{self.closing&&self.download.terminal_is_empty()&&self.read.is_none()&&self.read_close.is_none()&&self.request.is_none()&&self.job.is_none()}
 }
 
-pub struct DrawingExportCommandJobFactory{keys:Vec<semio_framework::ToolFactoryKey>}
-impl DrawingExportCommandJobFactory{pub fn new(controller:&str)->Self{Self{keys:vec![semio_framework::ToolFactoryKey::new(controller,"exportDocument")]}}}
-impl semio_framework::ToolJobFactory for DrawingExportCommandJobFactory {
- type Payload=semio_plugin::retained_command::ArtifactRetainedCommandPayload<App>;
- type Job=semio_plugin::retained_command::ArtifactRetainedCommandJob<App>;
+pub struct DrawingExportCommandJobFactory<A>{keys:Vec<semio_framework::ToolFactoryKey>,app:std::marker::PhantomData<fn()->A>}
+impl<A> DrawingExportCommandJobFactory<A>{pub fn new(controller:&str)->Self{Self{keys:vec![semio_framework::ToolFactoryKey::new(controller,"exportDocument")],app:std::marker::PhantomData}}}
+impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_framework::ToolJobFactory for DrawingExportCommandJobFactory<A> where A::Command: 'static {
+ type Payload=semio_plugin::retained_command::ArtifactRetainedCommandPayload<A>;
+ type Job=semio_plugin::retained_command::ArtifactRetainedCommandJob<A>;
  fn keys(&self)->&[semio_framework::ToolFactoryKey]{&self.keys}
  fn payload_schema_id(&self)->&str{DRAWING_BOUNDED_PAYLOAD_SCHEMA}
  fn classification(&self)->semio_framework::InteractiveJobClassification{semio_framework::InteractiveJobClassification::Migrated}
  fn execution_contract(&self)->semio_framework::ToolExecutionContract{EXECUTION_CONTRACT}
  semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:4096,checkpoint_resume:false);
 }
-impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingExportCommandJobFactory{type Owner=App;const TOOL_IDS:&'static[&'static str]=DRAWING_EXPORT_TOOL_IDS;const DOCUMENT_SCHEMA:&'static str=DRAWING_DOCUMENT_SCHEMA;const PUBLICATION_CONTRACTS:&'static[semio_plugin::ArtifactToolPublicationContract]=DRAWING_EXPORT_PUBLICATION_CONTRACTS;}
-pub fn build(request:&mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>,output:&mut Option<semio_plugin::ErasedToolJob>,cx:&mut semio_plugin::__job::StepContext<'_>)->Result<bool,semio_plugin::__job::OriginalTurnFailure>{
- semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,DrawingCommand::command_id,4096,4096,false,|_|Work::new())
+impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_plugin::ArtifactOwnedToolJobFactory for DrawingExportCommandJobFactory<A> where A::Command: 'static {type Owner=A;const TOOL_IDS:&'static[&'static str]=DRAWING_EXPORT_TOOL_IDS;const DOCUMENT_SCHEMA:&'static str=DRAWING_DOCUMENT_SCHEMA;const PUBLICATION_CONTRACTS:&'static[semio_plugin::ArtifactToolPublicationContract]=DRAWING_EXPORT_PUBLICATION_CONTRACTS;}
+pub fn build<A: ArtifactApp<Snapshot = DrawingSnapshot>>(request:&mut Option<semio_plugin::ArtifactOwnedToolJobRequest<A>>,output:&mut Option<semio_plugin::ErasedToolJob>,cx:&mut semio_plugin::__job::StepContext<'_>,command_id:fn(&A::Command)->&'static str,extract:ExportExtractor)->Result<bool,semio_plugin::__job::OriginalTurnFailure>{
+ semio_plugin::retained_command::producer::admit_retained_tool_producer(request,output,cx,command_id,4096,4096,false,move|_|Work::new(extract))
 }
 
 #[cfg(feature = "testkit")]

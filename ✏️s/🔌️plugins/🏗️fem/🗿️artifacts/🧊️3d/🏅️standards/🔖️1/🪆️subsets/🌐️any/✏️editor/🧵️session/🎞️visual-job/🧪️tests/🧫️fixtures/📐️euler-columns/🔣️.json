@@ -1,10 +1,39 @@
 {
   "name": "euler-columns",
-  "description": "Euler column buckling load factors for a unit axial reference load; reference closed form pi^2 EI / (K L)^2, cross-checked by the stdlib script 🐍️.py beside this file (stdlib bisection on the discretised pencil).",
+  "description": "Buckling references. `columns`: Euler columns for a unit axial reference load, closed form pi^2 EI / (K L)^2 (`toleranceRelative`) and `scipyLowestFactor`, the lowest positive eigenvalue scipy.linalg.eigh gives on the discretised Euler-Bernoulli pencil of the same column (third-party oracle, script 🐍️scipy.py). `demoBucklingFactors`: the three lowest buckling factors of the bundled Demo as scipy.linalg.eigh computes them on the pencil the Rust subspace job iterates on. 🐍️.py is only our own stdlib cross-check of the assembly and is not an oracle.",
   "youngsModulus": 210000000000.0,
   "toleranceRelative": 0.01,
   "columns": [
-    {"name": "pinned-pinned", "length": 5.0, "inertia": 9.7301e-6, "elements": 8, "effectiveLengthFactor": 1.0, "fixedBeamDofs": [0, 16]},
-    {"name": "fixed-free", "length": 5.0, "inertia": 9.7301e-6, "elements": 8, "effectiveLengthFactor": 2.0, "fixedBeamDofs": [0, 1]}
-  ]
+    {
+      "name": "pinned-pinned",
+      "length": 5.0,
+      "inertia": 9.7301e-06,
+      "elements": 8,
+      "effectiveLengthFactor": 1.0,
+      "fixedBeamDofs": [
+        0,
+        16
+      ],
+      "scipyLowestFactor": 806697.2288219511
+    },
+    {
+      "name": "fixed-free",
+      "length": 5.0,
+      "inertia": 9.7301e-06,
+      "elements": 8,
+      "effectiveLengthFactor": 2.0,
+      "fixedBeamDofs": [
+        0,
+        1
+      ],
+      "scipyLowestFactor": 201668.1148223434
+    }
+  ],
+  "oracle": "SciPy 1.15.2 / NumPy 1.26.4: scipy.linalg.eigh (LAPACK sygvd)",
+  "demoBucklingFactors": [
+    251.86195812940278,
+    254.40475602020203,
+    291.24416974340943
+  ],
+  "demoOrder": 132
 }

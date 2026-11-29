@@ -26,7 +26,7 @@ import { chromeControlTabItemClass, modeDockTabClassName } from "../../🔨️mo
 import { type UiStatus } from "@semio-tech/ui-styling";
 import { type TreePanelSource } from "../🖼️Panel/🌲️tree-source/🟦️.ts";
 import { usePanelDockContext, PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
-import { type Anchor, flowFromAnchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
+import { type Anchor, anchorHorizontal, flowFromAnchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { type DropPlaceState, dragSourceAttributes, dropPlaceAttributes, insertSlot, useNativeDropOver } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { panelTabIconSlotClass, panelTabLabelClass, panelTabButtonClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelWindowInactiveTabClass, modeDockInactiveTabBeforeGapClass, modeDockInactiveTabClass, modeDockActiveTabClass, modeDockActiveTabFillClass, modeDockTabLabelClassName, panelAnchorTabBarClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, panelAnchorTabButtonClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -438,7 +438,8 @@ const PanelTabButton: React.FC<{
   readonly dock: PanelDockContextValue | null;
   readonly onSelect: (tabId: string) => void;
   readonly compactLabels: boolean;
-}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels }) => {
+  readonly grouped: boolean;
+}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped }) => {
   const Icon = tab.icon;
   const inlineText = useControlInlineText(tab.id, tab.name);
   const surfaceDrag = useUiDriverDragSurface();
@@ -463,7 +464,7 @@ const PanelTabButton: React.FC<{
         data-level={level}
         data-active={isActive ? "true" : undefined}
         data-state={isActive && showActiveColor ? "on" : undefined}
-        aria-pressed={isActive && showActiveColor}
+        {...(grouped ? { role: "tab", "aria-selected": isActive && showActiveColor } : { "aria-pressed": isActive && showActiveColor })}
         onClick={() => onSelect(tab.id)}
         onPointerDown={draggable && surfaceDrag ? (event) => dock!.startTabDrag(anchor!, tab.id, tab.name, event) : undefined}
         onDragEnter={anchor && dock && tab.kind === "leaf" ? unitOver.bind.onDragEnter : undefined}
@@ -541,10 +542,13 @@ interface PanelTabRowProps {
   readonly fullWidth?: boolean;
   /** 🗜️ Icon-only chips whose names stay the buttons' accessible names — see {@link PanelTabBarProps.compactLabels}. */
   readonly compactLabels?: boolean;
+  /** 🏷️ Name of the open parent tab — present only for nested rows, which are exposed as a labelled `tablist` of `tab`s so their names stay distinct from same-named root toggles. */
+  readonly parentName?: string;
 }
 
 /** 🗂️ One row of sibling tabs; stacked by {@link PanelTabBar} into a {@link Ribbon}. Tab rows keep declared left-to-right order independently of a right anchor's spatially mirrored panel flow, so folding and unfolding never reverses visual or keyboard progression. */
-const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false }) => {
+const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName }) => {
+  const groupLabel = useLabel("ui.tree.tabGroups", { target: parentName ?? "" });
   const barRef = reactHostPort.useRef<HTMLDivElement>(null);
   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const dock = usePanelDockContext();
@@ -586,8 +590,8 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
   const ghostDim = true;
 
   return (
-    <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, fullWidth && "w-full")}>
-    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={panelTabBarScrollRowClass}>
+    <div ref={frameRef} data-slot={`${tabSlot}-tab-frame`} {...(edge ? { "data-shared-border-frame": "", "data-shared-border-edges": edge } : {})} className={cn(frameClass, variant === "panel" && anchor && anchorHorizontal(anchor) === "middle" && "mx-auto max-w-full", fullWidth && "w-full")}>
+    <div ref={setRowRef} {...(ghostDim ? { "data-dim": true } : {})} dir="ltr" data-slot={`${tabSlot}-tabs`} {...(parentName === undefined ? {} : { role: "tablist", "aria-label": groupLabel })} data-shared-border-group="" data-orientation="horizontal" {...dropPlaceAttributes(rowDropReady ? "available" : undefined)} className={panelTabBarScrollRowClass}>
       {sortedTabs.map((tab, index) => {
         const isActive = tab.id === resolvedActiveId;
         const isDragSource = Boolean(anchor && dock?.dragTabId === tab.id);
@@ -613,6 +617,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
               dock={dock}
               onSelect={onSelect}
               compactLabels={compactLabels}
+              grouped={parentName !== undefined}
             />
           </React.Fragment>
         );
@@ -650,6 +655,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
   const rows: RibbonRow[] = [];
   let level = tabs;
   let depth = 0;
+  let parentName: string | undefined;
   while (level.length > 0) {
     const sorted = [...level].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const activeId = sorted.some((tab) => tab.id === activePath[depth]) ? activePath[depth] : undefined;
@@ -670,6 +676,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
             direction={direction}
             fullWidth={startDepth > 0}
             compactLabels={compactLabels}
+            parentName={parentName}
           />
         ),
       });
@@ -677,6 +684,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
     }
     const active = activeId ? sorted.find((tab) => tab.id === activeId) : undefined;
     level = (active && panelTabChildren(active)) ?? [];
+    parentName = active?.name;
     depth++;
   }
   if (rows.length === 0) return null;

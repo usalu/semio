@@ -65,7 +65,7 @@ pub fn definition(envelope: &Puzzle3dScene, labels: &Puzzle3dLabels) -> WindowKi
 /// components plus this window's own `🪛️utilities/*` option groups.
 pub fn window_measures(envelope: &Puzzle3dScene, labels: &Puzzle3dLabels) -> Vec<WindowMeasure> {
     vec![
-        options::projection::measure(&envelope.runtime),
+        options::projection::measure(&envelope.runtime, labels.locale()),
         options::vortex::show_measure(&envelope.runtime, labels),
         options::vortex::direction_measure(&envelope.runtime, labels),
         options::lod::measure(&envelope.runtime, labels),

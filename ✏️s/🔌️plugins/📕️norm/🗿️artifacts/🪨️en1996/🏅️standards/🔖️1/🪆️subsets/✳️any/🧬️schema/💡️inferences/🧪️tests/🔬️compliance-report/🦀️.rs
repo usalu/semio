@@ -1,9 +1,9 @@
 #[test]
-fn evaluate_default_complies() {
+fn evaluate_default_has_no_numerical_failures() {
     let doc = semio_s_artifact_norm_en1996_model::En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let report = crate::evaluate(&doc);
     assert!(report.checks.len() >= 5);
-    assert!(report.complies());
+    assert_eq!(report.summary.fail, 0);
 }
 
 #[test]
@@ -25,7 +25,7 @@ fn compression_emits_phi_stations_at_the_bottom_mid_and_top_sections_and_flexure
         assert!(c.stations_consistent(), "{}", c.id);
         let at: Vec<f64> = c.stations.iter().map(|s| s.at[0]).collect();
         assert_eq!(at, vec![0.0, 0.5, 1.0]);
-        assert!(c.stations.iter().all(|s| s.values.len() == 3 && s.values[2].value > 0.0 && s.values[2].value <= 1.0));
+        assert!(c.stations.iter().all(|s| s.values.len() == 3 && (0.0..=1.0).contains(&s.values[2].value)), "{}", c.id);
         let n_bottom = c.stations[0].values[0].value;
         let n_top = c.stations[2].values[0].value;
         assert!(n_bottom >= n_top, "the self-weight makes the normal force grow towards the base");

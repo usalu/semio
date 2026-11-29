@@ -55,7 +55,10 @@ fn visit(s:&Iso16757Snapshot,p:&mut Projection<'_,'_>)->Result<(),ValueError>{
  for(n,(key,value))in s.part_number_inputs.iter().enumerate(){let value=catalogue_value(p,value)?;p.insert("iso16757_part_number_input",&[Cell::Integer(1),ordinal(n)?,Cell::Text(key),Cell::Integer(value)])?;}
  Ok(())
 }
-fn admit_typed(s:&Iso16757Snapshot,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<(),ValueError>{let limits=c.limits();if limits.max_tables<55||limits.max_columns<26{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"ISO authored schema exceeds table or column limit"))}let mut p=Projection::borrowed(c,phase)?;visit(s,&mut p)?;p.finish_borrowed()}
+fn check_catalogue_schema(limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<(),ValueError>{
+ semio_s_artifact_norm_contract::sqlite_native::check_schema(Iso16757Snapshot::SQLITE_SCHEMA,55,26,limits)
+}
+fn admit_typed(s:&Iso16757Snapshot,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<(),ValueError>{check_catalogue_schema(c.limits())?;let mut p=Projection::borrowed(c,phase)?;visit(s,&mut p)?;p.finish_borrowed()}
 fn project(s:&Iso16757Snapshot,c:&mut SqliteSnapshotControl<'_>)->Result<SqliteDatabase,ValueError>{let mut p=Projection::new(include_str!("🗄️.sql"),c)?;visit(s,&mut p)?;p.finish()}
 use std::collections::BTreeMap;
 use store::sqlite_snapshot::{SqliteSnapshotPhase,artifact::{FloatRow,reconstruct_text,reconstruct_blob}};

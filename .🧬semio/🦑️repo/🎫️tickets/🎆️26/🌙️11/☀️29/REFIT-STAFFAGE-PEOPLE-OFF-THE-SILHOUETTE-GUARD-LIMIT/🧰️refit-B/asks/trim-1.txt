@@ -1,0 +1,3 @@
+schoolchild-with-backpack 100:elevation:shirt-hem
+standing-phone-user 50:front:sole-line-r 50:front:sole-line-l
+teenager-with-headphones 50:front:sole-line-r 50:front:sole-line-l

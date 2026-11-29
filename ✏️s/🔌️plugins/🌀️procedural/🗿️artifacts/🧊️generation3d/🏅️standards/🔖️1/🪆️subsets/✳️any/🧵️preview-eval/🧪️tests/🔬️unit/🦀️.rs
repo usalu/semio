@@ -316,6 +316,28 @@ fn a_history_verb_owes_the_previews_the_evaluation_a_gesture_would_have() {
     gesturing.retire_cold();
 }
 
+/// ⚖️ LAW: only a moved roster, document or owed window wakes a parked run job (`parkedRun` fixture).
+#[test]
+fn a_poll_that_changed_nothing_never_wakes_a_parked_run_job() {
+    let (port, mut session, mut link) = (semio_plugin::ToolRunJobPort::default(), FlowEvalSession::new(), PreviewEvalRunLink::default());
+    link.port = Some(port.clone());
+    for row in fixture()["parkedRun"]["rows"].as_array().unwrap() {
+        for (index, step) in row["steps"].as_array().unwrap().iter().enumerate() {
+            let windows: Vec<(&str, &'static str)> = step["roster"].as_array().unwrap().iter().map(|window| (text(window), "procedural-preview")).collect();
+            let stamp = PreviewEvalDocumentStamp { content_revision: [step["content"].as_u64().unwrap() as u8; 32], provisional_generation: 0 };
+            let owed = step["oweBefore"].as_bool().unwrap();
+            for (window, _) in &windows {
+                session.note_window_tick_outcome(window, owed, tick_grant()).expect("owed");
+            }
+            port.wait();
+            preview_eval_run_effects(&mut session, &mut link, &windows, None, true, stamp);
+            assert_eq!(!port.is_waiting(), step["expectWoken"].as_bool().unwrap(), "{}#{index}", text(&row["id"]));
+            link.requested = None;
+        }
+    }
+    session.retire_cold();
+}
+
 /// ⚖️ LAW: the deflection ladder is ONE table — an editor mesh and a viewer mesh of the same handle
 #[test]
 fn every_job_supersession_row_lets_only_the_owning_job_quiesce_the_session() {
@@ -361,15 +383,44 @@ fn geometry_inference_dependencies_include_sources_and_wiring_without_presentati
 
 #[test]
 fn bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation() {
+    use semio_framework_value::DslValue;
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🛑️preview-cancel.json")).unwrap();
-    let mut session = FlowEvalSession::new();
     for row in fixture["boundedCancelReplies"].as_array().unwrap() {
-        let payload = FlowTessellateCancelResolve { window_id: "preview".into(), window_kind_id: "world3d".into(), output: semio_framework_value::DslValue::Object(["ok","pending"].iter().filter_map(|key| row["reply"][*key].as_bool().map(|flag| ((*key).to_string(), semio_framework_value::DslValue::Bool(flag)))).collect()), fault: None, ok: row["ok"].as_bool().unwrap(), original_input: None, input_valid: true };
-        let invocations = resolve_tessellate_cancel_for(&payload, &mut session, Ok("geometry".into()));
+        let original_input = DslValue::object([("extensionId".into(), DslValue::String("geometry".into()))]);
+        let payload = FlowTessellateCancelResolve { window_id: "preview".into(), window_kind_id: "world3d".into(), output: DslValue::Object(["ok","pending"].iter().filter_map(|key| row["reply"][*key].as_bool().map(|flag| ((*key).to_string(), DslValue::Bool(flag)))).collect()), fault: None, ok: row["ok"].as_bool().unwrap(), original_input: Some(original_input), input_valid: true };
+        let invocations = resolve_tessellate_cancel_for(&payload, ["geometry"].into_iter());
         assert_eq!(!invocations.is_empty(), row["poll"].as_bool().unwrap());
         for invocation in invocations { assert_eq!(invocation.capability, "evaluateCancel"); assert_eq!(invocation.response_action, "flowTessellateCancelResolve"); let request: serde_json::Value = serde_json::from_str(&invocation.request_json).unwrap(); assert_eq!(request["windowId"], "preview"); }
     }
-    session.retire_cold();
+}
+
+#[test]
+fn release_cancels_each_parked_contributed_extension_and_retries_its_own_actor() {
+    use semio_framework_value::DslValue;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🛑️preview-cancel.json")).unwrap();
+    let address = |invocation: &semio_plugin::ExtensionInvocation| {
+        let request: serde_json::Value = serde_json::from_str(&invocation.request_json).unwrap();
+        assert_eq!(request, serde_json::json!({"windowId":"w","windowKindId":"world3d","extensionId":invocation.extension_id}));
+        assert_eq!(invocation.response_action, "flowTessellateCancelResolve");
+        serde_json::json!([invocation.extension_id, invocation.capability])
+    };
+    for row in fixture["extensionRelease"].as_array().unwrap() {
+        let payload = FlowEvalRelease {
+            window_id: "w".into(),
+            window_kind_id: "world3d".into(),
+            brep_evaluation_parked: row["brepEvaluationParked"].as_bool().unwrap(),
+            brep_tessellation_parked: row["brepTessellationParked"].as_bool().unwrap(),
+            math_parked: row["mathParked"].as_bool().unwrap(),
+        };
+        let (brep, math) = (row["brep"].as_str(), row["math"].as_str());
+        let invocations = release_invocations_for(&payload, brep, math);
+        assert_eq!(serde_json::Value::Array(invocations.iter().map(address).collect()), row["invocations"], "{}", row["id"]);
+        let original_input = row["pendingActor"].as_str().map(|actor| DslValue::object([("extensionId".into(), DslValue::String(actor.into()))]));
+        let reply = FlowTessellateCancelResolve { window_id: "w".into(), window_kind_id: "world3d".into(), output: DslValue::object([("ok".into(), DslValue::Bool(true)), ("pending".into(), DslValue::Bool(true))]), fault: None, ok: true, original_input, input_valid: true };
+        let retry = resolve_tessellate_cancel_for(&reply, [brep, math].into_iter().flatten());
+        assert!(retry.len() <= 1);
+        assert_eq!(retry.first().map(address).unwrap_or_default(), row["retry"], "{}", row["id"]);
+    }
 }
 
 #[test]

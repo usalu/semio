@@ -9,7 +9,7 @@ import{GRAPH_FARM_POLICY_V1,createFarmV1}from"../../🏊️pool/🟨️.mjs";
 
 const here=dirname(fileURLToPath(import.meta.url)),worker=join(here,"..","..","👷️worker","🟨️.mjs"),service=pathToFileURL(join(here,"..","🧯️cap","🧫️fixtures","🟨️.mjs")).href;
 type Event={event:string;fields:Record<string,unknown>};
-const open=(events:Event[],workers:number)=>createFarmV1({entry:worker,service,session:{identity:"law"},workers,megabytes:100000,environment:{...process.env},accept:(identity:unknown)=>identity==="law",report:(event:string,fields:Record<string,unknown>)=>{events.push({event,fields});},policy:{...GRAPH_FARM_POLICY_V1,footprintMilliseconds:25,terminateGraceMilliseconds:1000,holdRecheckMilliseconds:20},capMegabytes:350,aloneCapMegabytes:650}as never);
+const open=(events:Event[],workers:number)=>createFarmV1({entry:worker,service,session:{identity:"law"},workers,megabytes:100000,environment:{...process.env},accept:(identity:unknown)=>identity==="law",report:(event:string,fields:Record<string,unknown>)=>{events.push({event,fields});},policy:{...GRAPH_FARM_POLICY_V1,capClassPercents:[100],footprintMilliseconds:25,terminateGraceMilliseconds:1000,holdRecheckMilliseconds:20},capMegabytes:350,aloneCapMegabytes:650}as never);
 
 test("a job that passes the cap runs alone in a child that served no job before, never in one that kept the residue of earlier jobs",async()=>{
  const dir=mkdtempSync(join(tmpdir(),"farm-fresh-")),events:Event[]=[],pool=open(events,3);

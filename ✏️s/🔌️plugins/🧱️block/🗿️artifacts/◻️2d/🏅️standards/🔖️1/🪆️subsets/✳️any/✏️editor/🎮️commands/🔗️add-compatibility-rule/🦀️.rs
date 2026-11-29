@@ -21,5 +21,5 @@ pub fn handle(payload: &AddCompatibilityRule, doc: &ArtifactView<'_, Block2dSnap
     }
     let id = semio_s_artifact_block_2d_schema::next_id(doc.snapshot.compatibility.iter().map(|rule| rule.id.as_str()), "compat-");
     let rule = BlockCompatibilityRule { id, source: payload.source.clone(), target: payload.target.clone(), bidirectional: true };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_meta::add_compatibility_rule(rule)]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_meta::add_compatibility_rule::add_compatibility_rule(rule)]))
 }

@@ -98,7 +98,7 @@ fn wildcard_family_grant_covers_any_concrete_member() {
 fn authorize_scopes_denies_when_a_required_scope_is_missing() {
     let engine = PolicyEngine::new(Arc::new(HandleTable::new()), AutoApprovePolicy::Never);
     let principal = AgentPrincipal::from_scope_names("agent:local", "local", &[], None);
-    let capability = capability("cad.editor.translateSelection", &["artifacts.write"], ApprovalMode::Never, false);
+    let capability = capability("cad.editor.cmd.translateSelection", &["artifacts.write"], ApprovalMode::Never, false);
     let error = engine.authorize_scopes(&principal, &capability).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::PermissionDenied);
 }
@@ -107,7 +107,7 @@ fn authorize_scopes_denies_when_a_required_scope_is_missing() {
 fn authorize_scopes_allows_when_every_scope_is_granted() {
     let engine = PolicyEngine::new(Arc::new(HandleTable::new()), AutoApprovePolicy::Never);
     let principal = AgentPrincipal::from_scope_names("agent:local", "local", &["artifact.write".to_string()], None);
-    let capability = capability("cad.editor.translateSelection", &["artifacts.write"], ApprovalMode::Never, false);
+    let capability = capability("cad.editor.cmd.translateSelection", &["artifacts.write"], ApprovalMode::Never, false);
     assert!(engine.authorize_scopes(&principal, &capability).is_ok());
 }
 
@@ -119,7 +119,7 @@ fn authorize_scopes_allows_when_every_scope_is_granted() {
 fn never_approval_mode_proceeds_without_any_gate() {
     let engine = PolicyEngine::new(Arc::new(HandleTable::new()), AutoApprovePolicy::Never);
     let principal = AgentPrincipal::from_scope_names("agent:local", "local", &[], None);
-    let capability = capability("cad.editor.translateSelection", &[], ApprovalMode::Never, true);
+    let capability = capability("cad.editor.cmd.translateSelection", &[], ApprovalMode::Never, true);
     let session = SessionHandle::new("sess_1");
     assert_eq!(engine.gate_approval(&principal, &capability, serde_json::json!({}), None, &session, 0), ApprovalGate::Proceed);
 }

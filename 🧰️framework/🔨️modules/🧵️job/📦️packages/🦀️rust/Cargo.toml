@@ -18,7 +18,7 @@ name = "semio_framework_job"
 path = "🦀️.rs"
 
 [features]
-testkit = ["semio-framework-async/testkit","semio-framework-job-context/testkit","dep:semio-framework-job-testing-caller"]
+testkit = ["semio-framework-async/testkit","semio-framework-job-context/testkit","semio-framework-job-native-turn/testkit","dep:semio-framework-job-testing-caller"]
 
 [dependencies]
 semio-framework-job-context = { workspace = true }

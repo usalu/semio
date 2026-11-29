@@ -42,6 +42,18 @@ pub fn law_ui_arena() -> semio_ui_contract_values::testkit::UiArenaFixture {
     semio_ui_contract_values::testkit::UiArenaFixture::new()
 }
 
+/// 🧊️ Renders a viewer in its registered test arena and retires the tree after checking its 3D surface.
+#[cfg(any(test, feature = "compliance-testing"))]
+pub fn assert_viewport_surface(render: impl FnOnce() -> UiAssemblyResult<BuiltNode>) {
+    fn has_surface(node: &BuiltNode) -> bool {
+        matches!(&node.component, semio_ui_contract::Component::Surface(surface) if surface.kind == semio_ui_contract::SurfaceKind::World3d)
+            || node.children.iter().any(has_surface)
+    }
+    let _arena = law_ui_arena();
+    let tree = semio_plugin::built_to_component_tree(render().expect("viewer viewport renders"));
+    assert!(semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(tree, has_surface), "viewer viewport contains a 3D surface");
+}
+
 #[cfg(any(test, feature = "compliance-testing"))]
 #[path = "../🧪️tests/🔬️live-acceptance/🦀️.rs"]
 mod live_acceptance;

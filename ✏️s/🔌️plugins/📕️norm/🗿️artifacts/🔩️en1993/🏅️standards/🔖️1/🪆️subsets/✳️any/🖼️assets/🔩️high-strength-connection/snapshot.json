@@ -82,12 +82,6 @@
       "name": "Imposed Q",
       "kind": "Imposed",
       "category": "office"
-    },
-    {
-      "id": "w-wind",
-      "name": "Wind",
-      "kind": "Wind",
-      "category": "wind"
     }
   ],
   "memberActions": [
@@ -220,7 +214,7 @@
       "gauge": 0,
       "actions": [
         {
-          "id": "jf-1",
+          "id": "jf-w1",
           "loadCaseId": "g-permanent",
           "shear": 100000,
           "tension": 0
@@ -314,12 +308,7 @@
         {
           "id": "cf-g",
           "loadCaseId": "g-permanent",
-          "force": 15000.0
-        },
-        {
-          "id": "cf-q",
-          "loadCaseId": "q-imposed",
-          "force": 10000.0
+          "force": 20000.0
         }
       ],
       "flangeWidth": 0.0,
@@ -356,12 +345,7 @@
         {
           "id": "pp-g",
           "loadCaseId": "g-permanent",
-          "force": 80000000.0
-        },
-        {
-          "id": "pp-q",
-          "loadCaseId": "q-imposed",
-          "force": 40000000.0
+          "force": 50000000.0
         }
       ],
       "stiffenerInertia": 0.0,
@@ -452,12 +436,7 @@
         {
           "id": "ten-g",
           "loadCaseId": "g-permanent",
-          "force": 120000.0
-        },
-        {
-          "id": "ten-q",
-          "loadCaseId": "q-imposed",
-          "force": 80000.0
+          "force": 100000.0
         }
       ],
       "partialFactor": 0.0,
@@ -520,12 +499,12 @@
         {
           "id": "tw-g",
           "loadCaseId": "g-permanent",
-          "force": 80000.0
+          "force": 500000.0
         },
         {
           "id": "tw-w",
           "loadCaseId": "w-wind",
-          "force": 40000.0
+          "force": 200000.0
         }
       ],
       "latticeKind": "Unset",
@@ -563,12 +542,7 @@
         {
           "id": "pile-g",
           "loadCaseId": "g-permanent",
-          "force": 200000.0
-        },
-        {
-          "id": "pile-q",
-          "loadCaseId": "q-imposed",
-          "force": 100000.0
+          "force": 800000.0
         }
       ],
       "environment": "Unset",
@@ -594,14 +568,9 @@
       "phi": 1.25,
       "actions": [
         {
-          "id": "cr-g",
-          "loadCaseId": "g-permanent",
-          "force": 20000.0
-        },
-        {
           "id": "cr-q",
           "loadCaseId": "q-imposed",
-          "force": 30000.0
+          "force": 50000.0
         }
       ],
       "maxWheelLoad": 0.0,

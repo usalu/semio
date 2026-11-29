@@ -19,9 +19,7 @@ fn worst_check_index(report: &CheckReport, row: &EntityRow<'_>) -> Option<usize>
     governing_check_index(report, &row.id)
 }
 
-/// 🌲️ The outliner window: one windowed group per non-empty collection, the entity `entities` first, then every other top-level list of entities labelled from the field metadata; selecting a row dispatches `setSelectedCheckIndex` for the entity's governing check, which every other window follows.
-pub fn render_outliner_document(tree: &DslValue, entities: &[OutlinedCollection], meta_fn: Option<NormFieldMetaFn>, context: &OutlinerContext<'_, '_>) -> UiAssemblyResult<BuiltNode> {
-    let locale = context.locale;
+fn listed_collections(tree: &DslValue, entities: &[OutlinedCollection], meta_fn: Option<NormFieldMetaFn>, locale: Locale) -> Vec<(String, String)> {
     let mut listed: Vec<(String, String)> = entities.iter().map(|collection| (collection.path.to_string(), chrome(collection.label_en, collection.label_de, locale))).collect();
     if let DslValue::Object(entries) = tree {
         for (key, value) in entries {
@@ -31,7 +29,34 @@ pub fn render_outliner_document(tree: &DslValue, entities: &[OutlinedCollection]
             }
         }
     }
-    outline(tree, listed, meta_fn, context)
+    listed
+}
+
+/// 🌲️ The outliner window: one windowed group per non-empty collection, the entity `entities` first, then every other top-level list of entities labelled from the field metadata; selecting a row dispatches `setSelectedCheckIndex` for the entity's governing check, which every other window follows.
+pub fn render_outliner_document(tree: &DslValue, entities: &[OutlinedCollection], meta_fn: Option<NormFieldMetaFn>, context: &OutlinerContext<'_, '_>) -> UiAssemblyResult<BuiltNode> {
+    outline(tree, listed_collections(tree, entities, meta_fn, context.locale), meta_fn, context)
+}
+
+/// 🗿️ The artifact panel: only the document's entity tree, one windowed group per non-empty collection (entity kinds first, then supporting tables) of bare entity rows with their per-row remove and reorder actions, drag and drop, the interaction domain's selection and at most one empty-state hint; the verdict and summary live in the checks window and the inspection panel.
+pub fn render_artifact_tree(tree: &DslValue, entities: &[OutlinedCollection], meta_fn: Option<NormFieldMetaFn>, context: &OutlinerContext<'_, '_>) -> UiAssemblyResult<BuiltNode> {
+    let locale = context.locale;
+    let groups: Vec<_> = listed_collections(tree, entities, meta_fn, locale).into_iter().filter_map(|(path, label)| {
+        let items = tree.get(&path)?.as_array()?;
+        (!items.is_empty()).then_some((path, label, items))
+    }).collect();
+    let panel = PanelTreeBuilder::new("norm-artifact-tree")?.window_section_or_placeholder(
+        context.windows,
+        "norm-artifact-root",
+        Some(norm_ui_label(chrome("Artifact", "Artefakt", locale))?),
+        true,
+        &groups,
+        |(path, label, items)| render_collection_group(context, path, label, items, true, meta_fn, |_| Ok(None)),
+        norm_ui_label(chrome("No entities", "Keine Entitäten", locale))?,
+    )?;
+    match context.state.interaction_domain {
+        Some(domain) => panel.interaction_domain(context.controller_id, domain.to_string())?.build(),
+        None => panel.build(),
+    }
 }
 
 fn outline(tree: &DslValue, collections: impl IntoIterator<Item = (String, String)>, meta_fn: Option<NormFieldMetaFn>, context: &OutlinerContext<'_, '_>) -> UiAssemblyResult<BuiltNode> {

@@ -65,7 +65,7 @@ impl BrepRegistry {
     /// 📏️ Computes minimum separation of supported certified solid pairs.
     pub fn original_solid_distance(&self, a: &str, b: &str) -> Result<f64, ValueError> {
         use semio_framework_3d_brep_analysis::{axial_cylinder_box_distance, parallel_cylinder_distance, separated_box_distance, sphere_boundary_gap, sphere_box_distance, sphere_pair_distance};
-        use semio_framework_3d_brep_construction::skew_box_clip::boxes_separated;
+        use semio_framework_3d_brep_solid_boundaries::skew_box_clip::boxes_separated;
         use CertifiedDistanceSolid::{Box, Material, Primitive, Sphere};
         use SolidPrimitive::Cylinder;
         let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "original solid distance requires a supported pair of certified solids");

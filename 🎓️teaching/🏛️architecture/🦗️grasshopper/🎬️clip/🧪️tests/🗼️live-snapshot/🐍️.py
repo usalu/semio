@@ -11,6 +11,7 @@ casting = importlib.import_module("🎓️teaching.🏛️architecture.🦗️gr
 fixture = json.loads(Path(__file__).with_name("🔣️.json").read_text(encoding="utf-8"))
 anatomy = importlib.import_module("🎓️teaching.🏛️architecture.🦗️grasshopper.🎬️clip.🦴️anatomy.🐍️")
 tower = importlib.import_module("🎓️teaching.🏛️architecture.🦗️grasshopper.🎬️clip.🗼️tower.🐍️")
+_full = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🎞️full.🐍️")
 
 class SharedKeyedTest(unittest.TestCase):
     def test_full_drawing_snapshot_keeps_pixels_and_independent_target(self):
@@ -46,8 +47,9 @@ class SharedKeyedTest(unittest.TestCase):
         self.assertGreater(np.asarray(camera.get_image())[:,:,3].max(),0)
 
     def test_tower_retired_note_does_not_reappear(self):
+        """🧹 The first frame of the retext shows the note alone; the plays end on the absolute frame grid (0.4 s and 1 s at 5 fps), because on the canonical clock a play that starts between two frames draws its first frame mid-transition. @see 🎓️teaching/🧰️interop/🕐️clock/🐍️.py"""
         case=fixture["note_lifecycle"]
-        with tempconfig({"dry_run":True,"pixel_width":320,"pixel_height":180,"frame_rate":3,"background_color":"#000000"}):
+        with tempconfig({"dry_run":True,"pixel_width":320,"pixel_height":180,"frame_rate":5,"background_color":"#000000"}):
             scene=tower.Beat3_Tower();scene.language=lambda:"en"
             def label(text):
                 result=scene._say(text,(-2.35,-2.3),22,tower.TXT);result.plain=True
@@ -59,12 +61,12 @@ class SharedKeyedTest(unittest.TestCase):
             sources_a=[Square(side_length=.1).shift([i*.2,1,0]) for i in range(case["target_count"])]
             sources_b=[Square(side_length=.1).shift([i*.2,2,0]) for i in range(case["target_count"])]
             scene.add(*sources_a,*sources_b)
-            scene.play(FadeIn(old),tower._morph.gather(sources_a,a,run_time=.4),tower._morph.gather(sources_b,b,run_time=.4),run_time=.4)
+            scene.play(FadeIn(old),_full.gather(sources_a,a,run_time=.4),_full.gather(sources_b,b,run_time=.4),run_time=.4)
             scene.remove(*group.get_family()[1:]);scene.add(group)
             total=label(case["total"])
             targets_a=[Square(side_length=.1).shift([i*.2,1,0]) for i in range(case["target_count"])]
             targets_b=[Square(side_length=.1).shift([i*.2,2,0]) for i in range(case["target_count"])]
-            scene.play(FadeOut(group),FadeIn(total),tower._morph.split(a,targets_a,run_time=.4),tower._morph.split(b,targets_b,run_time=.4),run_time=.4)
+            scene.play(FadeOut(group),FadeIn(total),_full.split(a,targets_a,run_time=.4),_full.split(b,targets_b,run_time=.4),run_time=.4)
             scene.play(FadeOut(VGroup(*targets_a,*targets_b)),run_time=.4);scene.remove(*targets_a,*targets_b)
             tower._retire(scene,group)
             self.assertNotIn(old,scene.get_mobject_family_members())
@@ -77,7 +79,7 @@ class SharedKeyedTest(unittest.TestCase):
                 differences.append(int(np.abs(np.asarray(scene.camera.get_image(),dtype=int)-expected).max()))
                 return result
             scene.renderer.update_frame=update
-            scene.play(tower._morph.retext(total,label(case["next"]),run_time=1),run_time=1)
+            scene.play(_full.retext(total,label(case["next"]),run_time=1),run_time=1)
             self.assertTrue(differences)
             self.assertLessEqual(differences[0],2,repr(differences))
 

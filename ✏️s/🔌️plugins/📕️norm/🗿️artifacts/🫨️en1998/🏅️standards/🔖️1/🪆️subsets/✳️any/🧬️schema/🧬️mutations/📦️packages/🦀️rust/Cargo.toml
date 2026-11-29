@@ -20,6 +20,62 @@ name = "mutation_vectors"
 path = "../../🧪️tests/🔬️vectors/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1998-mut-accelerograms = { workspace = true }
+semio-s-artifact-norm-en1998-mut-annex-building = { workspace = true }
+semio-s-artifact-norm-en1998-mut-assess-confine = { workspace = true }
+semio-s-artifact-norm-en1998-mut-assess-section = { workspace = true }
+semio-s-artifact-norm-en1998-mut-assess-steel = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-bearings = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-bearings-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-pier = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-pier-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-piers = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-piers-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-piers-rest = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-towers-tower = { workspace = true }
+semio-s-artifact-norm-en1998-mut-bridges-variables = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-envelope = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-envelope-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-lifecycle = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-nonstructural = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-overturning = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-site = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-storey = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-storey-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-system = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-system-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-buildings-variables = { workspace = true }
+semio-s-artifact-norm-en1998-mut-diaphragms-core = { workspace = true }
+semio-s-artifact-norm-en1998-mut-diaphragms-resistance = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-bearing = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-foundation = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-liq = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-pile = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-pile-head = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-sliding = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-soil = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-soil-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-foundations-water = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-assessment = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-joints = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-joints-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-joints-rest = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-masonry-member = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-wall = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-wall-rows = { workspace = true }
+semio-s-artifact-norm-en1998-mut-members-wall-rows-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-retaining-wall = { workspace = true }
+semio-s-artifact-norm-en1998-mut-silos-tanks-shell = { workspace = true }
+semio-s-artifact-norm-en1998-mut-silos-tanks-silo-tank = { workspace = true }
+semio-s-artifact-norm-en1998-mut-silos-tanks-tank = { workspace = true }
+semio-s-artifact-norm-en1998-mut-site-ground = { workspace = true }
+semio-s-artifact-norm-en1998-mut-site-ground-more = { workspace = true }
+semio-s-artifact-norm-en1998-mut-storey-stiffness = { workspace = true }
+semio-s-artifact-norm-en1998-mut-towers-bridge-tower = { workspace = true }
+semio-s-artifact-norm-en1998-mut-towers-foundation = { workspace = true }
+semio-s-artifact-norm-en1998-mut-towers-variables = { workspace = true }
 semio-s-artifact-norm-en1998-schema-formulas = { workspace = true }
 semio-s-artifact-norm-en1998-mutations-text-tie-beams = { workspace = true }
 semio-s-artifact-norm-en1998-mutations-text-silos-tanks = { workspace = true }
@@ -66,7 +122,7 @@ semio-s-plugin-norm-app-surface = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff/test-support", "semio-s-artifact-norm-en1998-model/test-support", "semio-s-artifact-norm-en1998-mut-bridges-towers/test-support", "semio-s-artifact-norm-en1998-mut-buildings/test-support", "semio-s-artifact-norm-en1998-mut-foundations/test-support", "semio-s-artifact-norm-en1998-mut-members/test-support", "semio-s-artifact-norm-en1998-mut-placements/test-support", "semio-s-artifact-norm-en1998-mut-seismic-slopes/test-support", "semio-s-artifact-norm-en1998-mut-silos-tanks/test-support", "semio-s-artifact-norm-en1998-mut-tie-beams/test-support", "semio-s-artifact-norm-en1998-mut-cases/test-support", "semio-s-artifact-norm-en1998-mut-isolation-systems/test-support", "semio-s-artifact-norm-en1998-mut-pier-bases/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions-more/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions-rest/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff/test-support", "semio-s-artifact-norm-en1998-model/test-support", "semio-s-artifact-norm-en1998-mut-bridges-towers/test-support", "semio-s-artifact-norm-en1998-mut-buildings/test-support", "semio-s-artifact-norm-en1998-mut-foundations/test-support", "semio-s-artifact-norm-en1998-mut-members/test-support", "semio-s-artifact-norm-en1998-mut-placements/test-support", "semio-s-artifact-norm-en1998-mut-seismic-slopes/test-support", "semio-s-artifact-norm-en1998-mut-silos-tanks/test-support", "semio-s-artifact-norm-en1998-mut-tie-beams/test-support", "semio-s-artifact-norm-en1998-mut-cases/test-support", "semio-s-artifact-norm-en1998-mut-isolation-systems/test-support", "semio-s-artifact-norm-en1998-mut-pier-bases/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions-more/test-support", "semio-s-artifact-norm-en1998-mut-critical-regions-rest/test-support", "semio-s-artifact-norm-en1998-mut-accelerograms/test-support", "semio-s-artifact-norm-en1998-mut-annex-building/test-support", "semio-s-artifact-norm-en1998-mut-assess-confine/test-support", "semio-s-artifact-norm-en1998-mut-assess-section/test-support", "semio-s-artifact-norm-en1998-mut-assess-steel/test-support", "semio-s-artifact-norm-en1998-mut-bridges-bearings/test-support", "semio-s-artifact-norm-en1998-mut-bridges-bearings-more/test-support", "semio-s-artifact-norm-en1998-mut-bridges-pier/test-support", "semio-s-artifact-norm-en1998-mut-bridges-pier-more/test-support", "semio-s-artifact-norm-en1998-mut-bridges-piers/test-support", "semio-s-artifact-norm-en1998-mut-bridges-piers-more/test-support", "semio-s-artifact-norm-en1998-mut-bridges-piers-rest/test-support", "semio-s-artifact-norm-en1998-mut-bridges-towers-tower/test-support", "semio-s-artifact-norm-en1998-mut-bridges-variables/test-support", "semio-s-artifact-norm-en1998-mut-buildings-envelope/test-support", "semio-s-artifact-norm-en1998-mut-buildings-envelope-more/test-support", "semio-s-artifact-norm-en1998-mut-buildings-lifecycle/test-support", "semio-s-artifact-norm-en1998-mut-buildings-more/test-support", "semio-s-artifact-norm-en1998-mut-buildings-nonstructural/test-support", "semio-s-artifact-norm-en1998-mut-buildings-overturning/test-support", "semio-s-artifact-norm-en1998-mut-buildings-site/test-support", "semio-s-artifact-norm-en1998-mut-buildings-storey/test-support", "semio-s-artifact-norm-en1998-mut-buildings-storey-more/test-support", "semio-s-artifact-norm-en1998-mut-buildings-system/test-support", "semio-s-artifact-norm-en1998-mut-buildings-system-more/test-support", "semio-s-artifact-norm-en1998-mut-buildings-variables/test-support", "semio-s-artifact-norm-en1998-mut-diaphragms-core/test-support", "semio-s-artifact-norm-en1998-mut-diaphragms-resistance/test-support", "semio-s-artifact-norm-en1998-mut-foundations-bearing/test-support", "semio-s-artifact-norm-en1998-mut-foundations-foundation/test-support", "semio-s-artifact-norm-en1998-mut-foundations-liq/test-support", "semio-s-artifact-norm-en1998-mut-foundations-more/test-support", "semio-s-artifact-norm-en1998-mut-foundations-pile/test-support", "semio-s-artifact-norm-en1998-mut-foundations-pile-head/test-support", "semio-s-artifact-norm-en1998-mut-foundations-sliding/test-support", "semio-s-artifact-norm-en1998-mut-foundations-soil/test-support", "semio-s-artifact-norm-en1998-mut-foundations-soil-more/test-support", "semio-s-artifact-norm-en1998-mut-foundations-water/test-support", "semio-s-artifact-norm-en1998-mut-members-assessment/test-support", "semio-s-artifact-norm-en1998-mut-members-joints/test-support", "semio-s-artifact-norm-en1998-mut-members-joints-more/test-support", "semio-s-artifact-norm-en1998-mut-members-joints-rest/test-support", "semio-s-artifact-norm-en1998-mut-members-masonry-member/test-support", "semio-s-artifact-norm-en1998-mut-members-wall/test-support", "semio-s-artifact-norm-en1998-mut-members-wall-rows/test-support", "semio-s-artifact-norm-en1998-mut-members-wall-rows-more/test-support", "semio-s-artifact-norm-en1998-mut-retaining-wall/test-support", "semio-s-artifact-norm-en1998-mut-silos-tanks-shell/test-support", "semio-s-artifact-norm-en1998-mut-silos-tanks-silo-tank/test-support", "semio-s-artifact-norm-en1998-mut-silos-tanks-tank/test-support", "semio-s-artifact-norm-en1998-mut-site-ground/test-support", "semio-s-artifact-norm-en1998-mut-site-ground-more/test-support", "semio-s-artifact-norm-en1998-mut-storey-stiffness/test-support", "semio-s-artifact-norm-en1998-mut-towers-bridge-tower/test-support", "semio-s-artifact-norm-en1998-mut-towers-foundation/test-support", "semio-s-artifact-norm-en1998-mut-towers-variables/test-support"]
 
 [dev-dependencies]
 semio-s-artifact-norm-en1998-mutations = { path = ".", features = ["test-support"] }

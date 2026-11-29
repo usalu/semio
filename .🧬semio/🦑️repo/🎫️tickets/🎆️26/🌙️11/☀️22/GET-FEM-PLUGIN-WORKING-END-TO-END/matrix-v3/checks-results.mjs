@@ -20,7 +20,7 @@ export function resultsChecks(a) {
   const playing = async x => /▶/.test(await x.caption());
   const settlePlayback = async (x, want, max = 20000) => (await x.until(async () => (await playing(x)) === want, max, 400)) >= 0;
   const ensurePaused = async x => { const p = await tbtn(x, /^Play$/, "play"); if (!p) return false; if (await playing(x)) { await p.click(); await settlePlayback(x, false); } return !(await playing(x)); };
-  const analysisValue = async (x, label) => { const m = new RegExp(`${label}\s+(-?[\d.]+(?:e[-+]?\d+)?)`, "i").exec(await x.text()); return m ? Number(m[1]) : null; };
+  const analysisValue = async (x, label) => { const m = new RegExp(String.raw`${label}\s+(-?[\d.]+(?:e[-+]?\d+)?)`, "i").exec(await x.text()); return m ? Number(m[1]) : null; };
   const frames = async (x, n = 8, dt = 600) => { const hs = []; for (let i = 0; i < n; i++) { await x.page.waitForTimeout(dt); hs.push(await x.hash(RC)); } return hs; };
   const pickOpt = async (x, label, key, want) => {
     const c = await ctl(x, label, key); if (!c) return { ok: false, why: `control ${label} missing` };
@@ -44,9 +44,9 @@ export function resultsChecks(a) {
   add("res.mode-index", "results", "Mode Modal, Mode Index 2", "Caption changes to mode 2", { 2: [125], 3: [136] }, async x => {
     const m = await pickOpt(x, "Mode", "mode", /Modal/); if (!m.ok) return { pass: false, observed: m.why }; await x.solved(150000);
     const c = await ctl(x, "Mode Index", "mode-index"); if (!c) return { pass: false, observed: "Mode Index control missing" };
-    const h0 = await x.hash(RC); const cap0 = await x.caption(); await x.setField(c, 2); const ms = await x.changed(h0, null, 45000, RC); const cap = await x.caption();
-    await pickOpt(x, "Mode", "mode", /Static/);
-    return { pass: (ms >= 0 || cap !== cap0) && (d === 2 || /2/.test(cap)), observed: `caption "${cap0}" -> "${cap}" imageChanged after ${ms} ms` };
+    const h0 = await x.hash(RC); const cap0 = await x.caption(); await x.setField(c, 2); const ms = await x.changed(h0, null, 45000, RC); if (d === 3) await x.until(async () => /Mode 2\b/.test(await x.caption()), 200000, 500); const cap = await x.caption();
+    await pickOpt(x, "Mode", "mode", /Static/).catch(() => {});
+    return { pass: (ms >= 0 || cap !== cap0) && (d === 2 || /Mode 2\b/.test(cap)), observed: `caption "${cap0}" -> "${cap}" imageChanged after ${ms} ms` };
   }, { timeout: 420000 });
   add("res.deformation-scale", "results", "Deformation Scale 500", "Deformation magnified: Results image changes", { 2: [126], 3: [148] }, async x => {
     const c = await ctl(x, "Deformation Scale", "deformation-scale"); if (!c) return { pass: false, observed: "control missing" };
@@ -100,8 +100,10 @@ export function resultsChecks(a) {
   });
   for (const [label, key, opts, inv] of [["Loop", "loop", ["Loop", "Ping-Pong", "Once"], { 2: [132], 3: [143] }], ["Waveform", "waveform", ["Ramp", "Sine"], { 2: [133], 3: [144] }]]) add(`res.${key}`, "playback", `${label} combobox`, `${opts.join(", ")} selectable and read back`, inv, async x => {
     const seen = [];
-    for (const o of opts) { const r = await pickOpt(x, label, key, new RegExp(`^${o}$`, "i")); seen.push(`${o}:${r.ok ? r.shown : r.why}`); if (!r.ok || !new RegExp(o, "i").test(r.shown)) return { pass: false, observed: seen.join(" | ") }; }
-    return { pass: true, observed: seen.join(" | ") };
+    try {
+      for (const o of opts) { const r = await pickOpt(x, label, key, new RegExp(`^${o}$`, "i")); seen.push(`${o}:${r.ok ? r.shown : r.why}`); if (!r.ok || !new RegExp(o, "i").test(r.shown)) return { pass: false, observed: seen.join(" | ") }; }
+      return { pass: true, observed: seen.join(" | ") };
+    } finally { await pickOpt(x, label, key, new RegExp(`^${opts[0]}$`, "i")).catch(() => {}); }
   });
   add("res.phase", "playback", "Phase slider to 0.5", "Phase set (readback) and Results image changes", { 2: [134], 3: [137] }, async x => {
     const c = await ctl(x, "Phase", "phase"); if (!c) return { pass: false, observed: "Phase control missing" };

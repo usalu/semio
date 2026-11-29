@@ -22,7 +22,8 @@ describe("🛟️ navbar centered band", () => {
     expect(fixture.contract.itemWiderThanBandStartsAtBandLeft).toBe(true);
     expect(fixture.contract.topMiddleBelongsToCenteredCluster).toBe(true);
     expect(fixture.contract.footerTrailingOrder).toEqual(["presence", "hubConnection", "bottomRight"]);
-    expect(fixture.contract.mobileNavbarOmitsDesktopCenterControls).toBe(true);
+    expect(fixture.contract.mobileNavbarKeepsRoleSwitchVisible).toBe(true);
+    expect(fixture.contract.mobileNavbarKeepsExampleAndModeControlsInPanel).toBe(true);
     expect(fixture.contract.mobileFooterKeepsHubConnection).toBe(true);
     expect(fixture.contract.dockCapDepthUsesControlAndPadding).toBe(true);
   });

@@ -145,8 +145,8 @@ const honeyLocust: Species = {
   branches: branches(branchRows, wood, azOf),
   clusters: clusters(crow),
   masses500: [
-    ...[1, 2, 3, 4].map((k) => ({ id: `m-main-${k}`, host: `main-${k}`, members: crow.filter((c) => c[5] === `m-main-${k}`).map((c) => c[0]), shrink: [1, 0.94, 0.94] as V3 })),
-    ...[1, 2, 3, 4].map((k) => ({ id: `m-riser-${k}`, host: `riser-${k}`, members: crow.filter((c) => c[5] === `m-riser-${k}`).map((c) => c[0]), shrink: [1, 0.94, 0.94] as V3 })),
+    ...[1, 2, 3, 4].map((k) => ({ id: `m-main-${k}`, host: `main-${k}`, members: crow.filter((c) => c[5] === `m-main-${k}`).map((c) => c[0]), shrink: [1, 0.84, 0.84] as V3 })),
+    ...[1, 2, 3, 4].map((k) => ({ id: `m-riser-${k}`, host: `riser-${k}`, members: crow.filter((c) => c[5] === `m-riser-${k}`).map((c) => c[0]), shrink: [1, 0.84, 0.84] as V3 })),
     ...[1, 2].map((k) => ({ id: `m-upper-${k}`, host: `upper-${k}`, members: crow.filter((c) => c[5] === `m-upper-${k}`).map((c) => c[0]), shrink: [1, 0.95, 0.95] as V3 })),
     { id: "m-top", host: "leader-2", members: crow.filter((c) => c[5] === "m-top").map((c) => c[0]), shrink: [0.97, 0.95, 0.95] },
   ],

@@ -3,7 +3,7 @@
 use super::*;
 use semio_s_artifact_cad_cad_kit::CAD_DISLOCATE_UTILITY_ID;
 use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
-use semio_s_artifact_cad_cad_kit::cad_reference_flag_action;
+use semio_s_artifact_cad_cad_kit::cad_reference_flag_command;
 use semio_s_artifact_cad_cad_kit::cad_io;
 
 //#region 🔖️Manifest
@@ -66,25 +66,25 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .window_kind_def(structure_classic::definition())
             .default_layout(edit::layout())
             .mutation("addObject", LocalizedLabel::native("Add Object", "Objekt hinzufügen"))
-            .mutation("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"))
-            .mutation("patchSelection", LocalizedLabel::native("Patch Selection", "Auswahl aktualisieren"))
-            .action_with(ActionDefinition::bounded_catalog("deleteObject", LocalizedLabel::native("Delete Object", "Objekt löschen"), ActionKind::Mutation).category("actions"))
-            .action_with(ActionDefinition::bounded_catalog("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), ActionKind::Mutation).category("create"))
-            .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
-            .mutation("renameNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"))
-            .action_with(ActionDefinition::bounded_catalog("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), ActionKind::Mutation).category("transform"))
-            .action_with(ActionDefinition::bounded_catalog("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), ActionKind::Mutation).category("transform"))
-            .action_with(ActionDefinition::bounded_catalog("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), ActionKind::Mutation).category("transform"))
-            .mutation("applyTransformation", LocalizedLabel::native("Apply Transformation", "Transformation anwenden"))
+            .app_command("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("patchSelection", LocalizedLabel::native("Patch Selection", "Auswahl aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("deleteObject", LocalizedLabel::native("Delete Object", "Objekt löschen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("renameNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("applyTransformation", LocalizedLabel::native("Apply Transformation", "Transformation anwenden"), "document", semio_plugin::ActionKind::Mutation)
             .mutation("importCadFile", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"))
-            .action_with(ActionDefinition::bounded_catalog("patchCadPlayReference", LocalizedLabel::native("Patch Reference", "Referenz aktualisieren"), ActionKind::Mutation).in_palette(false))
-            .action_with(cad_reference_flag_action("setReferenceHidden", "hidden", LocalizedLabel::native("Set Reference Hidden", "Referenz verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
-            .action_with(cad_reference_flag_action("setReferenceLocked", "locked", LocalizedLabel::native("Set Reference Locked", "Referenz gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+            .command(CommandDefinition::bounded_catalog("patchCadPlayReference", LocalizedLabel::native("Patch Reference", "Referenz aktualisieren"), "document", ActionKind::Mutation).with_in_palette(false))
+            .command(cad_reference_flag_command("setReferenceHidden", "hidden", LocalizedLabel::native("Set Reference Hidden", "Referenz verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+            .command(cad_reference_flag_command("setReferenceLocked", "locked", LocalizedLabel::native("Set Reference Locked", "Referenz gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
             .action_with(ActionDefinition::bounded_catalog("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"), ActionKind::Mutation).in_palette(false))
             .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
             .action_with(ActionDefinition::new("setProjection", LocalizedLabel::native("Set Projection", "Projektion festlegen"), ActionKind::View, "scan"))
             .action_with(ActionDefinition::new("setProjectionParam", LocalizedLabel::native("Set Projection Parameter", "Projektionsparameter festlegen"), ActionKind::View, "scan"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_with(ActionDefinition::bounded_catalog("setNodeSelection", LocalizedLabel::native("Set Node Selection", "Knotenauswahl festlegen"), ActionKind::View).in_palette(false))
             .action_with(ActionDefinition::bounded_catalog("setReferenceSelection", LocalizedLabel::native("Set Reference Selection", "Referenzauswahl festlegen"), ActionKind::View).in_palette(false))
             .action_with(ActionDefinition::bounded_catalog("referenceHover", LocalizedLabel::native("Reference Hover", "Überfahren (Referenz)"), ActionKind::View).in_palette(false))
@@ -100,15 +100,15 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
             .action_with(ActionDefinition::bounded_catalog("setDislocateOption", LocalizedLabel::native("Set Dislocate Option", "Versetzen-Option festlegen"), ActionKind::View).in_palette(false))
             .shell_action("saveSelected", LocalizedLabel::native("Save Selected", "Auswahl speichern"))
-            .shell_action("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"))
+            .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
             .shell_action("saveCurrent", LocalizedLabel::native("Save Current", "Aktuelles speichern"))
-            .shell_action("loadRawRequest", LocalizedLabel::native("Load Raw Request", "Rohdaten laden"))
+            .app_command("loadRawRequest", LocalizedLabel::native("Load Raw Request", "Rohdaten laden"), "transfer", semio_plugin::ActionKind::Shell)
             .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
                 ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
                 ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
                 ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL")),
             ]).default_value(&"step")])
-            .action_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+            .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                 ActionArgOption::new(CAD_EXAMPLE_FOREST_LEFT, LocalizedLabel::native("Hexagonal Cut Concrete Forest Left", "Sechseckig geschnittener Betonwald links")),
             ]).required()])
             .action_describe("addObject", LocalizedLabel::native("Adds a new geometric object to the CAD model.", "Fügt dem CAD-Modell ein neues geometrisches Objekt hinzu."))

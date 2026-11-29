@@ -1,0 +1,1679 @@
+{
+  "doctor.probe-failed": {
+    "area": "doctor",
+    "owner": "doctor",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "area",
+      "reason"
+    ],
+    "title": {
+      "en": "The {area} probe failed",
+      "de": "Die Sonde {area} ist fehlgeschlagen"
+    },
+    "detail": {
+      "en": "The {area} probe stopped with: {reason}. Findings of this area are missing from the report.",
+      "de": "Die Sonde {area} wurde beendet mit: {reason}. Befunde dieses Bereichs fehlen im Bericht."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo doctor --only={area}",
+      "note": {
+        "en": "Run the probe alone to see the failure again and report it to the owner of the area.",
+        "de": "Die Sonde allein ausführen, um den Fehler erneut zu sehen, und ihn dem Eigentümer des Bereichs melden."
+      }
+    }
+  },
+  "doctor.probe-timeout": {
+    "area": "doctor",
+    "owner": "doctor",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "area",
+      "seconds"
+    ],
+    "title": {
+      "en": "The {area} probe did not answer within {seconds} s",
+      "de": "Die Sonde {area} antwortete nicht innerhalb von {seconds} s"
+    },
+    "detail": {
+      "en": "The probe was cut off, so this area is only partly reported. A stalled probe usually means the machine or a mounted image is overloaded.",
+      "de": "Die Sonde wurde abgebrochen, dieser Bereich ist daher nur teilweise berichtet. Eine hängende Sonde bedeutet meist einen überlasteten Rechner oder ein überlastetes Image."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo doctor --only={area}",
+      "note": {
+        "en": "Run the probe alone once the machine is calmer.",
+        "de": "Die Sonde allein ausführen, sobald der Rechner ruhiger ist."
+      }
+    }
+  },
+  "doctor.probe-unavailable": {
+    "area": "doctor",
+    "owner": "doctor",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "area",
+      "reason"
+    ],
+    "title": {
+      "en": "The {area} probe has nothing to read here",
+      "de": "Die Sonde {area} findet hier nichts zu lesen"
+    },
+    "detail": {
+      "en": "{reason}. This is normal on a machine where the owning feature was never used or is not installed.",
+      "de": "{reason}. Das ist normal auf einem Rechner, auf dem die zuständige Funktion nie benutzt wurde oder nicht installiert ist."
+    },
+    "fix": {
+      "kind": "wait",
+      "note": {
+        "en": "Nothing to do.",
+        "de": "Nichts zu tun."
+      }
+    }
+  },
+  "tools.missing-essential": {
+    "area": "tools",
+    "owner": "tool-registry",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "tool"
+    ],
+    "title": {
+      "en": "Essential tool {tool} was not found",
+      "de": "Unverzichtbares Werkzeug {tool} wurde nicht gefunden"
+    },
+    "detail": {
+      "en": "{tool} is required by every repo command and neither the registry locations nor the PATH provide it.",
+      "de": "{tool} wird von jedem repo-Befehl gebraucht und weder die Orte der Registry noch der PATH stellen es bereit."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo tools setup all",
+      "note": {
+        "en": "Provisions every pinned tool; a system tool such as git is installed with the package manager listed by repo tools list.",
+        "de": "Stellt jedes gepinnte Werkzeug bereit; ein Systemwerkzeug wie git wird mit dem in repo tools list genannten Paketmanager installiert."
+      }
+    }
+  },
+  "tools.missing": {
+    "area": "tools",
+    "owner": "tool-registry",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "tool"
+    ],
+    "title": {
+      "en": "Tool {tool} was not found",
+      "de": "Werkzeug {tool} wurde nicht gefunden"
+    },
+    "detail": {
+      "en": "{tool} is registered but not installed or provisioned on this machine; commands that need it will fail or provision it first.",
+      "de": "{tool} ist registriert, aber auf diesem Rechner weder installiert noch bereitgestellt; Befehle, die es brauchen, schlagen fehl oder stellen es zuerst bereit."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo tools setup all",
+      "note": {
+        "en": "Provisions the pinned tools.",
+        "de": "Stellt die gepinnten Werkzeuge bereit."
+      }
+    }
+  },
+  "tools.pin-drift": {
+    "area": "tools",
+    "owner": "tool-registry",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "tool",
+      "found",
+      "pinned"
+    ],
+    "title": {
+      "en": "Tool {tool} is {found}, the pin is {pinned}",
+      "de": "Werkzeug {tool} ist {found}, der Pin ist {pinned}"
+    },
+    "detail": {
+      "en": "The installed {tool} differs from the version the repository pins; results can differ from other machines and from CI.",
+      "de": "Das installierte {tool} weicht von der im Repository gepinnten Version ab; Ergebnisse können von anderen Rechnern und von CI abweichen."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo tools setup all",
+      "note": {
+        "en": "Provisions the pinned version next to the installed one.",
+        "de": "Stellt die gepinnte Version neben der installierten bereit."
+      }
+    }
+  },
+  "storage.host-free-low": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "freeBytes",
+      "totalBytes",
+      "freePercent"
+    ],
+    "title": {
+      "en": "The disk holding the caches has {freePercent} % free",
+      "de": "Auf dem Datenträger der Caches sind {freePercent} % frei"
+    },
+    "detail": {
+      "en": "{freeBytes} bytes of {totalBytes} are free. Image files grow on demand, so a full disk stops builds and corrupts nothing but fails every write.",
+      "de": "{freeBytes} Bytes von {totalBytes} sind frei. Image-Dateien wachsen bei Bedarf, ein voller Datenträger stoppt daher Builds und lässt jeden Schreibvorgang fehlschlagen."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run",
+      "note": {
+        "en": "Lists what the cache collector would remove; run it without --dry-run to free the space.",
+        "de": "Listet auf, was der Cache-Sammler entfernen würde; ohne --dry-run ausführen, um den Platz freizugeben."
+      }
+    }
+  },
+  "storage.image-below-need": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition",
+      "imageBytes",
+      "needBytes"
+    ],
+    "title": {
+      "en": "Image {partition} is smaller than what its writers need",
+      "de": "Image {partition} ist kleiner als das, was seine Schreiber brauchen"
+    },
+    "detail": {
+      "en": "The image holds {imageBytes} bytes, the declared need of this platform is {needBytes}. A full image makes installs die half way (files vanish under the writer) and leaves no room for the remote-execution slots of a worker, so the machine never becomes ready.",
+      "de": "Das Image fasst {imageBytes} Bytes, der deklarierte Bedarf dieser Plattform ist {needBytes}. Ein volles Image lässt Installationen auf halbem Weg scheitern (Dateien verschwinden unter dem Schreiber) und lässt keinen Platz für die Remote-Execution-Slots eines Workers, sodass die Maschine nie bereit wird."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=storage",
+      "repair": "storage-grow",
+      "note": {
+        "en": "Grows the image in place under its exclusive lease: it is detached while no command uses it, its backing is stretched without writing a byte and it is attached again; a host without the free bytes for the larger envelope is named unfit instead.",
+        "de": "Vergrößert das Image an Ort und Stelle unter seiner exklusiven Lease: es wird ausgehängt, solange kein Befehl es benutzt, sein Backing wird gestreckt, ohne ein Byte zu schreiben, und es wird wieder eingehängt; ein Host ohne die freien Bytes für die größere Hülle wird stattdessen als ungeeignet benannt."
+      }
+    }
+  },
+  "storage.image-below-floor": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition",
+      "freeBytes",
+      "floorBytes"
+    ],
+    "title": {
+      "en": "Image {partition} has less free space than its floor",
+      "de": "Image {partition} hat weniger freien Platz als seine Untergrenze"
+    },
+    "detail": {
+      "en": "{freeBytes} bytes are free, the floor is {floorBytes}. Below the floor the optional caches of this image refuse every write, so work is recomputed again and again and everything runs slowly.",
+      "de": "{freeBytes} Bytes sind frei, die Untergrenze ist {floorBytes}. Unterhalb der Untergrenze verweigern die optionalen Caches dieses Images jeden Schreibvorgang, sodass Arbeit immer wieder neu berechnet wird und alles langsam läuft."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run --area={partition}",
+      "note": {
+        "en": "Dead per-process publications are the usual cause: repo doctor --fix --only=caches removes them; otherwise let the cache collector free space.",
+        "de": "Tote prozessbezogene Veröffentlichungen sind die übliche Ursache: repo doctor --fix --only=caches entfernt sie; sonst gibt der Cache-Sammler Platz frei."
+      }
+    }
+  },
+  "storage.image-low": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "partition",
+      "freeBytes",
+      "capacityBytes",
+      "freePercent"
+    ],
+    "title": {
+      "en": "Image {partition} has {freePercent} % free",
+      "de": "Image {partition} hat {freePercent} % frei"
+    },
+    "detail": {
+      "en": "{freeBytes} bytes of {capacityBytes} are free. A full image fails writes of the build state it holds.",
+      "de": "{freeBytes} Bytes von {capacityBytes} sind frei. Ein volles Image lässt Schreibvorgänge des darin gehaltenen Build-Zustands fehlschlagen."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run --area={partition}",
+      "note": {
+        "en": "Lists what would be collected from this image; run without --dry-run to apply.",
+        "de": "Listet auf, was aus diesem Image eingesammelt würde; ohne --dry-run ausführen, um es anzuwenden."
+      }
+    }
+  },
+  "storage.image-detached": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition",
+      "directory"
+    ],
+    "title": {
+      "en": "Image {partition} is not attached",
+      "de": "Image {partition} ist nicht eingehängt"
+    },
+    "detail": {
+      "en": "The image file exists but is not mounted. Every path below its mount point then resolves to the plain host disk, so writers must fail or wait instead of filling it, and the work of the image (compiler store, units, graph facts) is invisible. A reboot, a killed reclaim cycle or a sibling volume left behind by a killed in-place kick leaves it so; repo doctor attaches it again and deletes such a sibling volume first.",
+      "de": "Die Image-Datei existiert, ist aber nicht eingehängt. Jeder Pfad unter ihrem Einhängepunkt zeigt dann auf die gewöhnliche Host-Platte, daher müssen Schreiber scheitern oder warten statt sie zu füllen, und die Arbeit des Images (Compiler-Speicher, Einheiten, Graphfakten) ist unsichtbar. Ein Neustart, ein beendeter Reclaim-Zyklus oder ein von einem beendeten direkten Anstoß zurückgelassenes Geschwister-Volume lassen es so zurück; repo doctor hängt es wieder ein und löscht ein solches Geschwister-Volume zuvor."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=storage",
+      "repair": "storage-images",
+      "note": {
+        "en": "Attaches the image at its mount point {directory}/m under its exclusive lease, after deleting a leftover sibling volume semio-trim that makes the attach fail; no data of the image is touched.",
+        "de": "Hängt das Image unter seiner exklusiven Lease an seinem Einhängepunkt {directory}/m ein, nachdem es ein zurückgebliebenes Geschwister-Volume semio-trim löscht, das den Einhängevorgang scheitern lässt; Daten des Images werden nicht angetastet."
+      }
+    }
+  },
+  "storage.image-misplaced": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition",
+      "attachedAt",
+      "device",
+      "directory"
+    ],
+    "title": {
+      "en": "Image {partition} is attached at {attachedAt}, not at its mount point",
+      "de": "Image {partition} ist unter {attachedAt} eingehängt, nicht an seinem Einhängepunkt"
+    },
+    "detail": {
+      "en": "A reclaim cycle that was killed before it could clean up leaves the image attached at its private scratch mount point instead of its mount point. Every link into the image dangles, so commands that import packages from it cannot start; repo doctor itself starts without it and puts the image back.",
+      "de": "Ein Reclaim-Zyklus, der beendet wurde, bevor er aufräumen konnte, lässt das Image an seinem privaten Scratch-Einhängepunkt statt an seinem Einhängepunkt eingehängt. Jeder Link in das Image zeigt ins Leere, daher starten Befehle nicht, die Pakete daraus importieren; repo doctor selbst startet ohne es und stellt das Image wieder her."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=storage",
+      "repair": "storage-images",
+      "note": {
+        "en": "Detaches the stray mount without force and attaches the image at its mount point {directory}/m under its exclusive lease, so a running reclaim is never raced.",
+        "de": "Hängt den verirrten Einhängepunkt ohne Zwang aus und hängt das Image unter seiner exklusiven Lease an seinem Einhängepunkt {directory}/m ein, sodass ein laufender Reclaim nie überholt wird."
+      }
+    }
+  },
+  "storage.image-detached-blocking": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition",
+      "directory"
+    ],
+    "title": {
+      "en": "Image {partition} is not attached while the dependency links dangle",
+      "de": "Image {partition} ist nicht eingehängt, während die Abhängigkeits-Links ins Leere zeigen"
+    },
+    "detail": {
+      "en": "The image file exists but is not mounted and node_modules points into the dependency store, so commands that import packages cannot start and so cannot attach the image themselves; repo doctor starts without it.",
+      "de": "Die Image-Datei existiert, ist aber nicht eingehängt, und node_modules zeigt in den Abhängigkeitsspeicher; Befehle, die Pakete importieren, starten daher nicht und können das Image nicht selbst einhängen; repo doctor startet ohne es."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=storage",
+      "repair": "storage-images",
+      "note": {
+        "en": "Attaches the image at its mount point {directory}/m with owners on under its exclusive lease.",
+        "de": "Hängt das Image unter seiner exklusiven Lease mit Besitzern an seinem Einhängepunkt {directory}/m ein."
+      }
+    }
+  },
+  "storage.publication-pending": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "info",
+      "error"
+    ],
+    "data": [
+      "partition",
+      "which",
+      "ageSeconds"
+    ],
+    "title": {
+      "en": "Image {partition} has an unsettled publication ({which})",
+      "de": "Image {partition} hat eine nicht abgeschlossene Veröffentlichung ({which})"
+    },
+    "detail": {
+      "en": "A {which} record is {ageSeconds} s old. A publisher that was killed leaves it behind and every command refuses until it is settled.",
+      "de": "Ein Eintrag {which} ist {ageSeconds} s alt. Ein beendeter Veröffentlicher hinterlässt ihn und jeder Befehl verweigert sich, bis er abgeschlossen ist."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache status",
+      "note": {
+        "en": "Opening the partition settles the residue; if the refusal stays, ask the storage owner.",
+        "de": "Das Öffnen der Partition schließt den Rest ab; bleibt die Verweigerung, den Eigentümer des Speichers fragen."
+      }
+    }
+  },
+  "storage.image-damaged": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition"
+    ],
+    "title": {
+      "en": "The receipt of image {partition} is unreadable",
+      "de": "Die Quittung von Image {partition} ist nicht lesbar"
+    },
+    "detail": {
+      "en": "image.json exists but is not a valid receipt, so the image cannot be attached or verified.",
+      "de": "image.json existiert, ist aber keine gültige Quittung, das Image kann daher weder eingehängt noch geprüft werden."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache status",
+      "note": {
+        "en": "Shows the refusal in full; the partition must be recreated by its owner when it persists.",
+        "de": "Zeigt die Verweigerung vollständig; bleibt sie bestehen, muss der Eigentümer die Partition neu anlegen."
+      }
+    }
+  },
+  "storage.backing-missing": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition"
+    ],
+    "title": {
+      "en": "Image {partition} lost its image file",
+      "de": "Image {partition} hat seine Image-Datei verloren"
+    },
+    "detail": {
+      "en": "A receipt exists but the image file is gone and nothing is mounted. The partition starts empty on the next use and every cache in it is recomputed.",
+      "de": "Eine Quittung existiert, die Image-Datei fehlt jedoch und nichts ist eingehängt. Die Partition beginnt bei der nächsten Benutzung leer und jeder Cache darin wird neu berechnet."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache status",
+      "note": {
+        "en": "Shows the state the storage layer sees.",
+        "de": "Zeigt den Zustand, den die Speicherschicht sieht."
+      }
+    }
+  },
+  "leases.cycle": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "members",
+      "victim"
+    ],
+    "title": {
+      "en": "Deadlock between {members}",
+      "de": "Verklemmung zwischen {members}"
+    },
+    "detail": {
+      "en": "These processes wait for each other. The latest waiter ({victim}) is chosen to fail; a process on older code never does.",
+      "de": "Diese Prozesse warten aufeinander. Der jüngste Wartende ({victim}) wird zum Scheitern gewählt; ein Prozess mit älterem Code scheitert nie."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo leases status",
+      "note": {
+        "en": "The victim fails within a second by itself; if the cycle stays, stop the youngest process of the cycle.",
+        "de": "Das Opfer scheitert innerhalb einer Sekunde von selbst; bleibt der Zyklus, den jüngsten Prozess des Zyklus beenden."
+      }
+    }
+  },
+  "leases.wait-long": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "resource",
+      "class",
+      "owner",
+      "mode",
+      "pid",
+      "command",
+      "waitedSeconds",
+      "position",
+      "queued",
+      "rootPid",
+      "rootCommand",
+      "rootHeldSeconds"
+    ],
+    "title": {
+      "en": "Process {pid} waits {waitedSeconds} s for {resource}",
+      "de": "Prozess {pid} wartet seit {waitedSeconds} s auf {resource}"
+    },
+    "detail": {
+      "en": "{command} waits for a {mode} lease of class {class} (owner {owner}), position {position} of {queued}. It stands behind process {rootPid} ({rootCommand}), which has held it for {rootHeldSeconds} s.",
+      "de": "{command} wartet auf eine Lease ({mode}) der Klasse {class} (Eigentümer {owner}), Position {position} von {queued}. Es steht hinter Prozess {rootPid} ({rootCommand}), der es seit {rootHeldSeconds} s hält."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo leases status",
+      "note": {
+        "en": "Waiting is correct while the holder works; if it is idle or stuck, ask its owner or stop it.",
+        "de": "Warten ist richtig, solange der Halter arbeitet; ist er untätig oder hängt er, seinen Eigentümer fragen oder ihn beenden."
+      }
+    }
+  },
+  "leases.hold-long": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "resource",
+      "class",
+      "owner",
+      "mode",
+      "pid",
+      "command",
+      "heldSeconds",
+      "waiters"
+    ],
+    "title": {
+      "en": "Process {pid} holds {resource} for {heldSeconds} s",
+      "de": "Prozess {pid} hält {resource} seit {heldSeconds} s"
+    },
+    "detail": {
+      "en": "{command} holds a {mode} lease of class {class} (owner {owner}) while {waiters} other process(es) wait for it.",
+      "de": "{command} hält eine Lease ({mode}) der Klasse {class} (Eigentümer {owner}), während {waiters} weitere(r) Prozess(e) darauf warten."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo leases status",
+      "note": {
+        "en": "Long exclusive holds are the main source of queues; ask the owner whether the work is still progressing.",
+        "de": "Lange exklusive Haltezeiten sind die Hauptquelle von Warteschlangen; den Eigentümer fragen, ob die Arbeit noch vorankommt."
+      }
+    }
+  },
+  "leases.queue-deep": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "resource",
+      "class",
+      "owner",
+      "queued"
+    ],
+    "title": {
+      "en": "{queued} processes queue for {resource}",
+      "de": "{queued} Prozesse stehen für {resource} an"
+    },
+    "detail": {
+      "en": "A long queue on one lease of class {class} (owner {owner}) means every agent serializes there.",
+      "de": "Eine lange Warteschlange auf einer Lease der Klasse {class} (Eigentümer {owner}) bedeutet, dass sich dort jeder Agent serialisiert."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo leases status",
+      "note": {
+        "en": "Shows who holds it and who waits.",
+        "de": "Zeigt, wer es hält und wer wartet."
+      }
+    }
+  },
+  "leases.order-violation": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "kind",
+      "count",
+      "held",
+      "requested"
+    ],
+    "title": {
+      "en": "{count} lock order violation(s) of kind {kind}",
+      "de": "{count} Verletzung(en) der Sperrreihenfolge der Art {kind}"
+    },
+    "detail": {
+      "en": "The latest one asked for {requested} while holding {held}. Such nesting can deadlock under load.",
+      "de": "Die jüngste verlangte {requested}, während {held} gehalten wurde. Solche Verschachtelung kann unter Last verklemmen."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo leases status --violations=20",
+      "note": {
+        "en": "Lists the recent violations with both lease classes.",
+        "de": "Listet die jüngsten Verletzungen mit beiden Lease-Klassen auf."
+      }
+    }
+  },
+  "leases.registry-stale": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "orphanFolders",
+      "deadEntries",
+      "folders"
+    ],
+    "title": {
+      "en": "The lease registry keeps rows of processes and folders that are gone",
+      "de": "Das Lease-Register hält Zeilen von Prozessen und Ordnern, die nicht mehr existieren"
+    },
+    "detail": {
+      "en": "{orphanFolders} of {folders} registry folders belong to lease directories that no longer exist and {deadEntries} rows belong to dead processes. They cost every status read time and hide nothing, but they are noise.",
+      "de": "{orphanFolders} von {folders} Registerordnern gehören zu Lease-Verzeichnissen, die nicht mehr existieren, und {deadEntries} Zeilen zu toten Prozessen. Sie kosten jedes Lesen des Status Zeit und verbergen nichts, sind aber Rauschen."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=leases",
+      "repair": "leases-registry",
+      "note": {
+        "en": "Removes only rows of gone processes and folders of gone lease directories.",
+        "de": "Entfernt nur Zeilen beendeter Prozesse und Ordner nicht mehr existierender Lease-Verzeichnisse."
+      }
+    }
+  },
+  "leases.dead-ticket": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "count"
+    ],
+    "title": {
+      "en": "{count} queue ticket(s) of dead processes",
+      "de": "{count} Warteschlangen-Ticket(s) toter Prozesse"
+    },
+    "detail": {
+      "en": "A killed process left its place in an arrival queue. The next waiter behind it retires the ticket after proving its claim free.",
+      "de": "Ein beendeter Prozess hat seinen Platz in einer Ankunftswarteschlange hinterlassen. Der nächste Wartende dahinter entfernt das Ticket, nachdem er seinen Anspruch als frei belegt hat."
+    },
+    "fix": {
+      "kind": "wait",
+      "note": {
+        "en": "Nothing to do; waiters reap them.",
+        "de": "Nichts zu tun; Wartende räumen sie ab."
+      }
+    }
+  },
+  "leases.dead-holder": {
+    "area": "leases",
+    "owner": "leases",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "pid",
+      "resource",
+      "waiters",
+      "waitedSeconds"
+    ],
+    "title": {
+      "en": "Process {pid} is dead but its queue ticket on {resource} still stands first",
+      "de": "Prozess {pid} ist beendet, aber sein Warteschlangen-Ticket für {resource} steht noch an erster Stelle"
+    },
+    "detail": {
+      "en": "{waiters} waiter(s) queue behind it, the longest for {waitedSeconds} s. A waiter retires the ticket of a dead process after proving its claim free; if the queue does not move, the waiting command can simply be started again.",
+      "de": "{waiters} Wartende stehen dahinter, der längste seit {waitedSeconds} s. Ein Wartender entfernt das Ticket eines beendeten Prozesses, nachdem er seinen Anspruch als frei belegt hat; bewegt sich die Warteschlange nicht, kann der wartende Befehl einfach neu gestartet werden."
+    },
+    "fix": {
+      "kind": "wait",
+      "note": {
+        "en": "Wait a moment; restart the waiting command if the queue stays stuck.",
+        "de": "Einen Moment abwarten; den wartenden Befehl neu starten, wenn die Warteschlange stehen bleibt."
+      }
+    }
+  },
+  "capacity.wait-long": {
+    "area": "capacity",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "operation",
+      "pid",
+      "command",
+      "waitedSeconds",
+      "reason",
+      "blocker",
+      "holder",
+      "needMegabytes",
+      "headroomMegabytes",
+      "floorMegabytes"
+    ],
+    "title": {
+      "en": "{operation} of process {pid} waits {waitedSeconds} s for machine capacity",
+      "de": "{operation} von Prozess {pid} wartet seit {waitedSeconds} s auf Rechnerkapazität"
+    },
+    "detail": {
+      "en": "{command} needs {needMegabytes} MB; the spare memory above the floor of {floorMegabytes} MB is {headroomMegabytes} MB. Reason: {reason}. Largest holder: {blocker} ({holder}; self means this very run waits on its own grant).",
+      "de": "{command} braucht {needMegabytes} MB; der freie Speicher oberhalb der Untergrenze von {floorMegabytes} MB beträgt {headroomMegabytes} MB. Grund: {reason}. Größter Halter: {blocker} ({holder}; self heißt, dieser Lauf wartet auf seine eigene Zusage)."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Shows the grants that hold the memory; the request is admitted as soon as they finish.",
+        "de": "Zeigt die Zusagen, die den Speicher halten; die Anfrage wird zugelassen, sobald sie enden."
+      }
+    }
+  },
+  "capacity.grant-idle": {
+    "area": "capacity",
+    "owner": "host-capacity",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "operation",
+      "pid",
+      "command",
+      "heldSeconds",
+      "reservedMegabytes",
+      "observedMegabytes"
+    ],
+    "title": {
+      "en": "Process {pid} reserves {reservedMegabytes} MB but holds {observedMegabytes} MB",
+      "de": "Prozess {pid} reserviert {reservedMegabytes} MB, hält aber {observedMegabytes} MB"
+    },
+    "detail": {
+      "en": "The {operation} grant of {command} is {heldSeconds} s old and uses a fraction of what it reserved while others wait. The reservation may be too large, or the process idle or stuck.",
+      "de": "Die Zusage {operation} von {command} ist {heldSeconds} s alt und nutzt einen Bruchteil des Reservierten, während andere warten. Die Reservierung ist womöglich zu groß oder der Prozess untätig oder hängend."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Ask the owner of the process whether it still works; stopping it returns the reservation.",
+        "de": "Den Eigentümer des Prozesses fragen, ob er noch arbeitet; ihn zu beenden gibt die Reservierung zurück."
+      }
+    }
+  },
+  "capacity.governor-off": {
+    "area": "capacity",
+    "owner": "host-capacity",
+    "severities": [
+      "warn"
+    ],
+    "data": [],
+    "title": {
+      "en": "The capacity governor is switched off in this environment",
+      "de": "Der Kapazitätswächter ist in dieser Umgebung ausgeschaltet"
+    },
+    "detail": {
+      "en": "SEMIO_HOST_CAPACITY=off lets every command start at once; several agents together can exhaust memory and freeze the machine.",
+      "de": "SEMIO_HOST_CAPACITY=off lässt jeden Befehl sofort starten; mehrere Agenten zusammen können den Speicher erschöpfen und den Rechner einfrieren."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Unset SEMIO_HOST_CAPACITY in the environment of the agent.",
+        "de": "SEMIO_HOST_CAPACITY in der Umgebung des Agenten entfernen."
+      }
+    }
+  },
+  "sessions.gone": {
+    "area": "sessions",
+    "owner": "agent-sessions",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "count"
+    ],
+    "title": {
+      "en": "{count} agent session(s) whose agent is gone",
+      "de": "{count} Agent-Sitzung(en), deren Agent nicht mehr existiert"
+    },
+    "detail": {
+      "en": "Their lanes, slots and sandboxes are still registered; collecting them returns the resources.",
+      "de": "Ihre Lanes, Slots und Sandboxes sind noch eingetragen; Einsammeln gibt die Ressourcen zurück."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=sessions",
+      "repair": "agent-sessions",
+      "note": {
+        "en": "Same as repo session close --dead.",
+        "de": "Wie repo session close --dead."
+      }
+    }
+  },
+  "sessions.crowded": {
+    "area": "sessions",
+    "owner": "agent-sessions",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "live",
+      "idle"
+    ],
+    "title": {
+      "en": "{live} live agent sessions share this worktree",
+      "de": "{live} lebende Agent-Sitzungen teilen sich dieses Arbeitsverzeichnis"
+    },
+    "detail": {
+      "en": "With {idle} more idle, expect queues for capacity and exclusive leases; each agent gets a fair share of the admission order.",
+      "de": "Mit {idle} weiteren untätigen sind Warteschlangen für Kapazität und exklusive Leases zu erwarten; jeder Agent erhält einen fairen Anteil an der Zulassungsreihenfolge."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo session list",
+      "note": {
+        "en": "Shows which agents are live and what each holds.",
+        "de": "Zeigt, welche Agenten leben und was jeder hält."
+      }
+    }
+  },
+  "sessions.damaged": {
+    "area": "sessions",
+    "owner": "agent-sessions",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "count"
+    ],
+    "title": {
+      "en": "{count} unreadable session record(s)",
+      "de": "{count} nicht lesbare Sitzungseinträge"
+    },
+    "detail": {
+      "en": "These records cannot be read and are ignored by every command.",
+      "de": "Diese Einträge sind nicht lesbar und werden von jedem Befehl ignoriert."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo session list --all",
+      "note": {
+        "en": "Lists every session record of this checkout.",
+        "de": "Listet jeden Sitzungseintrag dieses Arbeitsverzeichnisses auf."
+      }
+    }
+  },
+  "graph.unpublished": {
+    "area": "graph",
+    "owner": "graph",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [],
+    "title": {
+      "en": "No project graph generation is published",
+      "de": "Keine Generation des Projektgraphen ist veröffentlicht"
+    },
+    "detail": {
+      "en": "Without a published generation no command can answer for the whole workspace from a sealed graph. Tasks and queries on a selection read their own selected graph and need no generation; only a question about every project does, and it never starts the hours of inference by itself (graph policy current).",
+      "de": "Ohne veröffentlichte Generation kann kein Befehl für den ganzen Arbeitsbereich aus einem versiegelten Graphen antworten. Aufgaben und Abfragen auf einer Auswahl lesen ihren eigenen ausgewählten Graphen und brauchen keine Generation; nur eine Frage über alle Projekte braucht sie, und sie startet die stundenlange Ableitung nie von selbst (Graph-Richtlinie current)."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo graph --graph-policy fresh",
+      "note": {
+        "en": "Starts the whole read on purpose and publishes the first generation when it ends; it takes hours on a cold checkout, so start it once, outside a task.",
+        "de": "Startet das ganze Lesen mit Absicht und veröffentlicht am Ende die erste Generation; es dauert auf einem kalten Arbeitsverzeichnis Stunden, also einmal und ausserhalb einer Aufgabe starten."
+      }
+    }
+  },
+  "graph.damaged": {
+    "area": "graph",
+    "owner": "graph",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "file"
+    ],
+    "title": {
+      "en": "The graph generation store is damaged ({file})",
+      "de": "Der Speicher der Graph-Generationen ist beschädigt ({file})"
+    },
+    "detail": {
+      "en": "The {file} record is unreadable or missing its target. Reads fail closed until the graph is rebuilt.",
+      "de": "Der Eintrag {file} ist nicht lesbar oder sein Ziel fehlt. Lesevorgänge scheitern, bis der Graph neu gebaut ist."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo reset",
+      "note": {
+        "en": "Invalidates the graph; the next show projects rebuilds it.",
+        "de": "Verwirft den Graphen; das nächste show projects baut ihn neu."
+      }
+    }
+  },
+  "graph.implementation-newer": {
+    "area": "graph",
+    "owner": "graph",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "generation",
+      "ageSeconds",
+      "newerSeconds"
+    ],
+    "title": {
+      "en": "Graph code changed after generation {generation}",
+      "de": "Graph-Code nach Generation {generation} geändert"
+    },
+    "detail": {
+      "en": "Files of the graph implementation are {newerSeconds} s newer than the published generation ({ageSeconds} s old, judged by file times). The next fresh read rebuilds the projects that consumed them.",
+      "de": "Dateien der Graph-Implementierung sind {newerSeconds} s neuer als die veröffentlichte Generation ({ageSeconds} s alt, nach Dateizeiten beurteilt). Der nächste frische Lesevorgang baut die Projekte neu, die sie benutzt haben."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo show projects",
+      "note": {
+        "en": "Refreshes only what the edit touched.",
+        "de": "Erneuert nur, was die Änderung berührt."
+      }
+    }
+  },
+  "dependencies.unpublished": {
+    "area": "dependencies",
+    "owner": "dependencies",
+    "severities": [
+      "error"
+    ],
+    "data": [],
+    "title": {
+      "en": "No dependency generation is published",
+      "de": "Keine Abhängigkeits-Generation ist veröffentlicht"
+    },
+    "detail": {
+      "en": "The dependency store has no pointer yet, so the first command that needs node_modules installs everything.",
+      "de": "Der Abhängigkeitsspeicher hat noch keinen Zeiger, daher installiert der erste Befehl, der node_modules braucht, alles."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo dependencies ensure",
+      "note": {
+        "en": "Installs and publishes the generations once.",
+        "de": "Installiert und veröffentlicht die Generationen einmal."
+      }
+    }
+  },
+  "dependencies.generation-missing": {
+    "area": "dependencies",
+    "owner": "dependencies",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "scope",
+      "generation"
+    ],
+    "title": {
+      "en": "Scope {scope} points to a missing or unfinished generation",
+      "de": "Bereich {scope} zeigt auf eine fehlende oder unfertige Generation"
+    },
+    "detail": {
+      "en": "Generation {generation} has no ready marker, so consumers of this scope cannot be served.",
+      "de": "Generation {generation} hat keine Fertig-Markierung, Verbraucher dieses Bereichs können daher nicht bedient werden."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo dependencies ensure",
+      "note": {
+        "en": "Rebuilds and republishes the scope.",
+        "de": "Baut den Bereich neu und veröffentlicht ihn erneut."
+      }
+    }
+  },
+  "dependencies.inputs-newer": {
+    "area": "dependencies",
+    "owner": "dependencies",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "scope",
+      "file"
+    ],
+    "title": {
+      "en": "Scope {scope} changed after its generation was published",
+      "de": "Bereich {scope} wurde nach der Veröffentlichung seiner Generation geändert"
+    },
+    "detail": {
+      "en": "{file} is newer than the published generation. The next dependency command installs the scope again.",
+      "de": "{file} ist neuer als die veröffentlichte Generation. Der nächste Abhängigkeitsbefehl installiert den Bereich erneut."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo dependencies ensure",
+      "note": {
+        "en": "Builds only the scope whose inputs moved.",
+        "de": "Baut nur den Bereich, dessen Eingaben sich bewegt haben."
+      }
+    }
+  },
+  "dependencies.orphans": {
+    "area": "dependencies",
+    "owner": "dependencies",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "count",
+      "estimatedBytes"
+    ],
+    "title": {
+      "en": "{count} superseded dependency generation(s) on disk",
+      "de": "{count} abgelöste Abhängigkeits-Generation(en) auf dem Datenträger"
+    },
+    "detail": {
+      "en": "About {estimatedBytes} bytes in generations that no pointer or binding uses. `repo cache gc` (also run when the machine idles) retires them one hour after they were superseded, unless a live process still holds one; they fill the image until then.",
+      "de": "Etwa {estimatedBytes} Bytes in Generationen, die kein Zeiger und keine Bindung benutzt. `repo cache gc` (läuft auch im Leerlauf) entfernt sie eine Stunde nach der Ablösung, sofern kein laufender Prozess eine davon hält; bis dahin füllen sie das Image."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc",
+      "note": {
+        "en": "The collection retires the unreferenced generations that no live process holds.",
+        "de": "Die Sammlung entfernt die unreferenzierten Generationen, die kein laufender Prozess hält."
+      }
+    }
+  },
+  "dependencies.unready-generation": {
+    "area": "dependencies",
+    "owner": "dependencies",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "count",
+      "oldestSeconds"
+    ],
+    "title": {
+      "en": "{count} unfinished dependency generation(s) of dead builds",
+      "de": "{count} unfertige Abhängigkeits-Generation(en) toter Builds"
+    },
+    "detail": {
+      "en": "The oldest was started {oldestSeconds} s ago and never completed; a killed install left it behind and it occupies space.",
+      "de": "Die älteste wurde vor {oldestSeconds} s begonnen und nie fertiggestellt; eine beendete Installation hat sie hinterlassen und sie belegt Platz."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc",
+      "note": {
+        "en": "`repo cache gc` (also run when the machine idles) retires unfinished generations of dead builds after six hours.",
+        "de": "`repo cache gc` (läuft auch im Leerlauf) entfernt unfertige Generationen toter Builds nach sechs Stunden."
+      }
+    }
+  },
+  "caches.dead-publication": {
+    "area": "caches",
+    "owner": "graph",
+    "severities": [
+      "info",
+      "warn",
+      "error"
+    ],
+    "data": [
+      "count",
+      "bytes",
+      "partition"
+    ],
+    "title": {
+      "en": "{count} dead process publication(s) hold {bytes} bytes in {partition}",
+      "de": "{count} Veröffentlichung(en) toter Prozesse halten {bytes} Bytes in {partition}"
+    },
+    "detail": {
+      "en": "Per-process producer publications (p-<pid>) of processes that no longer run are never collected by the optional cache quota, so they eat the free space until every optional write is refused.",
+      "de": "Prozessbezogene Erzeuger-Veröffentlichungen (p-<pid>) nicht mehr laufender Prozesse werden von der Quote des optionalen Caches nie eingesammelt und fressen den freien Platz, bis jeder optionale Schreibvorgang verweigert wird."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=caches",
+      "repair": "caches-dead-publications",
+      "note": {
+        "en": "Removes only publications of processes that do not exist; the data is cache.",
+        "de": "Entfernt nur Veröffentlichungen von Prozessen, die nicht existieren; die Daten sind Cache."
+      }
+    }
+  },
+  "caches.retired-roots": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "count",
+      "names"
+    ],
+    "title": {
+      "en": "{count} retired cache root(s) are still on disk",
+      "de": "{count} stillgelegte Cache-Wurzel(n) liegen noch auf dem Datenträger"
+    },
+    "detail": {
+      "en": "No code writes to them any more: {names}.",
+      "de": "Kein Code schreibt mehr dorthin: {names}."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run",
+      "note": {
+        "en": "Lists what the collector would remove; run without --dry-run to free the space.",
+        "de": "Listet auf, was der Sammler entfernen würde; ohne --dry-run ausführen, um den Platz freizugeben."
+      }
+    }
+  },
+  "caches.undeclared": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "count",
+      "names"
+    ],
+    "title": {
+      "en": "{count} cache entr(y/ies) nobody declared",
+      "de": "{count} Cache-Eintrag/-Einträge, die niemand deklariert hat"
+    },
+    "detail": {
+      "en": "Entries without a declared owner: {names}. The collector removes them after their idle time.",
+      "de": "Einträge ohne deklarierten Eigentümer: {names}. Der Sammler entfernt sie nach ihrer Leerlaufzeit."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run",
+      "note": {
+        "en": "Lists what would be collected.",
+        "de": "Listet auf, was eingesammelt würde."
+      }
+    }
+  },
+  "caches.remote-retention-low": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "percent",
+      "puts",
+      "threshold"
+    ],
+    "title": {
+      "en": "The remote cache keeps only {percent} % of what it is given",
+      "de": "Der Remote-Cache behält nur {percent} % dessen, was er bekommt"
+    },
+    "detail": {
+      "en": "Of the {puts} entries put in the last 24 hours only {percent} % are still stored, below the {threshold} % the policy asks for: the next builds find less than they should.",
+      "de": "Von den {puts} Einträgen der letzten 24 Stunden sind nur noch {percent} % gespeichert, weniger als die {threshold} %, die die Richtlinie verlangt: die nächsten Builds finden weniger, als sie sollten."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo remote-cache status --text",
+      "note": {
+        "en": "Shows the drops by reason and what the budget funds; `repo cache verify --remote` lists entries whose blobs are gone.",
+        "de": "Zeigt die Abwürfe nach Grund und was das Budget finanziert; `repo cache verify --remote` listet Einträge, deren Blobs fehlen."
+      }
+    }
+  },
+  "processes.orphan": {
+    "area": "processes",
+    "owner": "processes",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "pid",
+      "ageSeconds",
+      "command",
+      "holds"
+    ],
+    "title": {
+      "en": "Process {pid} lost its parent and still holds {holds} resource(s)",
+      "de": "Prozess {pid} hat seinen Elternprozess verloren und hält noch {holds} Ressource(n)"
+    },
+    "detail": {
+      "en": "{command} has run {ageSeconds} s without a parent and its process tree computes nothing, as after the killing of its wrapper (a detached run that still computes, such as one started with nohup, is not reported). It keeps its leases and capacity grants until it ends.",
+      "de": "{command} läuft seit {ageSeconds} s ohne Elternprozess und sein Prozessbaum rechnet nichts, wie nach dem Beenden seines Wrappers (ein abgekoppelter Lauf, der noch rechnet, etwa mit nohup gestartet, wird nicht gemeldet). Er behält seine Leases und Kapazitätszusagen, bis er endet."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo leases status",
+      "note": {
+        "en": "If nobody needs its result, stop it; the leases and grants are released with the process.",
+        "de": "Braucht niemand sein Ergebnis, ihn beenden; Leases und Zusagen werden mit dem Prozess freigegeben."
+      }
+    }
+  },
+  "processes.idle-holder": {
+    "area": "processes",
+    "owner": "processes",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "pid",
+      "heldSeconds",
+      "cpuPercent",
+      "resource",
+      "command"
+    ],
+    "title": {
+      "en": "Process {pid} holds {resource} but its tree uses {cpuPercent} % CPU",
+      "de": "Prozess {pid} hält {resource}, sein Baum nutzt aber {cpuPercent} % CPU"
+    },
+    "detail": {
+      "en": "{command} has held it for {heldSeconds} s without computing; it waits for something else or is stuck.",
+      "de": "{command} hält es seit {heldSeconds} s, ohne zu rechnen; er wartet auf etwas anderes oder hängt."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo leases status",
+      "note": {
+        "en": "Check what the process waits for; stop it if it is stuck so the queue moves.",
+        "de": "Prüfen, worauf der Prozess wartet; hängt er, ihn beenden, damit die Warteschlange vorankommt."
+      }
+    }
+  },
+  "replica.backlog": {
+    "area": "replica",
+    "owner": "replica",
+    "severities": ["warn"],
+    "data": ["origin", "events", "bound", "source", "share"],
+    "title": {
+      "en": "Replica {origin} is {events} events behind (bound {bound})",
+      "de": "Replikat {origin} liegt {events} Ereignisse zurück (Grenze {bound})"
+    },
+    "detail": {
+      "en": "The busiest source of the events it still has to read is {source} with {share} percent. A replica that stays behind applies old state to its worktree.",
+      "de": "Die aktivste Quelle der Ereignisse, die es noch lesen muss, ist {source} mit {share} Prozent. Ein Replikat, das zurückbleibt, wendet alten Zustand auf sein Arbeitsverzeichnis an."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo fleet status --section=findings",
+      "note": {
+        "en": "Lists every replica behind the bound with its busiest source; wait for it to catch up or ask the owner of that source to move its files.",
+        "de": "Listet jedes Replikat über der Grenze mit seiner aktivsten Quelle auf; warte, bis es aufholt, oder bitte den Eigentümer dieser Quelle, seine Dateien zu verschieben."
+      }
+    }
+  },
+  "replica.tool-output": {
+    "area": "replica",
+    "owner": "ticket",
+    "severities": ["info"],
+    "data": ["path", "megabytes", "rewrites", "hours", "folder"],
+    "title": {
+      "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times)",
+      "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal neu geschrieben)"
+    },
+    "detail": {
+      "en": "It was rewritten {rewrites} times in {hours} h and every rewrite is replicated to every machine. Move it to a folder named {folder}, which is never replicated.",
+      "de": "Es wurde in {hours} h {rewrites} Mal neu geschrieben und jede Fassung wird auf jede Maschine repliziert. Verschiebe es in einen Ordner namens {folder}, der nie repliziert wird."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Ask the author of the ticket to move the file to the generated folder of the ticket.",
+        "de": "Bitte den Autor des Tickets, die Datei in den generated-Ordner des Tickets zu verschieben."
+      }
+    }
+  },
+  "host.memory-pressure": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "pressure"
+    ],
+    "title": {
+      "en": "Memory pressure is {pressure}",
+      "de": "Der Speicherdruck ist {pressure}"
+    },
+    "detail": {
+      "en": "The operating system reports memory pressure {pressure}; the capacity governor admits nobody at critical and waits at warn.",
+      "de": "Das Betriebssystem meldet Speicherdruck {pressure}; der Kapazitätswächter lässt bei critical niemanden zu und wartet bei warn."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Shows who holds the memory.",
+        "de": "Zeigt, wer den Speicher hält."
+      }
+    }
+  },
+  "host.low-memory": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "availableMegabytes",
+      "floorMegabytes",
+      "totalMegabytes"
+    ],
+    "title": {
+      "en": "Only {availableMegabytes} MB of {totalMegabytes} MB are available",
+      "de": "Nur {availableMegabytes} MB von {totalMegabytes} MB sind verfügbar"
+    },
+    "detail": {
+      "en": "The free-memory floor of the governor is {floorMegabytes} MB. At or below it every new heavy command waits.",
+      "de": "Die Untergrenze des freien Speichers beim Wächter ist {floorMegabytes} MB. Bei oder unterhalb davon wartet jeder neue schwere Befehl."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Shows the grants that reserve the memory.",
+        "de": "Zeigt die Zusagen, die den Speicher reservieren."
+      }
+    }
+  },
+  "host.swap-high": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "swapUsedMegabytes",
+      "swapOutMegabytesPerSecond"
+    ],
+    "title": {
+      "en": "The machine swaps ({swapUsedMegabytes} MB used)",
+      "de": "Der Rechner lagert aus ({swapUsedMegabytes} MB belegt)"
+    },
+    "detail": {
+      "en": "Swap-out runs at {swapOutMegabytesPerSecond} MB/s. Swapping makes every process slow, and the governor holds heavy commands back while it lasts. Advice: end idle agents, dev servers and watchers first; on a 16 GB machine keep at most one heavy command at a time.",
+      "de": "Das Auslagern läuft mit {swapOutMegabytesPerSecond} MB/s. Auslagern macht jeden Prozess langsam und der Wächter hält schwere Befehle zurück, solange es dauert. Rat: zuerst untätige Agenten, Dev-Server und Beobachter beenden; auf einem 16-GB-Rechner höchstens einen schweren Befehl gleichzeitig laufen lassen."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Advice: stop idle agents and servers, then watch the swap fall; fewer concurrent heavy commands end the swapping.",
+        "de": "Rat: untätige Agenten und Server beenden und beobachten, wie das Auslagern sinkt; weniger gleichzeitige schwere Befehle beenden das Auslagern."
+      }
+    }
+  },
+  "host.fseventsd-large": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "fseventsdMegabytes",
+      "limitMegabytes"
+    ],
+    "title": {
+      "en": "fseventsd holds {fseventsdMegabytes} MB of memory",
+      "de": "fseventsd belegt {fseventsdMegabytes} MB Speicher"
+    },
+    "detail": {
+      "en": "The macOS file-event daemon keeps the history of every changed file in memory; the shared checkout, the cache images and the replica sync change hundreds of thousands of files, so it grows past {limitMegabytes} MB and pushes the machine into swap. Advice: restart it (macOS starts it again at once and it forgets its history), and keep scratch trees out of the checkout.",
+      "de": "Der macOS-Dateiereignis-Dienst hält den Verlauf jeder geänderten Datei im Speicher; das gemeinsame Checkout, die Cache-Images und der Replikat-Abgleich ändern Hunderttausende Dateien, daher wächst er über {limitMegabytes} MB und treibt den Rechner ins Auslagern. Rat: ihn neu starten (macOS startet ihn sofort wieder und er vergisst seinen Verlauf) und Wegwerf-Bäume aus dem Checkout heraushalten."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Advice: run `sudo killall fseventsd` in a terminal (needs your password; this tool never does it) and check `repo doctor` again.",
+        "de": "Rat: `sudo killall fseventsd` in einem Terminal ausführen (braucht dein Passwort; dieses Werkzeug tut es nie) und `repo doctor` erneut prüfen."
+      }
+    }
+  },
+  "host.load-high": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "load",
+      "cores"
+    ],
+    "title": {
+      "en": "Load {load} on {cores} cores",
+      "de": "Last {load} auf {cores} Kernen"
+    },
+    "detail": {
+      "en": "The machine runs far more runnable processes than cores; everything, including your agent, is slower in proportion.",
+      "de": "Der Rechner führt weit mehr lauffähige Prozesse als Kerne aus; alles, auch dein Agent, ist entsprechend langsamer."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Shows how many cores the admitted commands book.",
+        "de": "Zeigt, wie viele Kerne die zugelassenen Befehle belegen."
+      }
+    }
+  },
+  "host.open-files-high": {
+    "area": "host",
+    "owner": "host-capacity",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "openFiles",
+      "openFilesMaximum",
+      "percent"
+    ],
+    "title": {
+      "en": "{percent} % of the machine's open file table is used",
+      "de": "{percent} % der offenen Dateien des Rechners sind belegt"
+    },
+    "detail": {
+      "en": "{openFiles} of {openFilesMaximum} files are open. Near the limit new processes fail to open files and the governor holds heavy commands back.",
+      "de": "{openFiles} von {openFilesMaximum} Dateien sind offen. Nahe der Grenze können neue Prozesse keine Dateien öffnen und der Wächter hält schwere Befehle zurück."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Shows the running grants; end idle watchers and servers.",
+        "de": "Zeigt die laufenden Zusagen; untätige Beobachter und Server beenden."
+      }
+    }
+  },
+  "host.images-many": {
+    "area": "host",
+    "owner": "storage",
+    "severities": [
+      "warn",
+      "error"
+    ],
+    "data": [
+      "attachedImages",
+      "limit"
+    ],
+    "title": {
+      "en": "{attachedImages} disk images are attached",
+      "de": "{attachedImages} Datenträger-Images sind eingehängt"
+    },
+    "detail": {
+      "en": "The governor holds heavy commands back at {limit} attached images; leaked scratch images from tests are the usual cause.",
+      "de": "Der Wächter hält schwere Befehle bei {limit} eingehängten Images zurück; liegengebliebene Wegwerf-Images aus Tests sind die übliche Ursache."
+    },
+    "fix": {
+      "kind": "automatic",
+      "command": "repo doctor --fix --only=host",
+      "repair": "host-leaked-images",
+      "note": {
+        "en": "Detaches only the images of dead test sandboxes, nested ones first; the capacity gate does the same before it refuses.",
+        "de": "Hängt nur die Images toter Test-Sandboxes aus, verschachtelte zuerst; der Kapazitätswächter tut dasselbe, bevor er ablehnt."
+      }
+    }
+  },
+  "tools.wasm-lock-drift": {
+    "area": "tools",
+    "owner": "tool-registry",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "path",
+      "found",
+      "pinned"
+    ],
+    "title": {
+      "en": "{path} locks wasm-bindgen {found}, the pinned binding generator is {pinned}",
+      "de": "{path} sperrt wasm-bindgen {found}, der gepinnte Binding-Generator ist {pinned}"
+    },
+    "detail": {
+      "en": "A wasm build refuses a lock whose wasm-bindgen crate differs from the pinned binding generator, but only after the build waited for capacity and the graph; every command that provisions the wasm tools (repo tools setup all, repo incremental prepare) stops on it.",
+      "de": "Ein Wasm-Build verweigert einen Lock, dessen wasm-bindgen-Crate vom gepinnten Binding-Generator abweicht, aber erst nachdem der Build auf Kapazität und Graph gewartet hat; jeder Befehl, der die Wasm-Werkzeuge bereitstellt (repo tools setup all, repo incremental prepare), bricht daran ab."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cargo --store=shared --configuration=prototype -- update --offline -p wasm-bindgen -p js-sys -p web-sys -p wasm-bindgen-futures",
+      "note": {
+        "en": "Add --manifest-path <directory of the lock>/Cargo.toml for a lock below the root; the lock and the manifest stay in sync.",
+        "de": "Für einen Lock unterhalb der Wurzel --manifest-path <Verzeichnis des Locks>/Cargo.toml ergänzen; Lock und Manifest bleiben im Gleichklang."
+      }
+    }
+  },
+  "typecheck.product-errors": {
+    "area": "typecheck",
+    "owner": "typecheck",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "areas",
+      "errors",
+      "product"
+    ],
+    "title": {
+      "en": "{product} type error(s) in product code of the library",
+      "de": "{product} Typfehler im Produktcode der Bibliothek"
+    },
+    "detail": {
+      "en": "The last whole-library type check found {errors} errors in total, {product} of them outside test files; by area: {areas}. The check only reports, it never blocks a build.",
+      "de": "Die letzte Typprüfung der ganzen Bibliothek fand insgesamt {errors} Fehler, davon {product} außerhalb von Testdateien; je Bereich: {areas}. Die Prüfung berichtet nur und blockiert nie einen Build."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo typecheck --declarations",
+      "note": {
+        "en": "Check the declarations first, then the named files with repo typecheck <path>.",
+        "de": "Zuerst die Deklarationen prüfen, dann die genannten Dateien mit repo typecheck <Pfad>."
+      }
+    }
+  },
+  "typecheck.errors": {
+    "area": "typecheck",
+    "owner": "typecheck",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "ageSeconds",
+      "areas",
+      "errors",
+      "product",
+      "tests"
+    ],
+    "title": {
+      "en": "{errors} type error(s) in the library ({tests} in tests)",
+      "de": "{errors} Typfehler in der Bibliothek ({tests} in Tests)"
+    },
+    "detail": {
+      "en": "{product} in product code, {tests} in tests, measured {ageSeconds} s ago; largest areas: {areas}.",
+      "de": "{product} im Produktcode, {tests} in Tests, gemessen vor {ageSeconds} s; größte Bereiche: {areas}."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo doctor --only=typecheck",
+      "note": {
+        "en": "Measures the whole library again (takes minutes).",
+        "de": "Misst die ganze Bibliothek neu (dauert Minuten)."
+      }
+    }
+  },
+  "typecheck.stale": {
+    "area": "typecheck",
+    "owner": "typecheck",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "ageSeconds"
+    ],
+    "title": {
+      "en": "The type check report of the library is old",
+      "de": "Der Typprüfungsbericht der Bibliothek ist alt"
+    },
+    "detail": {
+      "en": "The report was measured {ageSeconds} s ago, so regressions since then are not visible.",
+      "de": "Der Bericht wurde vor {ageSeconds} s gemessen, Rückschritte seitdem sind nicht sichtbar."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo doctor --only=typecheck",
+      "note": {
+        "en": "Measures the whole library again (takes minutes).",
+        "de": "Misst die ganze Bibliothek neu (dauert Minuten)."
+      }
+    }
+  },
+  "caches.quiet-retire": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "info",
+      "warn"
+    ],
+    "data": [
+      "image",
+      "state",
+      "minutes",
+      "holders"
+    ],
+    "title": {
+      "en": "Image {image} waits for a quiet partition to be retired",
+      "de": "Image {image} wartet auf eine ruhige Partition für die Ausmusterung"
+    },
+    "detail": {
+      "en": "State {state} after {minutes} min; held by {holders}. The allocator retires the oversized image at the first moment nothing holds its partition and tries again at the next collection.",
+      "de": "Zustand {state} nach {minutes} Min.; gehalten von {holders}. Der Allokator mustert das übergroße Image im ersten Moment aus, in dem nichts seine Partition hält, und versucht es bei der nächsten Sammlung erneut."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc",
+      "note": {
+        "en": "Retries the retirement; finish or stop the listed holders to free the partition.",
+        "de": "Versucht die Ausmusterung erneut; die genannten Halter beenden oder stoppen, um die Partition freizugeben."
+      }
+    }
+  },
+  "caches.unowned": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "info"
+    ],
+    "data": [
+      "count",
+      "bytes",
+      "names"
+    ],
+    "title": {
+      "en": "{count} folder(s) below the checkout without an owner",
+      "de": "{count} Ordner unterhalb des Checkouts ohne Eigentümer"
+    },
+    "detail": {
+      "en": "Folders no tool owns, {bytes} bytes together: {names}. Reclaimed after the idle age once no process holds a file in them, no lease names them and no attached image is backed by them.",
+      "de": "Ordner, die kein Werkzeug besitzt, zusammen {bytes} Bytes: {names}. Werden nach dem Ruhealter entfernt, sobald kein Prozess eine Datei darin hält, kein Lease sie nennt und kein eingehängtes Image von ihnen gestützt wird."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "repo cache gc --dry-run",
+      "note": {
+        "en": "Lists what would be collected, including these folders.",
+        "de": "Listet auf, was eingesammelt würde, auch diese Ordner."
+      }
+    }
+  },
+  "caches.ticket-leftover": {
+    "area": "caches",
+    "owner": "cache",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "count",
+      "bytes",
+      "names"
+    ],
+    "title": {
+      "en": "{count} closed ticket(s) kept their generated output",
+      "de": "{count} geschlossene Tickets behielten ihre generierte Ausgabe"
+    },
+    "detail": {
+      "en": "ticket_close removes the generated folder of the ticket it closes and is the only path that does; {bytes} bytes remain in: {names}. The local output worker only reports them.",
+      "de": "ticket_close entfernt den generierten Ordner des Tickets, das es schließt, und ist der einzige Weg dazu; {bytes} Bytes liegen noch in: {names}. Der lokale Ausgaben-Worker meldet sie nur."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo ticket purge-artifacts",
+      "note": {
+        "en": "The owner of the ticket reopens and closes it again (ticket_reopen, then ticket_close), which removes the whole generated folder; `repo ticket purge-artifacts` lists what is oversized meanwhile.",
+        "de": "Der Eigentümer des Tickets öffnet es erneut und schließt es wieder (ticket_reopen, dann ticket_close), was den ganzen generierten Ordner entfernt; `repo ticket purge-artifacts` listet währenddessen, was übergroß ist."
+      }
+    }
+  }
+}

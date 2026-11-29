@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectAnchors",
   "version": "1.0.0",
-  "label": "SelectAnchors",
+  "label": {
+    "native": { "en": "Select Anchors", "de": "Anker auswählen" },
+    "reuse": { "en": "Select Anchors", "de": "Anker auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

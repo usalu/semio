@@ -38,12 +38,36 @@ impl Lowering<'_> {
         Some(PdfObject::Dict(dict))
     }
 
-    fn lower_program(&mut self,program:&PdfFontProgram,glyphs:Option<&BTreeSet<u16>>)->PResult<(&'static str,PdfObject)> {
+    fn lower_program(&mut self, program: &PdfFontProgram, glyphs: Option<&BTreeSet<u16>>) -> PResult<(&'static str, PdfObject)> {
         crate::standards::v1_7::subsets::base::io::foreign_artifacts::require_font_artifact_kind(program)?;
-        let mut object=self.artifacts.resolve(program.reference())?;
-        let PdfObject::Stream {dict,data,filters}=&mut object else {return Err(PdfEngineError::Unsupported("font artifact is not a native stream".into()));};
-        let key=match program {PdfFontProgram::Type1 {..}=>"FontFile",PdfFontProgram::TrueType {..}=>{if let (Some(glyphs),true)=(glyphs,self.options.subset_fonts) {*data=crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&crate::standards::v1_7::subsets::base::modules::fonts::TrueTypeFont::parse(&data.to_vec_owner()).map_err(PdfEngineError::Malformed)?.subset(glyphs));filters.clear();dict.retain(|entry|entry.key!="Length1");dict.push(entry("Length1",PdfObject::Int(data.len() as i64)));}"FontFile2"},_=>"FontFile3"};
-        Ok((key,PdfObject::Ref(self.add(object))))
+        let key = match program {
+            PdfFontProgram::Type1 { .. } => "FontFile",
+            PdfFontProgram::TrueType { .. } => "FontFile2",
+            _ => "FontFile3",
+        };
+        let subset = glyphs.filter(|_| self.options.subset_fonts && matches!(program, PdfFontProgram::TrueType { .. }));
+        let identity = &program.reference().artifact_id;
+        if subset.is_none() {
+            if let Some(reference) = self.full_font_programs.get(identity) {
+                return Ok((key, PdfObject::Ref(*reference)));
+            }
+        }
+        let mut object = self.artifacts.resolve(program.reference())?;
+        let PdfObject::Stream { dict, data, filters } = &mut object else {
+            return Err(PdfEngineError::Unsupported("font artifact is not a native stream".into()));
+        };
+        if let Some(glyphs) = subset {
+            let font = crate::standards::v1_7::subsets::base::modules::fonts::TrueTypeFont::parse(&data.to_vec_owner()).map_err(PdfEngineError::Malformed)?;
+            *data = crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&font.subset(glyphs));
+            filters.clear();
+            dict.retain(|entry| entry.key != "Length1");
+            dict.push(entry("Length1", PdfObject::Int(data.len() as i64)));
+        }
+        let reference = self.add(object);
+        if subset.is_none() {
+            self.full_font_programs.insert(identity.clone(), reference);
+        }
+        Ok((key, PdfObject::Ref(reference)))
     }
 
     fn lower_descriptor(&mut self, descriptor: &PdfFontDescriptor, program: Option<&PdfFontProgram>, glyphs: Option<&BTreeSet<u16>>) -> PResult<PdfObject> {

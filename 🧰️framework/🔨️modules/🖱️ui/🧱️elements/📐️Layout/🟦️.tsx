@@ -12,7 +12,6 @@ import { type UiStatus } from "@semio-tech/ui-styling";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
-import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { type PanelProps, Panel, PanelTreeUnitsPane } from "../🖼️Panel/🟦️.tsx";
 import { type PanelTabNode, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection, resolvePanelBranchBodyLeaf } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Scrollable } from "../📜️Scrollable/🟦️.tsx";
@@ -23,7 +22,7 @@ import { chromeStatusBorderClass } from "../../🔨️modules/🌀️status-bord
 import { type Anchor, ANCHORS } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { publishShellChromePanelBox, safeAreaBoxFromRect } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
-import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
+import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { UiMobileProvider } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
 import { GhostProvider, PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -57,34 +56,37 @@ const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, 
   const activeNode = findPanelTabNode(tabs, resolvedPath);
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;
   useFirstDraggableElementAlias(panelContentRef, firstDraggableAlias);
-  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
 
   if (!visible || tabs.length === 0) return null;
 
-  const showTabBar = tabs.length > 0;
   const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : activeNode ? resolvePanelBranchBodyLeaf(activeNode, pathMemory ?? {}) : undefined;
   const activeTabTrees = bodyLeaf?.trees ?? null;
 
   return (
     <SurfaceScope level="panel" fill="glass">
       <PanelGhostRoot
-        ref={frameRef}
-        data-shared-border-frame=""
         data-slot="panel"
         data-panel="mobilePanel"
         data-level="panel"
         data-panel-visible="true"
         data-active-tab-id={activeNode?.id}
         id={activeNode ? `framework.panelTab.${activeNode.id}` : undefined}
-        className={cn("relative w-full flex-1 min-h-0 text-foreground flex flex-col box-border overflow-hidden", className)}
+        className={cn("absolute inset-0 z-panel min-h-0 text-foreground flex flex-col box-border overflow-hidden", className)}
       >
-        <div data-dim aria-hidden className={cn("pointer-events-none absolute inset-0 z-0", glassClass)} />
-        {showTabBar ? <PanelTabBar activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="mobile" /> : null}
-        <Scrollable className="relative z-10 flex-1 min-h-0">
-          <div ref={panelContentRef} data-dim data-slot="mobile-panel-content" className="flex min-h-0 flex-1 flex-col">
-            {activeTabTrees && bodyLeaf ? <PanelTreeUnitsPane tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /> : null}
-          </div>
-        </Scrollable>
+        <WindowChrome
+          level="panel"
+          stackClassName="h-full w-full"
+          bodySlot="panel-content"
+          bodyClassName="flex min-h-0 flex-col"
+          titleChips={<PanelTabBar activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="mobile" />}
+          body={
+            <Scrollable className="flex-1">
+              <div ref={panelContentRef} data-dim data-slot="mobile-panel-content" className="flex min-h-0 flex-1 flex-col">
+                {activeTabTrees && bodyLeaf ? <PanelTreeUnitsPane tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /> : null}
+              </div>
+            </Scrollable>
+          }
+        />
       </PanelGhostRoot>
     </SurfaceScope>
   );
@@ -179,10 +181,11 @@ const Layout: React.FC<LayoutProps> = ({ navbar, subnavbar, footer, subfooter, p
   const canvasBody = canvasStatus === "loading" || canvasStatus === "waiting" ? (canvasSkeleton ?? <CanvasSkeleton />) : canvas;
   const canvasClassName = cn("flex-1 min-w-0 min-h-0 relative", scrollCanvas && "isolate", chromeStatusBorderClass(canvasStatus));
   const bleedClassName = cn("absolute z-0 isolate min-w-0", chromeStatusBorderClass(canvasStatus));
+  const mobilePanelOpen = mobile && Boolean(mobilePanel?.visible && mobilePanel.tabs.length);
   const middle = mobile ? (
     <div className="relative flex flex-col flex-1 min-h-0">
       {mobilePanel?.visible && <LayoutMobilePanel {...mobilePanel} />}
-      {scrollCanvas ? <div className={cn(canvasClassName, mobilePanel?.visible && "hidden")}>{canvasBody}</div> : null}
+      {scrollCanvas ? <div className={canvasClassName} inert={mobilePanelOpen}>{canvasBody}</div> : null}
     </div>
   ) : (
     <div className="flex flex-1 min-h-0 relative">
@@ -217,7 +220,7 @@ const Layout: React.FC<LayoutProps> = ({ navbar, subnavbar, footer, subfooter, p
               {navbar && <div data-layout-band="start" className="relative z-[1] flex-shrink-0">{navbar}</div>}
               {subnavbar && <div data-layout-band="start" className="relative z-[1] flex-shrink-0">{subnavbar}</div>}
               {middle}
-              <div data-slot="layout-canvas-bleed" className={cn(bleedClassName, mobile && mobilePanel?.visible && "hidden")} style={bleedStyle}>{canvasBody}</div>
+              <div data-slot="layout-canvas-bleed" className={bleedClassName} inert={mobilePanelOpen} style={bleedStyle}>{canvasBody}</div>
               {footer && <div data-layout-band="end" className="relative z-[1] flex-shrink-0">{footer}</div>}
             </>
           )}

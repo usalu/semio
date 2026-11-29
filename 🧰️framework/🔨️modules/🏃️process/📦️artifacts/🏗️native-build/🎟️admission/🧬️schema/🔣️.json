@@ -67,7 +67,7 @@
           "progressMilliseconds": 30000
         },
         "bounds": {
-          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; a unit that waits longer than `queueMilliseconds` is refused; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
+          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; when the whole budget is held by work outside the queue (exclusive units, the driver's own processes: the budget is 0) that wait is a real state the queue cannot shorten, so only the first unit pays `stallMilliseconds`: as long as that hold lasts, every next unit in the order of the queue runs alone as soon as nothing runs, one after the other, never after a timeout of its own; a unit that waits longer than `queueMilliseconds` is refused; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
           "heartbeatMilliseconds": 30000,
           "silenceMilliseconds": 180000,
           "attempts": 5,
@@ -129,13 +129,6 @@
               "target": "wasm32-unknown-unknown",
               "measuredMegabytes": 4894,
               "budgetMegabytes": 5200,
-              "action": "split-families"
-            },
-            {
-              "crate": "semio_s_artifact_norm_en1993_mutations",
-              "target": "wasm32-wasip2",
-              "measuredMegabytes": 3668,
-              "budgetMegabytes": 4035,
               "action": "split-families"
             },
             {
@@ -805,6 +798,7 @@
           },
           "waits": {
             "queued": "unit {unit} waits in the broker queue (place {place} of {count}): it needs about {predicted} MB, the {running} running unit(s) hold {held} MB of the {budget} MB budget; waited {seconds} s",
+            "exclusive": "unit {unit} waits in the broker queue (place {place} of {count}) behind work the queue does not order: {foreign} MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the {running} running unit(s) hold {held} MB; it starts by its place when that work ends, nothing is wrong; waited {seconds} s",
             "idle": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: it needs about {predicted} MB, the budget is {budget} MB and the grant {grant} MB; waited {seconds} s",
             "growth": "unit {unit} waits for a wider memory grant: it needs about {predicted} MB; waited {seconds} s",
             "stalled": "unit {unit} waited {seconds} s with nothing running although it needs about {predicted} MB and the budget is {budget} MB: it runs alone now so that the build cannot stand still",
@@ -842,6 +836,7 @@
           },
           "waits": {
             "queued": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): sie braucht etwa {predicted} MB, die {running} laufenden Einheiten halten {held} MB des Budgets von {budget} MB; {seconds} s gewartet",
+            "exclusive": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}) hinter Arbeit, die die Warteschlange nicht ordnet: {foreign} MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die {running} laufenden Einheiten halten {held} MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; {seconds} s gewartet",
             "idle": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: sie braucht etwa {predicted} MB, das Budget beträgt {budget} MB und die Zuteilung {grant} MB; {seconds} s gewartet",
             "growth": "Einheit {unit} wartet auf eine größere Speicherzuteilung: sie braucht etwa {predicted} MB; {seconds} s gewartet",
             "stalled": "Einheit {unit} wartete {seconds} s, obwohl nichts lief: sie braucht etwa {predicted} MB und das Budget beträgt {budget} MB; sie läuft jetzt allein, damit der Bau nicht stillsteht",
@@ -1159,6 +1154,58 @@
         "fleetOnly": {
           "description": "The pass is fleet-only: local compilation is refused, so a wrapper has no headroom to wait for.",
           "const": true
+        }
+      }
+    },
+    "QueueRequestV1": {
+      "description": "A wrapper asks whether any of the processes of its compiler tree is a unit that still waits for admission (it asked, it is estimated or it is queued, it has not started): such a tree is idle by the broker's order, not stalled, so the stall watchdog of the wrapper does not run its clock.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "op",
+        "pass",
+        "pids"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "op": {
+          "const": "queue"
+        },
+        "pass": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "pids": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "QueueV1": {
+      "description": "The answer to a `QueueRequestV1`: `waiting` is true while a unit of the tree waits for admission, which the broker bounds by `bounds.queueMilliseconds` (it then refuses the unit).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "op",
+        "waiting"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "op": {
+          "const": "queued"
+        },
+        "waiting": {
+          "type": "boolean"
         }
       }
     },

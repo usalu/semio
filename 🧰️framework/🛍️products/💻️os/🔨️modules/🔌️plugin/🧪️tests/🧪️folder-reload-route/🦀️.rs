@@ -729,6 +729,21 @@ async fn retire_instance(runtime: &semio_plugin_reactor_lifecycle::life_instance
 /// instance faulted, the load retires cancelled over the previous document, and a further edit and action are accepted.
 #[semio_framework_async_macros::async_test]
 async fn a_cancelled_replay_leaves_the_runtime_instance_live_and_accepting_actions() {
+    scan_cancelled_replays(false).await
+}
+
+/// ⚖️ LAW (live fault F10, browser): the browser sequence. A typed operation and its undo, the same turns a role switch rides, run
+/// straight after the cancel, before any live-cleanup turn paid for the cancelled load: the retained members of the load retire
+/// under those turns without a close refusal (`schema close changed Source or Work`), every action is accepted and the instance
+/// never leaves its live state.
+#[semio_framework_async_macros::async_test]
+async fn a_typed_operation_right_after_a_cancelled_replay_succeeds_before_the_load_retires() {
+    scan_cancelled_replays(true).await
+}
+
+/// 🔁️ Cancels a replaying whole-document load after N live-cleanup turns for a scan of N; `operate_before_cleanup` runs the typed
+/// operation and its undo right after the cancel, before the load has retired.
+async fn scan_cancelled_replays(operate_before_cleanup: bool) {
     let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original runtime caller");let mut context=caller.context();let cx=&mut context;
     let fixture = route_fixture();
     let mut findings = RouteFindings::default();
@@ -755,6 +770,9 @@ async fn a_cancelled_replay_leaves_the_runtime_instance_live_and_accepting_actio
         }
         let cancelled = verb(&mut cell.instance.lock().expect("the instance").app, &fixture, semio_framework::history_edit::HISTORY_EDIT_CANCEL_REPLAY_ACTION_ID, Vec::new(), cx).await;
         findings.holds(rejected(&cancelled).is_none(), || format!("cancel after {turns_before} live turns was refused: {:?}", cancelled.output));
+        if operate_before_cleanup {
+            verb(&mut cell.instance.lock().expect("the instance").app, &fixture, "undo", Vec::new(), cx).await;
+        }
         for _ in 0..4 {
             if let Err(fault) = live_turn(&runtime, &cell, cx).await {
                 findings.holds(false, || format!("cancel after {turns_before} live turns: a live turn right after the cancel was refused: {fault:?}"));

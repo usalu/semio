@@ -1,6 +1,7 @@
 /** 🏃️ CAD editor artifact: the pointer context helpers and the interaction runtime state machine with its factory. */
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { ModelEntityKind } from "@semio-tech/s-spatial-kernel-ts/geometry";
+import { type LocalizedLabel, dataLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { InteractionLengthEntrySpec, InteractionScalarEntrySpec, InteractionSpec, StateDefSpec, compileInteraction, getActiveSelectionSpec, isFinalInteractionState, mergeInteractionCallOutputs } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
 import { Expr, ExprEnv, evalExpr, evalGuard, readPathTarget, writePathTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionEvent, SelectionSpec, SelectionTarget, expandSelectionTargetsForAccept, selectionEventMatches } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
@@ -164,7 +165,7 @@ export class InteractionRuntime {
     if (!childSpec) {
       this.pendingSnapshotInfos.push({
         code: "interaction.callMissing",
-        message: `Nested interaction not found: ${call.interactionId}`,
+        message: localizedLabel(`Nested interaction not found: ${call.interactionId}`, `Verschachtelte Interaktion nicht gefunden: ${call.interactionId}`),
       });
       return;
     }
@@ -520,7 +521,7 @@ export class InteractionRuntime {
       if (sel && !selectionEventMatches(sel, sev)) {
         this.pendingSnapshotInfos.push({
           code: "selection.filtered",
-          message: "Selection did not match this state's accept list.",
+          message: localizedLabel("Selection did not match this state's accept list.", "Die Auswahl passt nicht zur Akzeptanzliste dieses Zustands."),
         });
         this.emit();
         return;
@@ -612,7 +613,7 @@ export class InteractionRuntime {
   }
 
   private async runCommit(advanceToFinalState: boolean): Promise<InteractionResponse> {
-    const fail = (code: string, message: string): InteractionResponse => {
+    const fail = (code: string, message: LocalizedLabel): InteractionResponse => {
       const res: InteractionResponse = {
         ok: false,
         errors: [{ code, message }],
@@ -628,10 +629,10 @@ export class InteractionRuntime {
     };
     const st = this.sm.getState();
     if (advanceToFinalState && isFinalInteractionState(this.spec, st)) {
-      return fail("interaction.alreadyCommitted", "Interaction already finalized.");
+      return fail("interaction.alreadyCommitted", localizedLabel("Interaction already finalized.", "Die Interaktion ist bereits abgeschlossen."));
     }
     if (!this.canCommitFromState(st)) {
-      return fail("interaction.cannotCommit", "Commit guard or fromStates rejected this commit.");
+      return fail("interaction.cannotCommit", localizedLabel("Commit guard or fromStates rejected this commit.", "Commit-Bedingung oder fromStates hat diesen Commit abgelehnt."));
     }
     const ctx = this.sm.getContext();
     const operation = this.spec.commit.operation;
@@ -657,11 +658,11 @@ export class InteractionRuntime {
       diff = ar.diff ?? EMPTY_MODEL_DIFF;
       data = ar.data ?? null;
       if (isEmptyModelDiff(diff) && operation.action === "command.finish") {
-        return fail("interaction.emptyCommit", "Command produced no geometry; add more points and finish again.");
+        return fail("interaction.emptyCommit", localizedLabel("Command produced no geometry; add more points and finish again.", "Der Befehl hat keine Geometrie erzeugt; füge weitere Punkte hinzu und schließe erneut ab."));
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      return fail("interaction.commitFailed", msg);
+      return fail("interaction.commitFailed", dataLabel(msg));
     }
     const outPath = this.spec.commit.outputDataPath;
     if (outPath) {
@@ -683,7 +684,7 @@ export class InteractionRuntime {
       hist.record({
         id: `cmd-${this.spec.id}-${this.revision}`,
         interactionId: this.spec.id,
-        label: this.spec.label ?? this.spec.id,
+        label: this.spec.label ?? dataLabel(this.spec.id),
         result: res,
         backwardsDiff: inverse,
       });

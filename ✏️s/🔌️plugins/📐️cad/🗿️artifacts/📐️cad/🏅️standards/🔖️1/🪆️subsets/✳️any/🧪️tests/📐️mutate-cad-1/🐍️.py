@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""📐️ An INDEPENDENT second implementation of the `s.cad.cad` document and its twenty typed mutations,
+"""📐️ An INDEPENDENT second implementation of the `s.cad.cad` document and its twenty-one typed mutations,
 in Python, serving as this case's differential oracle.
 
 **Why a second implementation and not a third-party library.** A `cad` document holds no geometry at
@@ -18,7 +18,7 @@ implementation over this same carrier.
   `CadSnapshot` and which of them are optional.
 * rules 1, 2 and 7 of
   `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-OVERHAUL/📓️derivation-rules.md`.
-* the twenty committed `(before, mutation, diff, outcome, after)` quintets, for the verbs and their
+* the committed `(before, mutation, diff, outcome, after)` quintets of all twenty-one kinds — applied, no-op and rejected — for the verbs and their
   argument lists and for the four things only they state: that a `create-<slot>-model` verb carries
   its child id EXPLICITLY rather than content-addressing it, so it can be reproduced; that it
   REHANDLES an occupied slot instead of refusing; that a `delete-<slot>-model` REMOVES the member from
@@ -26,7 +26,7 @@ implementation over this same carrier.
   reference and leaves its `origin`, `widthWorld`, `hidden` and `locked` alone.
 
 **No Rust was read to write this.** `🦀️.rs` beside this file registers the SUBJECT half
-only. All twenty kinds are adjudicated and none is refused: unlike `s.block.3d` or `s.architect.program`,
+only. All twenty-one kinds are adjudicated and none is refused: unlike `s.block.3d` or `s.architect.program`,
 every child id in this vocabulary is supplied by the caller, so nothing here depends on a
 content-addressing function no specification states.
 """
@@ -41,7 +41,7 @@ from semio_repo_test import Adapter, Outcome
 
 
 # region 🔖️Vocabulary
-REQUIRED = ("schema", "id", "drawings", "referencesByModelDefinitionId", "nodes")
+REQUIRED = ("schema", "id", "drawings", "breps", "referencesByModelDefinitionId", "nodes")
 """🗂️ The members every committed `CadSnapshot` carries."""
 
 SLOTS = {"shape-model": "shapeModel", "building-model": "buildingModel", "energy-model": "energyModel", "structure-classic-model": "structureClassicModel"}
@@ -69,6 +69,8 @@ KINDS = (
     "delete-structure-classic-model",
     "create-drawing",
     "delete-drawing",
+    "create-brep",
+    "delete-brep",
     "create-node",
     "delete-node",
     "rename-node",
@@ -89,6 +91,54 @@ def tag_of(kind):
 
 
 TAGS = {kind: tag_of(kind) for kind in KINDS}
+
+OUTCOMES = (
+    ("create-shape-model", "no-op"),
+    ("create-shape-model", "rejected"),
+    ("delete-shape-model", "no-op"),
+    ("create-building-model", "no-op"),
+    ("create-building-model", "rejected"),
+    ("delete-building-model", "no-op"),
+    ("create-energy-model", "no-op"),
+    ("create-energy-model", "rejected"),
+    ("delete-energy-model", "no-op"),
+    ("create-structure-classic-model", "no-op"),
+    ("create-structure-classic-model", "rejected"),
+    ("delete-structure-classic-model", "no-op"),
+    ("create-drawing", "rejected"),
+    ("delete-drawing", "rejected"),
+    ("create-brep", "rejected"),
+    ("delete-brep", "rejected"),
+    ("create-node", "rejected"),
+    ("delete-node", "rejected"),
+    ("rename-node", "no-op"),
+    ("rename-node", "rejected"),
+    ("change-reference-hidden", "no-op"),
+    ("change-reference-hidden", "rejected"),
+    ("change-reference-locked", "no-op"),
+    ("change-reference-locked", "rejected"),
+    ("change-reference-width", "no-op"),
+    ("change-reference-width", "rejected"),
+    ("move-reference", "no-op"),
+    ("move-reference", "rejected"),
+    ("replace-reference-media", "no-op"),
+    ("replace-reference-media", "rejected"),
+    ("replace-references", "no-op"),
+)
+"""🚦️ The kind and non-applied status of every committed no-op and rejected vector, in the feature's order."""
+
+CHILD_DOMAINS = {"model": "model", "drawing": "drawing", "brep": "brep"}
+"""🧷 The `subset` a child target of each handle family must name; any other domain is refused as an invariant violation."""
+
+
+class Verdict(Exception):
+    """🚦️ The non-applied answer of one mutation: `no-op` (nothing to do, the document stays) or `rejected` (a coded refusal at a path)."""
+
+    def __init__(self, status, code=None, path=None):
+        super().__init__("%s %s %s" % (status, code, path))
+        self.status = status
+        self.code = code
+        self.path = path or []
 # endregion 🔖️Vocabulary
 
 
@@ -100,6 +150,12 @@ def parse_target(target, where):
     if any(not isinstance(v, str) or not v for v in [target["artifactId"], *target["dialect"].values()]):
         raise AssertionError("%s: target identity is empty" % where)
     return copy.deepcopy(target)
+
+
+def owned_by(target, domain):
+    """🛂️ Whether a child target names the `s.stdio.semio` v1 `domain` dialect its handle family requires."""
+    dialect = target["dialect"]
+    return dialect["artifactKind"] == "s.stdio.semio" and dialect["standard"] == "v1" and dialect["subset"] == CHILD_DOMAINS[domain]
 
 
 def print_target(handle):
@@ -124,6 +180,12 @@ def validate(document, where):
         identifiers.append(handle["childId"])
     if len(set(identifiers)) != len(identifiers):
         raise AssertionError("%s: drawings carries a duplicate childId in %r" % (where, identifiers))
+    brep_ids = []
+    for handle in document["breps"]:
+        check_handle(handle, where, "breps")
+        brep_ids.append(handle["childId"])
+    if len(set(brep_ids)) != len(brep_ids):
+        raise AssertionError("%s: breps carries a duplicate childId in %r" % (where, brep_ids))
     node_ids = [node["id"] for node in document["nodes"]]
     if len(set(node_ids)) != len(node_ids):
         raise AssertionError("%s: nodes carries a duplicate id in %r" % (where, node_ids))
@@ -174,46 +236,95 @@ def slot_of(kind):
     return None
 
 
-def apply_mutation(document, kind, payload):
-    """🦠️ Applies one kind. Every committed vector of this subset declares `status: applied`, so an
-    address the document does not hold is an error rather than a rejection outcome."""
+def classify(document, kind, payload):
+    """🦠️ Applies one kind and answers its outcome: the new document when it applied, or a raised
+    `Verdict` when it was a no-op or a coded refusal. The input document is never modified."""
     document = copy.deepcopy(document)
     slot = slot_of(kind)
     if slot is not None:
         if kind.startswith("create-"):
-            document[slot] = {"childId": payload["childId"], "target": parse_target(payload["target"], "mutate-%s" % kind)}
+            target = parse_target(payload["target"], "mutate-%s" % kind)
+            if not owned_by(target, "model"):
+                raise Verdict("rejected", "mutation.invariant", [payload["childId"]])
+            handle = {"childId": payload["childId"], "target": target}
+            if document.get(slot) == handle:
+                raise Verdict("no-op")
+            document[slot] = handle
         elif slot in document:
             document.pop(slot)
         else:
-            raise AssertionError("mutate-%s: the before-snapshot holds no %s slot to vacate" % (kind, slot))
+            raise Verdict("no-op")
     elif kind == "create-drawing":
-        document["drawings"].append({"childId": payload["childId"], "target": parse_target(payload["target"], "mutate-%s" % kind)})
+        target = parse_target(payload["target"], "mutate-%s" % kind)
+        if not owned_by(target, "drawing"):
+            raise Verdict("rejected", "mutation.invariant", [payload["childId"]])
+        if any(held["childId"] == payload["childId"] for held in document["drawings"]):
+            raise Verdict("rejected", "mutation.duplicate-id", [payload["childId"]])
+        document["drawings"].append({"childId": payload["childId"], "target": target})
     elif kind == "delete-drawing":
         at = next((index for index, handle in enumerate(document["drawings"]) if handle["childId"] == payload["childId"]), None)
         if at is None:
-            raise AssertionError("mutate-%s: the before-snapshot holds no drawing %r" % (kind, payload["childId"]))
+            raise Verdict("rejected", "mutation.target-missing", [payload["childId"]])
         document["drawings"].pop(at)
+    elif kind == "create-brep":
+        target = parse_target(payload["target"], "mutate-%s" % kind)
+        if not owned_by(target, "brep") or payload["index"] > len(document["breps"]) or any(held["childId"] == payload["childId"] for held in document["breps"]):
+            raise Verdict("rejected", "mutation.invariant", [payload["childId"]])
+        document["breps"].insert(payload["index"], {"childId": payload["childId"], "target": target})
+    elif kind == "delete-brep":
+        at = next((index for index, handle in enumerate(document["breps"]) if handle["childId"] == payload["childId"]), None)
+        if at is None:
+            raise Verdict("rejected", "mutation.target-missing", [payload["childId"]])
+        document["breps"].pop(at)
     elif kind == "create-node":
+        if any(node["id"] == payload["node"]["id"] for node in document["nodes"]):
+            raise Verdict("rejected", "mutation.duplicate-id", [payload["node"]["id"]])
         document["nodes"].append(copy.deepcopy(payload["node"]))
     elif kind == "delete-node":
-        document["nodes"].pop(node_at(document, payload["nodeId"], kind, "mutate"))
+        at = next((index for index, node in enumerate(document["nodes"]) if node["id"] == payload["nodeId"]), None)
+        if at is None:
+            raise Verdict("rejected", "mutation.target-missing", [payload["nodeId"]])
+        document["nodes"].pop(at)
     elif kind == "rename-node":
-        document["nodes"][node_at(document, payload["nodeId"], kind, "mutate")]["label"] = payload["newLabel"]
-    elif kind in REFERENCE_FIELDS:
-        member, argument = REFERENCE_FIELDS[kind]
-        references = references_of(document, payload["modelDefinitionId"], kind, "mutate")
-        references[reference_at(references, payload["referenceId"], kind, "mutate")][member] = copy.deepcopy(payload[argument])
-    elif kind == "replace-reference-media":
-        references = references_of(document, payload["modelDefinitionId"], kind, "mutate")
-        reference = references[reference_at(references, payload["referenceId"], kind, "mutate")]
-        for member, argument in MEDIA_FIELDS:
+        at = next((index for index, node in enumerate(document["nodes"]) if node["id"] == payload["nodeId"]), None)
+        if at is None:
+            raise Verdict("rejected", "mutation.target-missing", [payload["nodeId"]])
+        if document["nodes"][at]["label"] == payload["newLabel"]:
+            raise Verdict("no-op")
+        document["nodes"][at]["label"] = payload["newLabel"]
+    elif kind in REFERENCE_FIELDS or kind == "replace-reference-media":
+        reference = addressed_reference(document, payload, kind)
+        fields = [REFERENCE_FIELDS[kind]] if kind in REFERENCE_FIELDS else list(MEDIA_FIELDS)
+        if all(reference[member] == payload[argument] for member, argument in fields):
+            raise Verdict("no-op")
+        for member, argument in fields:
             reference[member] = copy.deepcopy(payload[argument])
     elif kind == "replace-references":
         references_of(document, payload["modelDefinitionId"], kind, "mutate")
+        if document["referencesByModelDefinitionId"][payload["modelDefinitionId"]] == payload["references"]:
+            raise Verdict("no-op")
         document["referencesByModelDefinitionId"][payload["modelDefinitionId"]] = copy.deepcopy(payload["references"])
     else:
         raise AssertionError("mutate-%s: this implementation declares no verb for that kind" % kind)
     return document
+
+
+def addressed_reference(document, payload, kind):
+    """🔎️ The reference a single-reference verb addresses, or a `target-missing` refusal at `[modelDefinitionId, referenceId]` when the list or the reference is absent."""
+    references = document["referencesByModelDefinitionId"].get(payload["modelDefinitionId"])
+    reference = next((held for held in references or [] if held["id"] == payload["referenceId"]), None)
+    if reference is None:
+        raise Verdict("rejected", "mutation.target-missing", [payload["modelDefinitionId"], payload["referenceId"]])
+    return reference
+
+
+def apply_mutation(document, kind, payload):
+    """🦠️ Applies one kind that must APPLY: a no-op or a refusal is an error here, because every caller of
+    this function holds a vector that declares `status: applied`."""
+    try:
+        return classify(document, kind, payload)
+    except Verdict as verdict:
+        raise AssertionError("mutate-%s: the committed vector declares this kind applied, yet it answered %s %s %s" % (kind, verdict.status, verdict.code or "", verdict.path)) from verdict
 
 
 def inverse_mutation(document, kind, payload):
@@ -235,6 +346,11 @@ def inverse_mutation(document, kind, payload):
     if kind == "delete-drawing":
         handle = next(held for held in document["drawings"] if held["childId"] == payload["childId"])
         return [("create-drawing", {"childId": handle["childId"], "target": print_target(handle)})]
+    if kind == "create-brep":
+        return [("delete-brep", {"childId": payload["childId"]})]
+    if kind == "delete-brep":
+        at = next(index for index, held in enumerate(document["breps"]) if held["childId"] == payload["childId"])
+        return [("create-brep", {"childId": payload["childId"], "target": print_target(document["breps"][at]), "index": at})]
     if kind == "create-node":
         return [("delete-node", {"nodeId": payload["node"]["id"]})]
     if kind == "delete-node":
@@ -342,6 +458,36 @@ def mutate_handler(kind):
     return handler
 
 
+def outcome_handler(kind, status):
+    """🚦️ Replays one committed NO-OP or REJECTED vector: this implementation must answer the committed
+    status — and for a refusal the committed code and path — and must leave the document exactly as
+    committed, which is the before-snapshot itself."""
+
+    def handler(ctx):
+        spec = doc_json(ctx)
+        if spec["kind"] != kind or spec["status"] != status:
+            raise AssertionError("outcome-%s-%s: the feature's doc string states %r/%r" % (kind, status, spec["kind"], spec["status"]))
+        before = leaf(ctx, spec, "before")
+        after = leaf(ctx, spec, "after")
+        outcome = leaf(ctx, spec, "outcome")
+        if outcome.get("status") != status:
+            raise AssertionError("outcome-%s-%s: the committed outcome declares %r" % (kind, status, outcome.get("status")))
+        validate(before, "outcome-%s" % kind)
+        try:
+            classify(before, kind, payload_of(leaf(ctx, spec, "mutation"), kind))
+        except Verdict as verdict:
+            if verdict.status != status:
+                raise AssertionError("outcome-%s-%s: this implementation answers %s" % (kind, status, verdict.status))
+            if status == "rejected" and (verdict.code != outcome["code"] or verdict.path != outcome["path"]):
+                raise AssertionError("outcome-%s-%s: this implementation refuses with %s at %r, the committed outcome says %s at %r" % (kind, status, verdict.code, verdict.path, outcome["code"], outcome["path"]))
+        else:
+            raise AssertionError("outcome-%s-%s: this implementation applies a mutation the committed vector declares %s" % (kind, status, status))
+        equals_committed(kind, before, after)
+        return outcome_of(before)
+
+    return handler
+
+
 def inverse_handler(kind):
     """↩️ Applies one kind and then its OWN computed inverse and requires the committed before-snapshot
     back — the full inverse law, which the subject half of this case cannot assert because it never
@@ -401,5 +547,7 @@ def adapter():
     for kind in KINDS:
         built = built.oracle("mutate-%s" % kind, mutate_handler(kind))
         built = built.oracle("inverse-%s" % kind, inverse_handler(kind))
+    for kind, status in OUTCOMES:
+        built = built.oracle("outcome-%s-%s" % (kind, status), outcome_handler(kind, status))
     return built.oracle("identity-round-trip", identity_handler)
 # endregion 🔖️Registration

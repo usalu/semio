@@ -44,8 +44,11 @@ export class RemoteExecutionLoadTableV1{
  }
 }
 
+/** 🧊️ A refusal cool-down of a worker that stops only the actions needing at least `peakMegabytes` (`refusedUntilMs` stops every action). */
+export type PlacementCooldownV1=Readonly<{untilMs:number;peakMegabytes:number}>;
+
 /** 👷️ A registered worker as the placement sees it; `committedMegabytes` is what its running actions still cost beyond the machine's reported free memory (`placementChargeMegabytesV1`). */
-export type PlacementWorkerV1=Readonly<{id:string;name:string;origin:string;properties:readonly RemoteExecutionPropertyV1[];concurrency:number;running:number;waiting:boolean;draining:boolean;refusedUntilMs:number;committedMegabytes?:number}>;
+export type PlacementWorkerV1=Readonly<{id:string;name:string;origin:string;properties:readonly RemoteExecutionPropertyV1[];concurrency:number;running:number;waiting:boolean;draining:boolean;refusedUntilMs:number;cooldowns?:readonly PlacementCooldownV1[];committedMegabytes?:number}>;
 
 /** 🎬️ A queued action as the placement sees it: the properties it requires, the workers (by origin, else name) that already failed it, who asked for it and the megabytes it needs at its peak (0 when it declares none). */
 export type PlacementOperationV1=Readonly<{id:string;platform:readonly RemoteExecutionPropertyV1[];tried:ReadonlySet<string>;requester:string|undefined;peakMegabytes?:number}>;
@@ -61,9 +64,9 @@ export function placementRequiredV1(platform:readonly RemoteExecutionPropertyV1[
  return [...own,...add("Arch",identity.arch),...add("OSFamily",identity.os),...add("semio-toolchain",identity.toolchain),...add("semio-target",identity.target)];
 }
 
-/** 🚦️ Whether a worker has headroom to be given one more action now: not draining, a free slot, not in its refusal cool-down, and (when its machine reports) neither critical pressure nor its own admission saying no. An action with a declared peak (`peakMegabytes`) also needs the machine's reported free memory, less what the scheduler already placed on it, to cover that peak, so a machine that has not reported never gets one. A machine that has not reported yet has headroom for every other action. */
+/** 🚦️ Whether a worker has headroom to be given one more action now: not draining, a free slot, not in a refusal cool-down that covers the action (a worker-wide one, or one of a memory class the action's declared peak reaches), and (when its machine reports) neither critical pressure nor its own admission saying no. An action with a declared peak (`peakMegabytes`) also needs the machine's reported free memory, less what the scheduler already placed on it, to cover that peak, so a machine that has not reported never gets one. A machine that has not reported yet has headroom for every other action. */
 export function placementHasHeadroomV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,nowMs:number,peakMegabytes:number=0):boolean{
- if(worker.draining||worker.running>=worker.concurrency||nowMs<worker.refusedUntilMs)return false;
+ if(worker.draining||worker.running>=worker.concurrency||nowMs<worker.refusedUntilMs||(worker.cooldowns??[]).some(row=>nowMs<row.untilMs&&peakMegabytes>=row.peakMegabytes))return false;
  if(entry===undefined)return peakMegabytes<=0;
  return entry.report.pressure!=="critical"&&entry.report.headroom&&(peakMegabytes<=0||entry.report.freeMegabytes-(worker.committedMegabytes??0)>=peakMegabytes);
 }
@@ -114,6 +117,15 @@ export function placementSlotsV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
  const actions=Math.max(1,worker.concurrency-worker.running);
  if(peakMegabytes<=0||entry===undefined)return actions;
  return Math.max(1,Math.min(actions,Math.floor((entry.report.freeMegabytes-(worker.committedMegabytes??0))/peakMegabytes)));
+}
+
+/** 📐️ How many lent actions of `perFileMegabytes` a worker takes at once, from what its machine reports now: the whole multiples of the budget that fit into its free memory (less what the scheduler already placed on it), the cores still below the load ceiling (`ceilingPermille` thousandths of a load per core, one core per action) and its free slots; `count` is the smallest of the three, 0 for a machine whose own admission says no headroom, and `limit` names that smallest one (slots when the machine has not reported). Pure.
+ * @see ../../🌡️load/🧬️schema/🔣️.json */
+export function placementWidthV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,perFileMegabytes:number,ceilingPermille:number):Readonly<{count:number;limit:"memory"|"cpu"|"slots";perFileMegabytes:number;memory:number;cpu:number;slots:number}>{
+ const slots=Math.max(0,worker.concurrency-worker.running);
+ if(entry===undefined)return Object.freeze({count:slots,limit:"slots",perFileMegabytes,memory:slots,cpu:slots,slots});
+ const report=entry.report,memory=Math.max(0,Math.floor((report.freeMegabytes-(worker.committedMegabytes??0))/perFileMegabytes)),cpu=report.load===null?slots:Math.max(0,Math.floor(ceilingPermille*Math.max(1,report.capacity.cores)/1000-report.load)),least=Math.min(slots,memory,cpu);
+ return Object.freeze({count:report.headroom&&report.pressure!=="critical"?least:0,limit:least===memory&&memory<slots&&memory<=cpu?"memory":least===cpu&&cpu<slots?"cpu":"slots",perFileMegabytes,memory,cpu,slots});
 }
 
 /** 🔢️ How the registered workers stand for one action right now: all of them, those the platform key lets run it (never its requester, never one that failed it), those with headroom, and those that are both, the candidates, with the free action slots (`slots`) of the candidates, counted at the peak of the action when it declares one (`placementSlotsV1`), the width a build sizes its jobs to. The one counting behind every answer to "is another machine idle": the check at submission and the answer the build door asks for. */

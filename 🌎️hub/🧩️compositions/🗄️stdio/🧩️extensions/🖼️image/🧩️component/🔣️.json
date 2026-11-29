@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-image",
-    "label": "Stdio Image",
+    "label": {
+      "native": { "en": "Stdio Image", "de": "Stdio Bild" },
+      "reuse": { "en": "Stdio Image", "de": "Stdio Bild" }
+    },
     "version": "0.1.0",
     "apps": [
       {

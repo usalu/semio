@@ -10,11 +10,12 @@
  */
 import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { formatNumber } from "@teaching/staffage";
-import type { Asset, Environment, FlowMarkDetail, Language, Slug } from "@teaching/staffage";
+import type { Asset, Environment, FlowLayer, Language, Slug } from "@teaching/staffage";
 import type { Key, Translate } from "../../🌐️i18n/🟦️.ts";
-import { ENVIRONMENT_PRESETS, ENVIRONMENT_QUANTITY, environmentOf, shownValue, storedValue, type EnvironmentOverride, type Quantity } from "../../🌤️environments/🟦️.ts";
-import { FLOW_DEFAULTS, FLOW_QUANTITIES, MARK_DEFAULTS, MARK_QUANTITIES, type FlowSettings } from "../../🌊️flow/🟦️.ts";
-import { Bar, Button, Column, Icon, Note, Segmented, SelectField, SharedBorderRow, SharedBorderRowCell, cn } from "../../🪟️chrome/🟦️.tsx";
+import { ENVIRONMENT_PRESETS, ENVIRONMENT_QUANTITY, environmentOf, shownValue, storedValue, type Quantity } from "../../🌤️environments/🟦️.ts";
+import { ALL_FLOW_LAYERS, FLOW_DEFAULTS, FLOW_QUANTITIES, MARK_DEFAULTS, MARK_QUANTITIES } from "../../🌊️flow/🟦️.ts";
+import type { AirState, AirView } from "../../🌊️flow/🌬️air/🟦️.ts";
+import { Bar, Button, CheckField, Column, Group, Icon, Note, Segmented, SelectField, SharedBorderRow, SharedBorderRowCell, cn } from "../../🪟️chrome/🟦️.tsx";
 import { WindDial, type DialView } from "../🧭️wind/🟦️.tsx";
 
 const LABEL = "text-[0.65rem] uppercase tracking-wide text-muted-foreground";
@@ -88,9 +89,6 @@ export function Fold(props: { readonly name: string; readonly title: string; rea
     </SharedBorderRow>
   );
 }
-
-/** 🌬️ The state the air controls read and change: a part of the viewer state. */
-export type AirState = { readonly preset: Slug | null; readonly environment: EnvironmentOverride; readonly flowSettings: FlowSettings; readonly flowDetail: FlowMarkDetail };
 
 /** ⚙️ The props of {@link AirControls}: `thermal` whether the thermal view is shown (the environment acts on it only), `flowable` whether the asset has an air flow to act on, `dial` the viewpoint the wind dial is drawn for with its name. */
 export type AirControlsProps = { readonly asset: Asset; readonly air: AirState; readonly onChange: (patch: Partial<AirState>) => void; readonly t: Translate; readonly language: Language; readonly thermal: boolean; readonly flowable: boolean; readonly dial: { readonly view: DialView; readonly name: string }; readonly open?: Partial<Record<AirSection, boolean>> };
@@ -167,6 +165,22 @@ export function AirControls(props: AirControlsProps): ReactElement {
         {MARK_QUANTITIES.map((entry) => <QuantityRow key={entry.key} entry={entry} value={air.flowDetail[entry.key] ?? MARK_DEFAULTS[entry.key]} fallback={MARK_DEFAULTS[entry.key]} changed={air.flowDetail[entry.key] !== undefined} onChange={(value) => onChange({ flowDetail: withValue(air.flowDetail, entry.key, value) })} t={t} language={language} disabled={!flowable} />)}
         <Bar><Button grouped icon="rotate-ccw" disabled={Object.keys(air.flowDetail).length === 0} onClick={() => onChange({ flowDetail: {} })}>{t("air.reset")}</Button></Bar>
       </Fold>
+    </>
+  );
+}
+
+/** 🌊️ The whole control set of one thermal figure: the layers of its flow and the four sections of its air, the same in the viewer, in every pane of the comparison and in the playgrounds. `onChange` carries the part that changed. */
+export function FlowControls(props: Omit<AirControlsProps, "air" | "onChange"> & { readonly air: AirView; readonly onChange: (patch: Partial<AirView>) => void }): ReactElement {
+  const { air, onChange, t, flowable } = props;
+  return (
+    <>
+      <Group stacked legend={t("flow.layers")}>
+        <Note>{t(flowable ? "flow.help" : "flow.none")}</Note>
+        {flowable ? ALL_FLOW_LAYERS.map((layer: FlowLayer) => (
+          <CheckField key={layer} label={t(`flow.layer.${layer}`)} checked={air.flow.includes(layer)} onChange={(checked) => onChange({ flow: ALL_FLOW_LAYERS.filter((candidate) => (candidate === layer ? checked : air.flow.includes(candidate))) })} />
+        )) : null}
+      </Group>
+      <AirControls {...props} air={air} onChange={onChange} />
     </>
   );
 }

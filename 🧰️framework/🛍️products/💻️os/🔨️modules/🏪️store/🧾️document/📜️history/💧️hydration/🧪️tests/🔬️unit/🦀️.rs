@@ -63,6 +63,37 @@ fn persisted_hydration_release_store_entry_refuses_foreign_target_without_consum
     assert!(hydration.terminal_is_empty());
 }
 
+#[test]
+fn persisted_hydration_rejection_is_terminal_sticky_and_bounded_in_progress_so_the_caller_can_fault_the_load() {
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
+    let pack = fixture["pack"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
+        Snapshot::default(), pack, [7; 32], semio_os_spr::HistoryLog::default(), {let declared=expected;PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(),
+        semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(812), Generation(1), u64::MAX,
+        PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("rejection".into()),
+    );
+    let mut sequence = 0;
+    let mut retained = semio_framework_value::RetainedCloneProgress::default();
+    let mut cx = StepContext::new(OperationId(812), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+    assert!(matches!(hydration.step_store(&mut cx, wide_grant()), PersistedDocumentStoreHydrationStep::Rejected(MemberOpenDiagnostic::Initialization)));
+    assert_eq!(fixture["expectedRefusal"].as_str(), Some("initialization"));
+    assert_eq!(hydration.phase, Phase::Rejected);
+    for _ in 0..fixture["stepsAfterRejection"].as_u64().unwrap() {
+        assert!(matches!(hydration.step(&mut cx, wide_grant()), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Rejected(MemberOpenDiagnostic::Initialization)));
+        assert_eq!(hydration.phase, Phase::Rejected);
+        let progress = hydration.progress();
+        assert!(progress.completed <= progress.total);
+    }
+    for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
+        if hydration.terminal_is_empty() { break; }
+        hydration.close_step(semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+    }
+    assert!(hydration.terminal_is_empty());
+}
+
 struct WholeAllocation { owner: Option<Vec<u8>> }
 impl ErasedSnapshotRetirement for WholeAllocation {
     fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand { release_bytes: self.owner.as_ref().map_or(0,Vec::capacity), ..Default::default() })}

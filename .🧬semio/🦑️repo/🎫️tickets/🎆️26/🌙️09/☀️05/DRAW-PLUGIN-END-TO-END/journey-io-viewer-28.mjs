@@ -1,5 +1,5 @@
 /** 📤️ Draw I/O and Viewer parity journey: every declared export format is downloaded through the UI and parsed by an independent reader, the archive is re-imported, and every Viewer command is driven in a real browser.
- * Usage: PLAYWRIGHT_BROWSERS_PATH=<ms-playwright> repo tools exec --light bun -- journey-io-viewer-28.mjs <origin> <en|de> <fresh-output-dir>
+ * Usage: PLAYWRIGHT_BROWSERS_PATH=<ms-playwright> repo tools exec --light bun -- journey-io-viewer-28.mjs [origin, default $DRAW_ORIGIN or http://127.0.0.1:61586/] <en|de> <fresh-output-dir>
  * Sections never abort each other: each records pass or the failure text, the process exits non-zero when any section failed. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { setTimeout as delay } from "node:timers/promises";
 
-const [origin = "http://127.0.0.1:6064/", locale = "en", outputArg] = process.argv.slice(2);
+const [origin = process.env.DRAW_ORIGIN ?? "http://127.0.0.1:61586/", locale = "en", outputArg] = process.argv.slice(2);
 assert(["en", "de"].includes(locale) && outputArg, "Explicit locale en|de and an output directory are required");
 const output = resolve(outputArg);
 assert(join(output, "viewer-zoomed.png").length <= 256, "Output path exceeds 256 characters");
@@ -50,10 +50,17 @@ const readStatus = async () => {
   const match = text.match(/(\d+) (?:layers?|Ebenen?) · (\d+) (?:selected|ausgewählt)/);
   return match ? { layers: Number(match[1]), selected: Number(match[2]) } : null;
 };
+const commandRow = id => page.locator(`[id="action.${id}"], [id="command.${id}"], [id$=".${id}"]:not([id*=".arg."]):not([id$=".execute"]):not([id$=".reset"])`).first();
+const openCommands = async id => {
+  if (await commandRow(id).isVisible().catch(() => false)) return;
+  await page.getByRole("button", { name: /^(Command|Befehl)/ }).first().click({ timeout: 15000 });
+  await commandRow(id).waitFor({ state: "visible", timeout: 15000 });
+};
+const clickCommand = async id => { await openCommands(id); await commandRow(id).click({ timeout: 15000 }); };
 const openActions = async () => {
-  if (await page.locator('[id="action.exportArtifactDocument"]').first().isVisible()) return;
+  if (await statusLocator.isVisible().catch(() => false)) return;
   await editorToggle().click({ timeout: 15000 });
-  await page.locator('[id="action.exportArtifactDocument"]').first().waitFor({ state: "visible", timeout: 15000 });
+  await statusLocator.waitFor({ state: "visible", timeout: 15000 });
 };
 const layers = async () => {
   await openActions();
@@ -78,7 +85,7 @@ const waitLayers = async (expected, label) => {
 const openForm = async id => {
   await openActions();
   const execute = page.locator(`[id$="action.${id}.execute"]`).first();
-  if (!(await execute.isVisible())) await click(`action.${id}`);
+  if (!(await execute.isVisible())) await clickCommand(id);
   await execute.waitFor({ state: "visible", timeout: 15000 });
   return execute;
 };
@@ -222,7 +229,7 @@ for (const format of ["dxf", "dwg"]) {
 let archiveBytes;
 await section("export-archive", async evidence => {
   await openActions();
-  const file = await download(() => click("action.exportArtifactDocument"), "document.semio-archive");
+  const file = await download(() => clickCommand("exportArtifactDocument"), "document.semio-archive");
   archiveBytes = file.bytes;
   evidence.file = { name: file.suggested, bytes: file.bytes.length, magic: file.bytes.subarray(0, 8).toString("latin1").replace(/[^\x20-\x7e]/g, ".") };
   assert(file.suggested.endsWith(".semio-archive"));
@@ -249,13 +256,13 @@ await section("import-archive-roundtrip", async evidence => {
   await pick("addLayer", "kind", 0);
   await execute.click({ timeout: 15000 });
   await waitLayers(before + 1, "added layer");
-  const withExtra = await download(() => click("action.exportArtifactDocument"), "with-extra.semio-archive");
+  const withExtra = await download(() => clickCommand("exportArtifactDocument"), "with-extra.semio-archive");
   evidence.archiveBytes = { original: archiveBytes.length, withExtra: withExtra.bytes.length };
   assert.notDeepEqual(withExtra.bytes, archiveBytes, "the edited document must change the archive");
   await click("action.undo");
   await waitLayers(before, "undo");
   const chooser = page.waitForEvent("filechooser", { timeout: 15000 });
-  await click("action.importArtifactDocument");
+  await clickCommand("importArtifactDocument");
   await (await chooser).setFiles(withExtra.path);
   await waitLayers(before + 1, "imported archive document");
   evidence.layersAfterImport = before + 1;
@@ -268,7 +275,7 @@ await section("import-foreign-files-refused-without-crash", async evidence => {
     const path = join(output, name);
     writeFileSync(path, content);
     const chooser = page.waitForEvent("filechooser", { timeout: 15000 });
-    await click("action.importArtifactDocument");
+    await clickCommand("importArtifactDocument");
     await (await chooser).setFiles(path);
     await delay(1500);
     results[name] = await layers().catch(() => null);
@@ -322,6 +329,10 @@ await section("viewer-readonly-refuses-edits", async evidence => {
   await delay(1000);
   const actions = await (async () => { if (!(await page.locator('[id="action.copy"]').first().isVisible())) await page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first().click(); await delay(800); return page.evaluate(() => [...document.querySelectorAll('[id^="action."]')].map(element => element.id).filter(id => !id.startsWith("action.category."))); })();
   evidence.viewerActionRows = actions;
+  await page.getByRole("button", { name: /^(Command|Befehl)/ }).first().click({ timeout: 15000 }).catch(() => undefined);
+  await delay(800);
+  evidence.viewerEditCommandIds = await page.evaluate(() => [...document.querySelectorAll("[id]")].map(element => element.id).filter(id => /(addLayer|combineBoolean|editSelection|editPath|editFill|importSvg|importImage|setActiveExample|deleteLayer|loadDocumentJson)/.test(id) && !/\.arg\./.test(id)));
+  assert.deepEqual(evidence.viewerEditCommandIds, [], "Viewer must not expose whole-artifact edit commands");
   const mutating = actions.filter(id => /add|delete|edit|paste|cut|undo|redo|import(?!ArtifactDocument)|combine|commit|create|switch|checkout|select|clear/i.test(id));
   evidence.mutatingRows = mutating;
   assert.deepEqual(mutating, [], "Viewer must not expose edit actions");
@@ -329,7 +340,7 @@ await section("viewer-readonly-refuses-edits", async evidence => {
   assert.deepEqual([after.pixels, after.left, after.top, after.width, after.height], [baseline.pixels, baseline.left, baseline.top, baseline.width, baseline.height], "keyboard edit attempts must not change the viewed drawing");
 });
 await section("viewer-actions-copy-export-import", async evidence => {
-  const download1 = await download(() => click("action.exportArtifactDocument"), "viewer.semio-archive");
+  const download1 = await download(() => clickCommand("exportArtifactDocument"), "viewer.semio-archive");
   evidence.viewerArchiveBytes = download1.bytes.length;
   assert(download1.bytes.length > 0);
   evidence.viewerOffersExportDocument = await page.locator('[id="action.exportDocument"]').count();

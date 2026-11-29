@@ -100,8 +100,10 @@ fn produces_committed_diff() {
     let produced = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(outcome.diff())).expect("produced diff encodes");
     let committed: serde_json::Value = serde_json::from_str(DIFF.as_str()).expect("committed diff decodes");
     assert_eq!(produced, committed, "connect-kind-compatibility/adds-vortex-kind-pair: produced diff differs from the committed 🔺️diff/🔣️.json");
-    assert_eq!(committed["meta"]["kindCompatibility"].as_array().map(Vec::len), Some(2), "connect-kind-compatibility/adds-vortex-kind-pair: the republished meta must carry both rows");
-    assert_eq!(committed["meta"]["kindCompatibility"][1]["specificity"].as_str(), Some("cable"), "connect-kind-compatibility/adds-vortex-kind-pair: the specificity must survive onto the new row");
+    let table = &committed["meta"]["kindCompatibility"];
+    assert_eq!(table["inserted"].as_array().map(|rows| base.meta.kind_compatibility.len() + rows.len()), Some(2), "connect-kind-compatibility/adds-vortex-kind-pair: the meta table must carry both rows once the delta applies");
+    assert_eq!(table["inserted"][0]["index"].as_u64(), Some(1), "connect-kind-compatibility/adds-vortex-kind-pair: the new row must land after the existing one");
+    assert_eq!(table["inserted"][0]["row"]["specificity"].as_str(), Some("cable"), "connect-kind-compatibility/adds-vortex-kind-pair: the specificity must survive onto the new row");
 }
 
 /// 🔣️ The committed `connect-kind-compatibility` diff is itself canonical and decodes to `Puzzle3dDiff`.

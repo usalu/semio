@@ -34,6 +34,9 @@ parser.add_argument("--stop-after-morphs", type=int, default=0)
 parser.add_argument("--stop-after-seconds", type=float, default=0.0)
 parser.add_argument("--stop-after-plays", type=int, default=0)
 args = parser.parse_args()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import stack_sampler
+write_stacks = stack_sampler.start(Path(args.out) / f"stacks-{args.label}.json")
 out = Path(args.out).resolve()
 out.mkdir(parents=True, exist_ok=True)
 media = out / "m"

@@ -7,5 +7,5 @@ print -r -- "$file" > "$out.files"
 cp "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🔣️.json" "$out.budget-original"
 python3 "$T/🧰️scripts/H172/budget-window.py" add "$file" || exit 1
 trap 'python3 "$T/🧰️scripts/H172/budget-window.py" remove "$file"; cmp "$out.budget-original" "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🔣️.json" && echo budget-restored-identical > "$out.budget-check" || echo BUDGET-DIFFERS > "$out.budget-check"' EXIT
-sleep 25
+sleep 45
 "$T/🧰️scripts/H172/run-proof.sh" "$out" 3000 "$out.files"

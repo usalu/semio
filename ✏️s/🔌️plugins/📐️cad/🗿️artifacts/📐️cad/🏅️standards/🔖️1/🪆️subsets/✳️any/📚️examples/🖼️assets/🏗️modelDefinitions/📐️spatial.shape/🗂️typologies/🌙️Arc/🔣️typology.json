@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.curve.arc",
   "version": "1.0.0",
-  "label": "Arc",
-  "description": "Typology produced by curve.arc.",
+  "label": {
+    "native": { "en": "Arc", "de": "Bogen" },
+    "reuse": { "en": "Arc", "de": "Bogen" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by curve.arc.", "de": "Typologie, die von curve.arc erzeugt wird." },
+    "reuse": { "en": "Typology produced by curve.arc.", "de": "Typologie, die von curve.arc erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["curve.arc"],
   "primitiveKinds": ["curve"]

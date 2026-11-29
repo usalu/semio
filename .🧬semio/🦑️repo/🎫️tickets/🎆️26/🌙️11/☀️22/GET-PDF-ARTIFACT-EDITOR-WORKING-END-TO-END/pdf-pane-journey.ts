@@ -1,6 +1,7 @@
 import type { Browser, Page } from "playwright";
 import { clickUncovered, consoleVerdict, fixture, isPrefix, labels, oracle, out, pdfText, runSteps, session, titleInFile, verdicts } from "./journey-kit.ts";
 import { join } from "node:path";
+import { python } from "./command-python.ts";
 
 /** 📘️ Standalone PDF 1.7 pane journey (port 6260): new document, edit the document title, insert text, save, reopen the saved file and see both edits again, open a real PDF, export/import, Details, accessibility and page operations, in English and German.
  * Usage: `repo <this file> [en|de|open-en|open-de|transfer-en ...]` with the host from `serve-pdf-native.sh` running; `PDF_JOURNEY_OUT` names the evidence folder under `🗑️generated`.
@@ -73,6 +74,7 @@ async function openReal(browser: Browser, language: "en" | "de") {
     const width = await pane.page.evaluate(() => (document.body.textContent ?? "").includes("595") || [...document.querySelectorAll("input")].some(input => input.value === "595"));
     const openedTitle = await pane.titleValue(language);
     verdicts.push({ step: `${language}: open the two-page fixture`, pass: opened.notice.startsWith("shell.documentTransfer.file-opened|") && painted.length > 0 && bothPages && stale.length === 0 && width && openedTitle === "Original Title", evidence: { opened, canvases, painted, bothPages, pageRows: rows, staleRows: stale, width, openedTitle, faults: pane.faults.slice(0, 8) } });
+    if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) return;
     const marker = `Edited ${language}`;
     const title = language === "en" ? "Edited Original" : "Geändertes Original";
     await pane.setTitle(language, title);
@@ -229,6 +231,19 @@ async function accessibility(browser: Browser, language: "en" | "de") {
     await pane.page.keyboard.press("ArrowLeft");
     const collapsed = await secondRow.getAttribute("aria-expanded");
     verdicts.push({ step: `${language}: the last page offers only its earlier move and ArrowLeft collapses its row again`, pass: earlierCount === 1 && expandedSecond === "true" && collapsed === "false", evidence: { earlierCount, expandedSecond, collapsed, secondTree: secondTree.slice(0, 1200) } });
+    const rail = pane.page.locator('[id="framework.window.pdfThumbnails.engagement.toggle"]');
+    if (!(await rail.evaluate(element => element.closest('[data-folded="true"]') !== null))) await rail.click();
+    await secondRow.hover();
+    const handle = secondRow.locator('[data-slot="drag-handle"][data-drag-role="transfer"]').first();
+    await handle.dragTo(row);
+    for (const deadline = Date.now() + 20_000; (await markerPage()) !== 1 && Date.now() < deadline;) await pane.page.waitForTimeout(350);
+    const afterDrop = await markerPage();
+    const download = await pane.save(`${language}-thumbnail-drag.pdf`);
+    const checked = oracle("thumbnail", download.path, "Move Marker");
+    const reopened = await pane.open(download.path);
+    for (const deadline = Date.now() + 15_000; (await markerPage()) !== 1 && Date.now() < deadline;) await pane.page.waitForTimeout(350);
+    const afterReopen = await markerPage();
+    verdicts.push({ step: `${language}: dragging the second thumbnail to the first moves its content through save and reopen`, pass: moved && afterDrop === 1 && checked.ok && reopened.notice.startsWith("shell.documentTransfer.file-opened|") && afterReopen === 1, evidence: { beforeDrag: after.markerPage, afterDrop, reader: checked.output, reopened: reopened.notice, afterReopen } });
     consoleVerdict(`${language} accessibility`, pane);
   } finally {
     await pane.context.close();
@@ -359,8 +374,32 @@ async function probe(browser: Browser) {
 
 
 const language = (step: string) => step.endsWith("de") ? "de" : "en";
+/** 📱️ Opens via touch, edits, saves and reopens the two-page file with the active device's window layout. */
+async function touchDocument(browser: Browser, language: "en" | "de") {
+  const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "touch");
+  try {
+    const points = await pane.page.evaluate(() => navigator.maxTouchPoints);
+    const opened = await pane.open(fixture);
+    const ok = opened.notice.startsWith("shell.documentTransfer.file-opened|");
+    verdicts.push({ step: `${language}: touch opens the two-page PDF`, pass: points > 0 && ok, evidence: { points, opened, viewport: pane.page.viewportSize() } });
+    if (!ok) return;
+    const marker = language === "en" ? "Phone edition" : "Tablet-Ausgabe";
+    await pane.insertText(marker);
+    const verify = (path: string) => Bun.spawnSync([...python, join(import.meta.dir, "oracle-content.py"), "live-export", path, marker]);
+    const saved = await pane.save(`${language}-touch.pdf`);
+    const read = verify(saved.path);
+    verdicts.push({ step: `${language}: touch edit survives Save`, pass: read.exitCode === 0, evidence: { file: saved.path, reader: read.stdout.toString(), error: read.stderr.toString() } });
+    const reopened = await pane.open(saved.path);
+    if (!reopened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(reopened.notice);
+    const repeated = verify((await pane.save(`${language}-touch-reopened.pdf`)).path);
+    verdicts.push({ step: `${language}: reopened touch document retains edited text`, pass: repeated.exitCode === 0, evidence: { reopened, reader: repeated.stdout.toString(), error: repeated.stderr.toString() } });
+    consoleVerdict(language, pane);
+  } finally { await pane.context.close(); }
+}
+
 await runSteps(["en", "de", "open-en", "open-de", "transfer-en", "transfer-de", "details-en", "details-de", "a11y-en", "a11y-de", "ops-en", "ops-de"], {
   en: browser => newDocument(browser, "en"), de: browser => newDocument(browser, "de"),
   ...Object.fromEntries(["en", "de"].flatMap(code => [[`open-${code}`, (browser: Browser) => openReal(browser, language(code))], [`details-${code}`, (browser: Browser) => details(browser, language(code))], [`a11y-${code}`, (browser: Browser) => accessibility(browser, language(code))], [`ops-${code}`, (browser: Browser) => pageOperations(browser, language(code))], [`transfer-${code}`, (browser: Browser) => transfer(browser, language(code))]])),
+  "touch-en": browser => touchDocument(browser, "en"), "touch-de": browser => touchDocument(browser, "de"),
   probe: browser => probe(browser), expand: browser => expandProbe(browser),
 });

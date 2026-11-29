@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 export type AcceptanceRow = Readonly<{
   batch: string; artifact: string; directory: string; kind: string; plugin: string | null; extension: string; oracle: string; surface: "shipped" | "missing"; ownerApp: string; sample: string;
   authoredExample?: Readonly<{id:string;label:Readonly<{en:string;de:string}>;field:string;baseline:string;documentSchema:string;source:string}>;
-  edit: Readonly<{ mode: "verb" | "rendered"; path?: "main" | "details"; field?: string; valueKind?: "text" | "number" | "toggle"; verb?: string; args?: Readonly<Record<string, string>>; control?: string; value?: string }>;
+  edit: Readonly<{ mode: "verb" | "rendered"; path?: "main" | "details"; field?: string; valueKind?: "text" | "number" | "toggle"; verb?: string; command?: true; args?: Readonly<Record<string, string>>; control?: string; value?: string }>;
   persistence: Readonly<{ comparison: "bytes" | "json" | "zip-members"; requireEditedExport: true; requireUndoRedoExport: true; requirePersistedUuid: true }>;
   export: Readonly<{ format: string }>;
   validPayloads?: readonly string[];

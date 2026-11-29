@@ -206,6 +206,9 @@ pub fn close_command_ingress_step(key:instance_lifetime::NativeCloseKey,cx:&mut 
  for index in 0..2{let selected=COMMAND_INGRESS.with(|slots|slots.borrow()[index].peek().is_some_and(|entry|entry.key==key));if selected{retire_command_slot(index,cx)?;}else{COMMAND_INGRESS.with(|slots|slots.borrow_mut()[index].settle_step(cx))?;}}
  Ok(COMMAND_INGRESS.with(|slots|slots.borrow().iter().all(|slot|match slot.peek(){Some(entry)=>entry.key!=key,None=>slot.terminal_is_empty()})))
 }
+/// 🧾️ Whether both ingress slots hold no owner and no unsettled Source return — the state a thread may exit in.
+#[doc(hidden)]
+pub fn command_ingress_terminal_is_empty()->bool{COMMAND_INGRESS.with(|slots|slots.borrow().iter().all(|slot|slot.terminal_is_empty()))}
 pub fn retained_command_ingress_occupancy()->usize{COMMAND_INGRESS.with(|slots|slots.borrow().iter().filter(|slot|slot.peek().is_some()).count())}
 
 /// 🔌️ Advances the retained extension invocation and the extension retirement under the mounted close policy; reports whether extension retirement still has work.

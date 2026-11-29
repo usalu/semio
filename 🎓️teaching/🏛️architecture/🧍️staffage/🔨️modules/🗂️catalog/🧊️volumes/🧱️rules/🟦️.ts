@@ -14,7 +14,8 @@ import { flattenGeometry, solidDrawingProjector } from "../../../🧮️evaluati
 import { eligibleBones } from "../../../🎨️depiction/🏗️structural-view/🟦️.ts";
 import { authoredVolumes, isReference, solidsOf } from "../🧱️lists/🟦️.ts";
 import { centreLineOf } from "../🧵️centreline/🟦️.ts";
-import { copyMesh, extentOf, repeatMaps } from "../🌓️silhouette/🟦️.ts";
+import { extentOf } from "../🌓️silhouette/🟦️.ts";
+import { copyMesh, repeatMaps } from "../../../🧊️volume/🥽️posed/🟦️.ts";
 import { qualityOf } from "../../../🧊️volume/⏱️job/🟦️.ts";
 
 /** 📜️ The rule ids of the volumes. `volumes-solids` is the per-solid family (`volume-*` codes), `volumes-copied` the 3D twin of `representation-copied`, `volumes-slender` the check of the `slender` declaration, `volumes-views-disagree` the agreement of the 2D viewpoints with each other, `volumes-connected` the measured contact of the body solids with each other and of the structure solids with a support. */
@@ -234,23 +235,26 @@ export function minimumWidth(points: readonly { readonly x: number; readonly y: 
   return best === Infinity ? 0 : best;
 }
 
-/** 🖋️ The thinnest filled 2D shape extent in metres that of the authored section or its paper projection for each bone (the least of the shorter side of the bounding box and the smallest width over all directions, {@link minimumWidth}, of every filled closed body, detail or glazing shape; of a `loft` the least of its dimensions as a body, {@link loftExtents}, never the tapered section at its end); bones without such a shape are absent. */
+/** 🖋️ The thinnest filled 2D shape extent in metres that of the authored section or its paper projection for each bone (the least of the shorter side of the bounding box and the smallest width over all directions, {@link minimumWidth}, of every filled closed body, detail or glazing shape; of a `loft` the least of its dimensions as a body, {@link loftExtents}, never the tapered section at its end; of a `body` shape the width of the outline its named solids cast in the default pose); bones without such a shape are absent. */
 export function thinnestDrawn(asset: Asset, denominator: ScaleDenominator): ReadonlyMap<Slug, number> {
   const rep = asset.representations[`${denominator}`];
   const out = new Map<Slug, number>();
   if (rep === undefined || rep.status !== "authored") return out;
   let project: ReturnType<typeof solidDrawingProjector> | undefined;
+  const volume = authoredVolumes(asset).find((candidate) => candidate.denominator === denominator);
+  const named = new Set(volume?.body.map((solid) => solid.id));
   for (const view of ["elevation", "front", "plan"] as const) {
     for (const shape of rep.geometry[view]) {
       if (shape.kind === "member" || !shape.filled || !["body", "detail", "glazing"].includes(shape.role)) continue;
       const flat = flattenGeometry(shape);
       if (!flat.closed) continue;
-      const body = shape.solid !== undefined || shape.kind === "loft";
-      if (body) project ??= solidDrawingProjector(asset, { kind:"pose", pose:asset.presentation.defaultPose });
-      const sectionWidth = shape.kind === "loft" ? Math.min(...loftExtents(shape.sections)) : minimumWidth(flat.rings.flat());
+      if (shape.kind === "body" && !shape.of.every((id) => named.has(id))) continue;
+      const body = shape.solid !== undefined || shape.kind === "loft" || shape.kind === "body";
+      if (body) project ??= solidDrawingProjector(asset, { kind:"pose", pose:asset.presentation.defaultPose }, volume);
+      const sectionWidth = shape.kind === "loft" ? Math.min(...loftExtents(shape.sections)) : shape.kind === "body" ? Infinity : minimumWidth(flat.rings.flat());
       const projectedWidth = body ? minimumWidth(project!(shape, flat.rings, view).flat()) : sectionWidth;
       const thin = projectedWidth > 1e-9 ? Math.min(sectionWidth, projectedWidth) : sectionWidth;
-      if (thin > 1e-9) out.set(shape.bone, Math.min(out.get(shape.bone) ?? Infinity, thin));
+      if (thin > 1e-9 && Number.isFinite(thin)) out.set(shape.bone, Math.min(out.get(shape.bone) ?? Infinity, thin));
     }
   }
   return out;

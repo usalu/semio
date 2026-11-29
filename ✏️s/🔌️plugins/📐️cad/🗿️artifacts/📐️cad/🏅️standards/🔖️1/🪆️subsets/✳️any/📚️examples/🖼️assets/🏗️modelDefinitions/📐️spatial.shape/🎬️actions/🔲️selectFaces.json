@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectFaces",
   "version": "1.0.0",
-  "label": "SelectFaces",
+  "label": {
+    "native": { "en": "Select Faces", "de": "Flächen auswählen" },
+    "reuse": { "en": "Select Faces", "de": "Flächen auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

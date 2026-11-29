@@ -11,7 +11,7 @@ import {ownProcessIdentityV1,parseProcessIdentityV1,processHolderAliveV1} from "
 export type RemoteCacheRowV1=Readonly<{key:string;size:number;accessed:number}>;
 
 /** 🧱️ The finite bounds of one collection: total bytes, idle age (0 keeps entries until space is needed), the bytes a pending write needs and the bytes writers already reserved. */
-export type RemoteCacheBoundsV1=Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;now:number;need?:number;reserved?:number}>;
+export type RemoteCacheBoundsV1=Readonly<{maximumBytes:number;maximumAgeMilliseconds:number;now:number;need?:number;reserved?:number;minimumAgeMilliseconds?:number}>;
 
 /** 🗑️ Why a value goes: it is an action result nobody can use any more, it is stale against the synchronized tree (or unreached) and the grace passed, it was unused longer than allowed (values that declared nothing), or the store is over its bound and it is among the least valuable. */
 export type RemoteCacheDropReasonV1="dangling"|"stale"|"age"|"budget";
@@ -39,9 +39,9 @@ const LOW_WATER_NUMERATOR=9,LOW_WATER_DENOMINATOR=10,CHECK_EVERY=256,STALE_LOCK_
 
 const tierOf=(verdict:StalenessVerdictV1|undefined):number=>verdict===undefined||verdict.state==="undeclared"?1:verdict.state==="live"||verdict.state==="grace"?2:0;
 
-/** 🧮️ Decides, as a pure function, what to remove: unusable entries first; with `retention.verdicts`, entries that are stale against the synchronized tree or unreached, that no claim protects and that were not stored within the grace; then entries that are not live (undeclared ones) idle longer than the age (live entries are the synchronized state and are not aged out); then, until the fill including pending reservations is at most nine tenths of the bound less the bytes a write needs, the least valuable entries (stale or unreached within the grace, then undeclared, then live; least recently used first, ties by key). Entries stored within the grace and claimed entries are never taken. */
+/** 🧮️ Decides, as a pure function, what to remove: unusable entries first; with `retention.verdicts`, entries that are stale against the synchronized tree or unreached, that no claim protects and that were not stored within the grace; then entries that are not live (undeclared ones) idle longer than the age (live entries are the synchronized state and are not aged out); then, until the fill including pending reservations is at most nine tenths of the bound less the bytes a write needs, the least valuable entries (stale or unreached within the grace, then undeclared, then live; least recently used first, ties by key). Entries below the minimum age go after every other candidate (the minimum age is a target the budget funds, never a reason to refuse a write); entries stored within the grace and claimed entries are never taken. */
 export function planRemoteCacheCollectionV1(rows:Iterable<RemoteCacheRowV1>,bounds:RemoteCacheBoundsV1,dangling:ReadonlySet<string>=new Set(),retention?:RemoteCacheRetentionV1):readonly RemoteCacheDropV1[]{
- const drops:RemoteCacheDropV1[]=[],kept:RemoteCacheRowV1[]=[],need=bounds.need??0,reserved=bounds.reserved??0,tier=new Map<string,number>(),guarded=new Set<string>();let bytes=0;
+ const drops:RemoteCacheDropV1[]=[],kept:RemoteCacheRowV1[]=[],need=bounds.need??0,reserved=bounds.reserved??0,tier=new Map<string,number>(),guarded=new Set<string>(),below=new Set<string>();let bytes=0;
  for(const row of rows){
   const verdict=retention?.verdicts?.get(row.key),stored=retention?.metas.get(row.key)?.storedAt,claimed=retention?.claimed?.(row.key)===true,young=stored!==undefined&&retention!==undefined&&bounds.now-stored<retention.graceMilliseconds;
   if(dangling.has(row.key))drops.push({key:row.key,size:row.size,reason:"dangling"});
@@ -50,24 +50,25 @@ export function planRemoteCacheCollectionV1(rows:Iterable<RemoteCacheRowV1>,boun
   else{
    kept.push(row);bytes+=row.size;tier.set(row.key,tierOf(verdict));
    if(claimed||young)guarded.add(row.key);
+   if(stored!==undefined&&bounds.minimumAgeMilliseconds!==undefined&&bounds.now-stored<bounds.minimumAgeMilliseconds)below.add(row.key);
   }
  }
  if(bytes+reserved>bounds.maximumBytes-need){
   const target=Math.floor(bounds.maximumBytes*LOW_WATER_NUMERATOR/LOW_WATER_DENOMINATOR)-need;
-  kept.sort((left,right)=>(tier.get(left.key)!-tier.get(right.key)!)||left.accessed-right.accessed||(left.key<right.key?-1:left.key>right.key?1:0));
+  kept.sort((left,right)=>(Number(below.has(left.key))-Number(below.has(right.key)))||(tier.get(left.key)!-tier.get(right.key)!)||left.accessed-right.accessed||(left.key<right.key?-1:left.key>right.key?1:0));
   for(const row of kept){if(bytes+reserved<=target)break;if(guarded.has(row.key))continue;const stored=retention?.metas.get(row.key)?.storedAt;drops.push({key:row.key,size:row.size,reason:"budget",...(stored===undefined?{}:{storedAt:stored})});bytes-=row.size;}
  }
  return drops;
 }
 
 /** 🧺️ One entry as the blob bound sees it: the blobs it references, how valuable it is (0 stale or unreached, 1 undeclared, 2 declared and live) and whether a claim, a write in flight or the grace guards it; `graph` marks an entry of the protected graph class (kind `graph`) with its slot and the time it was stored. */
-export type RemoteCacheBlobRowV1=Readonly<{key:string;accessed:number;tier:number;refs:readonly string[];guarded:boolean;graph?:Readonly<{slot:string;storedAt:number}>}>;
+export type RemoteCacheBlobRowV1=Readonly<{key:string;accessed:number;tier:number;refs:readonly string[];guarded:boolean;young?:boolean;graph?:Readonly<{slot:string;storedAt:number}>}>;
 
 /** 🛡️ The protected graph class of one blob bound plan: the bytes reserved for it, the time now and how long an entry a newer one of its slot replaced stays. */
 export type RemoteCacheGraphClassV1=Readonly<{budgetBytes:number;now:number;graceMilliseconds:number}>;
 
 /** 📐️ The outcome of a blob bound plan: the keys in removal order, the referenced bytes before and after, and the graph class it protected (entries and blob bytes, each blob once). */
-export type RemoteCacheBlobPlanV1=Readonly<{before:number;after:number;keys:readonly string[];protectedKeys:readonly string[];protectedBytes:number}>;
+export type RemoteCacheBlobPlanV1=Readonly<{before:number;after:number;keys:readonly string[];protectedKeys:readonly string[];protectedBytes:number;blocked:boolean}>;
 
 const byKeyOrder=(left:string,right:string)=>left<right?-1:left>right?1:0;
 
@@ -93,28 +94,29 @@ function planGraphClassV1(all:readonly RemoteCacheBlobRowV1[],sizeOf:(hash:strin
  return {protectedKeys,due,bytes};
 }
 
-/** 📐️ Plans the removals that bring the bytes of the blobs the entries reference (each blob once, however many entries share it) down to nine tenths of `bound` when they exceed it: least valuable tier first (stale or unreached, undeclared, declared), least recently used first, ties by key; guarded entries and entries without blobs are never taken. With `graph` the entries of the graph class are protected within their reserved bytes (never taken, however the unit outputs press), an entry a newer one of its slot replaced leaves first once the grace after its successor passed, and the entries beyond the reserve compete as declared entries do. */
+/** 📐️ Plans the removals that bring the bytes of the blobs the entries reference (each blob once, however many entries share it) down to nine tenths of `bound` when they exceed it: least valuable tier first (stale or unreached, undeclared, declared), least recently used first, ties by key; entries below the minimum age (`young`) go after every other candidate; guarded entries (claimed, in flight, within the grace) and entries without blobs are never taken. With `graph` the entries of the graph class are protected within their reserved bytes (never taken, however the unit outputs press), an entry a newer one of its slot replaced leaves first once the grace after its successor passed, and the entries beyond the reserve compete as declared entries do. */
 export function planRemoteCacheBlobBoundV1(rows:Iterable<RemoteCacheBlobRowV1>,sizeOf:(hash:string)=>number,bound:number,graph?:RemoteCacheGraphClassV1):RemoteCacheBlobPlanV1{
  const holders=new Map<string,number>(),all=[...rows];
  for(const row of all)for(const hash of new Set(row.refs))holders.set(hash,(holders.get(hash)??0)+1);
  let before=0;for(const hash of holders.keys())before+=sizeOf(hash);
  const kept=graph===undefined?undefined:planGraphClassV1(all,sizeOf,graph),protectedKeys=kept===undefined?[]:[...kept.protectedKeys].sort(byKeyOrder),protectedBytes=kept?.bytes??0;
- if(before<=bound)return {before,after:before,keys:[],protectedKeys,protectedBytes};
+ if(before<=bound)return {before,after:before,keys:[],protectedKeys,protectedBytes,blocked:false};
  const target=Math.floor(bound*LOW_WATER_NUMERATOR/LOW_WATER_DENOMINATOR),keys:string[]=[];let after=before;
  const tierOf=(row:RemoteCacheBlobRowV1)=>kept?.due.has(row.key)===true?0:row.tier;
- const order=all.filter(row=>!row.guarded&&row.refs.length>0&&kept?.protectedKeys.has(row.key)!==true).sort((left,right)=>(tierOf(left)-tierOf(right))||left.accessed-right.accessed||byKeyOrder(left.key,right.key));
+ const order=all.filter(row=>!row.guarded&&row.refs.length>0&&kept?.protectedKeys.has(row.key)!==true).sort((left,right)=>(Number(left.young===true)-Number(right.young===true))||(tierOf(left)-tierOf(right))||left.accessed-right.accessed||byKeyOrder(left.key,right.key));
  for(const row of order){
   if(after<=target)break;
+  if(row.refs.every(hash=>sizeOf(hash)===0))continue;
   for(const hash of new Set(row.refs)){const left=holders.get(hash)!-1;holders.set(hash,left);if(left===0)after-=sizeOf(hash);}
   keys.push(row.key);
  }
- return {before,after,keys,protectedKeys,protectedBytes};
+ return {before,after,keys,protectedKeys,protectedBytes,blocked:after>bound};
 }
 
 /** 🥀️ Judges every entry of a scanned store against the synchronized tree: the entries come from the scan and the sidecars (`declaration` is what an entry declared), the tree from `tree`, the tombstones are the blobs of entries an earlier sweep retired. */
-export async function judgeRemoteCacheStalenessV1(index:ReadonlyMap<string,unknown>,metas:ReadonlyMap<string,RemoteCacheMetaV1>,input:Readonly<{now:number;graceMilliseconds:number;tree:Pick<TreeDigestsV1,"digest">;toolchains?:ReadonlySet<string>|undefined;retired?:ReadonlyMap<string,StaleCauseV1>|undefined;signal?:AbortSignal|undefined}>):Promise<Map<string,StalenessVerdictV1>>{
+export async function judgeRemoteCacheStalenessV1(index:ReadonlyMap<string,unknown>,metas:ReadonlyMap<string,RemoteCacheMetaV1>,input:Readonly<{now:number;graceMilliseconds:number;tree:Pick<TreeDigestsV1,"digest">;toolchains?:ReadonlySet<string>|undefined;retired?:ReadonlyMap<string,StaleCauseV1>|undefined;signal?:AbortSignal|undefined;turn?:()=>Promise<void>|undefined}>):Promise<Map<string,StalenessVerdictV1>>{
  const entries=[...index.keys()].filter(key=>key.split("/")[1]!=="cas").map(key=>{const meta=metas.get(key);return {key,storedAt:meta?.storedAt??0,refs:meta?.refs??[],declaration:meta?.declaration};});
- return judgeStalenessV1(entries,{now:input.now,graceMilliseconds:input.graceMilliseconds,digest:input.tree.digest,toolchains:input.toolchains,retired:input.retired,signal:input.signal});
+ return judgeStalenessV1(entries,{now:input.now,graceMilliseconds:input.graceMilliseconds,digest:input.tree.digest,toolchains:input.toolchains,retired:input.retired,signal:input.signal,turn:input.turn});
 }
 
 /** 🚶️ Walks a store root (`<namespace>/<kind>/<first two characters>/<name>`) without following links, skips the partial-write area, publishes progress and stops when cancelled; file times carry the least-recently-used clock. */

@@ -136,11 +136,14 @@ test("a script process that ends on a failure a fresh process cures exits with t
 
 test("a command process that ends on an escaped concurrent edit waits the declared pause for its restart count before it yields exit 75; other restartable failures yield at once",()=>{
  const pauses=protocol.editFailure.backoffMs;
- for(const [attempt,expected] of [...pauses.keys(),pauses.length].map(index=>[index,pauses[Math.min(index,pauses.length-1)]] as const)){
+ for(const [attempt,expected] of Array.from({length:protocol.maximumReexecutions},(_,index)=>[index,pauses[Math.min(index,pauses.length-1)]] as const)){
   const waited:number[]=[],written:string[]=[];let code:number|undefined;
   exitIfStaleImplementationV1(concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot"),{environment:{SEMIO_STALE_REEXEC:String(attempt)},sleepSync:milliseconds=>{waited.push(milliseconds);},write:text=>{written.push(text);},exit:value=>{code=value;}});
   expect(waited,"attempt "+attempt).toEqual([expected]);expect(code).toBe(protocol.exitCode);expect(written.join("")).toContain("kept editing /w/a.tex while this command read it (its bytes changed). Waiting "+expected+" ms");expect(written.join("")).toContain("Ein anderer Prozess bearbeitete /w/a.tex laufend");
  }
+ const spent:number[]=[],spentText:string[]=[];let spentCode:number|undefined;
+ exitIfStaleImplementationV1(concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot"),{environment:{SEMIO_STALE_REEXEC:String(protocol.maximumReexecutions)},sleepSync:milliseconds=>{spent.push(milliseconds);},write:text=>{spentText.push(text);},exit:value=>{spentCode=value;}});
+ expect(spent,"the restart budget is spent: no further pause").toEqual([]);expect(spentCode).toBe(protocol.exitCode);expect(spentText.join("")).not.toContain("Waiting");
  const waited:number[]=[];let code:number|undefined;
  exitIfStaleImplementationV1(staleImplementationV1("Stale loaded Source revision reader; restart required"),{sleepSync:milliseconds=>{waited.push(milliseconds);},write:()=>{},exit:value=>{code=value;}});
  expect(waited).toEqual([]);expect(code).toBe(protocol.exitCode);

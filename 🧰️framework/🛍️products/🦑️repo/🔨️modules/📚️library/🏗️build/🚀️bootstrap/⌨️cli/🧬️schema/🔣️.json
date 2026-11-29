@@ -846,6 +846,7 @@
             "nx",
             "rust",
             "products",
+            "dependencies",
             null
           ]
         }

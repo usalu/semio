@@ -46,7 +46,6 @@ pub fn definition() -> WindowKindDefinition {
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::View),
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("commit-fill", LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), ActionKind::View) },
         ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View),
-        ActionDefinition::bounded_catalog("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation),
     ];
     actions.extend(super::grid::canvas_actions());
     for action in &mut actions {

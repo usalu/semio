@@ -236,34 +236,64 @@ pub fn encode_local_interaction_query_reply(reply: &LocalInteractionQueryReply) 
     Ok(out)
 }
 
+/// 👁️ A reply as a caller's output slot admits it before any copy: a page borrows its bytes from the query that owns them, so a refused admission never allocates.
+#[derive(Clone, Copy, Debug)]
+pub enum LocalInteractionQueryReplyRef<'a> {
+    Started { token: &'a LocalInteractionQueryToken },
+    Page { request_id: u64, query_generation: u64, identity: &'a LocalInteractionIdentity, ordinal: u64, terminal: bool, bytes: &'a [u8] },
+    Closed { token: &'a LocalInteractionQueryToken, cancelled: bool },
+    Rejected { request_id: u64, code: LocalInteractionQueryRejection },
+}
+
+impl<'a> From<&'a LocalInteractionQueryReply> for LocalInteractionQueryReplyRef<'a> {
+    fn from(reply: &'a LocalInteractionQueryReply) -> Self {
+        match reply {
+            LocalInteractionQueryReply::Started { token } => Self::Started { token },
+            LocalInteractionQueryReply::Page { page } => Self::Page { request_id: page.request_id, query_generation: page.query_generation, identity: &page.identity, ordinal: page.ordinal, terminal: page.terminal, bytes: &page.bytes },
+            LocalInteractionQueryReply::Closed { token, cancelled } => Self::Closed { token, cancelled: *cancelled },
+            LocalInteractionQueryReply::Rejected { request_id, code } => Self::Rejected { request_id: *request_id, code: *code },
+        }
+    }
+}
+
 /// 📏️ Exact fixed-token and admitted-page byte extent, without allocation or payload traversal.
 pub fn local_interaction_query_reply_encoded_len(reply: &LocalInteractionQueryReply) -> Result<usize, &'static str> {
+    local_interaction_query_reply_ref_encoded_len(reply.into())
+}
+
+/// 📏️ The same extent for a borrowed reply.
+pub fn local_interaction_query_reply_ref_encoded_len(reply: LocalInteractionQueryReplyRef<'_>) -> Result<usize, &'static str> {
     fn width(value: u64) -> usize { ((64 - value.leading_zeros()).max(1) as usize).div_ceil(7) }
     fn token_len(value: &LocalInteractionQueryToken) -> usize { 96 + width(value.request_id) + width(value.query_generation) + width(value.identity.app_instance_id as u64) + width(value.identity.generation) + width(value.ordinal) }
     Ok(match reply {
-        LocalInteractionQueryReply::Started { token } => 1 + token_len(token),
-        LocalInteractionQueryReply::Closed { token, .. } => 2 + token_len(token),
-        LocalInteractionQueryReply::Rejected { request_id, .. } => 2 + width(*request_id),
-        LocalInteractionQueryReply::Page { page } => {
-            if page.bytes.len() > 4096 { return Err("local-interaction.page-length"); }
-            98 + width(page.request_id) + width(page.query_generation) + width(page.identity.app_instance_id as u64) + width(page.identity.generation) + width(page.ordinal) + width(page.bytes.len() as u64) + page.bytes.len()
+        LocalInteractionQueryReplyRef::Started { token } => 1 + token_len(token),
+        LocalInteractionQueryReplyRef::Closed { token, .. } => 2 + token_len(token),
+        LocalInteractionQueryReplyRef::Rejected { request_id, .. } => 2 + width(request_id),
+        LocalInteractionQueryReplyRef::Page { request_id, query_generation, identity, ordinal, bytes, .. } => {
+            if bytes.len() > 4096 { return Err("local-interaction.page-length"); }
+            98 + width(request_id) + width(query_generation) + width(identity.app_instance_id as u64) + width(identity.generation) + width(ordinal) + width(bytes.len() as u64) + bytes.len()
         },
     })
 }
 
 /// 📤️ Writes only into pre-admitted allocation; rejection leaves the caller's bytes untouched.
 pub fn encode_local_interaction_query_reply_into(reply: &LocalInteractionQueryReply, out: &mut Vec<u8>) -> Result<(), &'static str> {
-    let length = local_interaction_query_reply_encoded_len(reply)?;
+    encode_local_interaction_query_reply_ref_into(reply.into(), out)
+}
+
+/// 📤️ The same encoding straight from a borrowed reply.
+pub fn encode_local_interaction_query_reply_ref_into(reply: LocalInteractionQueryReplyRef<'_>, out: &mut Vec<u8>) -> Result<(), &'static str> {
+    let length = local_interaction_query_reply_ref_encoded_len(reply)?;
     if out.capacity() - out.len() < length { return Err("local-interaction.output-not-admitted"); }
     match reply {
-        LocalInteractionQueryReply::Started { token: value } => { out.push(0); token(out, value); },
-        LocalInteractionQueryReply::Page { page } => {
-            out.push(1); token(out, &LocalInteractionQueryToken { request_id: page.request_id, query_generation: page.query_generation, identity: page.identity.clone(), ordinal: page.ordinal });
-            out.push(u8::from(page.terminal)); unsigned(out, page.bytes.len() as u64); out.extend_from_slice(&page.bytes);
+        LocalInteractionQueryReplyRef::Started { token: value } => { out.push(0); token(out, value); },
+        LocalInteractionQueryReplyRef::Page { request_id, query_generation, identity, ordinal, terminal, bytes } => {
+            out.push(1); token(out, &LocalInteractionQueryToken { request_id, query_generation, identity: identity.clone(), ordinal });
+            out.push(u8::from(terminal)); unsigned(out, bytes.len() as u64); out.extend_from_slice(bytes);
         },
-        LocalInteractionQueryReply::Closed { token: value, cancelled } => { out.push(2); token(out, value); out.push(u8::from(*cancelled)); },
-        LocalInteractionQueryReply::Rejected { request_id, code } => {
-            out.push(3); unsigned(out, *request_id); out.push(match code { LocalInteractionQueryRejection::Busy => 0, LocalInteractionQueryRejection::Closed => 1, LocalInteractionQueryRejection::GenerationExhausted => 2, LocalInteractionQueryRejection::SourceFailed => 3 });
+        LocalInteractionQueryReplyRef::Closed { token: value, cancelled } => { out.push(2); token(out, value); out.push(u8::from(cancelled)); },
+        LocalInteractionQueryReplyRef::Rejected { request_id, code } => {
+            out.push(3); unsigned(out, request_id); out.push(match code { LocalInteractionQueryRejection::Busy => 0, LocalInteractionQueryRejection::Closed => 1, LocalInteractionQueryRejection::GenerationExhausted => 2, LocalInteractionQueryRejection::SourceFailed => 3 });
         },
     }
     Ok(())

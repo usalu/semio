@@ -59,6 +59,8 @@ pub mod editor {
         #[path = "../../🦀️.rs"]
         mod component;
         pub use component::*;
+        #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
+        pub mod artifact_panel;
         #[path = "../../📌️panels/🔍️terrain-data/🦀️.rs"]
         pub mod terrain_data;
         #[path = "."]

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.building.placeRoofFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Place Roof From 2 Points And Height",
+  "label": {
+    "native": { "en": "Place Roof From 2 Points And Height", "de": "Dach aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Roof From 2 Points And Height", "de": "Dach aus 2 Punkten und Höhe platzieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

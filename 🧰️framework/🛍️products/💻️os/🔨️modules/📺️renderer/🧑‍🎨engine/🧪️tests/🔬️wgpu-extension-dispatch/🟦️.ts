@@ -74,7 +74,7 @@ describe("wgpu contributions-before-eval", () => {
   it("addresses a rearmed action to its explicitly requested preview", () => {
     const view = { ...rearmScope.view, windowInstances: [...rearmScope.view.windowInstances, { id: "procedural-preview", windowKindId: "procedural-preview" }] };
     const scope = wgpuEffectDispatchScope("procedural", "editor", view);
-    const invocation = hostEffectInvocationV1(scope, [], "flowEvalTick", { windowId: "procedural-preview", windowKindId: "procedural-preview" }, view.windowInstances);
+    const invocation = hostEffectInvocationV1(scope, null, "flowEvalTick", { windowId: "procedural-preview", windowKindId: "procedural-preview" }, view.windowInstances);
     expect(invocation.kind).toBe("action");
     if (invocation.kind !== "action") throw new Error("expected action");
     expect(invocation.invocation.address.windowInstanceId).toBe("procedural-preview");

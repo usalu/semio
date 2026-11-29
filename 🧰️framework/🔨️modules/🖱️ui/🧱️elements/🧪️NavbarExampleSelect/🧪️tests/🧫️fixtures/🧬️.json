@@ -2,12 +2,22 @@
   "type": "object",
   "required": [
     "version",
+    "layout",
     "cases"
   ],
   "additionalProperties": false,
   "properties": {
     "version": {
       "const": 1
+    },
+    "layout": {
+      "type": "object",
+      "required": ["joinsAdjacentCells", "cellCount"],
+      "additionalProperties": false,
+      "properties": {
+        "joinsAdjacentCells": { "const": true },
+        "cellCount": { "const": 3 }
+      }
     },
     "cases": {
       "type": "array",

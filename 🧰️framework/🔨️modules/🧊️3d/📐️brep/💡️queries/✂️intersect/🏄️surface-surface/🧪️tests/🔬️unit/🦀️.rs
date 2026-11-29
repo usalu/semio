@@ -241,6 +241,45 @@ async fn general_marching_skew_cylinders_closed_loop_on_both() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn general_marching_traces_each_closed_loop_once_and_closes_it() {
+    let sphere = Surface::Sphere { frame: Frame3::WORLD, radius: 1.0 };
+    let cyl = Surface::Cylinder { frame: Frame3 { origin: Pnt3::new(0.4, 0.0, 0.0), ..Frame3::WORLD }, radius: 0.5 };
+    let started = std::time::Instant::now();
+    let curves = intersect_surface_surface(&sphere, &cyl, 1e-6).expect("general marching");
+    assert!(started.elapsed().as_secs() < 20, "tracing took {:?}", started.elapsed());
+    assert_eq!(curves.len(), 2, "a cylinder piercing a sphere leaves two loops, each traced exactly once");
+    for c in &curves {
+        let (t0, t1) = (c.domain.min, c.domain.max);
+        assert!(c.curve3.eval(t0).distance(c.curve3.eval(t1)) < 1e-6, "loop must close on its seed");
+        assert_on_both(c, &sphere, &cyl, 64, 2e-4);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn plane_parallel_to_the_torus_axis_off_its_center_cuts_one_closed_oval() {
+    let plane = Surface::Plane { frame: Frame3::from_normal(Pnt3::new(2.0, 0.0, 0.0), Vec3::X).unwrap() };
+    let torus = Surface::Torus { frame: Frame3::WORLD, major_radius: 2.0, minor_radius: 0.5 };
+    let curves = intersect_surface_surface(&plane, &torus, 1e-6).expect("plane/torus");
+    assert_eq!(curves.len(), 1, "one oval around the tube centre");
+    let c = &curves[0];
+    assert!(c.curve3.eval(c.domain.min).distance(c.curve3.eval(c.domain.max)) < 1e-6, "the oval closes");
+    assert_on_both(c, &plane, &torus, 64, 1e-6);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn plane_through_the_cone_axis_cuts_two_rulings() {
+    let plane = Surface::Plane { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::X).unwrap() };
+    let cone = Surface::Cone { frame: Frame3::WORLD, half_angle: 0.4 };
+    let curves = intersect_surface_surface(&plane, &cone, 1e-6).expect("plane/cone");
+    assert_eq!(curves.len(), 2, "two generatrices");
+    for c in &curves {
+        assert!(matches!(c.curve3, Curve3::Line { .. }));
+        let window = IntCurve { domain: ParamDomain { min: c.domain.min, max: c.domain.min + 10.0 }, ..c.clone() };
+        assert_on_both(&window, &plane, &cone, 8, 1e-6);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn coaxial_pcurve_u_is_continuous_across_the_seam() {
     let cyl = Surface::Cylinder { frame: Frame3::WORLD, radius: 2.0 };
     let sphere = Surface::Sphere { frame: Frame3::WORLD, radius: 3.0 };

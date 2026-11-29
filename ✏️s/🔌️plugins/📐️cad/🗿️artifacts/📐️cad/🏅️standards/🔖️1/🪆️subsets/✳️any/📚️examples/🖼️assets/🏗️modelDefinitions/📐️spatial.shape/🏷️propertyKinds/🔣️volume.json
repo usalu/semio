@@ -2,8 +2,14 @@
   "schema": "spatial.property",
   "id": "spatial.shape.volume",
   "version": "1.0.0",
-  "label": "Volume",
-  "description": "Derived volume for solid objects.",
+  "label": {
+    "native": { "en": "Volume", "de": "Volumen" },
+    "reuse": { "en": "Volume", "de": "Volumen" }
+  },
+  "description": {
+    "native": { "en": "Derived volume for solid objects.", "de": "Abgeleitetes Volumen von Volumenobjekten." },
+    "reuse": { "en": "Derived volume for solid objects.", "de": "Abgeleitetes Volumen von Volumenobjekten." }
+  },
   "unit": "volume",
   "sources": {
     "typologies": [

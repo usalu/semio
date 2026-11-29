@@ -57,13 +57,12 @@ pub(super) fn example_options() -> Vec<semio_plugin::ActionArgOption> {
 //#region 🔍️InspectorActions
 
 
-/// 🎬️ Every action this editor declares APP-level, in one roster: `build_definition` copies each of
-/// them onto every window kind, which is what makes a panel control and a keybinding dispatchable
-/// whatever window is active. `setActiveExample` is app-level too, through `.mutation(…)`.
-pub fn app_level_action_definitions() -> Vec<semio_plugin::ActionDefinition> {
-    let mut actions = inspector_action_definitions();
-    actions.extend(crate::editor_edit::window_shared_action_definitions());
-    actions
+/// 🎬️ Every whole-artifact verb this editor declares as a command, in one roster: a command belongs to the artifact, so a panel control and a keybinding dispatch it
+/// whatever window is active. `setActiveExample` is a command too, through `.app_command(…)`.
+pub fn app_level_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
+    let mut commands = inspector_action_definitions();
+    commands.extend(crate::editor_edit::window_shared_command_definitions());
+    commands
 }
 //#endregion 🔍️InspectorActions
 
@@ -93,14 +92,14 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
         .panel_tab_def(artifact_panel::definition())
         .panel_tab_def(inspection_panel::definition())
         .tool(tools::simulation::definition())
-        .mutation(SET_ACTIVE_EXAMPLE_ACTION_ID, LocalizedLabel::native("Load example", "Beispiel laden"))
-        .action_args(SET_ACTIVE_EXAMPLE_ACTION_ID, vec![semio_plugin::ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), example_options()).required()])
+        .app_command(SET_ACTIVE_EXAMPLE_ACTION_ID, LocalizedLabel::native("Load example", "Beispiel laden"), "document", semio_plugin::ActionKind::Mutation)
+        .command_args(SET_ACTIVE_EXAMPLE_ACTION_ID, vec![semio_plugin::ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), example_options()).required()])
         .keybinding("mod+shift+n", CREATE_ZONE_ACTION_ID)
         .keybinding("mod+shift+s", CREATE_SURFACE_ACTION_ID)
         .keybinding("mod+shift+g", SET_SITE_ACTION_ID)
         .default_layout(edit::layout());
-    for action in app_level_action_definitions() {
-        builder = builder.action_with(action);
+    for command in app_level_command_definitions() {
+        builder = builder.command(command);
     }
     for tool_id in ENERGY_MODEL_RETAINED_TOOL_IDS {
         builder = builder.action_interactive_job(*tool_id, InteractiveJobClassification::Migrated);

@@ -12,17 +12,15 @@
 //! (ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM).
 
 use crate::terminology::DrawingPlayLabels;
-use crate::{drawing_play_action, ui_value_map, ui_value_text, DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_PLAY_CONTROLLER_ID};
+use crate::{drawing_play_action, DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_PLAY_CONTROLLER_ID};
 use semio_s_artifact_draw_drawing_model::{drawing_play_boolean_child_row_id, find_drawing_layer, layer_base};
 use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_plugin::tree_item;
-use semio_plugin::tree_item_with_action;
 use semio_plugin::tree_window_indexed_item;
 use semio_plugin::Buildable;
 use semio_plugin::BuiltNode;
 use semio_plugin::HasBase;
-use semio_ui_locale::LabelText;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
@@ -31,7 +29,6 @@ use semio_plugin::PluginAssemblyError;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiText;
-use semio_plugin::UiValue;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 
@@ -79,34 +76,21 @@ fn layer_icon(layer: &DrawingLayerNode) -> &str {
     }
 }
 
-/// 🌳️ One row of the layer tree's single logical roster: the fixed "add" buttons first, then either
-/// the document's top-level layers or the empty-state hint. ONE windowed section over the whole
-/// roster, so the host scrolls a thousand-layer document without the panel ever truncating it.
+/// 🌳️ One row of the layer tree's single logical roster: the document's top-level layers, or the one
+/// empty-state hint. ONE windowed section over the whole roster, so the host scrolls a thousand-layer
+/// document without the panel ever truncating it. Creation is never a row here: the catalogue panel
+/// drags kinds in and the whole-artifact `addLayer` verb adds them from the palette.
 pub enum LayersRow<'a> {
-    Add(&'static str, LabelText, &'static str, &'static str),
     Empty,
     Layer(&'a DrawingLayerNode),
 }
 
-pub fn layers_rows<'a>(document: &'a DrawingSnapshot, labels: &DrawingPlayLabels) -> Vec<LayersRow<'a>> {
-    let mut rows = vec![
-        LayersRow::Add("drawing-play-layers.add.path", labels.add_path, "pen-tool", "path"),
-        LayersRow::Add("drawing-play-layers.add.rect", labels.add_rectangle, "square", "shape:rect"),
-        LayersRow::Add("drawing-play-layers.add.text", labels.add_text, "type", "text"),
-        LayersRow::Add("drawing-play-layers.add.group", labels.add_group, "folder-plus", "group"),
-        LayersRow::Add("drawing-play-layers.add.boolean", labels.add_boolean, "combine", "boolean"),
-        LayersRow::Add("drawing-play-layers.add.ellipse", labels.add_ellipse, "circle", "shape:ellipse"),
-        LayersRow::Add("drawing-play-layers.add.line", labels.add_line, "minus", "shape:line"),
-        LayersRow::Add("drawing-play-layers.add.polygon", labels.add_polygon, "hexagon", "shape:polygon"),
-        LayersRow::Add("drawing-play-layers.add.image", labels.add_image, "image", "image"),
-        LayersRow::Add("drawing-play-layers.add.trace", labels.add_trace, "scan-line", "trace"),
-    ];
+pub fn layers_rows<'a>(document: &'a DrawingSnapshot) -> Vec<LayersRow<'a>> {
     if document.layers.is_empty() {
-        rows.push(LayersRow::Empty);
+        vec![LayersRow::Empty]
     } else {
-        rows.extend(document.layers.iter().map(LayersRow::Layer));
+        document.layers.iter().map(LayersRow::Layer).collect()
     }
-    rows
 }
 
 /// 🕹️ No per-row selection `action` and no argument map: the tree carries the ONE `interactionSelect`
@@ -161,14 +145,6 @@ fn boolean_child_item(doc: &DrawingSnapshot, boolean_id: &semio_framework_value:
     Ok(item)
 }
 
-fn tree_button(id: &str, label: &str, icon: &str, action: &str, args: UiValue) -> UiAssemblyResult<BuiltNode> {
-    let mut item = tree_item_with_action(id, label, None, drawing_play_action(action, Some(args))?)?;
-    if let semio_plugin::Component::TreeItem(props) = &mut item.component {
-        props.icon = Some(ui_key(icon, "fixed layer icon admission failed")?);
-    }
-    Ok(item)
-}
-
 fn empty_row(labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
     let mut empty = tree_item("drawing-play-layers.empty", labels.empty_state.as_str())?;
     if let semio_plugin::Component::TreeItem(props) = &mut empty.component {
@@ -178,16 +154,15 @@ fn empty_row(labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
 }
 
 pub fn render(document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let rows = layers_rows(document, labels);
+    let rows = layers_rows(document);
     let section = semio_ui_contract::Label::try_from(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL).map_err(|_| PluginAssemblyError::new("ui.layer.section-label", "fixed layer section label admission failed"))?;
     PanelTreeBuilder::new("drawing-play-layers")?
         .window_section(windows, "drawing-play-layers", Some(section), true, &rows, |row| match row {
-            LayersRow::Add(id, label, icon, kind) => tree_button(id, label.as_str(), icon, "addLayer", ui_value_map([("kind", ui_value_text(kind)?)])?),
             LayersRow::Empty => empty_row(labels),
             LayersRow::Layer(layer) => layer_tree_item(windows, document, layer),
         })?
         .interaction_domain(DRAWING_PLAY_CONTROLLER_ID, DRAWING_INTERACTION_DOMAIN)?
-        .drop_action(drawing_play_action("moveLayer", None)?.0)
+        .drop_action(drawing_play_action("dropOnLayerTree", None)?.0)
         .build()
 }
 //#endregion 🔖️Render

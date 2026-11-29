@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectObjects",
   "version": "1.0.0",
-  "label": "SelectObjects",
+  "label": {
+    "native": { "en": "Select Objects", "de": "Objekte auswählen" },
+    "reuse": { "en": "Select Objects", "de": "Objekte auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

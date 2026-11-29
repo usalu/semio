@@ -436,14 +436,14 @@ fn chunked_rfc6901_paths_join_losslessly_and_require_one_canonical_shape() {
     assert_eq!(snapshot_edit_event_from_action(SET_SNAPSHOT_VALUE_ACTION_ID, Some(&args)).expect("chunked path").expect("known action"), SnapshotEditEvent::SetValue { path: pointer.clone(), value: DslValue::String("updated".into()) });
     let ambiguous = DslValue::object([("path".to_string(), DslValue::String(pointer)), ("pathChunks".to_string(), DslValue::Array(vec![DslValue::String("/other".into())])), ("value".to_string(), DslValue::String("updated".into()))]);
     assert_eq!(snapshot_edit_event_from_action(SET_SNAPSHOT_VALUE_ACTION_ID, Some(&ambiguous)).expect_err("two pointer shapes").code.0, "stdio.snapshot-edit.path-shape");
-    let definition = snapshot_edit_actions().into_iter().find(|definition| definition.id == SET_SNAPSHOT_VALUE_ACTION_ID).expect("set action");
+    let definition = snapshot_edit_commands().into_iter().find(|definition| definition.id == SET_SNAPSHOT_VALUE_ACTION_ID).expect("set action");
     assert!(definition.args.iter().any(|argument| argument.id == "pathChunks" && matches!(argument.schema, semio_plugin::ArgSchema::Array { .. })));
 }
 
 #[test]
 fn direct_control_action_inputs_preserve_their_typed_values() {
     let fixture = fixture();
-    let definitions = snapshot_edit_actions();
+    let definitions = snapshot_edit_commands();
     for case in fixture["actionInputs"].as_array().expect("direct action inputs") {
         let args: DslValue = semio_framework_pack_json::from_json_str(&case["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("typed action args");
         let definition = definitions.iter().find(|definition| definition.id == case["action"].as_str().expect("action id")).expect("registered action");

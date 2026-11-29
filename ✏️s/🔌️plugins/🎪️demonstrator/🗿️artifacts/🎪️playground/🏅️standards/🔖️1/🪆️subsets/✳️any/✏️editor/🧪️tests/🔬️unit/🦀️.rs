@@ -87,6 +87,19 @@ async fn registry_backed_editor_installs_its_exact_bounded_command_proof() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    use semio_plugin::PluginApp as _;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry::<EditorApp<PlaygroundEditor>>(context::playground_editor_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "playground.artifact", &view, scope.cx()).await.expect("the artifact body renders");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn command_from_action_covers_the_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<PlaygroundEditor>>(context::playground_editor_manifest_for_tests).await;
     assert!(PlaygroundEditor::command_from_action("noSuchAction", None, None).is_err());
@@ -102,7 +115,7 @@ fn set_active_example_loads_the_demo_schema() {
     let command = PlaygroundCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: crate::examples::demo::ID.into() });
     let emit = command.dispatch(&doc, &cfg).expect("demo loads");
     assert_eq!(emit.artifact_mutations, vec![PlaygroundMutation::ChangeSchema(crate::standards::v1::subsets::any::schema::mutations::change_schema::ChangeSchema { new_schema: "playground.playground".into() })]);
-    assert!(create_playground_editor().actions.iter().any(|action| action.id == "setActiveExample"));
+    assert!(create_playground_editor().commands.iter().any(|command| command.id == "setActiveExample"));
 }
 
 /// 🎯️ LAW: the editor declares the artifact kind it edits (the artifact's own `artifact_kind()`), which is

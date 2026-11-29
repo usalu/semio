@@ -130,6 +130,25 @@ fn inferred(snapshot: &ModelSnapshot) -> ModelInference {
     semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, snapshot, Clone::clone)
 }
 
+fn with_conditions() -> ModelSnapshot {
+    let (snapshot, _) = demo();
+    let create = semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of("space").and_then(|row| row.create).expect("a creatable kind");
+    let snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &create(&snapshot, "sp-a", "st-ground", "Sample").expect("creates")).expect("applies");
+    let record = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::SpaceConditions { occupancy: Some("Office".into()), heating_setpoint: Some(21.0), cooling_setpoint: Some(26.0), ..semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::SpaceConditions::empty() };
+    semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::SetSpaceConditions(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_space_conditions::SetSpaceConditions::stating("sp-a", &record))).expect("applies")
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_space_with_conditions_states_their_summary_in_both_languages() {
+    let snapshot = with_conditions();
+    let inference = inferred(&snapshot);
+    for (locale, label) in [(Locale::En, "Conditions"), (Locale::De, "Bedingungen")] {
+        let rendered = text(&snapshot, &inference, &["sp-a"], &[], locale);
+        assert!(rendered.contains("bim-properties.inferred.conditions") && rendered.contains(label) && rendered.contains("21"), "{rendered}");
+    }
+    assert!(!text(&snapshot, &inference, &["st-ground"], &[], Locale::En).contains("bim-properties.inferred.conditions"));
+}
+
 #[path = "occurrence.rs"]
 mod occurrence_property_tests;
 

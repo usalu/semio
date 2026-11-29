@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.building.placeWallFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Place Wall From 2 Points And Height",
+  "label": {
+    "native": { "en": "Place Wall From 2 Points And Height", "de": "Wand aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Wall From 2 Points And Height", "de": "Wand aus 2 Punkten und Höhe platzieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -92,3 +92,10 @@ Status: no port answered yet; no verify script, no checklist item, no e2e-*.png.
 - Progress seen: both plans coalesce one slice read (about 1768 inventory records, 3600 owners). gis3d reached "taken 1597 of 1768" at 16:08 and "reading the owners 2300 of 3600" at 16:31, then the worker was held by the host and the read restarted at 16:34 ("slice (128 s)", capacity queue "8 active grants, 3 to 5 queued, 0 MB above the floor"). 16:57: gis3d "checking the file inventory (attempt 1) ... 185706 source observations" after a restart; s-react-2 waiting for capacity (1438 s).
 - Observation: the s shell and gis3d plans both ask for 5 GB graph-plan grants (5136 MB and 5241 MB requests) so they fight each other for the single planner slot; running one at a time (gis3d first) would likely converge sooner.
 - No GIS UI defect observed (nothing was served).
+
+## Tenth attempt (2026-11-29, interim, launcher left running)
+Status: no port answered yet; every checklist item NOT RUN (no server). No source change, no e2e-*.png.
+- 12:13 launched `env -u SEMIO_REMOTE_CACHE_TOKEN -u SEMIO_REMOTE_CACHE_ENDPOINT SEMIO_OFFLOAD=distribute repo run @semio-tech/framework-os-dev:dev-gis3d-react-prototype --lang=en` (pid 57758; log /private/tmp/claude-501/-Users-ueli--claude-spares-spare-GixWCz/36f20738-02ce-4211-ad97-9471bac018a4/scratchpad/a10-gis3d.log). The target name resolves (planning started).
+- 12:13 capacity queue 2 min (1997 MB above floor, 6553 MB requested), then slice read. At 12:47 (1987 s): 573 completed owner checks, 538 owners admitted, 57512 observations. At 13:18 the slice worker was held by the host again and the read restarted ("1110 s", 600 owner checks, 193092 observations): the same restart-under-host-pressure pattern as the ninth attempt, while another cargo lane runs.
+- gis2d and the s shell were not started (one launch at a time).
+- PASS/FAIL: map render, pan/zoom, middle-button pan, layers/LOD/labels, terrain brush, undo/redo, export/re-import, editor/viewer switch, console: NOT RUN. verify-*.mjs: NOT RUN.

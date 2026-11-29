@@ -1,5 +1,8 @@
 /** 📜️ The data-only action documents, typology kits and interpolate curve rollback tests. */
-import { listModelDefinitionTypologies } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
+import { localizedLabel, parseLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
+import { listModelDefinitionStatDefinitions } from "@semio-tech/s-spatial-kernel-ts/geometry/stats";
+import { listModelDefinitionTransformations } from "@semio-tech/s-spatial-kernel-ts/geometry/transformation-spec";
+import { listModelDefinitionAttributeDefinitions, listModelDefinitionPropertyDefinitions, listModelDefinitionTypologies } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { isShapeModelDefinition, listModelDefinitionManifests } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
 import { actionOwnedByModelDefinition, listTypologiesForModelDefinition, modelDefinitionIdForInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { listConstructableTypologiesForModelDefinition, typologyConstructAssetIds, typologyConstructModeActionIds, typologyHasNativeConstructKit } from "../../../../../🧬️typology/🟦️.ts";
@@ -33,6 +36,28 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
     expect(registry.get("command.addPoint")?.spec?.steps.some((s) => s.operation === "kernel.call" && s.function === "spatial.action.capability")).toBe(true);
     const allowedKernelFunctions = new Set(["spatial.selection.apply", "spatial.action.capability"]);
     expect(specs.every((spec) => spec.steps.every((step) => step.operation !== "kernel.call" || allowedKernelFunctions.has(step.function)))).toBe(true);
+  });
+  it("every shipped label and description carries English and German and rejects a plain string", () => {
+    expect(parseLocalizedLabel("Box")).toBeNull();
+    expect(parseLocalizedLabel({ native: { en: "Box" }, reuse: { en: "Box", de: "Quader" } })).toBeNull();
+    expect(parseLocalizedLabel({ native: { en: "Box", de: " " }, reuse: { en: "Box", de: "Quader" } })).toBeNull();
+    const texts: [string, ReturnType<typeof localizedLabel> | undefined][] = [
+      ...listModelDefinitionManifests().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description]] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+      ...listModelDefinitionTypologies().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description]] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+      ...listModelDefinitionActionSpecs().map((row) => [`${row.id}.label`, row.label] as [string, ReturnType<typeof localizedLabel> | undefined]),
+      ...listModelDefinitionAttributeDefinitions().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description]] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+      ...listModelDefinitionPropertyDefinitions().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description]] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+      ...listModelDefinitionStatDefinitions().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description], ...row.outputs.map((output) => [`${row.id}.${output.key}`, output.label] as [string, ReturnType<typeof localizedLabel> | undefined])] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+      ...listModelDefinitionTransformations().flatMap((row) => [[`${row.id}.label`, row.label], [`${row.id}.description`, row.description]] as [string, ReturnType<typeof localizedLabel> | undefined][]),
+    ];
+    expect(texts.length).toBeGreaterThanOrEqual(250);
+    for (const [where, label] of texts) {
+      if (label === undefined) continue;
+      expect(label.native.en.trim(), where).not.toBe("");
+      expect(label.native.de.trim(), where).not.toBe("");
+      expect(label.reuse.en.trim(), where).not.toBe("");
+      expect(label.reuse.de.trim(), where).not.toBe("");
+    }
   });
   it("typology actions reference shipped declarative action specs", () => {
     const actionIds = new Set(listModelDefinitionActionSpecs().map((row) => row.id));
@@ -91,7 +116,7 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
     const model = new Model();
     const kernel = new BrepjsKernel() as unknown as SpatialKernel;
     const typology = "energy.energy.hull";
-    const ids = typologyConstructAssetIds(typology, "Hull");
+    const ids = typologyConstructAssetIds(typology, localizedLabel("Hull", "Hülle"));
     await runRegisteredAction(modelDefinitionActionRegistry(),
       ids.constructFrom2PointsAndHeight,
       { typology, constructMode: "2PointsAndHeight", pointA: [0, 0, 0], pointB: [3, 2, 0], height: 2.5 },

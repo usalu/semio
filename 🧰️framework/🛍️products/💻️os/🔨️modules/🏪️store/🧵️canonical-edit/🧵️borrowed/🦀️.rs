@@ -2,6 +2,44 @@
 
 use super::*;
 
+//#region 🧾️BoxedHeapLedger
+thread_local! { static BOXED_HEAP: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) }; }
+
+/// 🧾️ Records the exact heap one boxed iterator or cursor takes or gives back; the encoder reads the difference around each of its turns.
+fn note_boxed(acquired: usize, released: usize) {
+    let _ = BOXED_HEAP.try_with(|ledger| { let (a, r) = ledger.get(); ledger.set((a.wrapping_add(acquired), r.wrapping_add(released))) });
+}
+
+fn boxed_mark() -> (usize, usize) {
+    BOXED_HEAP.try_with(std::cell::Cell::get).unwrap_or_default()
+}
+
+/// 📦️ An indexed cursor box that reports its own allocation and release.
+struct CursorBox(Box<ArtifactCanonicalJsonCursor>);
+
+impl CursorBox {
+    fn new(cursor: ArtifactCanonicalJsonCursor) -> Self {
+        note_boxed(size_of::<ArtifactCanonicalJsonCursor>(), 0);
+        Self(Box::new(cursor))
+    }
+}
+
+impl std::ops::Deref for CursorBox {
+    type Target = ArtifactCanonicalJsonCursor;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+
+impl std::ops::DerefMut for CursorBox {
+    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }
+}
+
+impl Drop for CursorBox {
+    fn drop(&mut self) {
+        note_boxed(0, size_of::<ArtifactCanonicalJsonCursor>());
+    }
+}
+//#endregion 🧾️BoxedHeapLedger
+
 //#region 🧬️BorrowedValues
 /// 🌿️ Borrowed JSON structure; no encoded bytes, caller digest, raw pointer, or unsafe contract.
 pub enum ArtifactCanonicalJsonValue<'a> {
@@ -18,7 +56,14 @@ pub struct ArtifactCanonicalJsonArray<'a> {
 
 impl<'a> ArtifactCanonicalJsonArray<'a> {
     pub fn new(values: impl Iterator<Item = ArtifactCanonicalJsonValue<'a>> + Send + 'a) -> Self {
+        note_boxed(size_of_val(&values), 0);
         Self { values: Box::new(values) }
+    }
+}
+
+impl Drop for ArtifactCanonicalJsonArray<'_> {
+    fn drop(&mut self) {
+        note_boxed(0, size_of_val(&*self.values));
     }
 }
 
@@ -36,7 +81,15 @@ pub struct ArtifactCanonicalJsonObject<'a> {
 
 impl<'a> ArtifactCanonicalJsonObject<'a> {
     pub fn new<K: Into<ArtifactCanonicalJsonText<'a>> + 'a>(values: impl Iterator<Item = (K, ArtifactCanonicalJsonValue<'a>)> + Send + 'a) -> Self {
-        Self { values: Box::new(values.map(|(key, value)| (key.into(), value))) }
+        let values = values.map(|(key, value)| (key.into(), value));
+        note_boxed(size_of_val(&values), 0);
+        Self { values: Box::new(values) }
+    }
+}
+
+impl Drop for ArtifactCanonicalJsonObject<'_> {
+    fn drop(&mut self) {
+        note_boxed(0, size_of_val(&*self.values));
     }
 }
 
@@ -93,7 +146,7 @@ enum BorrowedFrame<'a> {
     Scalar { bytes: ScalarBytes, offset: usize },
     Array { values: ArtifactCanonicalJsonArray<'a>, started: bool, emitted: bool },
     Object { values: ArtifactCanonicalJsonObject<'a>, phase: u8, emitted: bool, current: Option<ArtifactCanonicalJsonValue<'a>> },
-    Indexed { source: &'a dyn ArtifactCanonicalJson, cursor: Box<ArtifactCanonicalJsonCursor> },
+    Indexed { source: &'a dyn ArtifactCanonicalJson, cursor: CursorBox },
 }
 
 /// 🔒️ Private lifetime projection anchored exclusively to a frozen Store-owned Box or Arc root.
@@ -105,11 +158,13 @@ pub struct ArtifactCanonicalEditEncoder {
     pub depth: usize,
     root_address: usize,
     pub started: bool,
+    mark: (usize, usize),
+    live_bytes: usize,
 }
 
 impl Default for ArtifactCanonicalEditEncoder {
     fn default() -> Self {
-        Self { frames: Vec::with_capacity(ARTIFACT_CANONICAL_JSON_DEPTH), depth: 0, root_address: 0, started: false }
+        Self { frames: Vec::with_capacity(ARTIFACT_CANONICAL_JSON_DEPTH), depth: 0, root_address: 0, started: false, mark: (0, 0), live_bytes: 0 }
     }
 }
 
@@ -170,7 +225,7 @@ impl ArtifactCanonicalEditEncoder {
                         ArtifactCanonicalJsonValue::Scalar(node) => BorrowedFrame::Scalar { bytes: ScalarBytes::from_node(node)?, offset: 0 },
                         ArtifactCanonicalJsonValue::Source(source) => match source.canonical_json_borrowed_root()? {
                             Some(value) => BorrowedFrame::Pending(value),
-                            None => BorrowedFrame::Indexed { source, cursor: Box::new(ArtifactCanonicalJsonCursor { maximum_depth: ARTIFACT_CANONICAL_JSON_DEPTH - top, ..ArtifactCanonicalJsonCursor::default() }) },
+                            None => BorrowedFrame::Indexed { source, cursor: CursorBox::new(ArtifactCanonicalJsonCursor { maximum_depth: ARTIFACT_CANONICAL_JSON_DEPTH - top, ..ArtifactCanonicalJsonCursor::default() }) },
                         },
                         ArtifactCanonicalJsonValue::Array(values) => BorrowedFrame::Array { values, started: false, emitted: false },
                         ArtifactCanonicalJsonValue::Object(values) => BorrowedFrame::Object { values, phase: 0, emitted: false, current: None },
@@ -247,14 +302,16 @@ impl ArtifactCanonicalEditEncoder {
         if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes == 0 || output.is_empty() {
             return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(Default::default()), written_bytes: 0 });
         }
-        self.bind(root).map_err(|reason| ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason })?;
+        self.open_receipt();
+        if let Err(reason) = self.bind(root) { let progress = self.settle_receipt(Default::default()); return Err(ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason: reason.with_retained_progress(progress) }); }
         if self.depth != 0 {
             let top = self.depth - 1;
             if let Some(BorrowedFrame::Indexed { source, cursor }) = self.frames[top].as_mut() {
                 let child = RetainedCloneGrant { maximum_depth: grant.maximum_depth.saturating_sub(top), ..grant };
                 let step = cursor.encode_chunk_admitted(*source, output, child)?;
                 if cursor.is_complete() { self.frames[top] = None; self.depth -= 1; }
-                return Ok(ArtifactCanonicalJsonTreeStep { ownership: if self.is_complete() { RetainedCloneStep::Complete(step.ownership.progress()) } else { RetainedCloneStep::Progress(step.ownership.progress()) }, written_bytes: step.written_bytes });
+                let progress = self.settle_receipt(step.ownership.progress());
+                return Ok(ArtifactCanonicalJsonTreeStep { ownership: if self.is_complete() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) }, written_bytes: step.written_bytes });
             }
         }
         let limit = output.len().min(grant.maximum_copy_bytes);
@@ -263,15 +320,27 @@ impl ArtifactCanonicalEditEncoder {
             match self.next_byte() {
                 Ok(Some(byte)) => { output[written] = byte; written += 1; }
                 Ok(None) => break,
-                Err(reason) => return Err(ArtifactCanonicalJsonEncodeError { written_bytes: written, reason }),
+                Err(reason) => { let progress = self.settle_receipt(RetainedCloneProgress { copied_items: 1, copied_bytes: written, ..Default::default() }); return Err(ArtifactCanonicalJsonEncodeError { written_bytes: written, reason: reason.with_retained_progress(progress) }) }
             }
         }
-        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: written, ..Default::default() };
+        let progress = self.settle_receipt(RetainedCloneProgress { copied_items: 1, copied_bytes: written, ..Default::default() });
         Ok(ArtifactCanonicalJsonTreeStep { ownership: if self.is_complete() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) }, written_bytes: written })
     }
 
     pub fn is_complete(&self) -> bool {
         self.started && self.depth == 0
+    }
+
+    /// 🧾️ Opens one receipt window: the boxed iterators and cursors created or dropped from here on belong to the chunk or close turn that follows.
+    fn open_receipt(&mut self) { self.mark = boxed_mark(); }
+
+    /// 🧾️ Closes the window: the receipt carries exactly the boxed heap this turn allocated and released, whichever nested value created or dropped it, once, in the turn that did it; `live_bytes` follows what the encoder still owns.
+    fn settle_receipt(&mut self, progress: RetainedCloneProgress) -> RetainedCloneProgress {
+        let now = boxed_mark();
+        let (acquired, released) = (now.0.wrapping_sub(self.mark.0), now.1.wrapping_sub(self.mark.1));
+        self.mark = now;
+        self.live_bytes = (self.live_bytes + acquired).saturating_sub(released);
+        RetainedCloneProgress { retained_capacity_bytes: progress.retained_capacity_bytes + acquired, released_bytes: progress.released_bytes + released, ..progress }
     }
 
     pub fn reset(&mut self) -> Result<(), ValueError> {
@@ -287,30 +356,9 @@ impl ArtifactCanonicalEditEncoder {
         self.depth == 0 && self.root_address == 0 && !self.started
     }
 
-    /// 📏️ Physical bytes the boxed iterator or cursor behind one borrowed value occupies; scalars and sources own none.
-    fn value_release_bytes(value: &ArtifactCanonicalJsonValue<'_>) -> usize {
-        match value {
-            ArtifactCanonicalJsonValue::Scalar(_) | ArtifactCanonicalJsonValue::Source(_) => 0,
-            ArtifactCanonicalJsonValue::Array(array) => size_of_val(&*array.values),
-            ArtifactCanonicalJsonValue::Object(object) => size_of_val(&*object.values),
-        }
-    }
-
-    /// 📏️ Physical bytes dropping one frame releases: its boxed iterator, indexed cursor and the pending value it still holds.
-    fn frame_release_bytes(frame: &BorrowedFrame<'_>) -> usize {
-        match frame {
-            BorrowedFrame::Pending(value) => Self::value_release_bytes(value),
-            BorrowedFrame::String(_) | BorrowedFrame::Scalar { .. } => 0,
-            BorrowedFrame::Array { values, .. } => size_of_val(&*values.values),
-            BorrowedFrame::Object { values, current, .. } => size_of_val(&*values.values) + current.as_ref().map_or(0, Self::value_release_bytes),
-            BorrowedFrame::Indexed { .. } => size_of::<ArtifactCanonicalJsonCursor>(),
-        }
-    }
-
-    /// 🎟️ Quotes the release the next retirement turn reports: the top frame's physical bytes.
+    /// 🎟️ Quotes the upper bound of the release the next retirement turn reports: dropping the top frame drops its boxed iterator with every unconsumed nested value, so the quote is everything the encoder still owns.
     pub fn next_close_release_byte_demand(&self) -> usize {
-        if self.depth == 0 { return 0; }
-        self.frames[self.depth - 1].as_ref().map_or(0, Self::frame_release_bytes)
+        if self.depth == 0 { 0 } else { self.live_bytes }
     }
 
     pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
@@ -318,9 +366,9 @@ impl ArtifactCanonicalEditEncoder {
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
         if grant.maximum_depth == 0 { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "canonical encoder retirement requires admitted depth")); }
-        let mut released_bytes = 0;
-        if self.depth != 0 { self.depth -= 1; let frame = self.frames[self.depth].take(); released_bytes = frame.as_ref().map_or(0, Self::frame_release_bytes); drop(frame); } else { self.reset()?; }
-        let progress = RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() };
+        self.open_receipt();
+        if self.depth != 0 { self.depth -= 1; drop(self.frames[self.depth].take()); } else { self.reset()?; }
+        let progress = self.settle_receipt(RetainedCloneProgress { copied_items: 1, ..Default::default() });
         Ok(if self.terminal_is_empty() { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) })
     }
 }

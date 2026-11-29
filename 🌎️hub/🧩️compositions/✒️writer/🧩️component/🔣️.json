@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "writer",
-    "label": "Writer",
+    "label": {
+      "native": { "en": "Writer", "de": "Autor" },
+      "reuse": { "en": "Writer", "de": "Autor" }
+    },
     "version": "0.1.0",
     "apps": [
       {

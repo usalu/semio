@@ -1,36 +1,154 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/framework/build/limits/v1",
-  "title": "Limits: source files and compile units that reach their line limit or memory ceiling, warned before they are over",
+  "title": "Limits: source files and compile units that reach their line limit or memory ceiling, stale locks and derive settings, all warned before they are over",
   "definitions": {
-    "Status": {"enum": ["ok", "near", "over"]},
+    "Status": {
+      "enum": [
+        "ok",
+        "near",
+        "over"
+      ]
+    },
     "Row": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "subject", "value", "limit", "basisPoints", "status"],
+      "required": [
+        "kind",
+        "subject",
+        "status"
+      ],
       "properties": {
-        "kind": {"enum": ["lines", "memory"]},
-        "subject": {"type": "string", "minLength": 1},
-        "value": {"type": "integer", "minimum": 0},
-        "limit": {"type": "integer", "minimum": 1},
-        "basisPoints": {"type": "integer", "minimum": 0},
-        "status": {"$ref": "#/definitions/Status"},
-        "origin": {"type": "string"},
-        "atMs": {"type": "integer", "minimum": 0}
+        "kind": {
+          "enum": [
+            "lines",
+            "memory",
+            "estimate",
+            "lock",
+            "derive"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "basisPoints": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/definitions/Status"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        }
       }
     },
     "Report": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "rows", "counts", "files", "crates", "peaks"],
+      "required": [
+        "version",
+        "rows",
+        "counts",
+        "files",
+        "manifests",
+        "aggregates",
+        "crates",
+        "peaks"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}},
-        "counts": {"type": "object", "additionalProperties": false, "required": ["near", "over"], "properties": {"near": {"type": "integer", "minimum": 0}, "over": {"type": "integer", "minimum": 0}}},
-        "files": {"type": "integer", "minimum": 0},
-        "crates": {"type": "integer", "minimum": 0},
-        "peaks": {"type": "integer", "minimum": 0},
-        "truncated": {"type": "boolean"}
+        "version": {
+          "const": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "near",
+            "over"
+          ],
+          "properties": {
+            "near": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "over": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "peaks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "manifests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aggregates": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     }
   }

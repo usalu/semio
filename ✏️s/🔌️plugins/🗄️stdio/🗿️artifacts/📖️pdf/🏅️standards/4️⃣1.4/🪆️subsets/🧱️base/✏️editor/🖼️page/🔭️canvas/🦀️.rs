@@ -10,7 +10,7 @@ use semio_s_artifact_stdio_pdf_graph_projection::standards::v1_4::subsets::base:
 use semio_s_artifact_stdio_pdf_mut_base::standards::v1_4::subsets::base::schema::mutations::{InsertPage, MovePage, PdfMutation, RemovePage, ReplacePageText, ResizePage};
 use semio_s_artifact_stdio_pdf_mut_family_11::standards::v1_7::subsets::base::io::import::decode_pdf;
 use semio_s_artifact_stdio_pdf_page_editor::page;
-pub use page::{pdf_editor_labels, pdf_fault_notices, refuse, PdfFault};
+pub use page::{object_hover_scope, pdf_editor_labels, pdf_fault_notices, refuse, PdfFault};
 use semio_s_artifact_stdio_pdf_presence_lane::PresenceLane;
 use semio_s_artifact_stdio_pdf_snapshot::standards::v1_4::subsets::base::schema::snapshot::{PageDoc, PdfSnapshot as Snapshot14};
 use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot as Snapshot17;
@@ -52,13 +52,13 @@ pub fn window_definition() -> WindowKindDefinition {
 }
 
 /// ✏️ The shared page edits the 1.4 page domain can publish, declared once on the app roster so the canvas and the thumbnail strip (`move-page`) both resolve them.
-pub fn edit_action_definitions() -> Vec<semio_plugin::ActionDefinition> {
-    page::edit_action_definitions().into_iter().filter(|action| CANVAS_ACTIONS.contains(&action.id.as_str())).collect()
+pub fn edit_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
+    page::edit_command_definitions().into_iter().filter(|command| CANVAS_ACTIONS.contains(&command.id.as_str())).collect()
 }
 
-/// ✏️ Declares [`edit_action_definitions`] on the app roster of `builder`.
-pub fn edit_actions_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
-    edit_action_definitions().into_iter().fold(builder, semio_plugin::app::EditorBuilder::action_with)
+/// ✏️ Declares [`edit_command_definitions`] on the app roster of `builder`.
+pub fn edit_commands_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
+    edit_command_definitions().into_iter().fold(builder, semio_plugin::app::EditorBuilder::command)
 }
 
 /// 🪟️ Every window kind the canvas contributes: the page canvas, the page thumbnails and the accessible text layer.

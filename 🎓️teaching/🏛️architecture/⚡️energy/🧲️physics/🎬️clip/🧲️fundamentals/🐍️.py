@@ -43,6 +43,7 @@ P_YELLOW = _manim_module.P_YELLOW
 P_RED = _manim_module.P_RED
 P_BLUE = _manim_module.P_BLUE
 lamella_faces = _manim_module.lamella_faces
+_staffage_strokes = _manim_module.staffage_strokes
 P_GREEN = _manim_module.P_GREEN
 SAFE_TOP = _manim_module.SAFE_TOP
 NOTE_BAND_Y = _manim_module.NOTE_BAND_Y
@@ -456,7 +457,7 @@ def _blind(x: float, y_top: float, y_bot: float):
     unit = (y_top - y_bot) / (top - bottom)
     anchor = np.array([x + 0.075 * unit, y_bot - bottom * unit, 0.0])
     group = _staffage(BLIND_CAST, unit=unit, anchor=anchor, window=(-1.0, bottom - 1e-3, 0.0, top + 1e-3))
-    parts = {key: polygon for key, polygon in _staffage_parts(BLIND_CAST, "slat-").items() if float(polygon[:, 1].min()) >= bottom - 1e-6}
+    parts = {key: polygon for key, polygon in _staffage_strokes(BLIND_CAST, "lamellae").items() if float(polygon[:, 1].min()) >= bottom - 1e-6}
     slats = [(np.append(anchor[:2] + outer * unit, 0.0), np.append(anchor[:2] + inner * unit, 0.0)) for outer, inner in lamella_faces(parts)]
     axis = slats[0][1] - slats[0][0]
     return {"ys": np.array([(a[1] + b[1]) / 2 for a, b in slats]), "slats": slats, "angle": float(np.arctan2(axis[1], axis[0])),

@@ -2,8 +2,14 @@
   "schema": "spatial.stat",
   "id": "energy.demand",
   "version": "1.0.0",
-  "label": "Energy Demand",
-  "description": "Live heating demand estimate from envelope and heated volume.",
+  "label": {
+    "native": { "en": "Energy Demand", "de": "Energiebedarf" },
+    "reuse": { "en": "Energy Demand", "de": "Energiebedarf" }
+  },
+  "description": {
+    "native": { "en": "Live heating demand estimate from envelope and heated volume.", "de": "Live-Schätzung des Heizbedarfs aus Gebäudehülle und beheiztem Volumen." },
+    "reuse": { "en": "Live heating demand estimate from envelope and heated volume.", "de": "Live-Schätzung des Heizbedarfs aus Gebäudehülle und beheiztem Volumen." }
+  },
   "scopes": ["model", "selection"],
   "sources": {
     "typologies": ["energy.energy.hull", "energy.energy.baseplate", "energy.energy.roof", "energy.energy.externalwall", "energy.energy.windows"]
@@ -11,25 +17,37 @@
   "outputs": [
     {
       "key": "heatedVolume",
-      "label": "Heated volume",
+      "label": {
+        "native": { "en": "Heated volume", "de": "Beheiztes Volumen" },
+        "reuse": { "en": "Heated volume", "de": "Beheiztes Volumen" }
+      },
       "unit": "m³",
       "format": "decimal"
     },
     {
       "key": "envelopeArea",
-      "label": "Envelope area",
+      "label": {
+        "native": { "en": "Envelope area", "de": "Hüllfläche" },
+        "reuse": { "en": "Envelope area", "de": "Hüllfläche" }
+      },
       "unit": "m²",
       "format": "decimal"
     },
     {
       "key": "annualHeatingDemand",
-      "label": "Annual heating demand",
+      "label": {
+        "native": { "en": "Annual heating demand", "de": "Jährlicher Heizwärmebedarf" },
+        "reuse": { "en": "Annual heating demand", "de": "Jährlicher Heizwärmebedarf" }
+      },
       "unit": "kWh/a",
       "format": "decimal"
     },
     {
       "key": "specificDemand",
-      "label": "Specific demand",
+      "label": {
+        "native": { "en": "Specific demand", "de": "Spezifischer Bedarf" },
+        "reuse": { "en": "Specific demand", "de": "Spezifischer Bedarf" }
+      },
       "unit": "kWh/m³a",
       "format": "decimal"
     }

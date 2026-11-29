@@ -1,0 +1,18 @@
+[
+  {"op": "loft", "scale": "50", "solid": "shank-l"},
+  {"op": "loft", "scale": "50", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "50", "solid": "hand-r-thumb", "z": {"elevation": 6.1995, "plan": 4.5995}},
+  {"op": "loft", "scale": "100", "solid": "jacket"},
+  {"op": "loft", "scale": "100", "solid": "shank-r"},
+  {"op": "loft", "scale": "100", "solid": "shoe-toe-r"},
+  {"op": "loft", "scale": "100", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "200", "solid": "jacket"},
+  {"op": "loft", "scale": "100", "solid": "hand-r"},
+  {"op": "loft", "scale": "100", "solid": "hand-r-index", "like": "hand-r", "z": {"elevation": 6.1995, "front": 5.5995, "plan": 4.5995}},
+  {"op": "loft", "scale": "100", "solid": "hand-r-fist", "like": "hand-r", "z": {"elevation": 6.1995, "front": 5.5995, "plan": 4.5995}},
+  {"op": "loft", "scale": "100", "solid": "hand-r-thumb", "like": "hand-r", "z": {"elevation": 6.1995, "front": 5.5995, "plan": 4.5995}},
+  {"op": "loft", "scale": "200", "solid": "sleeve-l"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: shank-l, sleeve-r, hand-r-thumb.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shank-l, sleeve-r, hand-r-thumb."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: jacket, shank-r, shoe-toe-r, sleeve-r, hand-r, hand-r-index, hand-r-fist, hand-r-thumb.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: jacket, shank-r, shoe-toe-r, sleeve-r, hand-r, hand-r-index, hand-r-fist, hand-r-thumb."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: jacket, sleeve-l.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: jacket, sleeve-l."}
+]

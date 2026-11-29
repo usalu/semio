@@ -289,30 +289,47 @@ fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plug
     Ok(semio_plugin::mesh_from_indexed_with_face_groups(&mesh.position, &mesh.normal, &mesh.index, &face_groups))
 }
 
-/// 🖼️ Tessellates the solid present at the cursor.
+/// 🖼️ Tessellates the solid present at the cursor, served from the process-wide replay memo ([`ProcessPreviewReplay::shared`]).
 pub fn processed_mesh(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<Option<semio_plugin::MeshData>, BrepError> {
-    let mut session = ProcessKernelReplay::new();
-    replay_process(&mut session, scene, resolved_up_to)?.as_ref().map(|handle| mesh_from_handle(session.kernel(), handle)).transpose()
+    ProcessPreviewReplay::shared(|replay| replay.evaluate(scene, resolved_up_to)).map(|(mesh, _)| mesh)
 }
 
-/// 📐️ Returns the material volume at the cursor, including zero for a valid empty workpiece.
+/// 📐️ Returns the material volume at the cursor, including zero for a valid empty workpiece, from the same memo as [`processed_mesh`].
 pub fn processed_volume(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<f64, BrepError> {
-    let mut session = ProcessKernelReplay::new();
-    match replay_process(&mut session, scene, resolved_up_to)? {
-        Some(handle) => session.kernel().volume(&handle),
-        None => Ok(0.0),
-    }
+    ProcessPreviewReplay::shared(|replay| replay.evaluate(scene, resolved_up_to)).map(|(_, volume)| volume)
 }
 
-/// 📦️ Evaluates editor previews without exposing temporary kernel geometry.
+/// 🧮️ Number of evaluated `(mesh, volume)` outputs kept per replay, one per recently shown prefix.
+const PROCESS3D_OUTPUT_MEMO_CAP: usize = 8;
+
+type ProcessPreviewOutput = (Option<semio_plugin::MeshData>, f64);
+
+/// 📦️ Evaluates editor previews without exposing temporary kernel geometry. Keeps the kernel prefix memo and the
+/// tessellated output of recently shown prefixes, so undo, redo and checkout of an already shown state cost one lookup.
 #[derive(Default)]
 pub struct ProcessPreviewReplay {
     replay: ProcessKernelReplay,
+    outputs: HashMap<u64, ProcessPreviewOutput>,
+    order: VecDeque<u64>,
 }
 
 impl ProcessPreviewReplay {
-    /// 🖼️ Reuses recent prefixes and retires transient operands after projecting mesh and volume.
-    pub fn evaluate(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<(Option<semio_plugin::MeshData>, f64), BrepError> {
+    /// 🌐️ Runs `read` on the one replay every consumer of the process shares, so no render path replays from the stock again.
+    pub fn shared<T>(read: impl FnOnce(&mut Self) -> T) -> T {
+        static SHARED: std::sync::Mutex<Option<ProcessPreviewReplay>> = std::sync::Mutex::new(None);
+        let mut replay = SHARED.lock().ok().and_then(|mut slot| slot.take()).unwrap_or_default();
+        let result = read(&mut replay);
+        let retired = SHARED.lock().ok().and_then(|mut slot| slot.replace(replay));
+        drop(retired);
+        result
+    }
+
+    /// 🖼️ Reuses recent prefixes and outputs and retires transient operands after projecting mesh and volume.
+    pub fn evaluate(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<ProcessPreviewOutput, BrepError> {
+        let key = output_signature(scene, resolved_up_to);
+        if let Some(output) = self.outputs.get(&key) {
+            return Ok(output.clone());
+        }
         let result = replay_process(&mut self.replay, scene, resolved_up_to).and_then(|handle| {
             let Some(handle) = handle else { return Ok((None, 0.0)) };
             let kernel = self.replay.kernel();
@@ -322,8 +339,24 @@ impl ProcessPreviewReplay {
         if self.replay.kernel.registry_len() > live.len() {
             self.replay.kernel.retain(&live);
         }
+        if let Ok(output) = &result {
+            if self.outputs.insert(key, output.clone()).is_none() {
+                self.order.push_back(key);
+                if self.outputs.len() > PROCESS3D_OUTPUT_MEMO_CAP {
+                    let oldest = self.order.pop_front().expect("new entry has a queue position");
+                    self.outputs.remove(&oldest);
+                }
+            }
+        }
         result
     }
+}
+
+/// 🔑️ The signature of the prefix `resolved_up_to` selects: the stock and every enabled step before the cursor.
+fn output_signature(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> u64 {
+    let limit = resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len());
+    let enabled: Vec<&ProcessStep> = scene.steps[..limit].iter().filter(|step| step.enabled).collect();
+    *prefix_signatures(hash_value(&scene.stock), &enabled).last().expect("a prefix always has the stock signature")
 }
 //#endregion 🔖️KernelReplay
 

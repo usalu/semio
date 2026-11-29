@@ -11,7 +11,7 @@ fn retained_drawing_duplicate_plans_exact_clone_work_before_overlay_and_source_h
         DrawingLayerNode::Group(group) => group.base.id.clone(),
         _ => unreachable!("Drawing clone-plan group remains exact"),
     };
-    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target });
+    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target, name_suffix: " copy".into() });
     let (workset, actual_clone) = planned_clone_workset(&mut source, &mutation).expect("duplicate clone construction and census finish before binding the overlay");
     assert_eq!(native_layer_backing(&source.layers), source_owner, "clone planning retains the exact source owner");
     assert_eq!((workset.clone_items, workset.clone_bytes), (actual_clone.items, actual_clone.bytes), "workset clone credit equals the retained clone traversal's actual capacities");
@@ -79,7 +79,7 @@ fn drawing_mutation_admission_fixture_matches_native_dispositions_and_serde_json
     let duplicate_source = nested_snapshot();
     let initial_layers = duplicate_source.layers.len();
     let duplicate_target = semio_s_artifact_draw_drawing_model::layer_id(duplicate_source.layers.last().expect("neutral duplicate source")).clone();
-    let duplicate_mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&duplicate_source,&duplicate_target), layer_id: duplicate_target.clone() });
+    let duplicate_mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&duplicate_source,&duplicate_target), layer_id: duplicate_target.clone(), name_suffix: " copy".into() });
     let duplicate_source = apply(duplicate_source, &duplicate_mutation).expect("neutral duplicate disposition is applied");
     let duplicate_carrier: serde_json::Value = serde_json::from_str(&serde_json::to_string(&duplicate_source).expect("serde_json carrier writes duplicate result")).expect("serde_json carrier reads duplicate result");
     assert_eq!(duplicate_carrier["layers"].as_array().expect("carrier layers").len(), initial_layers + 1);
@@ -100,7 +100,7 @@ fn retained_drawing_duplicate_hash_frames_domain_id_and_name_lengths_without_con
         source.layers.clear();
         reserve_native_layer_slots(&mut source.layers, 2);
         source.layers.push(layer);
-        let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&semio_framework_value::paged::PagedUtf8::<{usize::MAX}>::from(id)), layer_id: id.into() });
+        let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&semio_framework_value::paged::PagedUtf8::<{usize::MAX}>::from(id)), layer_id: id.into(), name_suffix: " copy".into() });
         let source = apply(source, &mutation).expect("framed duplicate mutation applies");
         let duplicate = source.layers.get(1).map(semio_s_artifact_draw_drawing_model::layer_id).expect("duplicated layer remains retained").to_string();
         drain_mutation(mutation);
@@ -121,7 +121,7 @@ fn retained_drawing_duplicate_name_preserves_original_backing_and_returns_exact_
     source.layers.clear();
     reserve_native_layer_slots(&mut source.layers, 2);
     source.layers.push(layer);
-    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target });
+    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target, name_suffix: " copy".into() });
     let source = apply(source, &mutation).expect("duplicate name suffix uses an independently funded destination");
     assert_eq!(native_text_backing(&semio_s_artifact_draw_drawing_model::layer_base(&source.layers[0]).name), original_name_owner, "last-valid name backing remains exact");
     assert_eq!(semio_s_artifact_draw_drawing_model::layer_base(&source.layers[1]).name, "Layer copy");
@@ -133,7 +133,7 @@ fn retained_drawing_duplicate_name_preserves_original_backing_and_returns_exact_
     let target = semio_s_artifact_draw_drawing_model::layer_id(&layer).clone();
     rejected.layers = exact_single_layer(layer);
     let exact_owner = native_layer_backing(&rejected.layers);
-    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&rejected,&target), layer_id: target });
+    let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&rejected,&target), layer_id: target, name_suffix: " copy".into() });
     let (rejected, error) = apply(rejected, &mutation).expect_err("unadmitted duplicate destination rejects without allocating after operation admission");
     assert_eq!(error, "drawing-store.mutation-container-admission");
     assert_eq!(native_layer_backing(&rejected.layers), exact_owner, "duplicate rejection returns the exact source native container owner");
@@ -169,7 +169,7 @@ fn retained_drawing_cancel_stale_each_precommit_replay_candidate_container_stage
                 DrawingMutationCandidatePhase::LocateSecondary => DrawingMutation::CreateLayer(CreateLayer { parent_id: Some(group_id), index: Some(0), layer: Box::new(semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("cancel-create")).to_string().into()).expect("nonempty authored identity"), "cancel-create", Default::default())) }),
                 DrawingMutationCandidatePhase::LocatePrimary => DrawingMutation::SetLayerVisible(SetLayerVisible { layer_id: target, visible: false }),
                 DrawingMutationCandidatePhase::RebuildSource | DrawingMutationCandidatePhase::LocateDestination => DrawingMutation::ReorderLayer(ReorderLayer { layer_id: target, parent_id: Some(group_id), index: 2 }),
-                _ => DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target }),
+                _ => DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target, name_suffix: " copy".into() }),
             };
             let operation = semio_framework_job::OperationId(8_003);
             let generation = semio_framework_job::Generation(83);
@@ -217,7 +217,7 @@ fn retained_drawing_committed_candidate_finishes_exact_owner_return_after_late_c
         let mut source = nested_snapshot();
         let initial_layers = source.layers.len();
         let target = semio_s_artifact_draw_drawing_model::layer_id(source.layers.last().expect("Drawing duplicate source")).clone();
-        let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target });
+        let mutation = DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&target), layer_id: target, name_suffix: " copy".into() });
         let operation = semio_framework_job::OperationId(8_004);
         let generation = semio_framework_job::Generation(84);
         let replacement = semio_framework_job::ReplacementIdentity::new(1, operation, generation);

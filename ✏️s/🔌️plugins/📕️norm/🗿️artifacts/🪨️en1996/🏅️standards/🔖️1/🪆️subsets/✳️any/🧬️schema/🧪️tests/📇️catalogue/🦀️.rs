@@ -6,7 +6,14 @@ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
 pub(super) fn value(entry: &str, case: &Case, key: &str) -> f64 {
     let outcomes = evaluate_outcomes(entry, case).unwrap_or_else(|e| panic!("{entry}: {e}"));
     let o = outcomes.iter().find(|o| o.key == key).unwrap_or_else(|| panic!("{entry} has no outcome {key}"));
-    o.capacity
+    observed_value(entry, o)
+}
+
+pub(super) fn observed_value(entry: &str, o: &crate::checks::masonry::Outcome) -> f64 {
+    match (entry, o.key) {
+        ("M-11", "slenderness") | ("M-34", "n-min") | ("M-50", "tie-force") | ("M-90", "t-min") => o.demand,
+        _ => o.capacity,
+    }
 }
 
 fn close(got: f64, want: f64, rel: f64, what: &str) {
@@ -102,7 +109,7 @@ fn x11_basement_minimum_normal_force() {
 fn x12_tabulated_fire_resistance() {
     let c = Case::new("x12", AnnexChoice::De).with_n("t_m", 0.365).with_n("rei", 90.0).with_s("material", "clay").with_n("mu_fi", 0.7);
     close(value("M-90", &c, "t-min"), 0.150, 1e-9, "t_min, base row of clay R90");
-    assert!(evaluate_case("M-90", &c).iter().all(|r| r.status == CheckStatus::Pass));
+    assert!(evaluate_case("M-90", &c).iter().all(|r| r.status == CheckStatus::UnverifiedBasis && r.utilization <= 1.0));
     close(value("M-90", &c, "achievable-rei"), 240.0, 1e-9, "achievable REI");
 }
 
@@ -110,7 +117,14 @@ fn parse_inputs(annex: AnnexChoice, inputs: &str) -> Case {
     let mut case = Case::new("feature", annex);
     for part in inputs.split(';').filter(|p| !p.trim().is_empty()) {
         if let Some((k, v)) = part.split_once('=') {
-            case = case.with_n(k.trim(), v.trim().parse::<f64>().unwrap_or_else(|e| panic!("{part}: {e}")));
+            let value = v.trim().parse::<f64>().unwrap_or_else(|e| panic!("{part}: {e}"));
+            if let Some((name, index)) = k.trim().rsplit_once('.') {
+                let values = case.vec.entry(name.into()).or_default();
+                assert_eq!(index.parse::<usize>().expect("vector index"), values.len(), "{part}");
+                values.push(value);
+            } else {
+                case = case.with_n(k.trim(), value);
+            }
         } else if let Some((k, v)) = part.split_once(':') {
             case = case.with_s(k.trim(), v.trim());
         }
@@ -130,6 +144,7 @@ fn feature_file_examples_hold() {
     };
     let text = std::fs::read_to_string(feature).expect("feature");
     let mut rows = 0;
+    let mut failures = Vec::new();
     for line in text.lines().filter(|l| l.trim_start().starts_with('|')) {
         let cells: Vec<&str> = line.trim().trim_matches('|').split('|').map(str::trim).collect();
         if cells.len() != 7 || cells[0] == "id" {
@@ -139,9 +154,13 @@ fn feature_file_examples_hold() {
         let case = parse_inputs(annex, cells[3]);
         let want: f64 = cells[5].parse().expect("expected");
         let tol: f64 = cells[6].parse().expect("tolerance");
-        close(value(cells[1], &case, cells[4]), want, tol, cells[0]);
+        let got = value(cells[1], &case, cells[4]);
+        if !got.is_finite() || (got - want).abs() > tol * want.abs().max(1e-12) {
+            failures.push(format!("{}: got {got}, want {want}", cells[0]));
+        }
         rows += 1;
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert!(rows >= 15, "only {rows} feature rows evaluated");
 }
 
@@ -149,7 +168,7 @@ fn feature_file_examples_hold() {
 fn the_annex_e_coefficient_of_m_31_rests_on_the_unverified_row_of_its_class() {
     let case = Case::new("annex-e", AnnexChoice::En).with_n("t_m", 0.1).with_n("h_m", 1.0).with_n("l_m", 1.0).with_n("w_ed_pa", 1000.0).with_n("fxk1_pa", 1.5e6).with_n("fxk2_pa", 1.5e6).with_n("gamma_m", 1.0).with_s("edges", "XSSS");
     let results = evaluate_case("M-31", &case);
-    let cell = results.iter().find(|c| c.id.contains("annex-e") && !c.id.contains("m-ed")).expect("the Annex E coefficient is reported");
+    let cell = results.iter().find(|c| c.id == format!("en1996.m-31.annex-e.{}", case.id)).expect("the Annex E coefficient is reported");
     assert!(cell.ndps.iter().any(|id| id == "ndp.en1996.annex-e.sxss"), "{:?}", cell.ndps);
 }
 
@@ -221,6 +240,7 @@ fn every_basis_id_is_on_the_unverified_list() {
 #[test]
 fn failing_outcomes_carry_a_remedy_that_flips_them() {
     let mut flipped = 0;
+    let mut failures = Vec::new();
     for (id, case) in fixture_cases() {
         for o in evaluate_outcomes(id, &case).unwrap() {
             let Some(fix) = &o.fix else { continue };
@@ -231,10 +251,14 @@ fn failing_outcomes_carry_a_remedy_that_flips_them() {
             fixed.num.insert(fix.key.into(), fix.required);
             let after = evaluate_outcomes(id, &fixed).unwrap();
             let again = after.iter().find(|x| x.key == o.key).expect("same outcome");
-            assert!(again.utilization() <= 1.0 + 1e-9, "{id}/{}: remedy {}={} leaves utilisation {}", o.key, fix.key, fix.required, again.utilization());
+            let utilization = again.utilization();
+            if !utilization.is_finite() || utilization > 1.0 + 1e-9 {
+                failures.push(format!("{id}/{}: remedy {}={} leaves utilisation {utilization}", o.key, fix.key, fix.required));
+            }
             flipped += 1;
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert!(flipped >= 6, "expected failing fixture outcomes with remedies, flipped {flipped}");
 }
 
@@ -501,6 +525,24 @@ mod wave2 {
         let results = crate::checks::masonry::evaluate_case("M-21", &case);
         let governing = results.iter().find(|c| c.id.contains("governing-wall")).unwrap();
         assert!(governing.utilization > 1.0 && !governing.remedies.is_empty(), "{:?}", governing.remedies);
+    }
+
+    #[test]
+    fn a_bracing_length_remedy_passes_after_applying_it_to_the_wall() {
+        let mut doc = En1996Snapshot::compliant_clay_wall();
+        doc.walls[0].wall_type = semio_s_artifact_norm_en1996_model::WallType::Shear;
+        doc.walls[0].in_plane_shear_n = 800_000.0;
+        let governing = |doc: &En1996Snapshot| {
+            let case = crate::checks::masonry::bracing_case(doc.annex, &doc.walls).unwrap();
+            crate::checks::masonry::evaluate_case("M-21", &case).into_iter().find(|c| c.id.contains("governing-wall")).unwrap()
+        };
+        let before = governing(&doc);
+        assert!(before.utilization > 1.0);
+        let remedy = &before.remedies[0];
+        assert!(remedy.applicable && remedy.required.value > doc.walls[0].length_m);
+        assert_eq!(remedy.target.path, format!("walls[id={}].lengthM", doc.walls[0].id));
+        doc.walls[0].length_m = remedy.required.value;
+        assert!(governing(&doc).utilization <= 1.0);
     }
 
     #[test]

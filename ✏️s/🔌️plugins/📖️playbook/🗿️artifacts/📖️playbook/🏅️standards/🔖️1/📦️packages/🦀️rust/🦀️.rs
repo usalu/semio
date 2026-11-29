@@ -128,6 +128,17 @@ pub mod editor {
                 }
             }
         }
+        #[path = "."]
+        pub mod panels {
+            pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::panels::*;
+            #[path = "."]
+            pub mod artifact {
+                pub use semio_s_artifact_playbook_playbook_inferences::editor::playbook::panels::artifact::*;
+                #[cfg(test)]
+                #[path = "../../🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
+                mod tests;
+            }
+        }
         #[cfg(test)]
         #[path = "../../🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"]
         pub mod unit_tests;

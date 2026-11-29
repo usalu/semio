@@ -1,0 +1,13 @@
+import {session} from "./e2e-harness.ts";
+import {join} from "node:path";
+const s = await session("en", "http://127.0.0.1:6072/", join(import.meta.dir, "🗑️generated/e2e/boot-check"));
+s.page.on("console", m => { if (!m.text().startsWith("semio dev ·")) console.log("C", m.type(), m.text().slice(0, 400)); });
+s.page.on("pageerror", e => console.log("PE", String(e).slice(0, 400)));
+const pending = new Set<string>(); s.page.on("request", r => pending.add(r.url())); s.page.on("requestfinished", r => pending.delete(r.url())); s.page.on("requestfailed", r => { pending.delete(r.url()); console.log("RF", r.url().slice(0,200), r.failure()?.errorText); });
+await s.page.goto("http://127.0.0.1:6072/");
+await s.page.waitForTimeout(150_000);
+console.log("DATA", JSON.stringify(await s.page.evaluate(() => ({...document.documentElement.dataset}))));
+console.log("TEXT", (await s.page.evaluate(() => document.body.innerText)).slice(0, 400));
+console.log("RES", JSON.stringify(await s.page.evaluate(() => performance.getEntriesByType("resource").map(e => e.name.replace("http://127.0.0.1:6072","").slice(0,90)).slice(-25))));
+console.log("PENDING", [...pending].map(u => u.slice(0, 200)));
+await s.browser.close();

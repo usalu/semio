@@ -108,3 +108,38 @@ fn a_second_pending_worker_is_admitted_on_the_same_source_while_the_first_is_liv
   caller.retire(source);
  }
 }
+
+/// 🚦️ Eight pending worker admissions on ONE resident Source, under the process-wide session capacity, are all readmitted while the first session stays open and idle and its successors overtake it: the sessions retire in a permuted order (the order page ACKs may arrive in), the first one last, and every refused admission reaches its session and every session reaches its terminal witness. A stall names the admission phases of the stranded source.
+#[test]
+fn eight_pending_worker_admissions_on_one_source_are_all_readmitted_while_the_first_session_stays_open_and_retire_out_of_order(){
+ let source=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:4194304,maximum_capacity_bytes:4194304,maximum_release_bytes:4194304,maximum_depth:128};
+ let config=semio_framework_job_worker_authority::BatchDriveConfig{retained:source,site:"original-reserved-pending",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:1000000,step_budget_us:600000000};
+ let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(OperationId(17),Generation(9),source,||Some(1),600000000,1000000);
+ let mut pending:Vec<Option<RefusedWorkerSource<Probe>>>=(0..8).map(|_|Some(RefusedWorkerSource::pending(Probe{bytes:vec![7;128],closing:false},(OperationId(17),Generation(9))))).collect();
+ let mut sessions:Vec<Option<MountedWorkerJobSession<Probe>>>=(0..8).map(|_|None).collect();
+ let retirement_order=[3usize,7,1,5,2,6,4,0];
+ let mut closed=[false;8];
+ for turn in 0..20000{
+  for index in 0..8{
+   let Some(source_pending)=pending[index].as_mut()else{continue};
+   if caller.turn(source,|cx|source_pending.admit_pending(config,&mut sessions[index],cx)).unwrap(){let done=pending[index].take().unwrap();assert!(done.terminal_is_empty());drop(done);}
+  }
+  if turn>=16{
+   for &index in retirement_order.iter().filter(|&&index|index!=0){
+    let Some(session)=sessions[index].as_mut()else{continue};
+    if !closed[index]{session.begin_close();closed[index]=true;}
+    if !session.terminal_is_empty(){caller.turn(source,|cx|session.close_step(cx)).unwrap();}
+   }
+  }
+  if pending.iter().all(Option::is_none)&&(1..8).all(|index|sessions[index].as_ref().is_some_and(|session|session.terminal_is_empty())){break}
+ }
+ let stranded=pending.iter().enumerate().filter_map(|(index,source)|source.as_ref().map(|source|(index,source.admission_phases()))).collect::<Vec<_>>();
+ assert!(stranded.is_empty(),"refused admissions never readmitted while session 0 stayed open: {stranded:?}");
+ assert!(sessions[0].as_ref().is_some_and(|session|!session.terminal_is_empty()),"the first session stayed open and idle until its successors retired");
+ for index in 1..8{assert!(sessions[index].as_ref().is_some_and(|session|session.terminal_is_empty()),"session {index} retired out of order");}
+ let first=sessions[0].as_mut().unwrap();first.begin_close();
+ for _ in 0..2000{if first.terminal_is_empty(){break}caller.turn(source,|cx|first.close_step(cx)).unwrap();}
+ assert!(first.terminal_is_empty(),"the first session retires last");
+ caller.cancel().cancel_now();
+ caller.retire(source);
+}

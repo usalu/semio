@@ -33,4 +33,5 @@ semio-framework-value-derive = { path = "../../../../🔨️modules/🌱️value
 mesh-test-observation = ["semio-framework-3d-mesh-reconstruction/mesh-test-observation"]
 
 [dev-dependencies]
+semio-framework-3d-testing-support = { path = "../../🧪️tests/🧰️support/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }

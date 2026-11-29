@@ -1,7 +1,7 @@
 //! 📄️ PDF 1.4 addressed page text drafts over its resolved page domain; the page canvas and page structure live in `semio-s-artifact-stdio-pdf14-canvas`.
 use crate::standards::v1_4::subsets::base::schema::snapshot::PdfSnapshot;
 use crate::standards::v1_4::subsets::base::schema::mutations::{PdfMutation, ReplacePageText};
-use semio_plugin::{Fault, FaultCode, FaultOrigin, TreeWindows, ActionArgDef, ActionDefinition, ActionKind, WindowKindDefinition, PluginAssemblyError, UiAssemblyResult, Buildable, HasBase, UiText};
+use semio_plugin::{Fault, FaultCode, FaultOrigin, TreeWindows, ActionArgDef, ActionKind, CommandDefinition, WindowKindDefinition, PluginAssemblyError, UiAssemblyResult, Buildable, HasBase, UiText};
 use semio_plugin::app::{DocumentWindowKit, EditableDocumentPage, EditableDocumentView, WindowKit};
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_ui_contract::{BuiltNode, UiPublicationRevision};
@@ -19,18 +19,17 @@ fn ui_error(code: &'static str) -> PluginAssemblyError {
     PluginAssemblyError::new(code, "PDF 1.4 page rendering admission failed")
 }
 
-/// 🪟️ Declares the addressed text drafts and their revision-guarded replacement.
+/// ✏️ The revision-guarded whole-document replacement of one page's text.
+pub fn replace_page_text_command() -> CommandDefinition {
+    let mut definition = CommandDefinition::bounded_catalog("replace-page-text", LocalizedLabel::native("Replace Page Text", "Seitentext ersetzen"), "document", ActionKind::Mutation).with_args(vec![ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required(), ActionArgDef::target_revision("revision", LocalizedLabel::native("Revision", "Revision")).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()]);
+    definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
+    definition
+}
+
+/// 🪟️ Declares the addressed text drafts; the revision-guarded replacement is the app command [`replace_page_text_command`].
 pub fn window_definition() -> WindowKindDefinition {
     let mut definition = DocumentWindowKit::editable_window_kind();
     definition.label = LocalizedLabel::native("Page Text", "Seitentext");
-    let action = |id, en, de, args| {
-        let mut definition = ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args);
-        definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
-        definition
-    };
-    definition.actions.extend([
-        action("replace-page-text", "Replace Page Text", "Seitentext ersetzen", vec![ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required(), ActionArgDef::target_revision("revision", LocalizedLabel::native("Revision", "Revision")).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()]),
-    ]);
     definition
 }
 

@@ -320,14 +320,15 @@ export function RootLevel({ breakpoint, route }: { readonly breakpoint: Breakpoi
   const path = routePath(route);
   const outlet = useRef<HTMLDivElement>(null);
   const positions = useRef(new Map<string, number>());
+  const scrollOwner = () => outlet.current?.querySelector<HTMLElement>("[data-staffage-results]") ?? outlet.current?.firstElementChild;
   useLayoutEffect(() => {
-    const page = outlet.current?.firstElementChild;
+    const page = scrollOwner();
     if (page instanceof HTMLElement) page.scrollTop = positions.current.get(path) ?? 0;
   }, [path, breakpoint]);
   if (breakpoint !== "mobile") return <LayeredPages breakpoint={breakpoint} />;
   return (
     <div ref={outlet} className="h-full min-h-0" onScrollCapture={(event) => {
-      const page = outlet.current?.firstElementChild;
+      const page = scrollOwner();
       if (event.target === page && page instanceof HTMLElement) positions.current.set(path, page.scrollTop);
     }}>
       <PhonePages route={route} />

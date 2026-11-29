@@ -21,7 +21,7 @@ impl RequestCursor{
  fn chunk(&mut self,origin:&dyn FlowInvocationRequestSource,resume:bool)->Option<([u8;32],usize)>{
   let mut out=[0;32];
   loop{
-   let literal=match self.part{0=>Some("{\"neuronId\":"),2=>Some(",\"operatorId\":"),4=>Some(",\"inputJson\":"),6=>Some(",\"dependencyJson\":"),8=>Some(",\"operatorVersion\":"),10=>Some(",\"nodeHash\":"),12=>Some(",\"resume\":"),14=>Some(",\"windowId\":"),16=>Some(",\"windowKindId\":"),18=>Some(",\"extensionId\":"),20=>Some("}"),_=>None};
+   let literal=match self.part{0=>Some("{\"neuronId\":"),2=>Some(",\"operatorId\":"),4=>Some(",\"inputJson\":"),6=>Some(",\"dependencyJson\":"),8=>Some(",\"operatorVersion\":"),10=>Some(",\"nodeHash\":"),12=>Some(",\"resume\":"),14=>Some(",\"windowId\":"),16=>Some(",\"windowKindId\":"),18=>Some(",\"extensionId\":"),20=>Some(",\"roundUnits\":4096}"),_=>None};
    if let Some(literal)=literal{self.part+=1;self.offset=0;out[..literal.len()].copy_from_slice(literal.as_bytes());return Some((out,literal.len()))}
    let text=match self.part{1=>Some(origin.neuron_id()),3=>Some(origin.operator_id()),5=>Some(if resume{""}else{origin.input_json()}),7=>Some(if resume{""}else{origin.dependency_json()}),9=>Some(origin.operator_version()),15=>Some(origin.window_id()),17=>Some(origin.window_kind_id()),19=>Some(origin.extension_id()),_=>None};
    if let Some(text)=text{

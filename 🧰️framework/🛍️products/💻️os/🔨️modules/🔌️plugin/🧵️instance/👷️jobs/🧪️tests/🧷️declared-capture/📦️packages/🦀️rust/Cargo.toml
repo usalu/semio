@@ -55,3 +55,7 @@ serde_json.workspace = true
 semio-framework-value-native-owned = { path = "../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-plugin-instance-app = { path = "../../../../../📦️packages/🦀️rust" }
 semio-plugin-instance-jobs = { path = "../../../../📦️packages/🦀️rust" }
+semio-plugin-job = { path = "../../../../../../👷️job/📦️packages/🦀️rust" }
+semio-plugin-command = { path = "../../../../../../🎮️command/📦️packages/🦀️rust" }
+semio-plugin-operation = { path = "../../../../../../♻️cancellation/📦️packages/🦀️rust" }
+semio-plugin-retained-command-operation = { path = "../../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust" }

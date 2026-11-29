@@ -169,6 +169,23 @@ fn key(mut shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, act
     semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(action, &PointerModifiers::default(), input)).expect("the key routes");
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_save_waits_until_history_finalization_releases_the_document() {
+    let mut shell = session_shell();
+    let mut status = session("the finalize prompt can go back");
+    status.stage = HistoryTimeTravelStage::Finalizing;
+    SessionCtx::of(&mut shell).observe_history_time_travel(Some(&status));
+    let save = || ActionDescriptor { controller_id: "test".into(), action: semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID.into(), args: None };
+    let blocked = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(save()));
+    assert_eq!(blocked, Err("timeTravel.frozen".into()));
+    assert!(shell.opening.native_media_save.is_none());
+
+    SessionCtx::of(&mut shell).observe_history_time_travel(None);
+    let inactive = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(save()));
+    assert_eq!(inactive, Err("media-export.program-unavailable".into()));
+}
+
 /// ⚖️ LAW: keyboard alone finalizes through the real async router — the open prompt owns every key ahead of the shell's
 /// own rungs: typing edits the seeded name and Enter submits a new alternative; Tab to the destructive choice and Enter
 /// overwrites, needing no name; Escape goes back. Every dispatch carries the session generation; no path discards or

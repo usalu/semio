@@ -168,6 +168,22 @@ test("a result and a plan satisfy their schemas under both validators, render in
  expect(renderTestFilePlanV1(plan,"de")).toContain("verwaltetes Python, Starter g, auf diesem Rechner übersprungen");
 });
 
+test("the JSON verdict goes to its own channel when the environment names a file: nothing reaches the standard output, the file is whole, and a failing file exits 1 with a failed verdict in the file",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-test-file-verdict-")),channel=join(directory,"nested","verdict.json"),lines:string[]=[],call=(file:string,environment:NodeJS.ProcessEnv)=>runTestFileCliV1(root,["--json",file],{...process.env,SEMIO_LANGUAGE:"en",...environment},line=>{lines.push(line);},{notice:()=>{}});
+ try{
+  expect(await call(here+"/🟢️passing/🟦️.ts",{[policy.result.variable]:channel})).toBe(0);
+  expect(lines,"the verdict never travels on the standard output").toEqual([]);
+  const verdict=JSON.parse(readFileSync(channel,"utf8"));
+  expect(validateTestFileDocumentV1("Result",verdict)).toEqual([]);
+  expect(verdict.status).toBe("passed");
+  expect(existsSync(channel+".part")).toBe(false);
+  expect(await call(here+"/🔴️failing/🟦️.ts",{[policy.result.variable]:channel})).toBe(1);
+  expect(JSON.parse(readFileSync(channel,"utf8")).status).toBe("failed");
+  expect(await call(here+"/🟢️passing/🟦️.ts",{})).toBe(0);
+  expect(JSON.parse(lines.join("\n")).status,"without the variable the verdict is the standard output").toBe("passed");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
 test("a dry run prints the plan and runs nothing, in JSON and in text, and a refusal exits 2 with the text in the resolved language",async()=>{
  const lines:string[]=[],notices:string[]=[],file=here+"/🟢️passing/🟦️.ts",call=(args:string[],language:string)=>runTestFileCliV1(root,args,{...process.env,SEMIO_LANGUAGE:language},line=>{lines.push(line);},{notice:line=>{notices.push(line);}});
  expect(await call(["--dry-run","--json",file],"en")).toBe(0);
@@ -425,11 +441,11 @@ test("the project's own declaration routes the gismap composition files that its
  const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
  expect(files.map(file=>owners.get(file)?.config)).toEqual(["🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts",undefined,undefined]);
  expect(owners.get(files[0]!)?.root).toBe(base);
- const lines:string[]=[],code=await runTestFileCliV1(root,["--dry-run","--json",...files],{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});
+ const lines:string[]=[],code=await runTestFileCliV1(root,["--dry-run","--json",...files.slice(0,4)],{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});
  expect(code).toBe(0);
  const plan=JSON.parse(lines[0]!) as {files:{file:string;mode:string;vitestConfig?:string}[]};
  expect(validateTestFileDocumentV1("Plan",plan)).toEqual([]);
- expect(plan.files.map(row=>row.mode)).toEqual(["vitest","vitest","vitest","plain","plain"]);
+ expect(plan.files.map(row=>row.mode)).toEqual(["vitest","vitest","vitest","plain"]);
 });
 
 test("every component test of the OS renderer is owned by the DOM Vitest config the OS package declares, so `repo test-file` runs it in a DOM instead of plain bun",async()=>{

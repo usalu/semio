@@ -115,6 +115,14 @@ mod app_label_tests;
 mod example_picker_tests;
 
 #[cfg(test)]
+#[path = "../🧪️tests/🔬️command-resolution/🦀️.rs"]
+mod command_resolution_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️pane-eligibility/🦀️.rs"]
+mod pane_eligibility_tests;
+
+#[cfg(test)]
 #[path = "../🧪️tests/🏷️app-labels-overlay/🦀️.rs"]
 mod app_labels_overlay_tests;
 

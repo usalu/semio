@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "architect",
-    "label": "Architect",
+    "label": {
+      "native": { "en": "Architect", "de": "Architekt" },
+      "reuse": { "en": "Architect", "de": "Architekt" }
+    },
     "version": "0.1.0",
     "apps": [
       {

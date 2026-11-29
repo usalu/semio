@@ -1,0 +1,21 @@
+{
+  "why": "Where one matched app chord goes. A chord bound to a declared command (app, or the active mode) dispatches app-wide through the funnel with no window; a chord bound to a window action addresses the window that owns it; an id nothing declares is a hinted no-op; an editable field owning the key suppresses the chord. The React keydown route `routeAppKeybindingV1` and the wgpu `route_app_keybinding_v1` both answer these rows.",
+  "pluginId": "note",
+  "app": {
+    "id": "note.editor",
+    "windowKinds": [{ "id": "main", "actions": ["pan"] }, { "id": "side", "actions": ["rename"] }],
+    "commands": ["deleteSelection"],
+    "modes": [{ "id": "edit", "commands": ["accept"] }, { "id": "review", "commands": ["approve"] }]
+  },
+  "mounted": [{ "id": "main", "windowKindId": "main" }, { "id": "side", "windowKindId": "side" }],
+  "cases": [
+    { "name": "a chord bound to an app command dispatches app-wide", "actionId": "deleteSelection", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "command" } },
+    { "name": "a chord bound to a command of the active mode dispatches app-wide", "actionId": "accept", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "command" } },
+    { "name": "a command of an inactive mode is not a command and nothing owns it", "actionId": "approve", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "unowned" } },
+    { "name": "a chord bound to a window action stays on the focused owner", "actionId": "pan", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "window", "windowId": "main" } },
+    { "name": "a chord bound to a window action addresses the mounted owner when another window is focused", "actionId": "rename", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "window", "windowId": "side" } },
+    { "name": "a chord bound to an undeclared id is unowned", "actionId": "nothing", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": false, "expected": { "kind": "unowned" } },
+    { "name": "an editable field suppresses a command chord", "actionId": "deleteSelection", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": true, "expected": { "kind": "suppressed" } },
+    { "name": "an editable field suppresses a window action chord", "actionId": "pan", "activeModeId": "edit", "focusedWindowId": "main", "editableFocused": true, "expected": { "kind": "suppressed" } }
+  ]
+}

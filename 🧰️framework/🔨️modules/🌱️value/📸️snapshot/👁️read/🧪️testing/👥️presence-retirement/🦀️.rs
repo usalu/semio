@@ -48,3 +48,24 @@ pub fn finish_registry(registry: crate::SnapshotReadRegistryHandle) {
     }
     panic!("original Presence registry failed funded physical closure")
 }
+
+/// 🧵️ Runs one effect-shaped close under a real original Source turn and answers its recorded reply with the work it performed.
+#[cfg(test)]
+pub fn turn(grant: RetainedCloneGrant, units: u64, mut step: impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> RetainedWorkOutcome) -> RetainedWorkOutcome {
+    semio_framework_value_clone_source_testing::drive::drive_reply(grant, units, |result| result.as_ref().map_or_else(semio_framework_value::ValueError::retained_progress, |step: &RetainedCloneStep| step.progress()), |effect, reply, recover| {
+        assert!(!recover);
+        Ok(reply.complete(step(effect).result))
+    })
+}
+
+/// 🧵️ Closes one cursor turn through its recorded reply under a real original Source turn, funded for the cursor's own selected work.
+#[cfg(test)]
+pub fn close_cursor(cursor: &mut impl semio_framework_value::retirement::RetirementCursor, grant: RetainedCloneGrant, body: usize) -> semio_framework_value::retirement::RetirementStep {
+    use semio_framework_value::retirement::RetirementStep;
+    let units = cursor.next_computational_work(body).unwrap();
+    semio_framework_value_clone_source_testing::drive::drive_reply(grant, units, |answer| match answer {
+        Ok(RetirementStep::Progress(progress, _)) => *progress,
+        Ok(RetirementStep::Failure(error, _)) | Err(error) => error.retained_progress(),
+        _ => Default::default(),
+    }, |effect, reply, recover| if recover { cursor.recover_close_into(body, effect, reply) } else { cursor.close_into(body, effect, reply) }).result.unwrap()
+}

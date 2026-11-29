@@ -93,7 +93,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-structure-classic-model/vacates-the-structure-classic-slot: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let slot = produced.diff().structure_classic_model.as_ref().expect("delete-structure-classic-model fills the `structure_classic_model` slot diff");
-    assert!(slot.is_none(), "delete-structure-classic-model's diff sets the slot to the vacated arm (outer Some = changed, inner None = now empty)");
+    assert!(slot.child.is_none(), "delete-structure-classic-model's diff sets the slot to the vacated arm (outer Some = changed, inner None = now empty)");
     assert!(produced.diff().drawings.is_none() && produced.diff().nodes.is_none(), "delete-structure-classic-model emits nothing but its own slot field");
 }
 

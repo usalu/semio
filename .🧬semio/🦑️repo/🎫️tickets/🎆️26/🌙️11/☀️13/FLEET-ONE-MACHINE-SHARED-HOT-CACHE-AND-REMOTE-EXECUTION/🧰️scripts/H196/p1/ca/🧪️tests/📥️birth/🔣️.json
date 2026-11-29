@@ -1,0 +1,646 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "alias-release",
+      "args": [
+        "--tool=nx",
+        "run",
+        "app:build",
+        "--output=stream",
+        "--configuration=release"
+      ],
+      "mode": "release",
+      "main": [
+        "nx",
+        "run",
+        "app:build",
+        "--output-style=stream",
+        "--configuration=release"
+      ]
+    },
+    {
+      "name": "opaque-tail",
+      "args": [
+        "--tool=nx",
+        "run",
+        "app:test",
+        "--",
+        "--tool=bazel",
+        "--output=opaque"
+      ],
+      "mode": "prototype",
+      "main": [
+        "nx",
+        "run",
+        "app:test",
+        "--",
+        "--tool=bazel",
+        "--output=opaque"
+      ]
+    },
+    {
+      "name": "tools-version",
+      "args": [
+        "tools",
+        "setup",
+        "nx"
+      ],
+      "mode": "prototype",
+      "main": [
+        "nx",
+        "--version"
+      ]
+    },
+    {
+      "name": "tools-all-bazel",
+      "args": [
+        "--tool=bazel",
+        "tools",
+        "setup",
+        "all"
+      ],
+      "mode": "release",
+      "main": [
+        "nx",
+        "--version"
+      ]
+    },
+    {
+      "name": "reset",
+      "args": [
+        "--tool=nx",
+        "reset"
+      ],
+      "mode": "release",
+      "main": [
+        "nx",
+        "reset"
+      ]
+    },
+    {
+      "name": "watch",
+      "args": [
+        "--tool=nx",
+        "run",
+        "@semio-tech/framework-os-dev:dev-studio-react-release"
+      ],
+      "mode": "release",
+      "main": [
+        "nx",
+        "run",
+        "@semio-tech/framework-os-dev:dev-studio-react-release"
+      ],
+      "watch": "@semio-tech/framework-os-dev:activate-studio-react-release"
+    },
+    {
+      "name": "bazel",
+      "args": [
+        "--tool=bazel",
+        "run",
+        "app:build"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "dependencies",
+      "args": [
+        "dependencies",
+        "sync",
+        "--all"
+      ],
+      "mode": "release",
+      "main": null
+    },
+    {
+      "name": "nx-tools-setup",
+      "args": [
+        "--tool=nx",
+        "tools",
+        "setup"
+      ],
+      "mode": "prototype",
+      "main": [
+        "nx",
+        "--version"
+      ]
+    },
+    {
+      "name": "bazel-tools-setup",
+      "args": [
+        "--tool=bazel",
+        "tools",
+        "setup"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "bazel-tools-setup-bazel",
+      "args": [
+        "tools",
+        "setup",
+        "bazel"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "bazel-reset",
+      "args": [
+        "--tool=bazel",
+        "reset"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "capacity-status",
+      "args": [
+        "--tool=nx",
+        "capacity",
+        "status",
+        "--json"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "capacity-help",
+      "args": [
+        "--tool=nx",
+        "capacity",
+        "--help"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "capacity-run",
+      "args": [
+        "--tool=nx",
+        "capacity",
+        "run",
+        "--memory=2048",
+        "--",
+        "repo",
+        "run",
+        "app:build"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "leases-status",
+      "args": [
+        "--tool=nx",
+        "leases",
+        "status",
+        "--all",
+        "--json"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "remote-execution-status",
+      "args": [
+        "--tool=nx",
+        "remote-execution",
+        "status"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "remote-execution-env",
+      "args": [
+        "--tool=nx",
+        "remote-execution",
+        "env"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "bazel-capacity",
+      "args": [
+        "--tool=bazel",
+        "capacity",
+        "status",
+        "--json"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "bazel-leases",
+      "args": [
+        "--tool=bazel",
+        "leases",
+        "status"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "bazel-remote-execution",
+      "args": [
+        "--tool=bazel",
+        "remote-execution",
+        "status"
+      ],
+      "mode": "prototype",
+      "main": null
+    },
+    {
+      "name": "localized-neutral-control",
+      "args": [
+        "--lang=de",
+        "--workers=off",
+        "--tool=nx",
+        "capacity",
+        "status"
+      ],
+      "mode": "prototype",
+      "main": null
+    }
+  ],
+  "childArguments": [
+    "run",
+    "app:test"
+  ],
+  "ceilings": {
+    "transport": {
+      "maximumBytes": 12345,
+      "maximumLines": 123
+    },
+    "child": {
+      "maximumElapsedMilliseconds": 1234
+    },
+    "network": {
+      "offline": true
+    }
+  },
+  "defaultPolicy": {
+    "version": 1,
+    "owner": "repository:build",
+    "maximumElapsedMilliseconds": 0
+  },
+  "budgetCases": [
+    {
+      "name": "ordinary-viewer",
+      "environment": {},
+      "expected": 0
+    },
+    {
+      "name": "explicit-unlimited-viewer",
+      "environment": {
+        "SEMIO_BUILD_BUDGET_MS": "0"
+      },
+      "expected": 0
+    },
+    {
+      "name": "explicit-finite-original",
+      "environment": {
+        "SEMIO_BUILD_BUDGET_MS": "21600000"
+      },
+      "expected": 21600000
+    },
+    {
+      "name": "invalid-original",
+      "environment": {
+        "SEMIO_BUILD_BUDGET_MS": "-1"
+      },
+      "expected": null
+    }
+  ],
+  "preparationCases": [
+    {
+      "requested": 5000,
+      "parent": 1000,
+      "expected": 1000
+    },
+    {
+      "requested": 1000,
+      "parent": 5000,
+      "expected": 1000
+    },
+    {
+      "requested": 5000,
+      "parent": 0,
+      "expected": 5000
+    }
+  ],
+  "pressureCases": [
+    {
+      "kind": "valid",
+      "accepted": true,
+      "effects": 4
+    },
+    {
+      "kind": "copied-control",
+      "accepted": false,
+      "effects": 0
+    },
+    {
+      "kind": "copied-original",
+      "accepted": false,
+      "effects": 0
+    }
+  ],
+  "controlCases": [
+    {
+      "operation": "dependencies",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "cargo",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "preflight",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "incremental",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "concurrency",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "capacity",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "leases",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "remote-execution",
+      "neutralBootstrap": true
+    },
+    {
+      "operation": "run",
+      "neutralBootstrap": false
+    },
+    {
+      "operation": "watch",
+      "neutralBootstrap": false
+    },
+    {
+      "operation": "tools",
+      "neutralBootstrap": false
+    },
+    {
+      "operation": "reset",
+      "neutralBootstrap": false
+    },
+    {
+      "operation": "cache",
+      "neutralBootstrap": false
+    },
+    {
+      "operation": "unknown-operation",
+      "neutralBootstrap": false
+    }
+  ],
+  "diagnosticCases": [
+    {
+      "name": "bare-capacity",
+      "args": [
+        "capacity",
+        "status",
+        "--json"
+      ],
+      "route": "capacity",
+      "expected": [
+        "status",
+        "--json"
+      ]
+    },
+    {
+      "name": "prefixed-nx-capacity",
+      "args": [
+        "repo",
+        "--tool=nx",
+        "capacity",
+        "status",
+        "--json"
+      ],
+      "route": "capacity",
+      "expected": [
+        "status",
+        "--json"
+      ]
+    },
+    {
+      "name": "separate-bazel-capacity",
+      "args": [
+        "build",
+        "--tool",
+        "bazel",
+        "capacity",
+        "status"
+      ],
+      "route": "capacity",
+      "expected": [
+        "status"
+      ]
+    },
+    {
+      "name": "prefixed-nx-leases",
+      "args": [
+        "repo",
+        "--tool=nx",
+        "leases",
+        "status",
+        "--all"
+      ],
+      "route": "leases",
+      "expected": [
+        "status",
+        "--all"
+      ]
+    },
+    {
+      "name": "capacity-help-after-option",
+      "args": [
+        "--tool=nx",
+        "capacity",
+        "--help"
+      ],
+      "route": "help",
+      "expected": [
+        "capacity",
+        "--help"
+      ]
+    },
+    {
+      "name": "leases-help-after-option",
+      "args": [
+        "repo",
+        "--tool=bazel",
+        "leases",
+        "--help"
+      ],
+      "route": "help",
+      "expected": [
+        "leases",
+        "--help"
+      ]
+    },
+    {
+      "name": "ordinary-build-keeps-global-option",
+      "args": [
+        "repo",
+        "--tool=nx",
+        "run",
+        "app:test"
+      ],
+      "route": "admitted",
+      "expected": [
+        "repo",
+        "--tool=nx",
+        "run",
+        "app:test"
+      ]
+    },
+    {
+      "name": "opaque-capacity-child",
+      "args": [
+        "repo",
+        "--tool=nx",
+        "capacity",
+        "run",
+        "--memory=2048",
+        "--",
+        "repo",
+        "run",
+        "app:test"
+      ],
+      "route": "capacity",
+      "expected": [
+        "run",
+        "--memory=2048",
+        "--",
+        "repo",
+        "run",
+        "app:test"
+      ]
+    },
+    {
+      "name": "language-before-capacity",
+      "args": [
+        "repo",
+        "--lang",
+        "en",
+        "capacity",
+        "status",
+        "--json"
+      ],
+      "route": "capacity",
+      "expected": [
+        "status",
+        "--json"
+      ]
+    },
+    {
+      "name": "all-global-options-before-leases",
+      "args": [
+        "build",
+        "--lang=de",
+        "--workers",
+        "off",
+        "--tool=bazel",
+        "--graph-policy=current",
+        "leases",
+        "status"
+      ],
+      "route": "leases",
+      "expected": [
+        "status"
+      ],
+      "language": "de"
+    },
+    {
+      "name": "localized-capacity-help",
+      "args": [
+        "--lang=de",
+        "--tool=nx",
+        "capacity",
+        "--help"
+      ],
+      "route": "help",
+      "expected": [
+        "capacity",
+        "--help"
+      ],
+      "language": "de"
+    },
+    {
+      "name": "ordinary-build-keeps-language-option",
+      "args": [
+        "repo",
+        "--lang=en",
+        "--workers=off",
+        "run",
+        "app:test"
+      ],
+      "route": "admitted",
+      "expected": [
+        "repo",
+        "--lang=en",
+        "--workers=off",
+        "run",
+        "app:test"
+      ]
+    },
+    {
+      "name": "opaque-language-child",
+      "args": [
+        "--lang=en",
+        "capacity",
+        "run",
+        "--memory=2048",
+        "--",
+        "repo",
+        "--lang=de",
+        "run",
+        "app:test"
+      ],
+      "route": "capacity",
+      "expected": [
+        "run",
+        "--memory=2048",
+        "--",
+        "repo",
+        "--lang=de",
+        "run",
+        "app:test"
+      ]
+    },
+    {
+      "name": "ordinary-build-normalizes-scoped-option",
+      "args": [
+        "repo",
+        "--lang=en",
+        "run",
+        "app:test",
+        "--configuration",
+        "release"
+      ],
+      "route": "admitted",
+      "expected": [
+        "repo",
+        "--lang=en",
+        "run",
+        "app:test",
+        "--configuration=release"
+      ]
+    }
+  ]
+}

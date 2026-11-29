@@ -129,7 +129,7 @@
     {
       "name": "the part infers only the named roots",
       "function": "discoverBuildGraphPartV1",
-      "text": "ownerRoots:part.roots"
+      "text": "...partOwnerScopeV1(part)"
     },
     {
       "name": "the part reports the facts of every owner",

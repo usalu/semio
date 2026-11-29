@@ -1,13 +1,17 @@
 {
   "title": "Engine Neutral 3D Models for Every Staffage",
   "emoji": "🧊",
-  "status": "closed",
+  "status": "open",
   "description": "Extend every staffage with 3D models: procedural declarative data models, exported GLB for static poses and FBX for models with motion, through engine-neutral mechanisms, and extend the thermodynamic, structural and other representations to 3D by the same principle.",
   "summary": "The four gaps of the reopening are closed: the DWG writer builds staffage_dwg.wasm (dwg-reopen 5 of 5, re-measured 2026-11-23), real manim ran the consumer tests on 2026-11-12, the 15 silhouette misses were removed at the gate of this ticket, and the five repo run targets completed with exit 0 on 2026-11-12. The silhouette and model guards in the tree are stricter today and are the acceptance of the open 3D ticket of 2026-11-14, which carries them. Not re-measured to the end on 2026-11-23: the course Python environment is not provisioned on the host and repo run did not reach the tests within 300 s. Evidence: older-tickets.md in ticket 26/11/22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2812"
+  },
   "goal": "animate",
   "sessions": [
     "bd52a2e6-c416-4e13-bd7a-fcdd3d0aa0ba",
-    "50f16248-62d5-4f13-a440-0c09d7e11bb6"
+    "50f16248-62d5-4f13-a440-0c09d7e11bb6",
+    "1012d25f-b235-415b-be49-eb13bf25dbb6"
   ],
   "interactions": [
     {
@@ -60,6 +64,15 @@
       "client": "claude-code",
       "checkpoint": "508f457ff1e1b2e344827fe80c57ec46a04af505",
       "summary": "The four gaps of the reopening are closed: the DWG writer builds staffage_dwg.wasm (dwg-reopen 5 of 5, re-measured 2026-11-23), real manim ran the consumer tests on 2026-11-12, the 15 silhouette misses were removed at the gate of this ticket, and the five repo run targets completed with exit 0 on 2026-11-12. The silhouette and model guards in the tree are stricter today and are the acceptance of the open 3D ticket of 2026-11-14, which carries them. Not re-measured to the end on 2026-11-23: the course Python environment is not provisioned on the host and repo run did not reach the tests within 300 s. Evidence: older-tickets.md in ticket 26/11/22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 08:49:00",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Provision course Python env natively and run all engine 3D tests to the end; cure reds."
     }
   ]
 }

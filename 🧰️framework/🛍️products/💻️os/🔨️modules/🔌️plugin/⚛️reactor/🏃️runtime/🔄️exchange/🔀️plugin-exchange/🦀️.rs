@@ -323,7 +323,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             }
             return Ok(PluginExchangeOutput::default());
         }
-        let original_media_applied=owner.original_media_finished();let mut original_media_descriptor=None;
+        let original_media_complete=owner.original_media_finished();let mut original_media_descriptor=None;
         let command=if let Some((command,descriptor))=state.media_input.as_mut(){original_media_descriptor=Some(descriptor);command}else{if !owner.capture_dispatch_step(&mut state.dispatch,cx)?{return Ok(PluginExchangeOutput::default())}state.dispatch.as_mut().expect("actual Source receiver owns its dispatched command")};
         match command {
             protocol::AppCommand::Presence { .. } => unreachable!("Presence commands are admitted from their fixed header before whole-command decoding"),
@@ -357,7 +357,17 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::ReadConfig { .. } => arm_read_config(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::LoadWindowConfig { .. } => arm_load_window_config(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadWindowConfigs { .. } => arm_read_window_configs(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::MediaIn { seq,ref descriptor,ref data,.. } if original_media_applied=>{assert!(descriptor.is_empty()&&data.is_empty(),"original media source must be donated before completion");flags.mutated=true;frames.push(protocol::AppFrame::Done{in_reply_to:*seq});},
+            protocol::AppCommand::MediaIn { seq, ref descriptor, ref data, .. } if original_media_complete => {
+                assert!(descriptor.is_empty() && data.is_empty(), "original media source must be donated before completion");
+                if let Some(fault) = owner.original_media_fault() {
+                    let fault = fault.into_fault();
+                    command_terminal_fault = Some(semio_framework_diagnostic::encode_fault_bytes(&fault));
+                    push_app_fault(&mut frames, Some(*seq), fault).await;
+                } else {
+                    flags.mutated = true;
+                    frames.push(protocol::AppFrame::Done { in_reply_to: *seq });
+                }
+            },
             protocol::AppCommand::MediaIn { .. } => {if !arm_media_in(runtime, instance_id, cx, &mut frames, &mut flags, command,original_media_descriptor.take().expect("original media descriptor was donated with its command"),&mut state.media_archive,&mut state.archive_admission).await?{return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::MediaOut{seq,port,..}=>{let artifact=state.media_artifact.take().expect("original media encoding completes before command donation");frames.push(protocol::AppFrame::Media{in_reply_to:*seq,port:std::mem::take(port),descriptor:encode_wire_serialized(&artifact.descriptor),data:artifact.data});},
             protocol::AppCommand::SubmitMediaExport { .. } => arm_submit_media_export(&mut frames, owner, command).await?,

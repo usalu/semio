@@ -1,0 +1,15 @@
+[
+  {"op": "loft", "scale": "50", "solid": "forearm-r"},
+  {"op": "loft", "scale": "50", "solid": "hair"},
+  {"op": "loft", "scale": "50", "solid": "hood-roll-l", "id": "hood-roll"},
+  {"op": "loft", "scale": "50", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "100", "solid": "hem-rib", "z": {"plan": 1.0995}},
+  {"op": "loft", "scale": "100", "solid": "sock-l", "like": "shank-l", "z": {"elevation": 1.0195, "front": 1.0195, "plan": 1.2995}},
+  {"op": "loft", "scale": "100", "solid": "forearm-l"},
+  {"op": "loft", "scale": "100", "solid": "cuff-rib-l", "like": "forearm-l", "z": {"elevation": 0.5095, "front": 4.5195, "plan": 2.1995}},
+  {"op": "loft", "scale": "100", "solid": "forearm-r"},
+  {"op": "loft", "scale": "100", "solid": "cuff-rib-r", "like": "cuff-rib-l", "z": {"elevation": 0.509, "front": 4.519, "plan": 2.199}},
+  {"op": "loft", "scale": "50", "solid": "hood-roll-r", "like": "hood-roll", "dz": 0.0001},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: forearm-r, hair, hood-roll, sleeve-r, hood-roll-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: forearm-r, hair, hood-roll, sleeve-r, hood-roll-r."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: hem-rib, sock-l, forearm-l, cuff-rib-l, forearm-r, cuff-rib-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hem-rib, sock-l, forearm-l, cuff-rib-l, forearm-r, cuff-rib-r."}
+]

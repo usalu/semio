@@ -6,6 +6,8 @@ import {agentSessionAddressV1,agentSessionCapacityRowsV1,agentSessionStoreV1,der
 import {buildLeaseReportV1,formatLeaseReportV1,readLeaseReportV1,runLeasesCommandV1} from "../../../🔒️leases/📋️status/🟦️.ts";
 import {evaluateHostCapacityV1,orderHostWaitersV1,type HostGrantV1,type HostRequestV1,type HostWaiterV1} from "../../../🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import fixture from "../../../🔒️leases/🧭️order/🧪️tests/🧫️fixtures/🔣️.json";
+import vectors from "../🧫️fixtures/🔣️.json";
+import {findAgentSessionWorktreeV1} from "../../🟦️.ts";
 
 const root=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"ad-"));
 afterAll(()=>rmSync(root,{recursive:true,force:true}));
@@ -105,6 +107,31 @@ test("capacity rows group grants and waiters by session, add agent, weight and l
  const setup=fresh(),store=agentSessionStoreV1(setup.sessions,"3c20d9163894"),open=(agent:string,weight:number)=>openAgentSessionV1(store,deriveAgentSessionV1({agent,environment:{},ancestry:[]}),{weight}).session;
  const one=open("one",1),three=open("three",3),a=agentSessionAddressV1(one),b=agentSessionAddressV1(three),ghost="3c20d9163894.aghost";
  const rows=agentSessionCapacityRowsV1({grants:[{session:a,reservedMegabytes:100},{session:a,reservedMegabytes:50},{session:ghost,reservedMegabytes:7},{reservedMegabytes:9}],waiters:[{session:b,weight:3},{session:a,weight:1}]},setup.sessions);
- expect(rows.map(row=>[row.address,row.agent,row.grants,row.reservedMegabytes,row.waiters,row.weight,row.shareBasisPoints])).toEqual([[a,"one",2,150,1,1,2500],[b,"three",0,0,1,3,7500],[ghost,ghost,1,7,0,1,0]].sort((x,y)=>String(x[0])<String(y[0])?-1:1));
+ expect(rows.map(row=>[row.address,row.agent,row.grants,row.reservedMegabytes,row.waiters,row.weight,row.shareBasisPoints])).toEqual([[a,"one",2,150,1,1,2000],[b,"three",0,0,1,3,6000],[ghost,ghost,1,7,0,1,2000]].sort((x,y)=>String(x[0])<String(y[0])?-1:1));
  expect(renderAgentSessionCapacityV1(rows,"en")[0]).toBe("Agent sessions with capacity: 3.");expect(renderAgentSessionCapacityV1(rows,"de")[1]).toContain("Zusage(n)");expect(renderAgentSessionCapacityV1([],"en")).toEqual([]);
+});
+
+test("the budget is divided between agents: one agent in two worktrees never shows a 0 % row behind waiters, and the shares equal the independent python oracle",()=>{
+ const python=Bun.which("python3")??"python3",done=Bun.spawnSync([python,"-I",resolve(import.meta.dir,"../🐍️.py"),resolve(import.meta.dir,"../🧫️fixtures/🔣️.json")]),oracle=JSON.parse(new TextDecoder().decode(done.stdout)).gateShares as Record<string,number>[];
+ expect(oracle.length).toBe(vectors.gateShares.length);
+ for(const [index,row] of vectors.gateShares.entries()){
+  const setup=fresh(),open=(worktree:string,agent:string,weight:number)=>openAgentSessionV1(agentSessionStoreV1(setup.sessions,worktree),deriveAgentSessionV1({agent,environment:{},ancestry:[]}),{weight}).session;
+  for(const live of row.live)open("0123456789ab",live.agent,live.weight);
+  const addresses=row.rows.map(each=>agentSessionAddressV1(open(each.address.slice(0,12),each.agent,each.weight)));
+  const rows=agentSessionCapacityRowsV1({grants:[],waiters:addresses.map((session,at)=>({session,weight:row.rows[at]!.weight}))},setup.sessions),byAddress=new Map(rows.map(each=>[each.address,each.shareBasisPoints]));
+  const got=Object.fromEntries(row.rows.map((each,at)=>[each.address,byAddress.get(addresses[at]!)]));
+  expect(got,row.name).toEqual(row.shares as Record<string,number>);expect(got,row.name).toEqual(oracle[index]!);
+  for(const each of rows)expect(each.waiters>0?each.shareBasisPoints:1,row.name).toBeGreaterThan(0);
+ }
+});
+
+test("a workspace nested in the repository with its own marker belongs to the worktree around it, a stray marker above a repository does not swallow it",()=>{
+ const tree=(...present:string[])=>(path:string)=>present.map(row=>resolve(row)).includes(resolve(path));
+ const nested=tree("/h/.🧬semio","/h/r/.🧬semio","/h/r/.git","/h/r/✏️s/.🧬semio","/h/r/sub/.git");
+ expect(findAgentSessionWorktreeV1("/h/r/✏️s/deep",nested)).toBe(resolve("/h/r"));
+ expect(findAgentSessionWorktreeV1("/h/r/sub",nested)).toBe(resolve("/h/r"));
+ expect(findAgentSessionWorktreeV1("/h/r",nested)).toBe(resolve("/h/r"));
+ expect(findAgentSessionWorktreeV1("/l/x",tree("/l/.git"))).toBe(resolve("/l"));
+ expect(findAgentSessionWorktreeV1("/m/y",tree("/m/.🧬semio","/.🧬semio"))).toBe(resolve("/m"));
+ expect(findAgentSessionWorktreeV1("/none",tree())).toBeUndefined();
 });

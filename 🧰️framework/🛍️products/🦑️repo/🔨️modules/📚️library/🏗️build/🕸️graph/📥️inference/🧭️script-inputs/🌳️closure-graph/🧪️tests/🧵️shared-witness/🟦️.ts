@@ -6,7 +6,7 @@ import {sharedTypedTupleV1,sharedWitnessV1} from "../../🟨️.mjs";
 const witnessOf=(seed:number,nodes:number)=>Array.from({length:nodes},(_,node)=>({paths:["/p/"+node],tuples:["1:2:3:4:5"],typed:Array.from({length:20},(_,at)=>["lstat","/w/dir"+((node+at)%30)+"/file.ts",at%3===0?true:"fact"+(at%2)]),code:[],live:[]}));
 
 test("1,000 witnesses of 20 typed rows each share one tuple per distinct row, and their content is unchanged",()=>{
- const stored=witnessOf(1,1000),copy=JSON.parse(JSON.stringify(stored)),loaded=stored.map(witness=>sharedWitnessV1(structuredClone(witness)) as typeof witness);
+ const stored=witnessOf(1,1000),copy:typeof stored=JSON.parse(JSON.stringify(stored)),loaded=stored.map(witness=>sharedWitnessV1(structuredClone(witness)) as typeof witness);
  expect(loaded.map(witness=>({...witness,typed:witness.typed.map(row=>[...row])}))).toEqual(copy);
  const distinct=new Set(copy.flatMap(witness=>witness.typed.map(row=>JSON.stringify(row)))),arrays=new Set<unknown>(loaded.flatMap(witness=>witness.typed));
  expect(arrays.size).toBe(distinct.size);expect(distinct.size).toBeLessThan(1000*20/10);

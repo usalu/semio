@@ -109,6 +109,19 @@ export function resolveWindowActions(
   return resolved;
 }
 
+/** 🧲️ Whether a window's Actions pane may list `action`: never a History-kind verb (the framework History rail owns undo, redo, checkpoints, alternatives, history edits and tool runs) and never the utility/tool switches. Hand-written twin of Rust `action_is_panel_eligible`; pinned by the host component fixture in `🧪️tests/🧲️pane-eligibility`. */
+export function actionIsPanelEligibleV1(action: Pick<ActionDefinition, "id" | "kind">): boolean {
+  return action.kind !== "history" && action.id !== SET_ACTIVE_UTILITY_ACTION_ID && action.id !== SET_ACTIVE_TOOL_ACTION_ID;
+}
+
+/** 🪟️ The rows one window's Actions pane offers: {@link resolveWindowActions} that are in the palette and panel-eligible. Twin of the wgpu pane's `resolve_window_actions(..).filter(in_palette)`. */
+export function resolveWindowPaneActionsV1(
+  app: Parameters<typeof resolveWindowActions>[0],
+  windowKind: Parameters<typeof resolveWindowActions>[1],
+): ActionDefinition[] {
+  return resolveWindowActions(app, windowKind).filter((action) => action.inPalette && actionIsPanelEligibleV1(action));
+}
+
 /**
  * 🛠️ Hand-written twin of Rust `resolve_mode_tools`: resolves the active mode's tools in declared
  * order. Unlike `resolveWindowActions`, unresolvable or unreferenced tools have no orphan fallback —

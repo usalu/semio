@@ -7,6 +7,7 @@
     "windowKindId": "procedural-preview",
     "windowInstanceId": "procedural-preview"
   },
+  "modeCommandIds": { "edit": ["flowModeTick"] },
   "appCommandIds": ["setActiveExample", "setContributions", "nodeGraphEdit"],
   "commandResponse": {
     "action": "nodeGraphEdit",
@@ -122,6 +123,12 @@
           "arguments": { "windowId": "procedural-preview", "windowKindId": "procedural-preview" }
         }
       }
+    },
+    {
+      "why": "A command declared by the ACTIVE mode re-enters the typed command channel addressed to that mode.",
+      "action": "flowModeTick",
+      "args": { "windowId": "procedural-preview" },
+      "expect": { "kind": "command", "invocation": { "address": { "owner": { "mode": { "pluginId": "s.procedural", "appId": "s.procedural.generation3d@1/*#editor", "modeId": "edit" } }, "commandId": "flowModeTick" }, "arguments": { "windowId": "procedural-preview" } } }
     }
   ]
 }

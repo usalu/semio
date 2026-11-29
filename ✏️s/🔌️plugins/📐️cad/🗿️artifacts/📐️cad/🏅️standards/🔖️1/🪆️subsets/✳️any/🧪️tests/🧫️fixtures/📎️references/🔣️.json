@@ -2,10 +2,12 @@
   "files": [
     "🧬️schema/📎️references/🦀️.rs",
     "🧬️schema/📎️references/🚦️frontiers/🦀️.rs",
-    "🧬️schema/📎️references/🔌️consumers/🦀️.rs",
-    "🚪️io/🪶️sqlite/📸️snapshot/🚦️owner/🦀️.rs"
+    "🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+    "🚪️io/🪶️sqlite/📸️snapshot/🚦️frontiers/🦀️.rs"
   ],
-  "mountedFiles": ["🧬️schema/💡️inferences/🦀️.rs"],
+  "mountedFiles": [
+    "🧬️schema/💡️inferences/🦀️.rs"
+  ],
   "broken": "pub struct Broken { entries: Vec<(String, }",
   "brokenVisibility": "pub pub(crate) fn kernel() {}"
 }

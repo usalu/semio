@@ -269,7 +269,10 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: 
             let overlay = peers().overlay(0, 0);
             page::render_thumbnail_strip_marked(snapshot, controller, page::OBJECT_DOMAIN, locale, &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
         }
-        page::TEXT_LAYER_BODY_KEY => page::render_text_layer(snapshot, controller, locale),
+        page::TEXT_LAYER_BODY_KEY => {
+            let hovered = interaction.and_then(|interaction| interaction.hover(page::OBJECT_DOMAIN, "pointer").ids.first().map(String::as_str));
+            page::render_text_layer(snapshot, controller, hovered, locale)
+        }
         page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, selected.first().map(String::as_str), controller, revision, locale)),
         _ => return None,
     };

@@ -24,3 +24,24 @@ pub mod change_tie_beam_width;
 #[path = "../📍️change-tie-beam-span/🦀️.rs"]
 pub mod change_tie_beam_span;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the tie beams mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum TieBeamsMutation {
+    ChangeTieBeamDisplacementLimit(change_tie_beam_displacement_limit::ChangeTieBeamDisplacementLimit),
+    ChangeTieBeamRelativeDisplacement(change_tie_beam_relative_displacement::ChangeTieBeamRelativeDisplacement),
+    ChangeTieBeamSteelDesignStrength(change_tie_beam_steel_design_strength::ChangeTieBeamSteelDesignStrength),
+    ChangeTieBeamSteelArea(change_tie_beam_steel_area::ChangeTieBeamSteelArea),
+    ChangeTieBeamDepth(change_tie_beam_depth::ChangeTieBeamDepth),
+    ChangeTieBeamWidth(change_tie_beam_width::ChangeTieBeamWidth),
+    ChangeTieBeamSpan(change_tie_beam_span::ChangeTieBeamSpan),
+}

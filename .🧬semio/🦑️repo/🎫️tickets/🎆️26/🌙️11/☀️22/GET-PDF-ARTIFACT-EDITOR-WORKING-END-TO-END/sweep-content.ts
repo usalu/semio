@@ -28,16 +28,63 @@ async function stableHash(pane: Pane) {
 }
 const textRows = (body: string) => body.split("\n").map(line => line.trim()).filter(line => /^(Text:|Image:|Bild:|Vector graphic$|Vektorgrafik$|Form:?|Formular:?|Annotation:?|Anmerkung:?)/u.test(line) && !line.endsWith("…"));
 const fieldValues = (pane: Pane) => pane.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[id^="window:pdf.object/pdf-object"]')].filter(e => e.tagName === "INPUT").map(e => [e.id.replace("window:pdf.object/pdf-object-", ""), (e as HTMLInputElement).value])));
+const pageCanvas = (pane: Pane) => pane.page.locator(".semio-canvas-2d-host canvas").first();
+
+/** 📐️ Measures the first fixture page from the rendered white paper and maps its 612 by 792 PDF points to CSS pixels. */
+function firstPaperBounds(node: Element) {
+  const canvas = node as HTMLCanvasElement;
+  const context = canvas.getContext("2d");
+  const rect = canvas.getBoundingClientRect();
+  if (!context || !canvas.width || !canvas.height || !rect.width || !rect.height) return null;
+  const white = (data: Uint8ClampedArray, index: number) => data[index * 4]! >= 248 && data[index * 4 + 1]! >= 248 && data[index * 4 + 2]! >= 248 && data[index * 4 + 3]! === 255;
+  const center = Math.floor(canvas.width / 2);
+  const column = context.getImageData(center, 0, 1, canvas.height).data;
+  const borderRun = Math.ceil(6 * canvas.height / rect.height);
+  let start = -1, end = -1, run = 0;
+  for (let y = 0; y < canvas.height; y++) {
+    if (white(column, y) === (start < 0)) {
+      if (++run < borderRun) continue;
+      if (start >= 0) { end = y - run + 1; break; }
+      start = y - run + 1;
+    }
+    run = 0;
+  }
+  if (start < 0 || end <= start) return null;
+  const yRatio = rect.height / canvas.height;
+  const xRatio = rect.width / canvas.width;
+  const zoom = (end - start) * yRatio / 792;
+  const row = context.getImageData(0, start + borderRun, canvas.width, 1).data;
+  let leftPixel = center, rightPixel = center + 1;
+  while (leftPixel > 0 && white(row, leftPixel - 1)) leftPixel--;
+  while (rightPixel < canvas.width && white(row, rightPixel)) rightPixel++;
+  const width = 612 * zoom;
+  const left = leftPixel > 0 ? leftPixel * xRatio : rightPixel < canvas.width ? rightPixel * xRatio - width : (rect.width - width) / 2;
+  return { left: rect.left + left, top: rect.top + start * yRatio, zoom };
+}
 
 /** 🖱️ Clicks the canvas at a PDF point on the first page (bottom-left origin points) and returns the object pane field values once an object is selected. */
 async function selectAt(pane: Pane, x: number, y: number, accept: (fields: Record<string, string>) => boolean) {
-  const box = await pane.page.evaluate(() => {
-    const canvas = [...document.querySelectorAll("canvas")].map(element => ({ element, rect: element.getBoundingClientRect() })).filter(entry => entry.rect.width > 200).sort((first, second) => second.rect.height - first.rect.height)[0];
-    return { x: canvas.rect.left + canvas.rect.width / 2, y: canvas.rect.top + canvas.rect.height / 2 };
-  });
-  const target = [box.x + x - 306, box.y + 396 - y];
-  await pane.page.evaluate(label => console.log(`[DEBUG] STEP ${label}`), `select ${x},${y}`);
-  await pane.page.mouse.click(target[0], target[1]);
+  const canvas = pageCanvas(pane);
+  const hit = async () => {
+    const paper = await canvas.evaluate(firstPaperBounds);
+    if (!paper) throw new Error("the first rendered PDF page has no measurable paper bounds");
+    const point = { x: paper.left + x * paper.zoom, y: paper.top + (792 - y) * paper.zoom };
+    return canvas.evaluate((canvas, point) => {
+      const top = document.elementFromPoint(point.x, point.y);
+      const rail = top?.closest('[data-slot="window-engagement-overlay"]:not([data-folded])');
+      return { ...point, onCanvas: top === canvas, fold: rail?.querySelector('[id$=".engagement.toggle"]')?.id, obstruction: top?.closest("[id]")?.id ?? top?.tagName };
+    }, point);
+  };
+  let target = await hit();
+  if (!target.onCanvas && target.fold) {
+    const toggle = pane.page.locator(`[id="${target.fold}"]`);
+    await toggle.click();
+    await pane.page.locator('[data-folded="true"]').filter({ has: toggle }).waitFor({ state: "visible", timeout: 5000 });
+    target = await hit();
+  }
+  if (!target.onCanvas) throw new Error(`PDF point ${x},${y} is covered by ${target.obstruction ?? "the viewport edge"}`);
+  await pane.page.evaluate(label => console.log(`[DEBUG] STEP ${label}`), `select ${x},${y} on canvas at ${target.x.toFixed(1)},${target.y.toFixed(1)}`);
+  await pane.page.mouse.click(target.x, target.y);
   let fields = await fieldValues(pane);
   for (const deadline = Date.now() + 12_000; !accept(fields) && Date.now() < deadline; await sleep(400)) fields = await fieldValues(pane);
   await sleep(1500);
@@ -228,20 +275,21 @@ const at = (body: string, needle: string) => body.indexOf(needle);
 /** 🔁️ One action with its undo and redo (rail), observed through the page fields, the text-layer rows and, when asked, the canvas hash. */
 async function pcycle(pane: Pane, name: string, id: string, args: Record<string, string>, applied: (ctx: Ctx) => boolean, reverted: (ctx: Ctx) => boolean, canvas = true, wait = 12_000) {
   const evidence: Record<string, unknown> = { id, args };
-  const before = await stableHash(pane);
+  const before = canvas ? await stableHash(pane) : "";
   const run = await pane.act(id, args);
   evidence.alerts = run.alerts.filter(line => /could not|existiert nicht|does not exist/iu.test(line)).slice(0, 2);
   evidence.applied = await untilCtx(pane, applied, wait);
-  const changed = canvas ? await untilHash(pane, hash => hash !== before) : { ok: true, hash: before };
-  evidence.canvasChanged = changed.ok;
+  const changed = canvas ? await untilHash(pane, hash => hash !== before) : undefined;
+  if (changed) evidence.canvasChanged = changed.ok;
   await pane.press("undo");
   evidence.undone = await untilCtx(pane, reverted, wait);
-  evidence.canvasReverted = canvas ? (await untilHash(pane, hash => hash === before)).ok : true;
+  if (canvas) evidence.canvasReverted = (await untilHash(pane, hash => hash === before)).ok;
   await pane.press("redo");
   evidence.redone = await untilCtx(pane, applied, wait);
-  evidence.canvasRedone = canvas ? (await untilHash(pane, hash => hash === changed.hash)).ok : true;
+  if (changed) evidence.canvasRedone = (await untilHash(pane, hash => hash === changed.hash)).ok;
   evidence.fields = (await ctxOf(pane)).fields;
-  const pass = ["applied", "canvasChanged", "undone", "canvasReverted", "redone", "canvasRedone"].every(key => evidence[key] === true);
+  const required = canvas ? ["applied", "undone", "redone", "canvasChanged", "canvasReverted", "canvasRedone"] : ["applied", "undone", "redone"];
+  const pass = required.every(key => evidence[key] === true);
   verdicts.push({ step: `${name}: apply, undo, redo`, pass, evidence });
   await sleep(800);
   return pass;
@@ -266,7 +314,10 @@ async function pagesStructure(browser: Browser, lang: "en" | "de") {
     await pane.shot(`${tag}-edited`);
     await saveAndReopen(pane, tag, `${tag}.pdf`, ["structure", "{pdf}"], rows => rows.some(row => row.includes("Page two body")) && !rows.some(row => row.includes("Rich Fixture Helvetica")));
     const payload = `data:application/pdf;base64,${Buffer.from(await Bun.file(content).arrayBuffer()).toString("base64")}`;
-    await pcycle(pane, `${tag} merge-document payload`, "merge-document", { page: "3", payload, extra: "2" }, ctx => three(ctx) && textRows(ctx.body).filter(row => row === "Text: Page two body").length === 2, ctx => two(ctx), true, 120_000);
+    await pcycle(pane, `${tag} merge-document payload`, "merge-document", { page: "3", payload, extra: "2" }, ctx => three(ctx) && textRows(ctx.body).filter(row => row === "Text: Page two body").length === 2, ctx => two(ctx), false, 120_000);
+    const merged = await pane.save(`${tag}-merged.pdf`);
+    const mergedCheck = oracleContent("merged-pages", merged.path, content);
+    verdicts.push({ step: `${tag}: merged page matches the source text and pixels`, pass: mergedCheck.ok, evidence: { bytes: merged.bytes.byteLength, oracle: mergedCheck.output } });
     await pcycle(pane, `${tag} replace-page from payload`, "replace-page", { page: "1", payload, extra: "1", width: "0", height: "0" }, ctx => textRows(ctx.body).some(row => row.includes("Rich Fixture Helvetica")), ctx => !textRows(ctx.body).some(row => row.includes("Rich Fixture Helvetica")), true, 120_000);
     await saveAndReopen(pane, `${tag} payload`, `${tag}-payload.pdf`, ["page-transfer", "{pdf}", "payload"], rows => rows.some(row => row.includes("Rich Fixture Helvetica")) && rows.some(row => row.includes("Page two body")));
     verdicts.push({ step: `${tag}: no console faults`, pass: faultsOutside(pane).length === 0, evidence: { faults: faultsOutside(pane).slice(0, 6) } });
@@ -328,7 +379,6 @@ async function pagesProps(browser: Browser, lang: "en" | "de") {
   } finally { await pane.context.close(); }
 }
 
-const foldRails = async (pane: Pane) => { for (const id of await pane.page.evaluate(() => [...document.querySelectorAll('[id$=".engagement.toggle"]')].filter(toggle => toggle.closest('[data-folded="true"]') === null).map(toggle => toggle.id))) await pane.page.locator(`[id="${id}"]`).click().catch(() => undefined); await sleep(1500); };
 const picA = join(fixtures, "pic-a.png");
 const picB = join(fixtures, "pic-b.png");
 
@@ -358,29 +408,46 @@ async function images(browser: Browser, language: "en" | "de" = "en") {
     await pane.press("redo");
     const back = await until(pane, body => imageRows(body) === 2);
     verdicts.push({ step: `${tag} insert-image: undo and redo`, pass: gone && back, evidence: { gone, back } });
-    await foldRails(pane);
-    const at = await selectAt(pane, 440, 602, f => "width" in f && !("fill-red" in f));
-    verdicts.push({ step: `${tag}: image object selected for the replace button`, pass: "width" in at, evidence: { fields: at } });
-    const button = pane.page.locator('[id="window:pdf.object/pdf-replace-image"]');
-    const hasButton = await button.count() > 0;
+    const rails = await pane.page.locator(`[data-slot="window-engagement-overlay"]:not([data-folded="true"]) [id$=".engagement.toggle"]`).evaluateAll(toggles => toggles.map(toggle => toggle.id));
+    for (const id of rails) {
+      const toggle = pane.page.locator(`[id="${id}"]`);
+      await toggle.click({ timeout: 5_000 });
+      await pane.page.locator(`[data-folded="true"]`).filter({ has: toggle }).waitFor({ state: "visible", timeout: 5_000 });
+    }
+    const imageLabel = language === "en" ? "Image" : "Bild";
+    const originalRow = `${imageLabel}: fzImg0`;
+    const insertedRow = `${imageLabel}: SemioImage1`;
+    const replacedRow = `${imageLabel}: SemioImage2`;
+    await pane.page.getByRole("button", { name: originalRow, exact: true }).click({ timeout: 20_000 });
+    const button = pane.page.locator(`[id="window:pdf.object/pdf-replace-image"]`);
+    const hasButton = await button.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false);
+    const fields = await fieldValues(pane);
+    const selected = Number(fields.x) === 400 && Number(fields.y) === 562 && Number(fields.width) === 80 && Number(fields.height) === 80;
+    verdicts.push({ step: `${tag}: image object selected for the replace button`, pass: selected, evidence: { row: originalRow, fields } });
     verdicts.push({ step: `${tag} replace-image: Object pane shows the replace button`, pass: hasButton, evidence: { hasButton } });
     if (hasButton) {
+      const imageState = async (name: string, expected: "original" | "replaced") => {
+        const projected = await until(pane, body => {
+          const rows = textRows(body);
+          return rows.includes(insertedRow) && rows.includes(expected === "replaced" ? replacedRow : originalRow)
+            && !rows.includes(expected === "replaced" ? originalRow : replacedRow);
+        }, 25_000);
+        const saved = await pane.save(`${tag}-${name}.pdf`);
+        const result = oracleContent("images", saved.path, expected);
+        return { ...result, projected, ok: projected && result.ok };
+      };
       const [chooser] = await Promise.all([pane.page.waitForEvent("filechooser", { timeout: 25_000 }).catch(() => null), button.click()]);
       if (chooser !== null) await chooser.setFiles(picB);
-      const imageState = async (name: string, expected: string) => {
-        const saved = await pane.save(`${tag}-${name}.pdf`);
-        return oracleContent("images", saved.path, expected);
-      };
-      const changed = chooser !== null && (await imageState("replaced", "replaced")).ok;
-      verdicts.push({ step: `${tag} replace-image: file chooser opens from the button`, pass: changed, evidence: { chooser: chooser !== null } });
+      const replacement = chooser === null ? undefined : await imageState("replaced", "replaced");
+      verdicts.push({ step: `${tag} replace-image: file chooser opens from the button`, pass: replacement?.ok === true, evidence: { chooser: chooser !== null, replacement } });
       await pane.press("undo");
       const undone = await imageState("undone", "original");
       await pane.press("redo");
       const redone = await imageState("redone", "replaced");
-      verdicts.push({ step: `${tag} replace-image: undo and redo restore the expected image dimensions`, pass: undone.ok && redone.ok, evidence: { undone: undone.output, redone: redone.output } });
+      verdicts.push({ step: `${tag} replace-image: undo and redo restore the expected image dimensions`, pass: undone.ok && redone.ok, evidence: { undone, redone } });
     }
     await pane.shot(`${tag}-edited`);
-    await saveAndReopen(pane, tag, `${tag}.pdf`, ["images", "{pdf}"], rows => imageRows(rows.join("\n")) >= 1);
+    await saveAndReopen(pane, tag, `${tag}.pdf`, ["images", "{pdf}"], rows => rows.includes(insertedRow) && rows.includes(replacedRow) && !rows.includes(originalRow));
     verdicts.push({ step: `${tag}: no console faults`, pass: faultsOutside(pane).length === 0, evidence: { faults: faultsOutside(pane).slice(0, 6) } });
   } finally { await pane.context.close(); }
 }
@@ -420,52 +487,87 @@ async function picks(browser: Browser, language: "en" | "de" = "en") {
 
 async function selection(browser: Browser, language: "en" | "de") {
   const tag = `selection-${language}`;
-  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag);
+  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag, { width: 2400, height: 1000 });
   try {
     const opened = await pane.open(content);
-    verdicts.push({ step: `${tag}: open content.pdf`, pass: opened.notice.startsWith("shell.documentTransfer.file-opened|"), evidence: { notice: opened.notice } });
+    const available = opened.notice.startsWith("shell.documentTransfer.file-opened|");
+    verdicts.push({ step: `${tag}: open content.pdf`, pass: available, evidence: { notice: opened.notice, ...(available ? {} : { faults: pane.faults }) } });
+    if (!available) return;
     await sleep(3000);
     const textKind = (f: Record<string, string>) => "text" in f && "font" in f;
-    const unselected = await stableHash(pane);
-    const fields = await selectAt(pane, 120, 726, textKind);
-    const selectedHash = await stableHash(pane);
-    verdicts.push({ step: `${tag}: canvas click selects the text and outlines it on the canvas`, pass: textKind(fields) && selectedHash !== unselected, evidence: { mode: process.env.CLICK_MODE ?? "world", fields, canvasChanged: selectedHash !== unselected } });
-    await unfoldActionsRail(pane.page);
-    await pane.press("clearSelection");
-    await sleep(2500);
     const base = await stableHash(pane);
+    const firstRow = pane.page.locator('[id="window:pdf.text-layer/pdf-text-layer-p0-t0"]');
+    const secondRow = pane.page.locator('[id="window:pdf.text-layer/pdf-text-layer-p0-t1"]');
+    await secondRow.hover();
+    const highlighted = await pane.page.locator('[id="window:pdf.text-layer/pdf-text-layer-p0-t1"][data-highlighted="true"]').waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false);
+    const hoverFields = await fieldValues(pane);
+    const firstHighlighted = await firstRow.getAttribute("data-highlighted");
+    await pane.page.mouse.move(0, 0);
+    const dismissed = await pane.page.locator('[id="window:pdf.text-layer/pdf-text-layer-p0-t1"][data-highlighted="true"]').waitFor({ state: "hidden", timeout: 8000 }).then(() => true, () => false);
+    verdicts.push({ step: `${tag}: pointer hover identifies the text-layer object and clears when the pointer leaves`, pass: highlighted && firstHighlighted === null && !textKind(hoverFields) && dismissed, evidence: { highlighted, firstHighlighted, hoverFields, dismissed } });
     const rowSelect = async (id: string) => { await pane.page.locator(`[id="window:pdf.text-layer/pdf-text-layer-${id}"]`).click(); await sleep(2500); };
     await rowSelect("p0-t0");
     const outlined = await untilHash(pane, hash => hash !== base, 8000);
     verdicts.push({ step: `${tag}: Text layer row selects the text and outlines it on the canvas`, pass: outlined.ok, evidence: { canvasChanged: outlined.ok } });
+    await unfoldActionsRail(pane.page);
     await pane.press("clearSelection");
     const cleared = await untilHash(pane, hash => hash === base, 8000);
     verdicts.push({ step: `${tag} clearSelection: removes the outline`, pass: cleared.ok, evidence: { restored: cleared.ok } });
+    const fields = await selectAt(pane, 120, 726, textKind);
+    const selectedHash = await stableHash(pane);
+    verdicts.push({ step: `${tag}: canvas click selects the text and outlines it on the canvas`, pass: textKind(fields) && selectedHash !== base, evidence: { mode: process.env.CLICK_MODE ?? "world", fields, canvasChanged: selectedHash !== base } });
+    await pane.press("clearSelection");
     await pane.press("selectAll");
     const all = await untilHash(pane, hash => hash !== base, 8000);
-    const outlines = await pane.page.locator("canvas").first().evaluate(node => {
-      const canvas = node as HTMLCanvasElement;
-      const rgba = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-      const rect = canvas.getBoundingClientRect(), scale = canvas.width / rect.width;
-      const left = (rect.width - 612) / 2, top = (rect.height - 792) / 2;
-      const regions = [[60, 42, 315, 83], [60, 85, 200, 120], [65, 143, 279, 257], [64, 288, 408, 313], [391, 141, 489, 239]];
-      return regions.map(([x0, y0, x1, y1]) => {
-        let count = 0;
-        for (let y = Math.max(0, Math.floor((top + y0!) * scale)); y < Math.min(canvas.height, (top + y1!) * scale); y++) {
-          for (let x = Math.max(0, Math.floor((left + x0!) * scale)); x < Math.min(canvas.width, (left + x1!) * scale); x++) {
-            const i = (y * canvas.width + x) * 4;
-            if (Math.abs(rgba[i]! - 26) < 14 && Math.abs(rgba[i + 1]! - 115) < 14 && Math.abs(rgba[i + 2]! - 242) < 14) count++;
+    const outlinePixels = async () => {
+      const canvas = pageCanvas(pane);
+      const paper = await canvas.evaluate(firstPaperBounds);
+      if (!paper) throw new Error("the first rendered PDF page has no measurable paper bounds");
+      return canvas.evaluate((node, paper) => {
+        const canvas = node as HTMLCanvasElement;
+        const rgba = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+        const left = paper.left - rect.left, top = paper.top - rect.top;
+        const regions = [[60, 42, 315, 83], [60, 85, 200, 120], [65, 143, 279, 257], [64, 288, 408, 313], [391, 141, 489, 239]];
+        return regions.map(([x0, y0, x1, y1]) => {
+          let count = 0;
+          for (let y = Math.max(0, Math.floor((top + y0! * paper.zoom) * sy)); y < Math.min(canvas.height, (top + y1! * paper.zoom) * sy); y++) {
+            for (let x = Math.max(0, Math.floor((left + x0! * paper.zoom) * sx)); x < Math.min(canvas.width, (left + x1! * paper.zoom) * sx); x++) {
+              const i = (y * canvas.width + x) * 4;
+              if (Math.abs(rgba[i]! - 26) < 14 && Math.abs(rgba[i + 1]! - 115) < 14 && Math.abs(rgba[i + 2]! - 242) < 14) count++;
+            }
           }
-        }
-        return count;
-      });
-    });
-    verdicts.push({ step: `${tag} selectAll: outlines every object`, pass: all.ok && outlines.every(count => count > 5), evidence: { canvasChanged: all.ok, firstPageObjectOutlinePixels: outlines } });
+          return count;
+        });
+      }, paper);
+    };
+    let outlines = await outlinePixels();
+    for (const deadline = Date.now() + 8000; outlines.some(count => count <= 5) && Date.now() < deadline; await sleep(400)) outlines = await outlinePixels();
+    const canvas = pageCanvas(pane);
+    await canvas.screenshot({ path: join(out, `${tag}-select-all.png`) });
+    verdicts.push({ step: `${tag} selectAll: outlines every object`, pass: all.ok && outlines.every(count => count > 5), evidence: { canvasChanged: all.ok, firstPageObjectOutlinePixels: outlines, paper: await canvas.evaluate(firstPaperBounds) } });
     await pane.press("clearSelection");
     await untilHash(pane, hash => hash === base, 8000);
+    for (const mode of ["single", "multiple"] as const) {
+      const configured = await pane.act("setSelectionMode", { domainId: "objects", mode });
+      await selectAt(pane, 120, 726, textKind);
+      await pane.page.keyboard.down("Shift");
+      try { await selectAt(pane, 110, 686, () => true); } finally { await pane.page.keyboard.up("Shift"); }
+      const selected = await outlinePixels();
+      verdicts.push({
+        step: `${tag} setSelectionMode: shift-click in ${mode} mode outlines the expected text objects`,
+        pass: configured.submitted === "ok" && (mode === "single" ? selected[0]! === 0 : selected[0]! > 5) && selected[1]! > 5,
+        evidence: { submitted: configured.submitted, firstTextPixels: selected[0], secondTextPixels: selected[1] },
+      });
+      await pane.press("clearSelection");
+      await untilHash(pane, hash => hash === base, 8000);
+    }
     const before = (await pane.notices()).length;
     const granular = await pane.act("setInteractionGranularity", { domainId: "objects", granularityId: "object" });
-    verdicts.push({ step: `${tag} setInteractionGranularity (objects, object): accepted without a refusal`, pass: !granular.alerts.some(line => /could not|Fehler|error/iu.test(line)), evidence: { alerts: granular.alerts.slice(0, 3), notices: (await pane.notices()).slice(before) } });
+    const picked = await selectAt(pane, 120, 726, textKind);
+    const granularOutlines = await outlinePixels();
+    verdicts.push({ step: `${tag} setInteractionGranularity: object granularity picks only the clicked text`, pass: granular.submitted === "ok" && picked.text === "Rich Fixture Helvetica" && granularOutlines[0]! > 5 && granularOutlines.slice(1).every(count => count === 0), evidence: { picked, granularOutlines, notices: (await pane.notices()).slice(before) } });
     const bad = await pane.act("setInteractionGranularity", { domainId: "objects", granularityId: "bogus" });
     const badGranularity = language === "de" ? /^Die Auswahldomäne bietet die Granularität "bogus" nicht an\.$/u : /^The selection domain does not offer the granularity "bogus"\.$/u;
     const announced = await pane.noticeWithCode("interaction.granularity-undeclared", badGranularity);
@@ -478,38 +580,137 @@ async function selection(browser: Browser, language: "en" | "de") {
 /** 📋 Copies and cuts a selected text object, pastes both clipboard entries, and verifies Save and Reopen. */
 async function clipboard(browser: Browser, language: "en" | "de") {
   const tag = `clipboard-${language}`;
-  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag);
+  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag, { width: 2400, height: 1000 });
   const marker = "Rich Fixture Helvetica";
-  const markerCount = (body: string) => textRows(body).filter(row => row.includes(marker)).length;
-  const countMarker = async () => markerCount(await pane.text());
-  const select = () => pane.page.locator('[id="window:pdf.text-layer/pdf-text-layer-p0-t0"]').click();
-  const paste = async () => {
+  const markerRows = pane.page.locator('[id^="window:pdf.text-layer/pdf-text-layer-p"][role="button"], button[id^="window:pdf.text-layer/pdf-text-layer-p"]').filter({ hasText: marker });
+  const countMarker = () => markerRows.count();
+  const awaitMarkerCount = async (count: number) => {
+    const started = Date.now();
+    let seen = await countMarker();
+    while (seen !== count && Date.now() - started < 35_000) {
+      await sleep(400);
+      seen = await countMarker();
+    }
+    return { count: seen, elapsedMs: Date.now() - started, rows: await pane.page.locator('[id^="window:pdf.text-layer/pdf-text-layer-p"]').allTextContents() };
+  };
+  const select = () => markerRows.first().click();
+  const paste = async (via: "actions" | "shortcut") => {
+    const cursor = (await pane.notices()).length;
+    if (via === "shortcut") {
+      await pane.page.keyboard.press("ControlOrMeta+v");
+      return { via, ...await awaitMarkerCount(2), notices: (await pane.notices()).slice(cursor) };
+    }
     const pressed = await pane.press("paste");
     const execute = '[id$="action.paste.execute"]';
-    const submitted = await pane.page.locator(execute).first().waitFor({ state: "visible", timeout: 4000 })
+    const submitted = await pane.page.locator(execute).first().waitFor({ state: "visible", timeout: 8000 })
       .then(() => clickUncovered(pane.page, execute), () => "no form");
-    await until(pane, body => markerCount(body) === 2);
-    return { pressed, submitted, count: await countMarker() };
+    return { via, pressed, submitted, ...await awaitMarkerCount(2), notices: (await pane.notices()).slice(cursor) };
   };
   try {
     const opened = await pane.open(content);
     if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(opened.notice);
-    await until(pane, body => markerCount(body) === 1);
-    const before = await countMarker();
+    const { count: before } = await awaitMarkerCount(1);
     await select();
     const copy = await pane.press("copy");
     await sleep(1500);
     const afterCopy = await countMarker();
-    const fromCopy = await paste();
+    const fromCopy = await paste("actions");
     verdicts.push({ step: `${tag}: copy preserves the source and paste duplicates it`, pass: before === 1 && afterCopy === 1 && fromCopy.count === 2, evidence: { opened, before, copy, afterCopy, fromCopy } });
-    await select();
+    if (fromCopy.count !== 2) {
+      verdicts.push({ step: `${tag}: cut and paste the copied object`, pass: false, evidence: { blockedBy: "copy and paste did not produce two selectable text rows" } });
+      verdicts.push({ step: `${tag}: no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults } });
+      return;
+    }
+    const selected = await selectAt(pane, 120, 726, fields => fields.text === marker);
+    const cutCursor = (await pane.notices()).length;
     const cut = await pane.press("cut");
-    await until(pane, body => markerCount(body) === 1);
-    const afterCut = await countMarker();
-    verdicts.push({ step: `${tag}: cut removes the selected text`, pass: fromCopy.count === 2 && afterCut === 1, evidence: { cut, beforeCut: fromCopy.count, afterCut } });
-    const fromCut = await paste();
+    const cutResult = await awaitMarkerCount(1);
+    const afterCut = cutResult.count;
+    verdicts.push({ step: `${tag}: cut removes the selected text`, pass: selected.text === marker && afterCut === 1, evidence: { selected, cut, beforeCut: fromCopy.count, afterCut, cutResult, notices: (await pane.notices()).slice(cutCursor) } });
+    const fromCut = await paste("shortcut");
     verdicts.push({ step: `${tag}: paste restores the cut text`, pass: afterCut === 1 && fromCut.count === 2, evidence: fromCut });
     if (fromCut.count === 2) await saveAndReopen(pane, tag, `${tag}.pdf`, ["clipboard", "{pdf}", marker, content], rows => rows.filter(row => row.includes(marker)).length === 2);
+    verdicts.push({ step: `${tag}: no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults } });
+  } finally { await pane.context.close(); }
+}
+
+/** 📐️ Copies a painted rectangle at a new top-right anchor and checks saved geometry and reopened canvas pixels. */
+async function pasteAtTopRight(pane: Pane, x: string, y: string) {
+  const paste = await pane.press("paste");
+  const anchor = pane.page.locator('[id$="action.paste.arg.anchor.input"]').first();
+  await anchor.click();
+  await pane.page.getByRole("listbox").locator('[role="option"][data-value="topRight"]').click();
+  const position = pane.page.locator('[id$="action.paste.arg.position.input"]').first();
+  for (const [axis, value] of [["x", x], ["y", y], ["z", "0"]]) {
+    const field = position.locator(`input[id$=".${axis}"]`);
+    await field.fill(value!);
+    await field.press("Tab");
+  }
+  const submitted = await clickUncovered(pane.page, '[id$="action.paste.execute"]');
+  return { paste, submitted };
+}
+
+async function clipboardRectangle(browser: Browser, language: "en" | "de") {
+  const tag = `clipboard-rectangle-${language}`;
+  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag, { width: 2400, height: 1000 });
+  const label = language === "de" ? "Vektorgrafik" : "Vector graphic";
+  const rows = pane.page.getByRole("button", { name: label, exact: true });
+  const targetPixel = async () => {
+    const canvas = pageCanvas(pane);
+    const paper = await canvas.evaluate(firstPaperBounds);
+    if (!paper) throw new Error("the first rendered PDF page has no measurable paper bounds");
+    return canvas.evaluate((element, paper) => {
+      const node = element as HTMLCanvasElement;
+      const rect = node.getBoundingClientRect();
+      const x = Math.floor((paper.left - rect.left + 450 * paper.zoom) * node.width / rect.width);
+      const y = Math.floor((paper.top - rect.top + 382 * paper.zoom) * node.height / rect.height);
+      if (x < 0 || x >= node.width || y < 0 || y >= node.height) throw new Error("the clipboard rectangle target is outside the visible PDF canvas");
+      return [...node.getContext("2d")!.getImageData(x, y, 1, 1).data];
+    }, paper);
+  };
+  const red = (pixel: number[]) => pixel[0]! > 245 && pixel[1]! < 10 && pixel[2]! < 10 && pixel[3] === 255;
+  try {
+    const opened = await pane.open(content);
+    if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(opened.notice);
+    await rows.nth(1).waitFor({ state: "visible", timeout: 15_000 });
+    const before = await targetPixel();
+    const fields = await selectAt(pane, 120, 590, entry => entry.width === "200" && entry.height === "100");
+    const copy = await pane.press("copy");
+    const { paste, submitted } = await pasteAtTopRight(pane, "550", "460");
+    const didPaste = await rows.nth(2).waitFor({ state: "visible", timeout: 35_000 }).then(() => true, () => false);
+    const after = await targetPixel();
+    verdicts.push({ step: `${tag}: clipboard preserves the source and paints at the chosen top-right anchor`, pass: fields.width === "200" && fields.height === "100" && !red(before) && didPaste && red(after), evidence: { fields, before, copy, paste, submitted, after, notices: await pane.notices() } });
+    if (didPaste) {
+      await saveAndReopen(pane, tag, `${tag}.pdf`, ["clipboard-rectangle", "{pdf}", content], items => items.filter(item => item === label).length === 3);
+      const reopenedPixel = await targetPixel();
+      verdicts.push({ step: `${tag}: the reopened canvas paints the rectangle at its anchored position`, pass: red(reopenedPixel), evidence: { reopenedPixel } });
+    }
+    verdicts.push({ step: `${tag}: no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults } });
+  } finally { await pane.context.close(); }
+}
+
+async function clipboardSelection(browser: Browser, language: "en" | "de") {
+  const tag = `clipboard-selection-${language}`;
+  const pane = await session(browser, language === "de" ? "de-DE" : "en-US", tag, { width: 2400, height: 1000 });
+  const label = language === "de" ? "Vektorgrafik" : "Vector graphic";
+  const rows = pane.page.getByRole("button", { name: label, exact: true });
+  try {
+    const opened = await pane.open(join(fixtures, "clipboard-selection.pdf"));
+    if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(opened.notice);
+    await rows.nth(1).waitFor({ state: "visible", timeout: 20_000 });
+    await unfoldActionsRail(pane.page);
+    const before = await rows.count();
+    const canvas = await stableHash(pane);
+    const select = await pane.press("selectAll");
+    const outlined = await untilHash(pane, hash => hash !== canvas, 8000);
+    const copy = await pane.press("copy");
+    const afterCopy = await rows.count();
+    const { paste, submitted } = await pasteAtTopRight(pane, "120", "160");
+    await rows.nth(3).waitFor({ state: "visible", timeout: 35_000 }).catch(() => undefined);
+    const afterPaste = await rows.count();
+    const passed = outlined.ok && before === 2 && afterCopy === 2 && afterPaste === 4;
+    verdicts.push({ step: `${tag}: Select All copies and pastes both rectangles`, pass: passed, evidence: { select, outlined: outlined.ok, copy, before, afterCopy, paste, submitted, afterPaste, notices: await pane.notices() } });
+    if (passed) await saveAndReopen(pane, tag, `${tag}.pdf`, ["clipboard-anchor", "{pdf}", "top-right"], items => items.filter(item => item === label).length === 4);
     verdicts.push({ step: `${tag}: no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults } });
   } finally { await pane.context.close(); }
 }
@@ -576,5 +777,5 @@ async function refusals(browser: Browser, lang: "en" | "de") {
 }
 
 const language = (step: string) => (step.endsWith("de") ? "de" : "en");
-await runSteps(["content-en", "content-de", "inline-en", "inline-de", "structure-en", "structure-de", "props-en", "props-de", "images", "images-de", "picks", "picks-de", "selection", "selection-de", "clipboard-en", "clipboard-de", "refusals-en", "refusals-de"], { "refusals-en": browser => refusals(browser, "en"), "refusals-de": browser => refusals(browser, "de"), selection: browser => selection(browser, "en"), "selection-de": browser => selection(browser, "de"), images, "images-de": browser => images(browser, "de"), picks, "picks-de": browser => picks(browser, "de"), "clipboard-en": browser => clipboard(browser, "en"), "clipboard-de": browser => clipboard(browser, "de"), "props-en": browser => pagesProps(browser, "en"), "props-de": browser => pagesProps(browser, "de"), "content-en": browser => contentRail(browser, "en"), "content-de": browser => contentRail(browser, "de"), "inline-en": browser => contentInline(browser, "en"), "inline-de": browser => contentInline(browser, "de"), "structure-en": browser => pagesStructure(browser, "en"), "structure-de": browser => pagesStructure(browser, "de") });
+await runSteps(["content-en", "content-de", "inline-en", "inline-de", "structure-en", "structure-de", "props-en", "props-de", "images", "images-de", "picks", "picks-de", "selection", "selection-de", "clipboard-en", "clipboard-de", "clipboard-rectangle-en", "clipboard-rectangle-de", "clipboard-selection-en", "clipboard-selection-de", "refusals-en", "refusals-de"], { "refusals-en": browser => refusals(browser, "en"), "refusals-de": browser => refusals(browser, "de"), selection: browser => selection(browser, "en"), "selection-de": browser => selection(browser, "de"), images, "images-de": browser => images(browser, "de"), picks, "picks-de": browser => picks(browser, "de"), "clipboard-en": browser => clipboard(browser, "en"), "clipboard-de": browser => clipboard(browser, "de"), "clipboard-rectangle-en": browser => clipboardRectangle(browser, "en"), "clipboard-rectangle-de": browser => clipboardRectangle(browser, "de"), "clipboard-selection-en": browser => clipboardSelection(browser, "en"), "clipboard-selection-de": browser => clipboardSelection(browser, "de"), "props-en": browser => pagesProps(browser, "en"), "props-de": browser => pagesProps(browser, "de"), "content-en": browser => contentRail(browser, "en"), "content-de": browser => contentRail(browser, "de"), "inline-en": browser => contentInline(browser, "en"), "inline-de": browser => contentInline(browser, "de"), "structure-en": browser => pagesStructure(browser, "en"), "structure-de": browser => pagesStructure(browser, "de") });
 void out; void oracle; void language;

@@ -394,6 +394,13 @@
                 { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
                 { "type": "null" }
               ]
+            },
+            "waitingFor": {
+              "type": "array",
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+              "description": "While the reason is `objects-missing`: the first eight objects of the shared stage that have not arrived, sorted."
             }
           }
         }

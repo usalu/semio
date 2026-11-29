@@ -1,0 +1,92 @@
+//! 🧱️ What a topology-editing commit answers: objects created and objects consumed, where a created object either
+//! persists as a parametric primitive (placement plus extent) or carries the exact owned topology it was computed as.
+//! @see [`super::CommitOutcome::Replace`]
+
+use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
+use semio_s_artifact_cad_cad_model::geometry::{CadObject, CadObjectName};
+use semio_s_artifact_stdio_semio_brep::schema::snapshot::body::{body_from_snapshot, snapshot_from_body};
+use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+use std::collections::HashSet;
+
+/// 🆕️ One created object; `geometry` is the owned topology a derived solid or sheet persists as, absent for a primitive.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreatedObject {
+    pub object: CadObject,
+    pub geometry: Option<SemioBrepSnapshot>,
+}
+
+/// 🔁️ A committed edit: the objects it created and the objects it consumed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Replacement {
+    pub created: Vec<CreatedObject>,
+    pub consumed: Vec<String>,
+}
+
+impl Replacement {
+    pub fn new(created: Vec<CreatedObject>, consumed: Vec<String>) -> Self {
+        Self { created, consumed }
+    }
+}
+
+/// 📦️ The axis-aligned extent of a kernel shape's tessellation: `(min, max)`.
+pub fn shape_bounds(kernel: &Brep, shape: &GeometryHandle) -> Result<([f64; 3], [f64; 3]), String> {
+    let mesh = kernel.tessellate(shape, 0.05).map_err(|error| error.to_string())?;
+    if mesh.position.len() < 3 {
+        return Err("the operation produced an empty shape".into());
+    }
+    let (mut min, mut max) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for vertex in mesh.position.chunks_exact(3) {
+        for axis in 0..3 {
+            min[axis] = min[axis].min(f64::from(vertex[axis]));
+            max[axis] = max[axis].max(f64::from(vertex[axis]));
+        }
+    }
+    Ok((min, max))
+}
+
+/// 🧊️ `shapes` as derived objects of `typology`: one object each, every one persisting the exact topology of its own
+/// shape (a result set is first compacted to its live handles, then split into per-shape snapshots).
+pub fn derived_results(kernel: &mut Brep, shapes: &[GeometryHandle], typology: &str, name: &CadObjectName, next_id: &impl Fn(&str) -> String) -> Result<Vec<CreatedObject>, String> {
+    let bounds = shapes.iter().map(|shape| shape_bounds(kernel, shape)).collect::<Result<Vec<_>, _>>()?;
+    let centers: Vec<Option<[f64; 3]>> = shapes.iter().map(|shape| if shapes.len() > 1 { kernel.center_of_mass(shape).ok() } else { None }).collect();
+    kernel.retain(&shapes.iter().map(|shape| shape.0.clone()).collect::<HashSet<_>>());
+    let combined = snapshot_from_body(kernel.representation());
+    let geometries: Vec<SemioBrepSnapshot> = if shapes.len() == 1 { vec![combined] } else { (0..shapes.len()).map(|index| isolate(&combined, centers[index], index)).collect::<Result<_, _>>()? };
+    Ok(shapes
+        .iter()
+        .zip(geometries)
+        .zip(bounds)
+        .enumerate()
+        .map(|(index, ((_, geometry), (min, max)))| CreatedObject {
+            object: CadObject {
+                id: next_id("object"),
+                label: if shapes.len() == 1 { name.clone() } else { name.with_part(u32::try_from(index + 1).unwrap_or(u32::MAX)) },
+                typology: typology.into(),
+                visible: true,
+                locked: false,
+                origin: [0.0; 3],
+                orientation: Some([0.0, 0.0, 0.0, 1.0]),
+                scale: None,
+                mesh_url: None,
+                extent: Some([max[0] - min[0], max[1] - min[1], max[2] - min[2]]),
+                solid_handle: None,
+                primitives: Vec::new(),
+            },
+            geometry: Some(geometry),
+        })
+        .collect())
+}
+
+/// 🪓️ The snapshot of the one solid of `combined` whose centre of mass is `center` (else the `index`-th solid).
+fn isolate(combined: &SemioBrepSnapshot, center: Option<[f64; 3]>, index: usize) -> Result<SemioBrepSnapshot, String> {
+    let mut kernel = Brep::new();
+    let solids = kernel.merge_representation(body_from_snapshot(combined).map_err(|error| format!("{error:?}"))?);
+    let distance = |solid: &GeometryHandle| match (center, kernel.center_of_mass(solid).ok()) {
+        (Some(wanted), Some(found)) => (0..3).map(|axis| (wanted[axis] - found[axis]).powi(2)).sum::<f64>(),
+        _ => f64::INFINITY,
+    };
+    let best = solids.iter().enumerate().map(|(position, solid)| (position, distance(solid))).min_by(|a, b| a.1.total_cmp(&b.1)).filter(|(_, d)| d.is_finite()).map_or(index, |(position, _)| position);
+    let keep = solids.get(best).ok_or("the result set lost a solid while it was split")?.clone();
+    kernel.retain(&HashSet::from([keep.0]));
+    Ok(snapshot_from_body(kernel.representation()))
+}

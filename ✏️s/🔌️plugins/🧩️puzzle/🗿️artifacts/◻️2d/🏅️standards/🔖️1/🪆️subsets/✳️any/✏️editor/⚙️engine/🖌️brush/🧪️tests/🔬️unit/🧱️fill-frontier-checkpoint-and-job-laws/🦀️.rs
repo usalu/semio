@@ -135,7 +135,12 @@
         let mut session = mount_fill_session(&mut original, job, params);
         original.cancel().cancel_now();
         match pump_fill_session(&mut original, &mut session) {
-            WorkerJobPoll::Idle | WorkerJobPoll::Terminal => {}
+            WorkerJobPoll::Idle => {}
+            WorkerJobPoll::Terminal => {
+                let seen = seen_fill_outcome(&mut original, &mut session);
+                assert!(matches!(seen, FillSeen::Pending | FillSeen::Cancelled), "cancelled job ended with a semantic outcome: {seen:?}");
+                assert!(session.callback_verdict().is_none());
+            }
             WorkerJobPoll::Outcome => {
                 assert_eq!(seen_fill_outcome(&mut original, &mut session), FillSeen::Pending, "cancelled job entered a semantic callback");
                 assert!(session.callback_verdict().is_none());

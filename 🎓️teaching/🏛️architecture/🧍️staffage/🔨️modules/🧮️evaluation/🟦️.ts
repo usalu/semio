@@ -12,8 +12,8 @@
  * @see ../🔗️contracts/🟦️.ts — `EvaluatedState`, `EvaluationQuery`
  * @see https://www.w3.org/TR/SVG11/paths.html — the path grammar
  */
-import type { Anchor, Asset, AppliedLoad, Bone, BoneOffset, LoftSection, Shape, Slug, Solid, PlanarViewpoint, Text } from "../../🧬️schema/🟦️.ts";
-import type { Affine, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, WorldForce } from "../🔗️contracts/🟦️.ts";
+import type { Anchor, Asset, AppliedLoad, AuthoredVolume, BodyShape, Bone, BoneOffset, LoftSection, Shape, Slug, Solid, PlanarViewpoint, Text, VolumeSolid } from "../../🧬️schema/🟦️.ts";
+import type { Affine, BoneFrame, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, WorldForce } from "../🔗️contracts/🟦️.ts";
 import { PLANT_HZ, clipOf, cycleOf, poseOf, sampleClip, samplePose, transition, wrapTime } from "../🎞️animation/🟦️.ts";
 import { respirationOffsets, respirationState } from "../💨️transport/🫁️respiration/🟦️.ts";
 import { unionPolygons } from "../🔺️polygon/🟦️.ts";
@@ -22,7 +22,10 @@ import { ViewMissingError } from "../🎨️depiction/🔭️views/🟦️.ts";
 import type { Sample } from "../🎞️animation/🟦️.ts";
 import { apply, carry, effectiveOffset, restFrames, rotationRad, sinCosDeg, solveChain, solveRig } from "../🦴️rig/🟦️.ts";
 import type { Frame3, SolvedFrame } from "../🦴️rig/🟦️.ts";
-import { nearness, project } from "../🎨️depiction/🔭️views/🟦️.ts";
+import { CAMERAS, lookingOf, nearness, project } from "../🎨️depiction/🔭️views/🟦️.ts";
+import { copyMesh, posedFrames, repeatMaps } from "../🧊️volume/🥽️posed/🟦️.ts";
+import { qualityOf } from "../🧊️volume/⏱️job/🟦️.ts";
+import { meshTopology, projectedOutline, type MeshTopology } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🌓️outline/🟦️.ts";
 import * as portable from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
 export { clipOf, poseOf };
@@ -307,6 +310,7 @@ export function flattenGeometry(shape: Shape): FlatPath {
     case "path": return flattenPath(shape.d);
     case "member": return { rings: [], closed: true };
     case "loft": return { rings: [], closed: true };
+    case "body": return { rings: [], closed: true };
   }
 }
 //#endregion 〰️Flattening
@@ -524,6 +528,183 @@ function loft3(loft: LoftShape, kin: Chain3, viewpoint: PlanarViewpoint): Point[
   return bodies.length === 0 ? [] : bodies.length === 1 ? bodies : unionPolygons(bodies);
 }
 
+/** 🪨️ Thrown when a `body` shape cannot be drawn from the body: the representation it belongs to has no authored volume of its scale (a symbol, a scale whose volume is unavailable) or the volume has no body solid of a name the shape states. Nothing is substituted or left out. The validator reports the same defects as `body-in-symbol` and `body-of`. */
+export class BodyShapeError extends Error {
+  readonly asset: string;
+  readonly shape: string;
+  readonly solid: string | null;
+
+  constructor(asset: string, shape: string, solid: string | null) {
+    super(solid === null ? `body shape "${shape}" of asset "${asset}" has no authored volume of its scale to be drawn from: a symbol and a scale without volume draw planar shapes only` : `body shape "${shape}" of asset "${asset}" names the solid "${solid}", which the body of the volume of its scale does not have`);
+    this.name = "BodyShapeError";
+    this.asset = asset;
+    this.shape = shape;
+    this.solid = solid;
+  }
+
+  /** 🗯️ The refusal in both languages. */
+  get reason(): Text {
+    return { en: this.message, de: this.solid === null ? `Die Körperform "${this.shape}" des Assets "${this.asset}" hat kein gezeichnetes Volumen ihres Massstabs, aus dem sie gezeichnet werden könnte: ein Symbol und ein Massstab ohne Volumen zeichnen nur ebene Formen.` : `Die Körperform "${this.shape}" des Assets "${this.asset}" nennt den Körper "${this.solid}", den der Körper des Volumens ihres Massstabs nicht hat.` };
+  }
+}
+
+/** 🧱️ One named solid of a `body` shape as it is drawn: the solid, the mesh of one copy in its bone frame, the connectivity of that mesh and the maps of its copies. */
+type BodyPiece = { readonly solid: VolumeSolid; readonly positions: Float64Array; readonly topology: MeshTopology; readonly copies: ReturnType<typeof repeatMaps> };
+
+const BODY_SOLIDS = new WeakMap<AuthoredVolume, ReadonlyMap<Slug, VolumeSolid>>();
+const BODY_TOPOLOGIES = new WeakMap<Float64Array, MeshTopology>();
+const BODY_PIECES = new WeakMap<Shape, { readonly volume: AuthoredVolume; readonly pieces: readonly BodyPiece[] }>();
+const ONE_COPY: ReturnType<typeof repeatMaps> = [{ a: [1, 0, 0, 0, 1, 0, 0, 0, 1], b: [0, 0, 0] }];
+
+/** 🗃️ The authored volume a representation draws its `body` shapes from: the volume of the same preset scale. */
+function volumeOf(asset: Asset, representation: EvaluatedState["representation"]): AuthoredVolume | undefined {
+  if (representation.kind !== "scale") return undefined;
+  const volume = (asset.volumes as Partial<Record<string, AuthoredVolume | { readonly status: "unavailable" }>> | undefined)?.[String(representation.denominator)];
+  return volume !== undefined && volume.status === "authored" ? volume : undefined;
+}
+
+/** 🧩️ The solids a `body` shape names, with the very meshes the silhouette guard projects ({@link copyMesh} at the quality of the asset); throws {@link BodyShapeError} for a missing volume or an unknown name. */
+function bodyPieces(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | undefined): readonly BodyPiece[] {
+  if (volume === undefined) throw new BodyShapeError(asset.id, shape.id, null);
+  const hit = BODY_PIECES.get(shape);
+  if (hit !== undefined && hit.volume === volume) return hit.pieces;
+  let solids = BODY_SOLIDS.get(volume);
+  if (solids === undefined) BODY_SOLIDS.set(volume, (solids = new Map(volume.body.map((solid) => [solid.id, solid]))));
+  const quality = qualityOf(asset);
+  const pieces = shape.of.map((id): BodyPiece => {
+    const solid = solids.get(id);
+    if (solid === undefined) throw new BodyShapeError(asset.id, shape.id, id);
+    const { positions, indices } = copyMesh(solid, quality);
+    let topology = BODY_TOPOLOGIES.get(positions);
+    if (topology === undefined) BODY_TOPOLOGIES.set(positions, (topology = meshTopology(positions, indices)));
+    return { solid, positions, topology, copies: solid.repeat === undefined ? ONE_COPY : repeatMaps(solid.repeat) };
+  });
+  BODY_PIECES.set(shape, { volume, pieces });
+  return pieces;
+}
+
+/** 🎞️ The affine map of one copy of a posed solid onto two directions of the world: a point p of the mesh lies at o + [u v w]·(A·p + b), and row k of the result is the direction `rows[k]` of that point as [x, y, z, 1] coefficients. */
+function copyMap(f: BoneFrame, copy: { readonly a: readonly number[]; readonly b: readonly number[] }, rows: readonly Vec3[], out: number[]): void {
+  const { a, b } = copy;
+  for (const d of rows) {
+    const [du, dv, dw] = [d[0] * f.u.x + d[1] * f.u.y + d[2] * f.u.z, d[0] * f.v.x + d[1] * f.v.y + d[2] * f.v.z, d[0] * f.w.x + d[1] * f.w.y + d[2] * f.w.z];
+    out.push(du * a[0]! + dv * a[3]! + dw * a[6]!, du * a[1]! + dv * a[4]! + dw * a[7]!, du * a[2]! + dv * a[5]! + dw * a[8]!, d[0] * f.o.x + d[1] * f.o.y + d[2] * f.o.z + du * b[0]! + dv * b[1]! + dw * b[2]!);
+  }
+}
+
+const AXIS = { x: 0, y: 1, z: 2 } as const;
+
+/** 🧭️ The two world directions of the paper of a planar viewpoint: paper x and paper up. */
+const PAPER: Readonly<Record<PlanarViewpoint, readonly [Vec3, Vec3]>> = (() => {
+  const direction = ({ axis, sign }: { readonly axis: "x" | "y" | "z"; readonly sign: number }): Vec3 => [0, 1, 2].map((k) => (k === AXIS[axis] ? sign : 0)) as unknown as Vec3;
+  const of = (viewpoint: PlanarViewpoint): readonly [Vec3, Vec3] => [direction(CAMERAS[viewpoint].paperX), direction(CAMERAS[viewpoint].paperUp)];
+  return { elevation: of("elevation"), front: of("front"), plan: of("plan") };
+})();
+
+type Posing = (solid: VolumeSolid) => BoneFrame;
+
+const BODY_RINGS = new WeakMap<Shape, Partial<Record<PlanarViewpoint, { readonly volume: AuthoredVolume; readonly maps: readonly number[]; readonly rings: Point[][] }>>>();
+
+/** 🌿️ A `body` shape drawn from the body: the named solids of the volume of its scale are carried by the frames that pose them (the frames of the silhouette guard and of the exported skin) and projected to the view; the outline is the union of the polygons their meshes cast ({@link projectedOutline}), so the drawing is the projection of the body in every pose, at every clip instant and in every view. The outline of a view is kept while the frames of its solids stay where they were. */
+function body3(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | undefined, posed: Posing, viewpoint: PlanarViewpoint): Point[][] {
+  const pieces = bodyPieces(asset, shape, volume);
+  const maps: number[] = [];
+  for (const piece of pieces) {
+    const frame = posed(piece.solid);
+    for (const copy of piece.copies) copyMap(frame, copy, PAPER[viewpoint], maps);
+  }
+  const views = BODY_RINGS.get(shape) ?? {};
+  const hit = views[viewpoint];
+  if (hit !== undefined && hit.volume === volume && hit.maps.length === maps.length && hit.maps.every((value, i) => value === maps[i])) return hit.rings;
+  const cast: Point[][] = [];
+  let at = 0;
+  for (const piece of pieces)
+    for (let copy = 0; copy < piece.copies.length; copy++, at += 8)
+      for (const ring of projectedOutline(piece.topology, piece.positions, maps.slice(at, at + 8))) {
+        const points: Point[] = [];
+        for (let i = 0; i < ring.length; i += 2) points.push({ x: ring[i]!, y: ring[i + 1]! });
+        cast.push(points);
+      }
+  const rings = unitedApart(cast);
+  views[viewpoint] = { volume: volume!, maps, rings };
+  BODY_RINGS.set(shape, views);
+  return rings;
+}
+
+/** 🧺️ How far apart the boxes of two polygons must lie for their union to be the two of them side by side: beyond every joining distance of {@link unionPolygons}. */
+const APART_M = 1e-4;
+
+/** 🪢️ The union of polygons, built group by group: polygons whose boxes come nearer than {@link APART_M} (directly or through others) are united together, every other polygon by itself, so a fan of a thousand leaves that mostly lie apart costs the unions of its few overlapping groups. The rings are those of {@link unionPolygons} over all of them, in the order of the first polygon of each group. */
+function unitedApart(polygons: readonly (readonly Point[])[]): Point[][] {
+  const count = polygons.length;
+  if (count < 2) return unionPolygons(polygons);
+  const box = new Float64Array(4 * count);
+  polygons.forEach((ring, i) => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of ring) {
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.y > y1) y1 = p.y;
+    }
+    box.set([x0 - APART_M, y0 - APART_M, x1 + APART_M, y1 + APART_M], 4 * i);
+  });
+  const group = Int32Array.from({ length: count }, (_, i) => i);
+  const root = (i: number): number => {
+    while (group[i] !== i) i = group[i] = group[group[i]!]!;
+    return i;
+  };
+  const order = Array.from({ length: count }, (_, i) => i).sort((p, q) => box[4 * p]! - box[4 * q]!);
+  for (let s = 0; s < count; s++) {
+    const i = order[s]!;
+    for (let r = s + 1; r < count; r++) {
+      const j = order[r]!;
+      if (box[4 * j]! > box[4 * i + 2]!) break;
+      if (box[4 * j + 1]! <= box[4 * i + 3]! && box[4 * j + 3]! >= box[4 * i + 1]!) group[Math.max(root(i), root(j))] = Math.min(root(i), root(j));
+    }
+  }
+  const groups = new Map<number, (readonly Point[])[]>();
+  for (let i = 0; i < count; i++) {
+    const key = root(i);
+    const members = groups.get(key);
+    if (members === undefined) groups.set(key, [polygons[i]!]);
+    else members.push(polygons[i]!);
+  }
+  const rings: Point[][] = [];
+  for (const members of groups.values()) for (const ring of unionPolygons(members)) rings.push(ring);
+  return rings;
+}
+
+/** 🏔️ The nearest point of a `body` shape to the viewer of a view: the largest nearness over the vertices of its named solids in the frames that pose them. */
+function bodyDepth(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | undefined, posed: Posing, viewpoint: PlanarViewpoint): number {
+  const looking = lookingOf(viewpoint);
+  const toward: readonly [Vec3] = [[-looking.x, -looking.y, -looking.z]];
+  let nearest = -Infinity;
+  for (const piece of bodyPieces(asset, shape, volume)) {
+    const frame = posed(piece.solid);
+    for (const copy of piece.copies) {
+      const map: number[] = [];
+      copyMap(frame, copy, toward, map);
+      for (const v of piece.topology.vertex) nearest = Math.max(nearest, map[0]! * piece.positions[3 * v]! + map[1]! * piece.positions[3 * v + 1]! + map[2]! * piece.positions[3 * v + 2]! + map[3]!);
+    }
+  }
+  return nearest;
+}
+
+/** 🪜️ Solved frames as the bone frames the posing of solids reads. */
+const framesOf = (solved: Readonly<Record<Slug, SolvedFrame>>): Record<Slug, { readonly frame: BoneFrame }> => Object.fromEntries(Object.entries(solved).map(([id, { frame }]) => [id, { frame: { o: vec3(frame.o), u: vec3(frame.u), v: vec3(frame.v), w: vec3(frame.w) } }]));
+
+const REST_POSING = new WeakMap<Asset, Posing>();
+
+/** 🛌️ The frames that pose the solids of an asset at rest. */
+function restPosing(asset: Asset): Posing {
+  let posing = REST_POSING.get(asset);
+  if (posing === undefined) {
+    REST_POSING.set(asset, (posing = posedFrames(asset, framesOf(restOf(asset)))));
+  }
+  return posing;
+}
+
 /** 🔭️ A {@link Solid} placed by the full 3D frames of its bone and projected to the view (`elevation` is the side view): an extruded part is the profile swept from `z0` to `z1` along the lateral axis of the frame (`sweep` `w`: the profile in the (u, v) plane, `z` measured from the rest origin of the bone in world z) or longitudinally (`sweep` `u`: transverse (v, w) profile) or along the bone normal (`sweep` `v`: the profile in the (u, w) plane, `z` measured from the bone origin along v), the span tapering along the first profile coordinate to `zTip` at the bone length (clamped to that interval), as ONE outline, the union of the profile at both ends and the sweep of every edge; a revolved part is revolved about the longitudinal axis of its axis bone (its own rest direction, whatever its rest tilt, carried to the current frame), one outline, the union of the hulls of the projected circles of the two ends of every profile edge, each circle an ellipse when `lateralScale` is not 1 (the radius along the u of the axis bone projected perpendicular to the axis, its w when the axis is u, times `lateralScale`: the kernel semantics of the volume `revolve`); without `mirror` the half profile itself is drawn: each profile point keeps its signed distance along the forward direction of the axis bone and its height along the axis, moved into the lateral direction of the view (front) or left in the sagittal plane (elevation), times the reach of the ellipse in that direction. */
 function solid3(solid: Solid, profile: readonly (readonly Point[])[], kin: Chain3, bone: Slug, viewpoint: PlanarViewpoint, length: number): Point[][] {
   const rings = profile.map((ring) => simplifyRing(ring, 0.0003));
@@ -611,14 +792,14 @@ type DepthProfile = (key: number) => number;
 
 const REST_ELEVATION = new WeakMap<Shape, readonly (readonly Point[])[]>();
 
-/** 🪵️ The side elevation of a shape of the elevation at rest in world metres, as the depth twins read it: the rings of a flat shape carried by the rest frame of its bone, the outline of a `loft` as the 3D carry of the rest chain projects it (a `solid` is not a twin: its profile is not a flat stroke and the people and rigid assets that carry one are measured with the flat strokes of their bone alone), so a foliage mass drawn as the same loft in the three views is the twin of the flat leaf strokes of its bone as an authored flat outline is. */
-function restElevation(asset: Asset, shape: Shape): readonly (readonly Point[])[] {
+/** 🪵️ The side elevation of a shape of the elevation at rest in world metres, as the depth twins read it: the rings of a flat shape carried by the rest frame of its bone, the outline of a `loft` or a `body` as the 3D carry of the rest chain projects it (a `solid` is not a twin: its profile is not a flat stroke and the people and rigid assets that carry one are measured with the flat strokes of their bone alone), so a foliage mass drawn as the same loft in the three views is the twin of the flat leaf strokes of its bone as an authored flat outline is. */
+function restElevation(asset: Asset, shape: Shape, volume: AuthoredVolume | undefined): readonly (readonly Point[])[] {
   let rings = REST_ELEVATION.get(shape);
   if (rings === undefined) {
     const world = restWorld(asset);
     const rest = restOf(asset);
-    rings = shape.kind === "loft"
-      ? placeShape(asset, shape, world, "elevation", false, { now: rest, rest }).rings
+    rings = shape.kind === "loft" || shape.kind === "body"
+      ? placeShape(asset, shape, world, "elevation", false, { now: rest, rest }, undefined, { volume, posed: restPosing(asset) }).rings
       : flattenGeometry(shape).rings.map((ring) => ring.map((p) => apply(world[shape.bone]!, p.x, p.y)));
     REST_ELEVATION.set(shape, rings);
   }
@@ -628,13 +809,13 @@ function restElevation(asset: Asset, shape: Shape): readonly (readonly Point[])[
 const DEPTH_SAMPLES = 48;
 const DEPTHS = new WeakMap<Shape, DepthProfile | null>();
 
-function depthProfile(asset: Asset, shape: Shape, twins: ReadonlyMap<string, readonly Shape[]> | undefined, viewpoint: PlanarViewpoint): DepthProfile | undefined {
+function depthProfile(asset: Asset, shape: Shape, twins: ReadonlyMap<string, readonly Shape[]> | undefined, viewpoint: PlanarViewpoint, volume: AuthoredVolume | undefined): DepthProfile | undefined {
   const cached = DEPTHS.get(shape);
   if (cached !== undefined) return cached ?? undefined;
   const sources = twins?.get(`${shape.id} ${shape.bone}`) ?? twins?.get(`* ${shape.bone}`);
   const rest = restWorld(asset)[shape.bone]!;
   const plan = viewpoint === "plan";
-  const rings = (sources ?? []).flatMap((source) => restElevation(asset, source));
+  const rings = (sources ?? []).flatMap((source) => restElevation(asset, source, volume));
   const keys = rings.flat().map((p) => (plan ? p.x : p.y));
   if (keys.length === 0) {
     DEPTHS.set(shape, null);
@@ -681,13 +862,13 @@ function depthProfile(asset: Asset, shape: Shape, twins: ReadonlyMap<string, rea
 }
 
 /** 📐️ A front or plan shape placed by the single 3D path: every shape is carried by the transform from the rest frame to the current frame of its bone and projected to the view (rotations about any axis, spread, twist and the sagittal swing alike); a revolved or extruded solid is built in 3D from its profile ({@link solid3}); a plan capsule with `followTip` has its first end follow the origin and its second the tip of the bone; a `followTip` rect or poly on a bone that has no extent in the view (a bone along the viewing axis) additionally grows from the displacement of the origin to that of the tip, by the lateral position across the shape from its inner end to its outer end. */
-function placeProjected(asset: Asset, shape: Shape, flat: { readonly rings: readonly (readonly Point[])[]; readonly closed: boolean }, kin: Chain3, viewpoint: Exclude<PlanarViewpoint, "elevation">, twins: ReadonlyMap<string, readonly Shape[]> | undefined): EvaluatedShape {
+function placeProjected(asset: Asset, shape: Shape, flat: { readonly rings: readonly (readonly Point[])[]; readonly closed: boolean }, kin: Chain3, viewpoint: Exclude<PlanarViewpoint, "elevation">, twins: ReadonlyMap<string, readonly Shape[]> | undefined, volume: AuthoredVolume | undefined): EvaluatedShape {
   const bone = boneOf(asset, shape.bone);
   const plan = viewpoint === "plan";
   const moved = displacement(kin, shape.bone, bone.lengthM);
   if (plan && shape.kind === "capsule" && shape.followTip === true) return { shape, rings: [capsule(shape.x0 + moved.origin[0], shape.y0 + moved.origin[2], shape.x1 + moved.tip[0], shape.y1 + moved.tip[2], shape.r0, shape.r1)], closed: true };
   const grows = (shape.kind === "rect" || shape.kind === "poly") && shape.followTip === true && !inView(asset, shape.bone, viewpoint);
-  const profile = grows ? undefined : depthProfile(asset, shape, twins, viewpoint);
+  const profile = grows ? undefined : depthProfile(asset, shape, twins, viewpoint, volume);
   const carried = flat.rings.map((ring) => ring.map((p) => carryPoint(kin, shape.bone, viewpoint, p, profile?.(plan ? p.x : p.y))));
   const outward = Math.sign(moved.tip[2] - moved.origin[2]);
   if (!grows || outward === 0) return { shape, rings: carried, closed: flat.closed };
@@ -707,23 +888,25 @@ function placeProjected(asset: Asset, shape: Shape, flat: { readonly rings: read
   return { shape, rings, closed: flat.closed };
 }
 
-/** 📷️ How near a shape is to the viewer along the view direction, larger is nearer: the nearest point of the shape carried by the 3D frames of its bone (the same carry that places it) — the highest point in the plan, the foremost in the front, the point of the smallest lateral position in the elevation (the right of the asset faces the viewer) — so a broad or rotated shape is ranked by its extent, not by its bone origin and tip. A `loft` is ranked by the nearest point of its section rings in the frame of its bone. An extruded `solid` is carried as {@link solid3} places it, its profile in the plane of its `sweep` (`w`: (u, v), `v`: (u, w), `u`: (v, w)) at the middle of its span, tapered to `zTip` along the first profile coordinate; a revolved one at the plane of its profile; a flat shape at the depth profile it was placed with. */
+/** 📷️ How near a shape is to the viewer along the view direction, larger is nearer: the nearest point of the shape carried by the 3D frames of its bone (the same carry that places it) — the highest point in the plan, the foremost in the front, the point of the smallest lateral position in the elevation (the right of the asset faces the viewer) — so a broad or rotated shape is ranked by its extent, not by its bone origin and tip. A `loft` is ranked by the nearest point of its section rings in the frame of its bone, a `body` by the nearest vertex of the solids it names in the frames that pose them. An extruded `solid` is carried as {@link solid3} places it, its profile in the plane of its `sweep` (`w`: (u, v), `v`: (u, w), `u`: (v, w)) at the middle of its span, tapered to `zTip` along the first profile coordinate; a revolved one at the plane of its profile; a flat shape at the depth profile it was placed with. */
 export function shapeDepth(state: EvaluatedState, shape: Shape, viewpoint: PlanarViewpoint): number {
   const vec = (v: { readonly x: number; readonly y: number; readonly z: number }): Vec3 => [v.x, v.y, v.z];
   const frameOf = (id: Slug): Frame3 => {
     const f = state.bones[id]!.frame;
     return { o: vec(f.o), u: vec(f.u), v: vec(f.v), w: vec(f.w) };
   };
-  return state.bones[shape.bone] === undefined ? 0 : shapeDepthIn(state.asset, frameOf, shape, viewpoint);
+  if (state.bones[shape.bone] === undefined) return 0;
+  return shape.kind === "body" ? bodyDepth(state.asset, shape, volumeOf(state.asset, state.representation), posedFrames(state.asset, state.bones), viewpoint) : shapeDepthIn(state.asset, frameOf, shape, viewpoint);
 }
 
-/** 📤️ The rest-pose counterpart of {@link shapeDepth}: how near the shape is when every bone is at rest. */
-export function restShapeDepth(asset: Asset, shape: Shape, viewpoint: PlanarViewpoint): number {
+/** 📤️ The rest-pose counterpart of {@link shapeDepth}: how near the shape is when every bone is at rest; `representation` names the drawing the shape belongs to (a `body` shape is ranked by the solids of the volume of that scale). */
+export function restShapeDepth(asset: Asset, shape: Shape, viewpoint: PlanarViewpoint, representation: EvaluatedState["representation"]): number {
   const rest = restOf(asset);
-  return rest[shape.bone] === undefined ? 0 : shapeDepthIn(asset, (id) => rest[id]!.frame, shape, viewpoint);
+  if (rest[shape.bone] === undefined) return 0;
+  return shape.kind === "body" ? bodyDepth(asset, shape, volumeOf(asset, representation), restPosing(asset), viewpoint) : shapeDepthIn(asset, (id) => rest[id]!.frame, shape, viewpoint);
 }
 
-function shapeDepthIn(asset: Asset, frameOf: (id: Slug) => Frame3, shape: Shape, viewpoint: PlanarViewpoint): number {
+function shapeDepthIn(asset: Asset, frameOf: (id: Slug) => Frame3, shape: Exclude<Shape, { readonly kind: "body" }>, viewpoint: PlanarViewpoint): number {
   const now = frameOf(shape.bone);
   if (shape.kind === "member") {
     const [start, end] = memberSections(shape, frameOf);
@@ -804,12 +987,16 @@ export class SolidSweepError extends Error {
   }
 }
 
-function placeShape(asset: Asset, shape: Shape, world: Readonly<Record<Slug, Affine>>, viewpoint: PlanarViewpoint, identity: boolean, kin: Chain3 | undefined = undefined, twins: ReadonlyMap<string, readonly Shape[]> | undefined = undefined): EvaluatedShape {
+/** 🫙️ What a `body` shape is drawn from: the volume of the scale of its representation and the frames that pose the solids. */
+type Body = { readonly volume: AuthoredVolume | undefined; readonly posed: Posing };
+
+function placeShape(asset: Asset, shape: Shape, world: Readonly<Record<Slug, Affine>>, viewpoint: PlanarViewpoint, identity: boolean, kin: Chain3 | undefined = undefined, twins: ReadonlyMap<string, readonly Shape[]> | undefined = undefined, body: Body | undefined = undefined): EvaluatedShape {
   const matrix = world[shape.bone];
   if (matrix === undefined) throw new Error(`shape "${shape.id}" of asset "${asset.id}" is bound to unknown bone "${shape.bone}"`);
   const flat = flattenGeometry(shape);
   if (identity && shape.kind === "member") throw new MemberInPaperUnitsError(asset.id, shape.id);
   if (identity && shape.kind === "loft") throw new LoftInPaperUnitsError(asset.id, shape.id);
+  if (shape.kind === "body") return { shape, rings: identity ? ((): never => { throw new BodyShapeError(asset.id, shape.id, null); })() : body3(asset, shape, body?.volume, body?.posed ?? restPosing(asset), viewpoint), closed: true };
   if (identity) return { shape, rings: flat.rings, closed: flat.closed };
   if (shape.kind === "loft" && kin !== undefined) return { shape, rings: loft3(shape, kin, viewpoint), closed: true };
   if (shape.kind === "member" && kin !== undefined) {
@@ -822,7 +1009,7 @@ function placeShape(asset: Asset, shape: Shape, world: Readonly<Record<Slug, Aff
   }
   if (kin !== undefined && shape.solid !== undefined) return { shape, rings: solid3(shape.solid, flat.rings, kin, shape.bone, viewpoint, boneOf(asset, shape.bone).lengthM), closed: true };
   if (viewpoint === "elevation" || kin === undefined) return { shape, rings: flat.rings.map((ring) => ring.map((p) => apply(matrix, p.x, p.y))), closed: flat.closed };
-  return placeProjected(asset, shape, flat, kin, viewpoint, twins);
+  return placeProjected(asset, shape, flat, kin, viewpoint, twins, body?.volume);
 }
 
 function anchorOf(asset: Asset, id: Slug): Anchor {
@@ -1009,12 +1196,14 @@ export function sampleOf(asset: Asset, query: EvaluationQuery): Sample {
   return withRespiration(asset, query, sampleQuery(asset, query).sample).sample;
 }
 
-/** 📏 Projects authored solid profiles for geometric measurements, sharing one pair of rest and posed skeletons across all views. */
-export function solidDrawingProjector(asset: Asset, query: EvaluationQuery) {
+/** 📏 Projects authored solid profiles for geometric measurements, sharing one pair of rest and posed skeletons across all views; a `body` shape is projected from the solids of `volume`. */
+export function solidDrawingProjector(asset: Asset, query: EvaluationQuery, volume?: AuthoredVolume) {
   const sample = sampleOf(asset, query);
   const kin: Chain3 = { now: solveChain(asset.rig, sample.offsets, sample.root), rest: restOf(asset) };
   const lengths = new Map(asset.rig.bones.map(bone => [bone.id, bone.lengthM]));
+  let posed: Posing | undefined;
   return (shape: Shape, profile: readonly (readonly Point[])[], view: PlanarViewpoint): readonly (readonly Point[])[] => {
+    if (shape.kind === "body") return body3(asset, shape, volume, (posed ??= posedFrames(asset, framesOf(kin.now))), view);
     const solid = shape.solid;
     const length = lengths.get(shape.bone);
     if (shape.kind === "loft") return length === undefined || shape.weights?.some(joint => !lengths.has(joint.bone)) ? profile : loft3(shape, kin, view);
@@ -1056,6 +1245,7 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
     const tip = vec3([f.o[0] + f.u[0] * bone.lengthM, f.o[1] + f.u[1] * bone.lengthM, f.o[2] + f.u[2] * bone.lengthM]);
     bones[bone.id] = { id: bone.id, world: matrix, origin: apply(matrix, 0, 0), tip, frame: { o: vec3(f.o), u: vec3(f.u), v: vec3(f.v), w: vec3(f.w) }, angleRad: rotationRad(matrix), offset: effective };
   }
+  const body: Body = { volume: volumeOf(asset, geometry.representation), posed: posedFrames(asset, bones) };
   let twins: Map<string, Shape[]> | undefined;
   const projection = (view: "front" | "plan"): EvaluatedShape[] => {
     if (twins === undefined) {
@@ -1066,9 +1256,9 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
         if (shape.role !== "ground") twins.set(`* ${shape.bone}`, [...(twins.get(`* ${shape.bone}`) ?? []), shape]);
       }
     }
-    return geometry[view].map(shape => placeShape(asset, shape, world, view, geometry.paper, kin, twins));
+    return geometry[view].map(shape => placeShape(asset, shape, world, view, geometry.paper, kin, twins, body));
   };
-  const elevation = geometry.elevation.map(shape => placeShape(asset, shape, world, "elevation", geometry.paper, kin));
+  const elevation = geometry.elevation.map(shape => placeShape(asset, shape, world, "elevation", geometry.paper, kin, undefined, body));
   let front = eager ? projection("front") : undefined;
   let plan = eager ? projection("plan") : undefined;
   const shapes: EvaluatedState["shapes"] = {

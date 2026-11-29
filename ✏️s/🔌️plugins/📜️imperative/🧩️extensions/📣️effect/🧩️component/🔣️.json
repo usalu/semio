@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "imperative-extension-effect",
-    "label": "Imperative Effect",
+    "label": {
+      "native": {
+        "en": "Imperative Effect",
+        "de": "Imperativ Effekt"
+      },
+      "reuse": {
+        "en": "Imperative Effect",
+        "de": "Imperativ Effekt"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

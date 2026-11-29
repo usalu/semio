@@ -334,10 +334,9 @@ mod tests {
     #[test]
     fn the_check_warns_for_a_flexible_diaphragm_with_a_stiffness_remedy() {
         let set = walls(1.0e5, [10_000.0, 90_000.0], [6.0, 6.0]);
-        let ids = |checks: &[CheckResult]| checks.iter().map(|c| c.id.as_str()).collect::<Vec<_>>();
         let checks = diaphragm_checks(AnnexChoice::De, &set);
-        assert_eq!(ids(&checks), ["en1996.9.3.diaphragm.x"]);
-        let class = &checks[0];
+        let [class] = checks.as_slice() else { panic!("expected one diaphragm check, got {}", checks.len()) };
+        assert_eq!(class.id, "en1996.9.3.diaphragm.x");
         assert!(class.utilization > 1.0 && class.status != CheckStatus::Fail && class.remedies.len() == 1);
         let stiff = walls(1.0e12, [50_000.0, 50_000.0], [6.0, 6.0]);
         assert!(diaphragm_checks(AnnexChoice::De, &stiff).iter().all(|c| c.status != CheckStatus::Fail && c.utilization <= 1.0));

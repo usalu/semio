@@ -103,6 +103,15 @@
   ],
   "statechart": [
     {
+      "id": "opening and accepting an untouched value outside its editing limits preserves it",
+      "handle": "length",
+      "start": { "state": "hover", "s": 12 },
+      "events": [
+        { "type": "commit", "expect": { "state": "dragging", "s": 12, "entry": "12", "effect": "preview", "writes": { "beams[id=a].length": 12 } } },
+        { "type": "commit", "expect": { "state": "hover", "s": 12, "effect": "cleared" } }
+      ]
+    },
+    {
       "id": "an arrow nudges by the schema step, Shift by ten steps and Alt by a tenth",
       "handle": "length",
       "start": { "state": "hover", "s": 2.5 },

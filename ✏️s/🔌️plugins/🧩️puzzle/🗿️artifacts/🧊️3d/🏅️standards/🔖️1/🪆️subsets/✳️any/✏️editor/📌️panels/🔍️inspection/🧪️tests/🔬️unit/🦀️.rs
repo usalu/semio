@@ -100,6 +100,7 @@
 
     #[test]
     fn leftover_browser_shaped_snapshot_wires_namespaced_object_fields_and_lock_row() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (scene, mut interaction) = scene(&["seed-left-001".into()]);
         interaction.granularity.clear();
         let node = unhosted_body(&scene, &interaction);
@@ -120,6 +121,7 @@
 
     #[test]
     fn leftover_ids_overlay_when_vortex_selection_empty_wires_object_fields_and_lock_row() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (scene, mut interaction) = scene(&["seed-left-001".into()]);
         interaction.granularity.clear();
         interaction.selected = vec!["seed-left-001".into()];
@@ -141,6 +143,7 @@
 
     #[test]
     fn leftover_vortex_granularity_unresolved_falls_back_to_object_fields() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (scene, mut interaction) = scene(&["seed-left-001".into()]);
         interaction.granularity = PUZZLE3D_GRANULARITY_VORTEX.into();
         let node = unhosted_body(&scene, &interaction);
@@ -155,6 +158,7 @@
 
     #[test]
     fn leftover_selected_vortex_uuid_falls_through_to_object_fields() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (mut scene, mut interaction) = scene(&["seed-left-001".into()]);
         scene.scene_snapshot.objects[0].vortices.push(Puzzle3dVortex { label: None,
             id: "5de35caa-0f02-43d7-ae74-aa730efd3386".into(),
@@ -179,6 +183,7 @@
 
     #[test]
     fn leftover_ids_name_object_empty_persist_vortex_paints_object_fields_and_lock_row() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (scene, mut interaction) = scene(&["seed-left-001".into()]);
         interaction.granularity.clear();
         interaction.selected = vec!["seed-left-001".into()];
@@ -199,6 +204,7 @@
     /// `IDS_ROWS` and closed with a `+N` whose `setPanelPage` cursor died with the command.
     #[test]
     fn a_wide_selection_stamps_every_id_and_materialises_only_its_window() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let ids: Vec<String> = (0..120).map(|index| format!("object-{index}")).collect();
         let (scene, interaction) = scene(&ids);
         let view = hosted(vec![request(IDS_SECTION, Some(true), 0, 8)]);
@@ -216,6 +222,7 @@
     /// 🪟️ Collapsed, the id list costs one stamped `total` and no row at all.
     #[test]
     fn a_closed_id_section_stamps_its_total_and_materialises_no_child() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let ids: Vec<String> = (0..40).map(|index| format!("object-{index}")).collect();
         let (scene, interaction) = scene(&ids);
         let view = hosted(vec![request(IDS_SECTION, Some(false), 0, 64)]);
@@ -229,6 +236,7 @@
     /// never renumbered by the offset the way the old `ids.{index}` keys were.
     #[test]
     fn a_tree_window_request_materialises_exactly_its_slice_of_the_id_list() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let ids: Vec<String> = (0..90).map(|index| format!("object-{index}")).collect();
         let (scene, interaction) = scene(&ids);
         let view = hosted(vec![request(IDS_SECTION, Some(true), 60, 3)]);
@@ -243,6 +251,7 @@
     /// (a vortex) gets no ids section, so the inspector never shows an empty header.
     #[test]
     fn the_ids_section_appears_only_when_the_selection_names_ids() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let (one_scene, one_interaction) = scene(&["object-0".into()]);
         let tree = tree_of(&json_of(unhosted_body(&one_scene, &one_interaction)));
         assert_eq!(window_of(node_at(&tree, IDS_SECTION).expect("the ids section")), (1, 0), "{tree}");

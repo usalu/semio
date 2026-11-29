@@ -33,7 +33,7 @@ type Operation="serve"|"status"|"gc"|"rotate"|"evidence";
 const LANGUAGES=texts.languages as readonly RemoteCacheLanguageV1[],
  OPTIONS:Readonly<Record<Operation,Readonly<{valued:readonly string[];plain:readonly string[]}>>>={
   serve:{valued:["--port","--host","--directory","--max-bytes","--grace-seconds","--tls-certificate","--tls-key","--lang","--mirror-directory","--staleness"],plain:["--read-only","--no-mirror"]},
-  status:{valued:["--directory","--lang"],plain:[]},
+  status:{valued:["--directory","--lang"],plain:["--text"]},
   gc:{valued:["--directory","--max-bytes","--grace-seconds","--current-keys","--lang"],plain:["--dry-run","--json"]},
   rotate:{valued:["--lang"],plain:[]},
   evidence:{valued:["--lang"],plain:[]}
@@ -222,7 +222,58 @@ export async function remoteCacheStatusV1(args:readonly string[],context:RemoteC
  const status={version:1,configured:true,contract,effectiveUpload:remoteCacheEffectiveUploadV1(contract),token:{environment:contract.auth.tokenEnvironment,present:token!==undefined},renderings,probes,server,serverFault,divergenceHours,store,
   resolution:{endpointFrom:resolved.endpointFrom,tokenFrom:resolved.tokenFrom,instanceFrom:resolved.instanceFrom,instanceRefused:resolved.instanceRefused,factsGeneration:resolved.generation,factsState:found.refresh?.state??"none"},
   remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised:probes.length>0&&probes.every(probe=>probe.authorized),entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolved.generation}};
- requireRemoteCacheShapeV1("Status",status,"Closed remote cache status required");return status;
+ requireRemoteCacheShapeV1("Status",status,"Closed remote cache status required");
+ if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--lang"],context.environment))for(const line of remoteCacheStatusTextV1(language,server))context.write(line);
+ return status;
+}
+
+/** 🧾️ The retention numbers of the server in words, one line each, in one language: the puts of the window and the share still stored (the number that exposes a cache that forgets), the drops by reason with the median age at drop, what the budget funds against the target, the blobs counted once because the unit cache holds them too, a warning when the retained share is below `warnBelowPercent` and a warning when the budget funds fewer hours than the minimum age (the store then evicts entries below the minimum age and still accepts writes). A server that reports no numbers yet says so. */
+export function remoteCacheStatusTextV1(language:RemoteCacheLanguageV1,server:RemoteCacheServerStatusV1|null,warnBelowPercent:number=readRemoteCachePolicyV1().server.retention.warnBelowPercent):readonly string[]{
+ const row=server?.retained,t=(key:string,variables:Readonly<Record<string,string|number>>={})=>remoteCacheTextV1(language,key,variables);
+ if(row===undefined)return [t("status.text.none")];
+ const share=row.presentShare===null?null:Math.round(row.presentShare*1000)/10,reasons=Object.entries(row.drops).filter(([,count])=>count>0).map(([reason,count])=>`${reason} ${count}`).join(", ")||t("status.text.nothing"),hour=Math.round(row.windowSeconds/3600);
+ const lines=[t("status.text.puts",{hours:hour,puts:row.puts,bytes:formatRemoteCacheBytesV1(row.putBytes),present:row.present,share:share===null?"-":share}),t("status.text.drops",{reasons,age:row.medianAgeMilliseconds===null?"-":`${Math.round(row.medianAgeMilliseconds/360000)/10} h`}),t("status.text.funded",{funded:row.fundedHours===null?"-":Math.round(row.fundedHours*10)/10,target:row.targetHours,rate:formatRemoteCacheBytesV1(row.bytesPerHour),need:formatRemoteCacheBytesV1(row.needBytes),bound:row.boundBytes===null?"-":formatRemoteCacheBytesV1(row.boundBytes)})];
+ if(server?.blobs?.heldSharedBytes!==undefined)lines.push(t("status.text.shared",{bytes:formatRemoteCacheBytesV1(server.blobs.heldSharedBytes)}));
+ if(share!==null&&share<warnBelowPercent)lines.push(t("status.text.warn",{share,threshold:warnBelowPercent}));
+ if(row.fundedBelowMinimum)lines.push(t("status.text.unfunded",{funded:row.fundedHours===null?"-":Math.round(row.fundedHours*10)/10,minimum:Math.round(row.minimumAgeSeconds/360)/10}));
+ return lines;
+}
+
+/** 🔎️ What `repo cache verify --remote` found in the action results on disk: how many were checked, how many have all their blobs (`intact`), some of them (`partial`) or none (`dangling`), how many a repair dropped, and the first examples. */
+export type RemoteCacheVerifyReportV1=Readonly<{version:1;directory:string;checked:number;intact:number;partial:number;dangling:number;repaired:number;cancelled:boolean;examples:readonly string[]}>;
+
+/** 📍️ Where the cache directory of this machine is: the one asked for, else the fleet area of the group store on the machine that serves the group, else the directory of the policy. */
+export async function remoteCacheDirectoryV1(root:string,requested?:string):Promise<string>{
+ const policy=readRemoteCachePolicyV1().server,machine=readFleetMachineV1(root),grouped=machine!==undefined&&machine.storeRoot!==undefined&&machine.originId===`${machine.group}-server`;
+ const{cacheAreaHomeV1}=await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts");
+ return requested!==undefined?where(root,requested):grouped?cacheAreaHomeV1(root,policy.fleetArea).directory:where(root,policy.directory);
+}
+
+/** 🔎️ Checks every action result of the cache directory against the host blob store, reading the files on disk and never asking the server (a GET of a damaged entry makes the server drop it, so a probe through it would destroy the evidence); with `repair` it drops the partial and dangling ones (nothing but the entry goes; the blobs left are the host store's to reclaim). Progress is published every 1000 entries and cancelling stops at the next entry. */
+export async function verifyRemoteCacheV1(context:Pick<RemoteCacheCommandContextV1,"root"|"environment"|"signal"|"progress">,options:Readonly<{repair:boolean;directory?:string}>):Promise<RemoteCacheVerifyReportV1>{
+ const directory=await remoteCacheDirectoryV1(context.root,options.directory),root=join(directory,"v1");
+ const{createCasStoreV1,casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts"),{readRemoteCacheReferencesV1,readRemoteCacheTreeBytesV1}=await import("../🏷️retention/🟦️.ts"),{parseRemoteCacheActionResultV1}=await import("../🔬️action-result/🟦️.ts"),{removeRemoteCacheEntryV1}=await import("../🧹️collector/🟦️.ts"),host=createCasStoreV1({root:casRootV1(context.environment)});
+ const scanned=await scanRemoteCacheDirectoryV1(root,{signal:context.signal}).catch(error=>{if(context.signal.aborted)return undefined;throw error;}),examples:string[]=[],tally={checked:0,intact:0,partial:0,dangling:0,repaired:0};
+ if(scanned===undefined)return {version:1,directory,...tally,cancelled:true,examples};
+ const index=scanned,keys=[...index.keys()].filter(key=>key.split("/")[1]==="ac").sort();
+ for(const key of keys){
+  if(context.signal.aborted)return {version:1,directory,...tally,cancelled:true,examples};
+  const refs=await readRemoteCacheReferencesV1(join(root,...key.split("/")),"ac",parseRemoteCacheActionResultV1,async tree=>{const leaf=await host.get(tree.hash);return leaf?.size===tree.size?readRemoteCacheTreeBytesV1(leaf.path,tree.size):undefined;});
+  tally.checked++;
+  if(tally.checked%1000===0)await context.progress("remote-cache:verify");
+  const present=refs.length===0?[]:await host.has([...refs]),have=present.filter(Boolean).length;
+  if(refs.length===0||have===refs.length){tally.intact++;continue;}
+  if(have===0)tally.dangling++;else tally.partial++;
+  if(examples.length<10)examples.push(key);
+  if(options.repair&&await removeRemoteCacheEntryV1(root,{key,size:index.get(key)!.size,reason:"dangling"})==="removed")tally.repaired++;
+ }
+ return {version:1,directory,...tally,cancelled:false,examples};
+}
+
+/** 🔎️ The lines of a verify report in one language, ending with the numbers and listing the damaged examples. */
+export function remoteCacheVerifyTextV1(language:RemoteCacheLanguageV1,report:RemoteCacheVerifyReportV1):readonly string[]{
+ const t=(key:string,variables:Readonly<Record<string,string|number>>={})=>remoteCacheTextV1(language,key,variables);
+ return [t("verify.title",{checked:report.checked,directory:report.directory}),t("verify.summary",{intact:report.intact,partial:report.partial,dangling:report.dangling,repaired:report.repaired}),...report.examples.map(key=>t("verify.example",{key})),...report.cancelled?[t("verify.cancelled")]:[]];
 }
 
 /** 🔄️ Rotates the signing keys of this machine: new keys for every role (the origin key stays, so servers keep recognising the machine), published to the machine's own directory of the group store at once. Servers pick the new registration up within seconds; requests signed with an old key are refused from then on. Run it on any machine whose keys may have leaked; to cut a machine off for good, retire its origin instead. */

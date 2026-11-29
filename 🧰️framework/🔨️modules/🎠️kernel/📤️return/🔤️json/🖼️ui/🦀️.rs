@@ -809,6 +809,8 @@ pub struct RowAction {
     pub disabled: bool,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<Label>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pressed: Option<bool>,
 }
 }
 semio_framework_value::native_json_codec!{

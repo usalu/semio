@@ -38,8 +38,6 @@ pub use original_genesis::{RasterNativeRegistration,RasterInstanceDeclarations};
 #[path="🎟️resource-policy/🦀️.rs"]
 mod resource_policy;
 pub use resource_policy::raster_mounted_owner_policy;
-#[path = "🌉️wasm/🦀️.rs"]
-pub mod wasm;
 //#endregion 🪢️TaxonomyMounts
 
 pub use app::*;

@@ -11,12 +11,12 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactE
 import { FORCE_QUANTITIES, SCALE_PRESETS, THERMAL_QUANTITIES, VIEWS, axonometricCamera, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
 import type { Asset, AuthoredRepresentation, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowField, ItemValue, StructuralResult, ThermalField, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
-import { ALL_FLOW_LAYERS, flowConditionsOf, flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
+import { flowConditionsOf, flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import type { ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useBreakpoint } from "../🥞️levels/🟦️.tsx";
 import { useArchive } from "../🧭️context/🟦️.tsx";
-import { Bar, Button, ButtonGroup, CheckField, Cell, Column, Group, Note, Notice, NumberField, Segmented, SelectField, Tag, cn } from "../🪟️chrome/🟦️.tsx";
+import { Bar, Button, ButtonGroup, CheckField, Cell, Column, Group, Note, Notice, NumberField, ScrollPane, Segmented, SelectField, Tag } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { Transport } from "../⏯️transport/🟦️.tsx";
 import { scaleChoices } from "../🧊️spatial/🟦️.ts";
@@ -31,7 +31,7 @@ import { FIGURE_CHOICES, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, isDrawn, resolveFig
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
 import { ThreeViewSheet } from "../🔭️viewpoints/🪟️sheet/🟦️.tsx";
-import { AirControls } from "./🌬️air/🟦️.tsx";
+import { FlowControls } from "./🌬️air/🟦️.tsx";
 import { RangeControl } from "./📏️range/🟦️.tsx";
 import { GROUND_COLOURS, Stage } from "./🗺️stage/🟦️.tsx";
 import { Inspector, Legends, type Inspected } from "./🧾️reading/🟦️.tsx";
@@ -166,11 +166,16 @@ export function Viewer(props: ViewerProps): ReactElement {
   const zoomText = viewer.zoom === "fit" ? t("viewer.zoomFit") : `${Math.round(viewer.zoom * 100)} %`;
   const printSize = viewer.zoom === 1;
   const reference100 = asset.dimensions.heightM * mmPerMetre({ denominator: viewer.scale });
-  const customScale = !(SCALE_PRESETS as readonly number[]).includes(viewer.scale);
+  const [editingScale, setEditingScale] = useState<number | null>(null);
+  const customScale = editingScale === viewer.scale || !(SCALE_PRESETS as readonly number[]).includes(viewer.scale);
   const authored = useMemo(() => {
     const candidates = Object.values(asset.representations).filter((rep): rep is AuthoredRepresentation => rep.status === "authored");
     return candidates.find((rep) => rep.denominator === viewer.scale) ?? candidates.find((rep) => rep.validRange.minDenominator <= viewer.scale && viewer.scale <= rep.validRange.maxDenominator);
   }, [asset, viewer.scale]);
+  const chooseScale = (scale: number): void => {
+    setEditingScale(scale < 0 ? viewer.scale : null);
+    if (scale > 0) onChange({ scale }, true);
+  };
   const viewpointName = (viewpoint: ViewpointKey): string => {
     if (viewpoint === "model" || viewpoint === "axonometric") return VIEWPOINT_NAMES[viewpoint][language];
     const section = sectionOf(authored, viewpoint);
@@ -183,7 +188,7 @@ export function Viewer(props: ViewerProps): ReactElement {
   const reasons = useMemo(() => new Map(scaleChoices(asset, language).flatMap((choice) => (choice.available ? [] : [[choice.scale, t("model.scaleUnavailable", { scale: choice.scale, reason: choice.reason })] as const]))), [asset, language]);
   const patch = (next: Partial<ViewerState>, replace = true): void => onChange(next, replace);
   return (
-    <Bar below="tablet" data-viewer="" className="items-stretch">
+    <Bar below="tablet" data-viewer="" data-staffage-scroll-parent="" className="items-stretch">
       <Column className="min-w-0 flex-1">
         <Bar>
           <Cell className="flex-1 items-center text-xs">
@@ -217,7 +222,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
             <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
-              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} onScale={(scale) => patch({ scale })} onView={(view) => patch({ view })} background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} live />
+              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} onScale={chooseScale} onView={(view) => patch({ view })} background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} live />
             </FigureBoundary>
           </div>
         ) : (
@@ -293,38 +298,39 @@ export function Viewer(props: ViewerProps): ReactElement {
         {model ? (analytic ? <Notice kind="info" compact title={t("model.analyticNote")} /> : null) : <Inspector inspected={inspected} language={language} hasValues={hasValues} asset={asset} />}
         {model ? (flowScene === null ? null : <Legends scene={null} legends={flowScene} language={language} patterns={false} />) : <Legends scene={scene} {...(flowScene === null || scene === null ? {} : { legends: [...scene.legends, ...flowScene] })} language={language} patterns={viewer.patterns} />}
       </Column>
-      <Column as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className="w-full lg:w-[21rem] lg:shrink-0">
-        <Segmented label={t("viewer.view")} value={viewer.view} onChange={(view) => patch({ view })} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language], title: VIEW_NAMES[view][language] }))} />
-        <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
-        <Segmented label={t("viewer.scale")} value={customScale ? -1 : viewer.scale} onChange={(scale) => scale > 0 && patch({ scale })} options={[...SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}`, ...(model && reasons.has(scale) ? { unavailable: reasons.get(scale)! } : {}) })), { value: -1, label: t("viewer.scaleCustom"), title: t("viewer.scaleCustomHelp") }]} />
-        <Bar>
-          <NumberField label={t("viewer.scaleDenominator")} unit={t("viewer.scaleUnit")} min={1} max={100000} value={viewer.scale} onChange={(scale) => scale !== null && scale >= 1 && patch({ scale })} />
-        </Bar>
-        <Bar>
-          <SelectField label={t("viewer.selection")} value={selectionKey(viewer.selection)} options={poseOptions} onChange={(key) => patch({ selection: keyToSelection(key), timeS: null, pan: viewer.pan })} />
-        </Bar>
-        <Segmented label={t("viewer.background")} value={viewer.background} onChange={(background) => patch({ background })} options={[{ value: "auto", label: t("viewer.background.auto") }, { value: "dark", label: t("viewer.background.dark") }, { value: "light", label: t("viewer.background.light") }, { value: "paper", label: t("viewer.background.paper") }, { value: "transparent", label: t("viewer.background.transparent") }]} />
-        <Segmented label={t("viewer.theme")} value={viewer.theme} onChange={(next) => patch({ theme: next })} options={[{ value: "auto", label: t("viewer.theme.auto") }, { value: "light", label: t("viewer.theme.light") }, { value: "dark", label: t("viewer.theme.dark") }]} />
-        <Group stacked legend={t("viewer.analytics")} className={cn(!analytic && "opacity-70")}>
-          {!analytic ? <Note className="text-[0.65rem]">{t("viewer.analyticsOnly")}</Note> : null}
-          <Bar><SelectField label={t("viewer.thermalQuantity")} value={viewer.thermalQuantity} disabled={viewer.view !== "thermal"} onChange={(thermalQuantity) => patch({ thermalQuantity })} options={THERMAL_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.thermal.${quantity}`) }))} /></Bar>
-          <Bar><SelectField label={t("viewer.forceQuantity")} value={viewer.forceQuantity} disabled={viewer.view !== "forces"} onChange={(forceQuantity) => patch({ forceQuantity })} options={FORCE_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.force.${quantity}`) }))} /></Bar>
-          <RangeControl range={viewer.range} {...(scene?.legends[0] === undefined ? {} : { legend: scene.legends[0] })} onChange={(range) => patch({ range })} />
-          <Bar><CheckField label={t("viewer.patterns")} checked={viewer.patterns} onChange={(patterns) => patch({ patterns })} /></Bar>
-          <Group stacked legend={t("viewer.diagrams")}>
-            {(["axial", "shear", "moment", "freeBody"] as const).map((key) => (
-              <CheckField key={key} label={t(`viewer.diagram.${key}`)} checked={viewer.diagrams[key]} onChange={(checked) => patch({ diagrams: { ...viewer.diagrams, [key]: checked } })} />
-            ))}
-          </Group>
-        </Group>
-        <Group stacked legend={t("flow.layers")} className={cn(viewer.view !== "thermal" && "opacity-70")}>
-          <Note className="text-[0.65rem]">{t(viewer.view !== "thermal" ? "flow.onlyThermal" : flowable ? "flow.help" : "flow.none")}</Note>
-          {ALL_FLOW_LAYERS.map((layer) => (
-            <CheckField key={layer} label={t(`flow.layer.${layer}`)} checked={viewer.flow.includes(layer)} disabled={!flowable} onChange={(checked) => patch({ flow: ALL_FLOW_LAYERS.filter((candidate) => (candidate === layer ? checked : viewer.flow.includes(candidate))) })} />
-          ))}
-        </Group>
-        <AirControls asset={asset} air={{ preset: viewer.preset, environment: viewer.environment, flowSettings: viewer.flowSettings, flowDetail: viewer.flowDetail }} onChange={(next) => patch(next)} t={t} language={language} thermal={viewer.view === "thermal"} flowable={flowable} dial={{ view: dialView, name: viewer.viewpoint === "model" && !all ? t(`model.camera.${viewer.camera}`) : viewpointName(all ? planarFocus : viewer.viewpoint) }} open={phone ? { environment: false, wind: false } : {}} />
-      </Column>
+      <ScrollPane as="form" data-shared-border-cell="" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className="w-full min-w-0 lg:w-[21rem] lg:shrink-0 lg:self-start lg:max-h-[75dvh] lg:overflow-y-auto">
+        <Column>
+          <Segmented label={t("viewer.view")} value={viewer.view} onChange={(view) => patch({ view })} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language], title: VIEW_NAMES[view][language] }))} />
+          <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
+          <Segmented label={t("viewer.scale")} value={customScale ? -1 : viewer.scale} onChange={chooseScale} options={[...SCALE_PRESETS.map((scale) => ({ value: scale as number, label: `1:${scale}`, ...(model && reasons.has(scale) ? { unavailable: reasons.get(scale)! } : {}) })), { value: -1, label: t("viewer.scaleCustom"), title: t("viewer.scaleCustomHelp") }]} />
+          {customScale ? <Bar>
+            <NumberField label={t("viewer.scaleDenominator")} unit={t("viewer.scaleUnit")} min={1} max={100000} value={viewer.scale} onChange={(scale) => { if (scale !== null) { setEditingScale(scale); patch({ scale }); } }} />
+          </Bar> : null}
+          <Bar>
+            <SelectField label={t("viewer.selection")} value={selectionKey(viewer.selection)} options={poseOptions} onChange={(key) => patch({ selection: keyToSelection(key), timeS: null, pan: viewer.pan })} />
+          </Bar>
+          <Segmented label={t("viewer.background")} value={viewer.background} onChange={(background) => patch({ background })} options={[{ value: "auto", label: t("viewer.background.auto") }, { value: "dark", label: t("viewer.background.dark") }, { value: "light", label: t("viewer.background.light") }, { value: "paper", label: t("viewer.background.paper") }, { value: "transparent", label: t("viewer.background.transparent") }]} />
+          {analytic ? (
+            <Group stacked legend={t("viewer.analytics")}>
+              <Segmented label={t("viewer.theme")} value={viewer.theme} onChange={(next) => patch({ theme: next })} options={[{ value: "auto", label: t("viewer.theme.auto") }, { value: "light", label: t("viewer.theme.light") }, { value: "dark", label: t("viewer.theme.dark") }]} />
+              {viewer.view === "thermal" ? <Bar><SelectField label={t("viewer.thermalQuantity")} value={viewer.thermalQuantity} onChange={(thermalQuantity) => patch({ thermalQuantity })} options={THERMAL_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.thermal.${quantity}`) }))} /></Bar> : null}
+              {viewer.view === "forces" ? <Bar><SelectField label={t("viewer.forceQuantity")} value={viewer.forceQuantity} onChange={(forceQuantity) => patch({ forceQuantity })} options={FORCE_QUANTITIES.map((quantity) => ({ value: quantity, label: t(`viewer.force.${quantity}`) }))} /></Bar> : null}
+              <RangeControl range={viewer.range} {...(scene?.legends[0] === undefined ? {} : { legend: scene.legends[0] })} onChange={(range) => patch({ range })} />
+              <Bar><CheckField label={t("viewer.patterns")} checked={viewer.patterns} onChange={(patterns) => patch({ patterns })} /></Bar>
+              {viewer.view === "thermal" ? null : (
+                <Group stacked legend={t("viewer.diagrams")}>
+                  {(viewer.view === "forces" ? ["axial", "shear", "freeBody"] as const : ["moment"] as const).map((key) => (
+                    <CheckField key={key} label={t(`viewer.diagram.${key}`)} checked={viewer.diagrams[key]} onChange={(checked) => patch({ diagrams: { ...viewer.diagrams, [key]: checked } })} />
+                  ))}
+                </Group>
+              )}
+            </Group>
+          ) : null}
+          {viewer.view === "thermal" ? (
+            <FlowControls asset={asset} air={viewer} onChange={(next) => patch(next)} t={t} language={language} thermal flowable={flowable} dial={{ view: dialView, name: viewer.viewpoint === "model" && !all ? t(`model.camera.${viewer.camera}`) : viewpointName(all ? planarFocus : viewer.viewpoint) }} open={{ environment: false, wind: false }} />
+          ) : null}
+        </Column>
+      </ScrollPane>
     </Bar>
   );
 }

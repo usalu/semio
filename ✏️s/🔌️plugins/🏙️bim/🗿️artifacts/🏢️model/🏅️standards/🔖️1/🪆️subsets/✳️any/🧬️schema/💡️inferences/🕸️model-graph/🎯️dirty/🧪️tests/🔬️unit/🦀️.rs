@@ -105,8 +105,9 @@ fn entry(tag: &str, row: &Value) -> Value {
 fn between(base: &ModelSnapshot, other: &ModelSnapshot) -> ModelDiff {
     let (before, after) = (json_of(base), json_of(other));
     let mut diff = serde_json::Map::new();
-    for (collection, rows) in after.as_object().into_iter().flatten().filter(|(name, _)| name.as_str() != "project") {
-        let (old, new) = (before[collection].as_object().cloned().unwrap_or_default(), rows.as_object().cloned().unwrap_or_default());
+    let names: std::collections::BTreeSet<&String> = before.as_object().into_iter().chain(after.as_object()).flat_map(|collections| collections.keys()).filter(|name| name.as_str() != "project").collect();
+    for collection in names {
+        let (old, new) = (before[collection].as_object().cloned().unwrap_or_default(), after[collection].as_object().cloned().unwrap_or_default());
         let mut delta = serde_json::Map::new();
         old.keys().filter(|id| !new.contains_key(*id)).for_each(|id| {
             delta.insert(id.clone(), serde_json::json!({ "entry": "Deleted" }));
@@ -119,7 +120,7 @@ fn between(base: &ModelSnapshot, other: &ModelSnapshot) -> ModelDiff {
             };
         }
         if !delta.is_empty() {
-            diff.insert(collection.clone(), Value::Object(delta));
+            diff.insert(collection.to_string(), Value::Object(delta));
         }
     }
     from_json_str(&Value::Object(diff).to_string(), JsonMemberPolicy::Reject).expect("the delta decodes")
@@ -147,6 +148,18 @@ fn a_node_whose_dependency_a_diff_changed_is_always_reported_touched() {
     assert!(checked > 1_000, "the law was exercised on {checked} (node, edit) pairs");
 }
 
+/// ⚡️ The fresh inference of every variant of one window, made on all cores: the references are independent, only the session replay is sequential.
+fn fresh_of(window: &[(String, ModelSnapshot)]) -> Vec<Option<ModelInference>> {
+    let width = std::thread::available_parallelism().map_or(1, usize::from);
+    let part = window.len().div_ceil(width).max(1);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = window.chunks(part).map(|rows| scope.spawn(move || rows.iter().map(|(_, variant)| ModelInference::infer(variant).ok()).collect::<Vec<_>>())).collect();
+        workers.into_iter().flat_map(|worker| worker.join().expect("a fresh inference does not panic")).collect()
+    })
+}
+
+const WINDOW: usize = 64;
+
 #[test]
 fn an_incremental_update_equals_a_fresh_inference_after_every_row_edit_and_back() {
     for (name, text) in *EQUALITY {
@@ -157,11 +170,15 @@ fn an_incremental_update_equals_a_fresh_inference_after_every_row_edit_and_back(
         session.update(&base, &ModelDiff::default());
         assert_eq!(session.inference(), &fresh_base, "{name}: the first update");
         let mut served = 0;
-        for (what, variant) in variants(&json) {
-            let Ok(fresh) = ModelInference::infer(&variant) else { continue };
-            assert_eq!(session.update(&variant, &between(&base, &variant)), &fresh, "{name}: {what}");
-            served += session.report().carried;
-            assert_eq!(session.update(&base, &between(&variant, &base)), &fresh_base, "{name}: {what}, undone");
+        let all = variants(&json);
+        for window in all.chunks(WINDOW) {
+            for ((what, variant), fresh) in window.iter().zip(fresh_of(window)) {
+                let Some(fresh) = fresh else { continue };
+                let updated = session.update(variant, &between(&base, variant)).clone();
+                assert_eq!(updated, fresh, "{name}: {what}");
+                served += session.report().carried;
+                assert_eq!(session.update(&base, &between(variant, &base)), &fresh_base, "{name}: {what}, undone");
+            }
         }
         assert!(served > 0, "{name}: the updates carried nodes instead of walking them");
     }

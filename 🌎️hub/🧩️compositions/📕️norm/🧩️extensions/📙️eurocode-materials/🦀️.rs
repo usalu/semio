@@ -1,6 +1,7 @@
 //! 📙️ Norm Eurocode Materials plugin — Eurocode timber, masonry and aluminium structures (EN 1995, EN 1996, EN 1999).
 
 #![allow(async_fn_in_trait)]
+#![recursion_limit = "256"]
 
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};

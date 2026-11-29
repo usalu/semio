@@ -3,6 +3,7 @@
  * @see ../../🔌️vite-plugins/🚀️activation-vite-plugin/🏭️runtime/🟦️.ts */
 import { createHash, randomUUID } from "node:crypto";
 import { constants as fsConstants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cp } from "node:fs/promises";
 import { createServer } from "node:net";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
@@ -10,6 +11,7 @@ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬�
 import { processPidExistsV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
 import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
+import { activationComponentDigestV1 } from "../🔖️identity/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The closed layout policy of every instance. */
@@ -111,34 +113,65 @@ export function serveInstanceRootsV1(workspace: string, profile: BrowserProductM
   return Object.freeze({ moduleRoot: at(SERVE_INSTANCE_POLICY_V1.modules), activationRoot: at(SERVE_INSTANCE_POLICY_V1.activation), extensionsRoot: at(SERVE_INSTANCE_POLICY_V1.extensions) });
 }
 
-const bridgeDigest = (directory: string): string => createHash("sha256").update(readFileSync(join(directory, MODULE_BRIDGE_FILE))).digest("hex");
+function replaceDirectory(stage: string, destination: string, publish?: () => void): void {
+  const retired = `${destination}.${randomUUID().slice(0, 8)}.retired`;
+  const replacing = existsSync(destination);
+  if (replacing) renameSync(destination, retired);
+  try {
+    renameSync(stage, destination);
+    try { publish?.(); }
+    catch (error) { renameSync(destination, stage); throw error; }
+  } catch (error) {
+    if (replacing) renameSync(retired, destination);
+    throw error;
+  }
+  if (replacing) rmSync(retired, { recursive: true, force: true });
+}
 
 function swapIn(source: string, destination: string): void {
-  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`, retired = `${destination}.${randomUUID().slice(0, 8)}.retired`;
+  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`;
   try {
     cpSync(source, stage, { recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true });
-    if (existsSync(destination)) renameSync(destination, retired);
-    renameSync(stage, destination);
-  } finally { rmSync(stage, { recursive: true, force: true }); rmSync(retired, { recursive: true, force: true }); }
+    replaceDirectory(stage, destination);
+  } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 
 /** 🔁️ Stages one built component into one instance: its module directory is cloned copy-on-write and swapped in atomically, and only that component's receipt row changes, so the instance's activation watcher reloads exactly that component. Unchanged bytes stage nothing. */
-export function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number }>): ServeInstanceStageV1 {
-  const source = join(input.sourceModuleRoot, input.directoryName), artifactSha256 = bridgeDigest(source);
-  const receiptPath = join(layout.activation, ACTIVATION_RECEIPT_FILE), previous: ActivationReceipt | undefined = existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
-  const row = previous?.plugins.find(candidate => candidate.pluginId === input.pluginId);
-  if (row?.artifactSha256 === artifactSha256 && existsSync(join(layout.modules, input.directoryName, MODULE_BRIDGE_FILE))) return { pluginId: input.pluginId, changed: false, artifactSha256 };
+export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number; signal?: AbortSignal }>): Promise<ServeInstanceStageV1> {
+  const { pluginId, directoryName, signal } = input;
+  const source = join(input.sourceModuleRoot, directoryName), destination = join(layout.modules, directoryName);
+  const artifactSha256 = await activationComponentDigestV1(source, signal);
+  const receiptPath = join(layout.activation, ACTIVATION_RECEIPT_FILE);
+  const current = (): ActivationReceipt | undefined => existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
+  if (current()?.plugins.find(row => row.pluginId === pluginId)?.artifactSha256 === artifactSha256 && existsSync(join(destination, MODULE_BRIDGE_FILE))) {
+    const installed = await activationComponentDigestV1(destination, signal);
+    if (installed === artifactSha256 && current()?.plugins.find(row => row.pluginId === pluginId)?.artifactSha256 === artifactSha256) return { pluginId, changed: false, artifactSha256 };
+  }
   mkdirSync(layout.modules, { recursive: true });
-  swapIn(source, join(layout.modules, input.directoryName));
-  const completed = [...(previous?.plugins ?? []).filter(candidate => candidate.pluginId !== input.pluginId).map(candidate => ({ pluginId: candidate.pluginId, artifactSha256: candidate.artifactSha256, ...(candidate as { sourceContentSha256?: string }).sourceContentSha256 ? { sourceContentSha256: (candidate as { sourceContentSha256?: string }).sourceContentSha256 } : {} })), { pluginId: input.pluginId, artifactSha256, ...input.sourceContentSha256 ? { sourceContentSha256: input.sourceContentSha256 } : {} }];
-  publishActivationReceipt(layout.activation, nextActivationReceipt(layout.variant, layout.profile, completed, previous, input.now));
-  return { pluginId: input.pluginId, changed: true, artifactSha256 };
+  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`;
+  try {
+    signal?.throwIfAborted();
+    await cp(source, stage, {
+      recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true,
+      filter: () => { signal?.throwIfAborted(); return true; },
+    });
+    if (await activationComponentDigestV1(stage, signal) !== artifactSha256) throw Error("Browser component changed during staging");
+    const previous = current();
+    const completed = [...(previous?.plugins ?? []).filter(row => row.pluginId !== pluginId), { pluginId, artifactSha256, sourceContentSha256: input.sourceContentSha256 }];
+    const next = nextActivationReceipt(layout.variant, layout.profile, completed, previous, input.now);
+    signal?.throwIfAborted();
+    replaceDirectory(stage, destination, () => publishActivationReceipt(layout.activation, next));
+    return { pluginId, changed: true, artifactSha256 };
+  } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 
 /** 🌱️ Seeds an instance from the shared build output: the installed extensions, the shared directories (vendor shims, shards) and every component the shared receipt activated, each staged on its own, so a fresh instance serves what was built and a warm one restages only what changed. */
-export function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; now?: number }>): readonly ServeInstanceStageV1[] {
+export async function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; now?: number; signal?: AbortSignal }>): Promise<readonly ServeInstanceStageV1[]> {
   if (input.sourceReceipt.variant !== layout.variant || input.sourceReceipt.profile !== layout.profile) throw Error("Serve instance seed identity mismatch");
+  input.signal?.throwIfAborted();
   if (input.sourceExtensionsRoot !== undefined && existsSync(input.sourceExtensionsRoot)) swapIn(input.sourceExtensionsRoot, layout.extensions); else mkdirSync(layout.extensions, { recursive: true });
   for (const shared of SERVE_INSTANCE_POLICY_V1.sharedDirectories) if (existsSync(join(input.sourceModuleRoot, shared))) swapIn(join(input.sourceModuleRoot, shared), join(layout.modules, shared));
-  return input.sourceReceipt.plugins.map(row => stageServeInstanceComponentV1(layout, { sourceModuleRoot: input.sourceModuleRoot, pluginId: row.pluginId, directoryName: input.directoryName(row.pluginId), sourceContentSha256: (row as { sourceContentSha256?: string }).sourceContentSha256, now: input.now }));
+  const staged: ServeInstanceStageV1[] = [];
+  for (const row of input.sourceReceipt.plugins) staged.push(await stageServeInstanceComponentV1(layout, { sourceModuleRoot: input.sourceModuleRoot, pluginId: row.pluginId, directoryName: input.directoryName(row.pluginId), sourceContentSha256: row.sourceContentSha256, now: input.now, signal: input.signal }));
+  return staged;
 }

@@ -1,0 +1,36 @@
+[
+  {
+    "anchor": "top-middle",
+    "hostWidth": 900,
+    "panelWidth": 360,
+    "maximumMidpointDrift": 1
+  },
+  {
+    "anchor": "top-middle",
+    "hostWidth": 741,
+    "panelWidth": 225,
+    "maximumMidpointDrift": 1
+  },
+  {
+    "anchor": "bottom-middle",
+    "hostWidth": 900,
+    "panelWidth": 360,
+    "maximumMidpointDrift": 1
+  },
+  {
+    "anchor": "bottom-middle",
+    "hostWidth": 741,
+    "panelWidth": 225,
+    "maximumMidpointDrift": 1
+  },
+  {
+    "anchor": "window-search",
+    "hostWidth": 900,
+    "maximumMidpointDrift": 1
+  },
+  {
+    "anchor": "window-search",
+    "hostWidth": 375,
+    "maximumMidpointDrift": 1
+  }
+]

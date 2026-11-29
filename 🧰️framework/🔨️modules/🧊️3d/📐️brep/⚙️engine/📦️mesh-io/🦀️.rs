@@ -442,37 +442,80 @@ pub fn mesh_from_mesh_data(data: &MeshData) -> TriangleMesh {
     TriangleMesh { positions, normals, indices: data.indices.clone() }
 }
 
+
+/// 📐️ Quotes the numeric buffers of a valid mesh transfer.
+pub fn mesh_transfer_buffer_bytes(transfer: &MeshTransfer) -> usize {
+    let point_coordinates = if transfer.vertex_groups.is_empty() { 0 } else { transfer.points.len() };
+    let coordinates = transfer.position.len().saturating_add(point_coordinates);
+    let face_ids = if transfer.face_groups.is_empty() { 0 } else { transfer.index.len() / 3 };
+    let edge_ids = if transfer.edge_groups.is_empty() { 0 } else { transfer.edges.len() / 6 };
+    let vertex_ids = if transfer.vertex_groups.is_empty() { 0 } else { coordinates / 3 };
+    coordinates.saturating_mul(2)
+        .saturating_add(transfer.index.len())
+        .saturating_add(transfer.edges.len())
+        .saturating_add(face_ids)
+        .saturating_add(edge_ids)
+        .saturating_add(vertex_ids)
+        .saturating_mul(std::mem::size_of::<u32>())
+}
+
+/// 🧮️ Quotes all output backing, including the component directory and full labels.
+pub fn mesh_transfer_output_bytes(transfer: &MeshTransfer) -> usize {
+    fn labels(domain: &str, items: impl ExactSizeIterator<Item = usize>) -> usize {
+        if items.len() == 0 { return 0; }
+        let directory = std::mem::size_of::<(String, Vec<String>)>().saturating_add(domain.len());
+        let backing = items.len().saturating_mul(std::mem::size_of::<String>());
+        items.fold(directory.saturating_add(backing), usize::saturating_add)
+    }
+    mesh_transfer_buffer_bytes(transfer)
+        .saturating_add(labels("face", transfer.face_groups.iter().map(|group| group.entity_id.len())))
+        .saturating_add(labels("edge", transfer.edge_groups.iter().map(|group| group.entity_id.len())))
+        .saturating_add(labels("vertex", transfer.vertex_groups.iter().map(|group| group.entity_id.len())))
+}
+
 /// 📦 Converts a tessellation [`MeshTransfer`] into `semio-framework-mesh-engine`'s `MeshData`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn mesh_data_from_mesh_transfer(transfer: &MeshTransfer) -> Result<semio_framework_mesh_engine::MeshData, BrepError> {
     if transfer.position.len()%3!=0 || transfer.normal.len()!=transfer.position.len() || transfer.index.len()%3!=0 || transfer.edges.len()%6!=0 || transfer.points.len()%3!=0 || transfer.position.iter().chain(&transfer.normal).chain(&transfer.edges).chain(&transfer.points).any(|value|!value.is_finite()) || transfer.index.iter().any(|index|*index as usize>=transfer.position.len()/3) {return Err(BrepError::InvalidInput("analytic preview buffers are invalid".into()));}
-    fn picks(groups:impl Iterator<Item=(u32,u32,String)>,length:usize,stride:usize)->Result<(Vec<u32>,Vec<String>),BrepError> {
-        let mut next=0usize;let mut ids=Vec::new();let mut labels=Vec::new();
-        for(start,count,label)in groups {
-            let(start,count)=(start as usize,count as usize);
-            let end=start.checked_add(count).ok_or_else(||BrepError::InvalidInput("analytic component range overflow".into()))?;
-            if start!=next || count==0 || start%stride!=0 || count%stride!=0 || end>length || label.is_empty() || label.chars().take(129).count()>128 {return Err(BrepError::InvalidInput("analytic component ranges must have complete aligned coverage and full labels".into()));}
-            ids.extend(std::iter::repeat_n(labels.len() as u32,count/stride));labels.push(label);next=end;
+    fn picks<'a>(
+        groups: impl ExactSizeIterator<Item = (u32, u32, &'a str)>,
+        length: usize, stride: usize, prefix: usize,
+    ) -> Result<(Vec<u32>, Vec<String>), BrepError> {
+        if groups.len() == 0 { return Ok((Vec::new(), Vec::new())); }
+        let mut next=0usize;
+        let mut ids = Vec::with_capacity(prefix + length / stride);
+        ids.resize(prefix, u32::MAX);
+        let mut labels = Vec::with_capacity(groups.len());
+        for (start, count, label) in groups {
+            let (start, count) = (start as usize, count as usize);
+            let end = start.checked_add(count).ok_or_else(||BrepError::InvalidInput("analytic component range overflow".into()))?;
+            if start!=next || count==0 || start%stride!=0 || count%stride!=0 || end>length || label.is_empty() || label.chars().take(129).count()>128 { return Err(BrepError::InvalidInput("analytic component ranges must have complete aligned coverage and full labels".into())); }
+            ids.extend(std::iter::repeat_n(labels.len() as u32, count / stride));
+            labels.push(label.to_owned());
+            next = end;
         }
-        if next!=0 && next!=length {return Err(BrepError::InvalidInput("analytic component ranges have incomplete coverage".into()));}
+        if next != length { return Err(BrepError::InvalidInput("analytic component ranges have incomplete coverage".into())); }
         Ok((ids,labels))
     }
-    let(face_ids,faces)=picks(transfer.face_groups.iter().map(|group|(group.start,group.count,group.entity_id.clone())),transfer.index.len(),3)?;
-    let(edge_ids,edges)=picks(transfer.edge_groups.iter().map(|group|(group.start,group.count,group.entity_id.clone())),transfer.edges.len()/6,1)?;
-    let(vertex_ids,vertices)=picks(transfer.vertex_groups.iter().map(|group|(group.start,group.count,group.entity_id.clone())),transfer.points.len()/3,1)?;
-    let mut data = mesh_to_mesh_data(&triangle_mesh_from_transfer(transfer));
-    data.edge_positions = transfer.edges.clone();
-    data.face_ids=face_ids;data.edge_ids=edge_ids;
-    let mut references=Vec::new();
-    if !faces.is_empty() {references.push(("face".into(),faces));}
-    if !edges.is_empty() {references.push(("edge".into(),edges));}
-    if !vertices.is_empty() {
-        data.vertex_ids=vec![u32::MAX;data.positions.len()/3];
-        data.positions.extend_from_slice(&transfer.points);
-        data.normals.resize(data.positions.len(),0.0);
-        data.vertex_ids.extend(vertex_ids);
-        references.push(("vertex".into(),vertices));
-    }
+    let (face_ids, faces) = picks(transfer.face_groups.iter().map(|group| (group.start, group.count, group.entity_id.as_str())), transfer.index.len(), 3, 0)?;
+    let (edge_ids, edges) = picks(transfer.edge_groups.iter().map(|group| (group.start, group.count, group.entity_id.as_str())), transfer.edges.len() / 6, 1, 0)?;
+    let (vertex_ids, vertices) = picks(transfer.vertex_groups.iter().map(|group| (group.start, group.count, group.entity_id.as_str())), transfer.points.len() / 3, 1, transfer.position.len() / 3)?;
+    let points = if vertices.is_empty() { &[] } else { &transfer.points[..] };
+    let coordinates = transfer.position.len() + points.len();
+    let mut positions = Vec::with_capacity(coordinates);
+    positions.extend_from_slice(&transfer.position);
+    positions.extend_from_slice(points);
+    let mut normals = Vec::with_capacity(coordinates);
+    normals.extend_from_slice(&transfer.normal);
+    normals.resize(coordinates, 0.0);
+    let mut data = MeshData {
+        positions, normals, indices: transfer.index.clone(), edge_positions: transfer.edges.clone(),
+        face_ids, edge_ids, vertex_ids, ..Default::default()
+    };
+    let mut references = Vec::with_capacity(usize::from(!faces.is_empty()) + usize::from(!edges.is_empty()) + usize::from(!vertices.is_empty()));
+    if !faces.is_empty() { references.push(("face".into(), faces)); }
+    if !edges.is_empty() { references.push(("edge".into(), edges)); }
+    if !vertices.is_empty() { references.push(("vertex".into(), vertices)); }
     data.component_references=semio_framework_mesh_component_references::ComponentReferenceTable::from_entries(references);
     data.validate_component_references().map_err(BrepError::InvalidInput)?;
     Ok(data)

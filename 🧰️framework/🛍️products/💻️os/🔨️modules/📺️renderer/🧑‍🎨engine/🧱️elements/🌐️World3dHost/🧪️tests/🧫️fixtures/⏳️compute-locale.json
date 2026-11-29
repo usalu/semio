@@ -22,12 +22,14 @@
     {
       "locale": "en",
       "phase": "Evaluating geometry",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "viewport": "3D view"
     },
     {
       "locale": "de-DE",
       "phase": "Geometrie wird ausgewertet",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "viewport": "3D-Ansicht"
     }
   ],
   "absentLocales": [

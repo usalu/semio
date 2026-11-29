@@ -16,7 +16,7 @@ pub fn window_pane_body_width_px() -> f32 {
 /// 🚦️ React's `FRAMEWORK_RESERVED_ACTION_IDS` (`🛠️ShellHelpers/🟦️.tsx:308`) — the framework's OWN
 /// verbs, which an armed utility never gates: their chords keep firing while a brush owns the
 /// pointer, so a pane row that refused them at the same moment would contradict its own keybinding.
-pub const FRAMEWORK_RESERVED_ACTION_IDS: [&str; 22] = [
+pub const FRAMEWORK_RESERVED_ACTION_IDS: [&str; 18] = [
     "undo",
     "redo",
     "commitCheckpoint",
@@ -34,10 +34,6 @@ pub const FRAMEWORK_RESERVED_ACTION_IDS: [&str; 22] = [
     "startTutorial",
     "setActiveUtility",
     "setActiveTool",
-    semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID,
-    semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID,
-    semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID,
-    semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID,
     semio_framework::HOST_EVENT_ACTION_ID,
 ];
 
@@ -347,17 +343,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 .filter(|action| &action_category_id(action) == category)
                 .map(|action| {
                     let label = action.label.resolve(terminology, locale).to_string();
-                    let native_file = action.id == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID ||
-                        (cfg!(not(target_arch = "wasm32")) && action.id == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID);
-                    let staged = !native_file && action_requires_staged_form(action);
-                    let disabled = gated && !native_file && !FRAMEWORK_RESERVED_ACTION_IDS.contains(&action.id.as_str());
+                    let staged = action_requires_staged_form(action);
+                    let disabled = gated && !FRAMEWORK_RESERVED_ACTION_IDS.contains(&action.id.as_str());
                     let open = expanded.as_deref() == Some(action.id.as_str());
-                    let dispatch = if native_file {
-                        ActionDescriptor {
-                            controller_id: session.app.controller_id.clone(), action: action.id.clone(),
-                            args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": window_id }),
-                        }
-                    } else if staged {
+                    let dispatch = if staged {
                         ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) }
                     } else {
                         ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action.id.clone(), args: None }

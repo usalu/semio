@@ -62,7 +62,8 @@ test("invalid requirements and facts are refused with the same verdict as ajv an
  expect(facts(corpus.base)).toBe(true);expect(platform(good)).toBe(true);
 });
 
-test("only the bare preflight command is accepted",()=>{
+test("only the preflight command with plain paths is accepted",()=>{
  for(const args of corpus.arguments.accepted)expect(refusal(()=>readBuildPreflightArgumentsV1(args)),args.join(" ")).toBe("");
- for(const args of corpus.arguments.rejected)expect(refusal(()=>readBuildPreflightArgumentsV1(args)),JSON.stringify(args)).toBe("Expected repo preflight without arguments");
+ expect(readBuildPreflightArgumentsV1(["preflight"])).toEqual([]);expect(readBuildPreflightArgumentsV1(["preflight","a/b.rs","✏️s"])).toEqual(["a/b.rs","✏️s"]);
+ for(const args of corpus.arguments.rejected)expect(refusal(()=>readBuildPreflightArgumentsV1(args)),JSON.stringify(args)).toBe("Expected repo preflight [<path>...] without options");
 });

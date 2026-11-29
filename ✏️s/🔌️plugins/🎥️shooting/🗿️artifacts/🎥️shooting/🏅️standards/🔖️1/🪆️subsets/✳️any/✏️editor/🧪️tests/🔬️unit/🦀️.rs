@@ -575,7 +575,7 @@ async fn utility_registry_scopes_transform_gumball_and_actions_are_declared() {
     assert_eq!(scoped, ["move", "rotate", "scale"], "utilities scoped to the scene window kind");
     for command in ["importAssetRequest", "saveDownload", "exportActiveShot", "exportAllShots", "resetSnapshot", "saveCamera"] {
         assert!(
-            definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == command),
+            definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == command) || definition.commands.iter().any(|declared| declared.id == command),
             "registry declares {command}"
         );
     }

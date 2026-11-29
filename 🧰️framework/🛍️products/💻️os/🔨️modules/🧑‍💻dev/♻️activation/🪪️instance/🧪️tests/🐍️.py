@@ -2,8 +2,8 @@
 import hashlib, json, pathlib, re, sys
 
 here = pathlib.Path(__file__).parent
-schema = json.loads((here.parent / "🧬️schema" / "🔣️.json").read_text())
-vectors = json.loads((here / "🧫️fixtures" / "🔣️.json").read_text())
+schema = json.loads((here.parent / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))
+vectors = json.loads((here / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
 lease = schema["definitions"]["Lease"]
 length = schema["definitions"]["Policy"]["const"]["ownerKeyLength"]
 
@@ -20,5 +20,18 @@ def admitted(value):
 
 failures = [row["owner"] for row in vectors["ownerKeys"] if hashlib.sha256(row["owner"].encode()).hexdigest()[:length] != row["key"]]
 failures += [row["name"] for row in vectors["leases"] if admitted(row["value"]) != row["admitted"]]
-print(json.dumps({"failures": failures}))
+isolation = vectors["isolation"]
+rebuilt = next(row for row in isolation["components"] if row["pluginId"] == isolation["rebuilt"])
+
+def digest(files):
+    result = hashlib.sha256()
+    for name, content in sorted(files.items()):
+        data = content.encode()
+        result.update((json.dumps([name, len(data)], ensure_ascii=False, separators=(",", ":")) + "\n").encode())
+        result.update(data)
+    return result.hexdigest()
+
+core = vectors["coreOnlyRebuild"]
+identity = {phase: digest({"🌉️bridge.js": rebuilt["before"], core["file"]: core[phase]}) for phase in ("before", "after")}
+print(json.dumps({"failures": failures, "coreDigests": identity, "bridgeRebuildDigest": digest({"🌉️bridge.js": rebuilt["after"]})}))
 sys.exit(1 if failures else 0)

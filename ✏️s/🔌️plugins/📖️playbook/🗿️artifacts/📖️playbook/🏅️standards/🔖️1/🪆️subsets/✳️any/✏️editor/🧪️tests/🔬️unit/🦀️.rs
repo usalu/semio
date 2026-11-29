@@ -296,6 +296,13 @@ async fn undo_redo_round_trip_through_the_wrapper() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = playbook_app().await;
+    let json = crate::editor::playbook::unit_tests::context::render(&mut app, "playbook.play.artifact").await;
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
     use crate::editor::playbook::unit_tests::context::render;
     let mut app = playbook_app().await;
@@ -403,6 +410,9 @@ fn every_retained_tool_id_is_migrated_contracted_and_backed_by_store_owners() {
             assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} is retained but not Migrated", action.id);
         }
     }
+    for command in definition.commands.iter().filter(|command| PLAYBOOK_RETAINED_TOOL_IDS.contains(&command.id.as_str())) {
+        assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} is retained but not Migrated", command.id);
+    }
     assert!(PlaybookPlayApp::build_artifact_store_one_item_preparation_factory().is_some(), "an Artifact-lane retained tool needs an artifact-lane preparation authority");
     assert!(PlaybookPlayApp::document_store_owners_source_demands().is_ok(), "a published artifact edit needs its exact owned-snapshot retirement factory");
     std::mem::forget(PlaybookPlayApp::build_document_store_disposer().expect("the document store needs its exact owned disposer"));
@@ -436,7 +446,7 @@ fn set_active_example_is_host_only_and_the_flow_child_mints_its_genesis_pack() {
         assert_eq!(contract.lanes, &[ArtifactToolPublicationLane::Child], "{verb} edits the flow child only (design §20.15)");
     }
     let definition = create_playbook_play_app();
-    let action = definition.actions.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared on the app roster");
+    let action = definition.commands.iter().find(|command| command.id == "setActiveExample").expect("setActiveExample is declared on the app command roster");
     assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     let demo = <PlaybookSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(crate::examples::demo::PRIMARY_TEXT).expect("the demo asset parses as a playbook snapshot");
     assert_eq!(demo.flow.child_id, crate::examples::demo::FLOW_ID);

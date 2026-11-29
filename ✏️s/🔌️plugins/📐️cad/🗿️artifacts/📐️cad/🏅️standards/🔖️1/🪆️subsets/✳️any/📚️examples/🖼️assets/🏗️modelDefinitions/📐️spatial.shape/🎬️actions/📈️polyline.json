@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "curve.polyline",
   "version": "1.0.0",
-  "label": "Polyline",
+  "label": {
+    "native": { "en": "Polyline", "de": "Polylinie" },
+    "reuse": { "en": "Polyline", "de": "Polylinie" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

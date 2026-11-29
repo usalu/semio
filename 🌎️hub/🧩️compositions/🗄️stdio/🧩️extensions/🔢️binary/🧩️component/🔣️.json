@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-binary",
-    "label": "Stdio Binary",
+    "label": {
+      "native": { "en": "Stdio Binary", "de": "Stdio Binär" },
+      "reuse": { "en": "Stdio Binary", "de": "Stdio Binär" }
+    },
     "version": "0.1.0",
     "apps": [
       {

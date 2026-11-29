@@ -23,3 +23,8 @@ Feature: Active chrome uses the design system
     Given the archive is open
     Then every selected segment uses the active background
     And no selected segment uses the emphasized background
+
+  Scenario: Archive navigation shares its leading edges
+    Given a desktop reader has opened the asset catalog
+    Then the home, back and page links are adjacent cells in the same row
+    And the active page remains identified as current

@@ -67,7 +67,7 @@ impl Lifter<'_> {
     }
 
     /// 📎 Lifts a file specification with an embedded file stream, returning its id.
-    pub(crate) fn lift_embedded_file(&mut self, name: &str, value: &PdfObject, listed: bool) -> Option<String> {
+    pub fn lift_embedded_file(&mut self, name: &str, value: &PdfObject, listed: bool) -> Option<String> {
         let resolved = self.source.deref(value);
         let dict = resolved.as_dict()?.to_vec();
         let ef = dict_get(&dict, "EF").map(|ef| self.source.deref(ef))?;

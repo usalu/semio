@@ -14,5 +14,5 @@ pub struct RemoveCompatibilityRule {
 }
 
 pub fn handle(payload: &RemoveCompatibilityRule, _doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_meta::remove_compatibility_rule(payload.id.clone())]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_meta::remove_compatibility_rule::remove_compatibility_rule(payload.id.clone())]))
 }

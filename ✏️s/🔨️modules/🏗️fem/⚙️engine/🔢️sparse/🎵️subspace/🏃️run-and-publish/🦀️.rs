@@ -106,7 +106,7 @@ impl SubspaceIterationJob {
             return Ok(NumericalRun::Yield);
         }
         let boundary=self.state.work.stage==SubspaceStage::ReserveIteration&&self.state.work.reserve==0&&self.state.retiring_work.is_none();
-        if boundary&&!self.state.converged&&self.state.iteration>=self.state.max_iter&&self.state.m<subspace_column_ceiling(self.state.n,self.state.p){
+        if boundary&&!self.state.converged&&(self.state.iteration>=self.state.max_iter||(self.state.iteration>0&&self.state.final_theta.len()<self.state.p))&&self.state.m<subspace_column_ceiling(self.state.n,self.state.p){
             let copy=2*size_of::<semio_s_fem_algebra::PagedMatD>()+size_of::<PagedList<f64,SPARSE_INDEX_SPACE>>()+size_of::<SubspaceWork>();let grant=context.retained_grant();
             if grant.maximum_items==0||grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(NumericalRun::Yield)}
             let mut displaced=SubspaceWork::empty();
@@ -118,11 +118,11 @@ impl SubspaceIterationJob {
             context.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})?;
             return Ok(NumericalRun::Yield);
         }
-        if !self.publishes && (self.state.converged || (self.state.iteration >= self.state.max_iter && self.state.retiring_work.is_none())) {
+        if !self.publishes && (self.state.converged || (self.state.exhausted() && self.state.retiring_work.is_none())) {
             self.terminal_published = true;
             return Ok(NumericalRun::Complete);
         }
-        if self.state.converged || (self.state.iteration >= self.state.max_iter && self.state.retiring_work.is_none()) {
+        if self.state.converged || (self.state.exhausted() && self.state.retiring_work.is_none()) {
             context.set_stage("fem.subspace.terminal-page");
             if self.terminal_writer.as_ref().is_some_and(|writer| writer.staged_page_len().is_none()) && self.state.publication_stage == 4 {
                 let mut demand = RetainedPayloadBuilder::take_finished_demand();
@@ -293,9 +293,22 @@ impl SubspaceIterationJob {
         if let Some(step) = numerical_writer_close(&mut self.terminal_writer, effect) {
             return step;
         }
-        Ok(numerical_ladder_turn(self.close_retained_step(grant.maximum_release_bytes)))
+        let maximum_bytes = grant.maximum_release_bytes;
+        let (mut complete, mut items, mut bytes) = self.close_retained_step(maximum_bytes);
+        for _ in 1..SUBSPACE_CLOSE_RUNGS_PER_TURN {
+            if complete || (items == 0 && bytes == 0) || bytes >= maximum_bytes { break; }
+            let (next_complete, next_items, next_bytes) = self.close_retained_step(maximum_bytes - bytes);
+            if next_items == 0 && next_bytes == 0 { break; }
+            complete = next_complete;
+            items = items.max(next_items);
+            bytes += next_bytes;
+        }
+        Ok(numerical_ladder_turn((complete, items, bytes)))
     }
 }
+
+/// 🏃️ Most single-owner close rungs one subspace close turn runs back to back under the same release grant, so retiring a factor with tens of thousands of retained entries no longer costs one host turn per entry.
+const SUBSPACE_CLOSE_RUNGS_PER_TURN: usize = 4096;
 
 impl InteractiveJob for SubspaceIterationJob {
     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
@@ -356,8 +369,8 @@ impl SubspaceIterationJob {
     }
 }
 
-/// ❄️ Finds generalized positive eigenpairs through the shared mathematical state without native authority.
-pub fn subspace_iteration(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, max_iter: usize) -> EigenPairs {
+/// ❄️ Runs the shared mathematical state to its terminal under the interactive rules (iteration bound, subspace ceiling) and returns it, converged or not.
+fn subspace_state(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, max_iter: usize, bounded: bool) -> SubspaceCheckpoint {
     let operation = Operation::new(semio_framework_job::OperationId(0), semio_framework_job::RevisionId(0), semio_framework_job::Generation(0), 0);
     let mut state = SubspaceCheckpoint::new(operation, k_factor.clone(), b.clone(), n, p, max_iter);
     assert!(!state.admission_fault, "subspace mathematical shape refused");
@@ -368,15 +381,31 @@ pub fn subspace_iteration(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, ma
             assert!(value.is_finite() && row as usize > column && (row as usize) < n, "subspace elastic column refused");
         }
     }
+    let ceiling = subspace_column_ceiling(n, p);
     while !state.converged {
-        if state.iteration >= state.max_iter {
-            assert!(state.m < state.n, "subspace mathematical convergence exhausted");
-            state.m = state.m.saturating_mul(2).min(state.n);
+        let exhausted = state.iteration >= state.max_iter;
+        let deficit = state.iteration > 0 && state.final_theta.len() < state.p && state.m < state.n;
+        if (exhausted || deficit) && state.m < ceiling {
+            state.m = state.m.saturating_mul(2).min(ceiling);
             state.iteration = 0;
             state.initialization_cursor = 0;
+        } else if exhausted {
+            if bounded { break; }
+            panic!("subspace mathematical convergence exhausted");
         }
         state.advance_mathematical().expect("subspace mathematical transition refused");
     }
+    state
+}
+
+/// ❄️ Finds generalized positive eigenpairs through the shared mathematical state without native authority.
+pub fn subspace_iteration(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, max_iter: usize) -> EigenPairs {
+    let state = subspace_state(k_factor, b, n, p, max_iter, false);
     EigenPairs { values: state.final_theta.iter().take(p).copied().collect(), vectors: (0..p.min(state.final_theta.len()).min(state.x.cols)).map(|column| mat_col(&state.x, column)).collect() }
+}
+
+/// 🧭️ The typed outcome the shared mathematical state reaches for `index` under the interactive bounds, the pure reference of what the mounted job reports.
+pub fn subspace_outcome(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, max_iter: usize, index: usize, geometric: bool) -> EigenOutcome {
+    subspace_state(k_factor, b, n, p, max_iter, true).outcome(index, geometric)
 }
 // #endregion 🔖️SubspaceIteration

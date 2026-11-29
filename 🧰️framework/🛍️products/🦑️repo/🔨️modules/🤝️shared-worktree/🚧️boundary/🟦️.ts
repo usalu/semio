@@ -284,12 +284,13 @@ type Candidate={name:string;relative:string;kind:"directory"|"file"|"link"};
 
 async function scanDirectory(worktree:string,directory:string,ignore:FleetIgnoreV1,signal:AbortSignal|undefined,entries:Pick<FleetScanEntryV1[],"push">,refused:{path:string;reason:FleetPathRefusalV1}[],listed?:(path:string,mtimeMs:number)=>void):Promise<string[]>{
  signal?.throwIfAborted();
+ let nested=false;
  const absolute=directory===""?worktree:join(worktree,directory),candidates:Candidate[]=[],subdirectories:string[]=[],within=(name:string):string=>`${absolute}${sep}${name}`;
  if(listed!==undefined){const info=await lstat(absolute).catch(()=>undefined);if(info?.isDirectory()===true)listed(directory,info.mtimeMs);}
  try{
   for await(const item of await opendir(absolute)){
    signal?.throwIfAborted();
-   if(item.name===".git"&&directory!=="")continue;
+   if(item.name===".git"&&directory!==""){nested=true;continue;}
    const relative=directory===""?item.name:`${directory}/${item.name}`;
    const rootGit=relative===".git"||relative.startsWith(".git/");
    if(rootGit&&(gitPrivateV1(relative)||ignore.local?.(relative)===true))continue;
@@ -305,6 +306,7 @@ async function scanDirectory(worktree:string,directory:string,ignore:FleetIgnore
   if(directory!==""&&vanished(error))return [];
   throw error;
  }
+ if(nested)return [];
  candidates.sort((left,right)=>compare(left.name,right.name));
  const seen=new Set<string>();
  for(const {name,relative,kind} of candidates){
@@ -330,7 +332,7 @@ async function scanDirectory(worktree:string,directory:string,ignore:FleetIgnore
  return subdirectories;
 }
 
-/** 🔍️ Walks the worktree once, depth first with bounded concurrency (the pending directories stay few), and returns every shared file and link plus every refused path, sorted; it never descends into ignored directories or a nested `.git`, it does descend into the root `.git` except for private git files, and it never follows symbolic links. With `visit` the entries are handed over one by one in discovery order and not kept (`entries` stays empty), so a caller can fold a huge tree in constant memory. A path that the operating system itself refuses as too long (`ENAMETOOLONG`, e.g. a short policy limit but a deep worktree) is listed as refused `too-long` instead of failing the walk. Rejects with the signal reason when aborted. With `listed` every scanned directory is reported with its modification time as read just before it was listed, so a later change of that time proves a change of the listing. */
+/** 🔍️ Walks the worktree once, depth first with bounded concurrency (the pending directories stay few), and returns every shared file and link plus every refused path, sorted; it never descends into ignored directories, into a nested git repository (a directory that holds a `.git` entry is skipped whole) or a nested `.git`, it does descend into the root `.git` except for private git files, and it never follows symbolic links. With `visit` the entries are handed over one by one in discovery order and not kept (`entries` stays empty), so a caller can fold a huge tree in constant memory. A path that the operating system itself refuses as too long (`ENAMETOOLONG`, e.g. a short policy limit but a deep worktree) is listed as refused `too-long` instead of failing the walk. Rejects with the signal reason when aborted. With `listed` every scanned directory is reported with its modification time as read just before it was listed, so a later change of that time proves a change of the listing. */
 export async function scanSharedV1(worktree:string,ignore:FleetIgnoreV1,signal?:AbortSignal,visit?:(entry:FleetScanEntryV1)=>void,listed?:(path:string,mtimeMs:number)=>void):Promise<FleetScanV1>{
  const entries:FleetScanEntryV1[]=[],refused:{path:string;reason:FleetPathRefusalV1}[]=[],sink=visit===undefined?entries:{push:(entry:FleetScanEntryV1)=>{visit(entry);return 0;}};
  const pending=[""],waiting:(()=>void)[]=[];

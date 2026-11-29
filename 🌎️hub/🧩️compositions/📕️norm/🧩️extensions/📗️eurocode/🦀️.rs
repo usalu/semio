@@ -1,6 +1,7 @@
 //! 📗️ Norm Eurocode plugin — Eurocode basis of design, actions, geotechnical and seismic design (EN 1990, EN 1991, EN 1997, EN 1998).
 
 #![allow(async_fn_in_trait)]
+#![recursion_limit = "256"]
 
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};

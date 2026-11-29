@@ -2,7 +2,7 @@
 //!
 //! See `README.md`.
 pub use semio_framework_job_context_step::{
-    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CancelToken, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride,
+    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CancelToken, CancelTokenAlias, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride,
     CommitCandidate, CommitPolicy, CommitValidation, DBG_POST_ON, Generation, INTERACTIVE_LANE_FUEL, INTERACTIVE_LANE_WALL_US,
     INTERACTIVE_STEP_CEILING_US, InteractiveJobCloseStep, InteractiveStage, JOB_PAYLOAD_OPERATION_BYTES, JOB_PAYLOAD_OPERATION_PAGES,
     JOB_PAYLOAD_PAGE_BYTES, JOB_PAYLOAD_PROCESS_BYTES, JOB_PAYLOAD_PROCESS_OWNED_BYTES, JobFault, JobOutcomeAdmission, JobOutcomeBorrow, JobOutcomeDescriptor,
@@ -69,7 +69,7 @@ pub mod testkit {
         original_total_retained_start, payload_ledger, refuse_current_retained_receipt, renew_payload_page_grant, renew_pinned_turn, renew_turn, succeed_event_stock,
         request_return_publisher, retained_grant_mut, retained_progress_mut, return_budget_is_bound, return_budget_is_inherited,
         return_budget_snapshot, return_source_is_borrowed, return_source_pinned, return_table_present, set_cancel_receipt_refusal,
-        set_loan_receipt_refusal, source_return_budget_is_bound, take_issued_event_stock, with_native_decode_progress, with_original_work_refusals,
+        set_birth_receipt_refusal, narrow_birth_receipt, set_loan_receipt_refusal, source_return_budget_is_bound, take_issued_event_stock, with_native_decode_progress, with_original_work_refusals,
         with_retained_receipt_policy
     };
     use super::*;

@@ -121,8 +121,8 @@ export function agentSessionStateV1(facts:Readonly<{ageSeconds:number;anchorAliv
 }
 
 /** 🥧️ Splits the whole budget between sessions by weight in basis points: largest remainder, ties by identifier, so the shares always add up to the whole. */
-export function agentSessionSharesV1(rows:readonly Readonly<{id:string;weight:number}>[]):Readonly<Record<string,number>>{
- const whole=policy.resources.shareBasisPoints,total=rows.reduce((sum,row)=>sum+row.weight,0),result:Record<string,number>={};
+export function agentSessionSharesV1(rows:readonly Readonly<{id:string;weight:number}>[],whole:number=policy.resources.shareBasisPoints):Readonly<Record<string,number>>{
+ const total=rows.reduce((sum,row)=>sum+row.weight,0),result:Record<string,number>={};
  if(total===0)return result;
  const parts=rows.map(row=>({id:row.id,floor:Math.floor(row.weight*whole/total),rest:(row.weight*whole)%total}));
  let left=whole-parts.reduce((sum,row)=>sum+row.floor,0);

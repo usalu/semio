@@ -1,0 +1,187 @@
+[
+ [
+  "fill-|shank-fill|forearm-fill|hand-fill",
+  "",
+  ""
+ ],
+ [
+  "scarf",
+  "the scarf",
+  "der Schal"
+ ],
+ [
+  "baffle",
+  "",
+  ""
+ ],
+ [
+  "^tripod",
+  "the head of the tripod",
+  "der Stativkopf"
+ ],
+ [
+  "sole-line",
+  "the sole lines",
+  "die Sohlenlinien"
+ ],
+ [
+  "sweater-collar-line",
+  "the edge line of the collar",
+  "die Kantenlinie des Kragens"
+ ],
+ [
+  "bag-strap-sil",
+  "the flat silhouette of the bag strap",
+  "die flache Silhouette des Taschenriemens"
+ ],
+ [
+  "bag-strap",
+  "the bag strap",
+  "der Taschenriemen"
+ ],
+ [
+  "bag-flap",
+  "the bag flap",
+  "die Taschenklappe"
+ ],
+ [
+  "handle-grip|handle-tube",
+  "the handle of the suitcase",
+  "der Griff des Koffers"
+ ],
+ [
+  "pack-handle|^pack$",
+  "the backpack with its handle",
+  "der Rucksack mit seinem Griff"
+ ],
+ [
+  "strap",
+  "the shoulder straps",
+  "die Schulterriemen"
+ ],
+ [
+  "desk-leg|desk-rail",
+  "the legs and rails of the desk frame",
+  "die Beine und Zargen des Tischgestells"
+ ],
+ [
+  "^leg$|rear-tube|^leg-[abc]$",
+  "the legs of the stand",
+  "die Beine des Stativs oder Gestells"
+ ],
+ [
+  "alidade|display|telescope",
+  "the parts of the instrument",
+  "die Teile des Instruments"
+ ],
+ [
+  "motor",
+  "the motor of the breaker",
+  "der Motor des Abbruchhammers"
+ ],
+ [
+  "pointer",
+  "the pointer with its grip",
+  "der Zeigestab mit seinem Griff"
+ ],
+ [
+  "racket",
+  "the grip of the racket",
+  "der Griff des Schlägers"
+ ],
+ [
+  "badge|lanyard",
+  "badge and lanyard",
+  "Ausweis und Band"
+ ],
+ [
+  "helmet",
+  "the helmet with rim and peak",
+  "der Helm mit Rand und Schirm"
+ ],
+ [
+  "hood|drawstring",
+  "hood and hood roll",
+  "Kapuze und Kapuzenwulst"
+ ],
+ [
+  "finger|index|middle|ring|little|web",
+  "the fingers",
+  "die Finger"
+ ],
+ [
+  "thumb|thenar|hypothenar|palm|fist|^hand",
+  "hands, heels of the hand and thumbs",
+  "Hände, Handballen und Daumen"
+ ],
+ [
+  "sock",
+  "the socks",
+  "die Socken"
+ ],
+ [
+  "shoe|sole|toe|boot|^foot",
+  "the shoes with soles and toe boxes",
+  "die Schuhe mit Sohlen und Zehenkappen"
+ ],
+ [
+  "sleeve|upper-arm|shoulder",
+  "the sleeves",
+  "die Ärmel"
+ ],
+ [
+  "forearm|wrist|cuff",
+  "forearms and cuffs",
+  "Unterarme und Bündchen"
+ ],
+ [
+  "shank|knee|patella",
+  "shanks and knees",
+  "Unterschenkel und Knie"
+ ],
+ [
+  "thigh",
+  "the thighs",
+  "die Oberschenkel"
+ ],
+ [
+  "seat|buttock|pelvis|shorts|apron",
+  "seat and hips",
+  "Gesäß und Hüfte"
+ ],
+ [
+  "jacket|waistcoat|vest|coat|lapel",
+  "the jacket with hem, zip and pockets",
+  "die Jacke mit Saum, Reißverschluss und Taschen"
+ ],
+ [
+  "collar",
+  "the collar",
+  "der Kragen"
+ ],
+ [
+  "hem",
+  "the hem",
+  "der Saum"
+ ],
+ [
+  "shirt|hoodie|torso|sweater",
+  "the upper garment",
+  "das Oberteil"
+ ],
+ [
+  "hair",
+  "the hair",
+  "das Haar"
+ ],
+ [
+  "head|nose|ear|brow|face",
+  "the head with nose and ears",
+  "der Kopf mit Nase und Ohren"
+ ],
+ [
+  "neck",
+  "the neck",
+  "der Hals"
+ ]
+]

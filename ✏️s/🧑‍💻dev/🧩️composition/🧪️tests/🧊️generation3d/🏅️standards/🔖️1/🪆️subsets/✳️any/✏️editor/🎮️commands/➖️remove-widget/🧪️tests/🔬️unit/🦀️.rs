@@ -34,7 +34,14 @@ async fn patch_flow_widgets_recomputes_preview_geometry() {
     let mut app = app().await;
     let before_fixture = context::snapshot(&app).host_snapshot.clone();
     let mut before_session = FlowEvalSession::new().with_geometry_port(crate::flow_operators::geometry_session().port());
-    let mut before_host = semio_os_flow::flow_host_with_session(&before_fixture, &before_session);
+    let build_host = |snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession| {
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_depth: 1, ..Default::default() };
+        semio_s_artifact_procedural_3d_model::host_with_session(snapshot, session, grant).unwrap_or_else(|(error, mut host)| {
+            host.retire_cold();
+            panic!("could not attach the evaluation session: {error:?}")
+        })
+    };
+    let mut before_host = build_host(&before_fixture, &before_session);
     before_session.sync(&before_host);
     while before_session.tick_cold(&mut before_host, None) {}
     before_host.retire_cold();
@@ -46,7 +53,7 @@ async fn patch_flow_widgets_recomputes_preview_geometry() {
     dispatch(&mut app, Generation3dCommand::PatchFlowWidgets(patch_flow_widgets::PatchFlowWidgets { widget_ids: vec!["height".into()], field: "value".into(), value: Some(9.5) })).await;
     let after_fixture = context::snapshot(&app).host_snapshot.clone();
     let mut after_session = FlowEvalSession::new().with_geometry_port(crate::flow_operators::geometry_session().port());
-    let mut after_host = semio_os_flow::flow_host_with_session(&after_fixture, &after_session);
+    let mut after_host = build_host(&after_fixture, &after_session);
     after_session.sync(&after_host);
     while after_session.tick_cold(&mut after_host, None) {}
     after_host.retire_cold();

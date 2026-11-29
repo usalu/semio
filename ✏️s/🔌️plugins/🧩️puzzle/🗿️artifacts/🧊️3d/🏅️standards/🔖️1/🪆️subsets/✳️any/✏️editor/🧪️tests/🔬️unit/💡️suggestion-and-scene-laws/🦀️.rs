@@ -265,7 +265,7 @@ async fn nakagin_app() -> Puzzle3dApp {
     let mut app = app().await;
     let action_meta = app.meta("local");
     let (raw, cx) = app.parts();
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, "setActiveExample", Some(semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": PUZZLE3D_EXAMPLE_NAKAGIN }))), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("setActiveExample mints its retained whole-document operation");
+    dispatch_declared(raw, "setActiveExample", Some(semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": PUZZLE3D_EXAMPLE_NAKAGIN }))), &action_meta, cx).await.expect("setActiveExample mints its retained whole-document operation");
     settle(&mut app).await;
     app
 }

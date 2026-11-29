@@ -643,15 +643,12 @@ fn pump_until(app: &mut Puzzle2dApp, what: &str, done: impl Fn(&Puzzle2dApp) -> 
     let (caller_grant, _) = app.1.cx().original_turn_ceiling();
     let mut receipts = Vec::new();
     let mut release_by_lane = [0_usize; 3];
-    let (started, mut turns) = (std::time::Instant::now(), 0_u64);
     while std::time::Instant::now() < deadline {
         let current = app.tool_run_presence().map(|run| (run.state, run.stage, run.completed));
         if current != progress {
             progress = current;
             deadline = std::time::Instant::now() + stalled;
-            eprintln!("[DEBUG] pump {what} t={:?} turns={turns} state={current:?}", started.elapsed());
         }
-        turns += 1;
         semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("return the fill job receipts");
         receipts.clear();
         semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), caller_grant).expect("issue the next host event its own stock");

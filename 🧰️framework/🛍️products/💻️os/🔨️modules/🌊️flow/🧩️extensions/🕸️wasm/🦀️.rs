@@ -45,9 +45,13 @@ use input_preparation_and_envelope_source::{EvaluationEnvelopeSource, EVALUATION
 mod evaluation_output_and_retained_evaluation;
 pub use evaluation_output_and_retained_evaluation::{EvaluationOutput, RetainedEvaluation};
 
+#[path = "🛑️cancellation-invoke/🦀️.rs"]
+mod cancellation_invoke;
+pub use cancellation_invoke::{cancel_evaluation_invoke, cancel_tessellation_invoke};
+
 #[path = "⏱️evaluation-jobs-and-cancellation/🦀️.rs"]
 mod evaluation_jobs_and_cancellation;
-use evaluation_jobs_and_cancellation::EvaluationJobRegistry;
+use evaluation_jobs_and_cancellation::{EvaluationCapacity, EvaluationJobRegistry};
 pub use evaluation_jobs_and_cancellation::{
     cancel_all_evaluations, cancel_evaluation, cancel_inference_evaluation,
     evaluation_dependency_identity, evaluation_jobs, evaluation_progress, evaluation_retire_cold,

@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "transitions": [
+    {
+      "id": "cap0.to-cell",
+      "intent": "transformation",
+      "source": {
+        "entity": "cap0.drawing",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "cap0.cell",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "one-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "recipe": "hull",
+      "timing": {
+        "duration": 1.4,
+        "easing": "smooth",
+        "lag": 0.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "cap1.to-cell",
+      "intent": "transformation",
+      "source": {
+        "entity": "cap1.drawing",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "cap1.cell",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "one-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "recipe": "hull",
+      "timing": {
+        "duration": 1.4,
+        "easing": "smooth",
+        "lag": 0.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "cap2.to-cell",
+      "intent": "transformation",
+      "source": {
+        "entity": "cap2.drawing",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "cap2.cell",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "one-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "recipe": "hull",
+      "timing": {
+        "duration": 1.4,
+        "easing": "smooth",
+        "lag": 0.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "cap3.to-cell",
+      "intent": "transformation",
+      "source": {
+        "entity": "cap3.drawing",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "cap3.cell",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "one-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "recipe": "hull",
+      "timing": {
+        "duration": 1.4,
+        "easing": "smooth",
+        "lag": 0.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "items.scatter",
+      "intent": "transformation",
+      "source": {
+        "entity": "items.small",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "items.tokens",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "many-to-many",
+      "correspondence": {
+        "kind": "order"
+      },
+      "recipe": "scatter",
+      "timing": {
+        "duration": 1.6,
+        "easing": "smooth",
+        "lag": 0.04,
+        "limit": 4.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "items.gather",
+      "intent": "transformation",
+      "source": {
+        "entity": "items.tokens",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "items.total",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "many-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "fan-in"
+      },
+      "recipe": "gather",
+      "timing": {
+        "duration": 1.4,
+        "easing": "smooth",
+        "lag": 0.02,
+        "limit": 3.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    },
+    {
+      "id": "text.retext",
+      "intent": "transformation",
+      "source": {
+        "entity": "text.a",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "target": {
+        "entity": "text.b",
+        "revision": 1,
+        "sampling": "snapshot"
+      },
+      "relation": "one-to-one",
+      "correspondence": {
+        "kind": "recipe",
+        "name": "auto"
+      },
+      "recipe": "retext",
+      "timing": {
+        "duration": 1.2,
+        "easing": "smooth",
+        "lag": 0.0
+      },
+      "placement": {
+        "space": "scene",
+        "anchor": "center",
+        "fit": "contain",
+        "uniform": true
+      }
+    }
+  ]
+}

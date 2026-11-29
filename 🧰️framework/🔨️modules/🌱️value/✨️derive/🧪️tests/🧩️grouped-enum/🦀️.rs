@@ -1,7 +1,8 @@
 //! 🧩️ A `#[value(grouped)]` parent enum has exactly the wire form of the flat enum over the same tags: group variants forward every value, path and edit operation and own no tag themselves. The flat enum and serde are the independent oracles.
 
 use semio_framework_test_fixtures::fixture_text;
-use semio_framework_value::{DslValue, FromValue, ToValue, ValueEdit};
+use semio_framework_value::{DslValue, FromValue as _, NativeDecodeControl, ToValue as _, ValueEdit};
+use semio_framework_value_derive::{FromValue, ToValue};
 
 #[derive(Debug, Clone, PartialEq, ToValue, FromValue, serde::Serialize, serde::Deserialize)]
 #[value(rename_all = "camelCase")]
@@ -40,6 +41,33 @@ enum Tapers {
 enum Grouped {
     Decks(Decks),
     Tapers(Tapers),
+}
+
+#[derive(Debug, PartialEq, ToValue, FromValue, serde::Serialize, serde::Deserialize)]
+#[value(tag = "mutation", rename_all = "camelCase")]
+#[serde(tag = "mutation", rename_all = "camelCase")]
+enum TaggedFlat {
+    InsertDeck(DeckSpan),
+    InsertTaper(Ratio),
+}
+
+#[derive(Debug, PartialEq, ToValue, FromValue)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+enum TaggedDecks {
+    InsertDeck(DeckSpan),
+}
+
+#[derive(Debug, PartialEq, ToValue, FromValue)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+enum TaggedTapers {
+    InsertTaper(Ratio),
+}
+
+#[derive(Debug, PartialEq, ToValue, FromValue)]
+#[value(grouped, tag = "mutation")]
+enum TaggedGrouped {
+    Decks(TaggedDecks),
+    Tapers(TaggedTapers),
 }
 
 fn fixture() -> serde_json::Value {
@@ -100,4 +128,30 @@ fn wire_variants_claim_exactly_their_own_tags() {
     assert!(Decks::has_wire_variant("InsertDeck") && Decks::has_wire_variant("RemoveDeck"));
     assert!(!Decks::has_wire_variant("InsertTaper") && !Tapers::has_wire_variant("RemoveDeck"));
     assert!(Tapers::has_wire_variant("RemoveTaper"));
+}
+
+#[test]
+fn internally_tagged_grouped_value_matches_the_flat_codec() {
+    let fixture = fixture();
+    for row in fixture["taggedRows"].as_array().unwrap() {
+        let json = &row["json"];
+        let value = dsl(json);
+        let flat: TaggedFlat = serde_json::from_value(json.clone()).unwrap();
+        let grouped = TaggedGrouped::from_value(value.clone()).unwrap();
+        let mut permit = |_| true;
+        let mut control = NativeDecodeControl::new(100_000, &mut permit);
+        assert_eq!(TaggedGrouped::from_value_controlled(&value, &mut control).as_ref(), Ok(&grouped));
+        assert_eq!(grouped.to_value(), flat.to_value(), "{json}");
+        assert_eq!(serde_json::to_value(&flat).unwrap(), *json);
+        assert_eq!(matches!(grouped, TaggedGrouped::Decks(_)), row["group"] == 0, "{json}");
+    }
+    for json in fixture["taggedRefusals"].as_array().unwrap() {
+        let value = dsl(json);
+        let mut permit = |_| true;
+        let mut control = NativeDecodeControl::new(100_000, &mut permit);
+        assert!(serde_json::from_value::<TaggedFlat>(json.clone()).is_err(), "{json}");
+        assert!(TaggedFlat::from_value(value.clone()).is_err(), "{json}");
+        assert!(TaggedGrouped::from_value_controlled(&value, &mut control).is_err(), "{json}");
+        assert!(TaggedGrouped::from_value(value).is_err(), "{json}");
+    }
 }

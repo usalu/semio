@@ -20,15 +20,14 @@ pub struct PatchPartKind {
 }
 
 pub fn handle(payload: &PatchPartKind, _doc: &ArtifactView<'_, Block5dSnapshot>, _cfg: &ConfigView<'_, Block5dConfig>) -> Result<Emit<Block5dMutation, Block5dConfigMutation>, Fault> {
-    use semio_s_artifact_block_5d_mutations as m;
     let optional = |value: &str| if value.is_empty() { None } else { Some(value.to_string()) };
     let mutation = match payload.field.as_str() {
-        "name" => m::rename_part_kind(payload.value.clone()),
-        "label" => m::change_part_kind_label(payload.value.clone()),
-        "variant" => m::change_part_kind_variant(optional(&payload.value)),
-        "description" => m::change_part_kind_description(payload.value.clone()),
-        "icon" => m::change_part_kind_icon(optional(&payload.value)),
-        "unit" => m::change_part_kind_unit(optional(&payload.value)),
+        "name" => rename_part_kind(payload.value.clone()),
+        "label" => change_part_kind_label(payload.value.clone()),
+        "variant" => change_part_kind_variant(optional(&payload.value)),
+        "description" => change_part_kind_description(payload.value.clone()),
+        "icon" => change_part_kind_icon(optional(&payload.value)),
+        "unit" => change_part_kind_unit(optional(&payload.value)),
         _ => return Ok(Emit::default()),
     };
     Ok(Emit::mutations(vec![mutation]))

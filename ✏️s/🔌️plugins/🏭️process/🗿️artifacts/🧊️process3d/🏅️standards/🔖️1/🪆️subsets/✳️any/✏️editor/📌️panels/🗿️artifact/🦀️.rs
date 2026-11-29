@@ -64,7 +64,7 @@ fn step_row(index: usize, step: &ProcessStep, cursor: usize, labels: &Process3dL
     let args = semio_s_artifact_process_process3d_kit::ui_value_map([("enabled", semio_s_artifact_process_process3d_kit::ui_value_bool(!step.enabled)), ("id", semio_s_artifact_process_process3d_kit::ui_value_text(&step.id)?)])?;
     let target = row_target(PROCESS_3D_PLAY_CONTROLLER_ID, Some(args), None)?;
     let mut row_actions = semio_plugin::UiFixedList::default();
-    row_actions.try_push(row_action(if step.enabled { "eye" } else { "eye-off" }, labels.enabled.as_str(), "setStepEnabled", RowActionPlacement::Row)?).map_err(|_| document_error("row-actions"))?;
+    row_actions.try_push(row_action(if step.enabled { "eye" } else { "eye-off" }, labels.enabled.as_str(), "setStepEnabled", RowActionPlacement::Row)?.pressed(step.enabled)).map_err(|_| document_error("row-actions"))?;
     row_actions.try_push(row_action("trash", labels.remove.as_str(), "removeStep", RowActionPlacement::Menu)?).map_err(|_| document_error("row-actions"))?;
     if let semio_plugin::Component::TreeItem(props) = &mut item.component {
         props.description = if index >= cursor { Some(ui_text("pending")?) } else { None };

@@ -214,7 +214,13 @@ impl DocumentState {
             let is_os = matches!(address.owner, semio_framework::manifest::CommandOwnerAddress::Os);
             let platform = command_host_platform();
             let chords: Vec<String> = semio_renderer_wgpu_shell_chrome_state::command_active_chords(&definition, platform, &chrome.chrome_build.preferences.keybinding_overrides).iter().map(|chord| format_keybinding_shortcut(chord)).collect();
-            let description = (!chords.is_empty()).then(|| chords.join(","));
+            let explained = definition.semantics.description.as_ref().map(|description| description.resolve(prefs.active_terminology(), prefs.active_locale()).to_string());
+            let description = match (explained, chords.is_empty()) {
+                (Some(text), true) => Some(text),
+                (Some(text), false) => Some(format!("{text} \u{b7} {}", chords.join(","))),
+                (None, false) => Some(chords.join(",")),
+                (None, true) => None,
+            };
             let label = definition.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string();
             if definition.args.is_empty() {
                 let invocation = semio_framework::manifest::CommandInvocation { address: address.clone(), arguments: BTreeMap::new() };
@@ -292,8 +298,12 @@ impl DocumentState {
         settle.deferred_actions.push(note_shell_command_action(&controller_id, command_id, &label, detail));
     }
 
+    pub fn has_app_extensions(&self, plugins: &PluginState) -> bool {
+        self.session.as_ref().is_some_and(|session| plugins.extensions.iter().any(|entry| entry.record.extends_host == session.plugin_id))
+    }
+
     /// 🧾️ Every SHELL-OWNED panel leaf id this frame publishes a retained document for — the Command
-    /// categories, the five Settings leaves, the Marketplace leaf, each mode tool's leaf and the chat
+    /// categories, the five Settings leaves, the active app’s Extensions leaf, each mode tool's leaf and the chat
     /// transcript. Derived from `default_dock`'s own sources, so a leaf can never be dockable without
     /// a body or carry a body without being dockable.
     pub fn shell_owned_panel_leaves(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<String> {
@@ -301,7 +311,9 @@ impl DocumentState {
         leaves.push(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID.to_string());
         leaves.push(FRAMEWORK_DISPLAY_LAYOUT_TAB_ID.to_string());
         leaves.extend(prefs.framework_settings_tabs().into_iter().map(|tab| tab.id));
-        leaves.push(FRAMEWORK_MARKETPLACE_TAB_ID.to_string());
+        if self.has_app_extensions(plugins) {
+            leaves.push(FRAMEWORK_EXTENSIONS_TAB_ID.to_string());
+        }
         leaves.push(FRAMEWORK_SYNC_PANEL_TAB_ID.to_string());
         leaves.push(FRAMEWORK_TASK_MANAGER_PANEL_ID.to_string());
         leaves.push(FRAMEWORK_CHAT_PANEL_ID.to_string());

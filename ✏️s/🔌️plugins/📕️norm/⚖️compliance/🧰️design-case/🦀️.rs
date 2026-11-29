@@ -257,6 +257,13 @@ pub struct DesignCase {
     pub entry_id: String,
     pub values: CaseValues,
 }
+impl DesignCase {
+    /// 📍️ The document row addressed by this case’s evaluation and its remedies.
+    pub fn subject(&self) -> SubjectRef {
+        let label = if self.label_en.is_empty() && self.label_de.is_empty() { loc(&self.id, &self.id) } else { loc(&self.label_en, &self.label_de) };
+        SubjectRef::new(&self.id, format!("cases[id={}]", self.id), label)
+    }
+}
 /// 📚 The contract an artifact fulfils to expose its catalogue as design cases.
 pub trait CaseCatalogue {
     fn entries() -> Vec<CaseEntry>;
@@ -422,8 +429,7 @@ fn revise_inputs_notice<C: CaseCatalogue>(entry: &CaseEntry, result: &CheckResul
 //#region 🔖️Evaluation
 /// 🧮 Evaluates one design case: input issues first, then the catalogue results re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
 pub fn evaluate_case<C: CaseCatalogue>(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckResult> {
-    let label = if case.label_en.is_empty() && case.label_de.is_empty() { loc(&case.id, &case.id) } else { loc(&case.label_en, &case.label_de) };
-    let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), label);
+    let subject = case.subject();
     let Some(entry) = entry::<C>(&case.entry_id) else {
         return vec![CheckResult::assess(format!("case.unknown.{}", case.id), "Design case", ClauseId::new("Design case", "§0", "0"), subject, loc("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
             .annex(annex)

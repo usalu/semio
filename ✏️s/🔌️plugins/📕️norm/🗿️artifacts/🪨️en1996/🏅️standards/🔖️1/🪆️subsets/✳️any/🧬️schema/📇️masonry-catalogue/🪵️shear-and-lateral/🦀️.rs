@@ -89,7 +89,7 @@ pub fn bracing_distribution(c: &Case) -> Result<Bracing, String> {
 
 pub const WALL_LENGTH_KEYS: [&str; 8] = ["l_m_0", "l_m_1", "l_m_2", "l_m_3", "l_m_4", "l_m_5", "l_m_6", "l_m_7"];
 
-/// 🔧️ The length of wall `index` at which its share no longer exceeds its resistance when the resistance grows with the length and the stiffness redistributes the storey shear, found by bisection up to ten times the present length.
+/// 🔧️ Finds a wall length within ten times its current length at which every wall can carry its redistributed storey shear.
 fn length_for_share(c: &Case, index: usize) -> Option<f64> {
     let (l, vrd) = (c.v("l_m").ok()?, c.v("vrd_n").ok()?);
     let ratio_at = |scale: f64| {
@@ -97,8 +97,12 @@ fn length_for_share(c: &Case, index: usize) -> Option<f64> {
         let mut resistances = vrd.to_vec();
         lengths[index] *= scale;
         resistances[index] *= scale;
-        let b = bracing_distribution(&c.clone().with_v("l_m", &lengths).with_v("vrd_n", &resistances)).ok()?;
-        Some(b.shares[index] / b.resistances[index].max(1e-9))
+        let positions = c.v("x_m").ok()?;
+        let right = positions.iter().zip(&lengths).map(|(x, l)| x + l).fold(f64::NEG_INFINITY, f64::max);
+        let left = positions.iter().copied().fold(f64::INFINITY, f64::min);
+        let resized = c.clone().with_v("l_m", &lengths).with_v("vrd_n", &resistances).with_n("b_m", right - left);
+        let b = bracing_distribution(&resized).ok()?;
+        Some(b.shares.iter().zip(&b.resistances).map(|(v, r)| v / r.max(1e-9)).fold(0.0, f64::max))
     };
     if ratio_at(10.0)? > 1.0 {
         return None;
@@ -108,21 +112,23 @@ fn length_for_share(c: &Case, index: usize) -> Option<f64> {
         let mid = 0.5 * (lo + hi);
         if ratio_at(mid)? > 1.0 { lo = mid } else { hi = mid }
     }
-    Some(l[index] * hi)
+    let required = ceil_to(l[index] * hi, 1e-2);
+    (ratio_at(required / l[index])? <= 1.0).then_some(required)
 }
 
 fn m21(c: &Case) -> R {
     let b = bracing_distribution(c)?;
     let (worst, ratio) = (0..b.shares.len()).map(|i| (i, b.shares[i] / b.resistances[i].max(1e-9))).fold((0, 0.0), |a, r| if r.1 > a.1 { r } else { a });
     let (xc, ecc, torsion) = (b.centre, b.eccentricity, b.torsion);
-    let mut limit = Outcome::limit(QuantityKind::Force, "governing-wall", &format!("governing wall {worst}: V_i ≤ V_Rd,i"), &format!("maßgebende Wand {worst}: V_i ≤ V_Rd,i"), b.shares[worst], b.resistances[worst].max(1e-9), format!("shares {:?} N, ratio {ratio:.3}", b.shares.iter().map(|s| s.round()).collect::<Vec<_>>())).basis(&["m21.torsion"]);
-    if ratio > 1.0 && worst < WALL_LENGTH_KEYS.len() {
+    let mut limit = Outcome::limit(QuantityKind::Force, "governing-wall", &format!("governing wall {worst}: V_i ≤ V_Rd,i"), &format!("maßgebende Wand {worst}: V_i ≤ V_Rd,i"), b.shares[worst], b.resistances[worst].max(1e-9), format!("shares {:?} N, ratio {ratio:.3}", b.shares.iter().map(|s| s.round()).collect::<Vec<_>>())).basis(&["ndp.en1996.m21.torsion"]);
+    let wall_length = WALL_LENGTH_KEYS.get(worst).and_then(|key| c.paths.get(*key));
+    if ratio > 1.0 && wall_length.is_some_and(|path| path.starts_with("walls[id=") && path.ends_with("].lengthM")) {
         if let Some(required) = length_for_share(c, worst) {
-            limit = limit.fix(WALL_LENGTH_KEYS[worst], QuantityKind::Length, c.v("l_m")?[worst], ceil_to(required, 1e-2), true);
+            limit = limit.fix(WALL_LENGTH_KEYS[worst], QuantityKind::Length, c.v("l_m")?[worst], required, true);
         }
     }
     Ok(vec![
-        Outcome::info(QuantityKind::Length, "centre", "centre of stiffness", "Steifigkeitsmittelpunkt", xc, format!("x_c={xc:.4} m, e={ecc:.4} m, M_t={torsion:.0} N·m")).basis(&["m21.torsion"]),
+        Outcome::info(QuantityKind::Length, "centre", "centre of stiffness", "Steifigkeitsmittelpunkt", xc, format!("x_c={xc:.4} m, e={ecc:.4} m, M_t={torsion:.0} N·m")).basis(&["ndp.en1996.m21.torsion"]),
         limit,
     ])
 }
@@ -212,7 +218,7 @@ fn m34(c: &Case) -> R {
     let fd = c.f_d_pa()?;
     let n_req = rho_e * h * he * he / (20.0 * t);
     let (n_min, n_max) = (c.n("n_min_n")?, c.n("n_max_n")?);
-    let basis = ["m34.basement"];
+    let basis = ["ndp.en1996.m34.basement"];
     let mut out = vec![
         Outcome::limit(QuantityKind::Length, "height", "clear height h ≤ 2.6 m", "lichte Höhe h ≤ 2,6 m", h, 2.6, format!("h={h:.2} m")).basis(&basis).fix("h_m", QuantityKind::Length, h, 2.6, false),
         Outcome::limit(QuantityKind::Length, "thickness", "wall thickness t ≥ 0.24 m", "Wanddicke t ≥ 0,24 m", 0.24, t, format!("t={t:.3} m")).basis(&basis).fix("t_m", QuantityKind::Length, t, 0.24, true),

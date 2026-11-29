@@ -69,6 +69,7 @@ impl<T: Send + Sync + 'static> ReaderState<T> {
 }
 
 impl<T: Send + Sync + 'static> ReaderState<T> {
+    /// 🎟️ Quotes the next close turn as the upper bound of its receipt: the encoder's whole boxed heap still owned (a release is indivisible, reported once in the turn that drops it), or the root hand-over, which copies the shared alias into its retirement frame and allocates that frame.
     pub fn demands(&self, maximum_body_bytes: usize) -> Result<RetirementDemand, ValueError> {
         if !self.encoder.terminal_is_empty() { return Ok(RetirementDemand { release_bytes: self.encoder.next_close_release_byte_demand(), depth: 1, ..Default::default() }); }
         if let Some(active) = self.active.as_ref() {
@@ -76,7 +77,7 @@ impl<T: Send + Sync + 'static> ReaderState<T> {
             demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "canonical reader depth overflow"))?;
             return Ok(demand);
         }
-        if let Some(root) = self.root.as_ref() { let factory = self.retirement.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical reader lost its root retirement factory"))?; return Ok(RetirementDemand { capacity_bytes: factory.retirement_birth_bytes(root), depth: 2, ..Default::default() }); }
+        if let Some(root) = self.root.as_ref() { let factory = self.retirement.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical reader lost its root retirement factory"))?; return Ok(RetirementDemand { copy_bytes: size_of::<SharedOriginalStorage<T>>(), capacity_bytes: factory.retirement_birth_bytes(root), depth: 2, ..Default::default() }); }
         if self.retirement.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<Arc<dyn semio_framework_value::FactoryRetirement>>(), depth: 1, ..Default::default() }); }
         if let Some(factory) = self.factory_close.as_ref() { let mut demand = factory.demands(maximum_body_bytes)?; demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "reader factory depth overflow"))?; return Ok(demand); }
         Ok(Default::default())
@@ -100,7 +101,7 @@ impl<T: Send + Sync + 'static> ReaderState<T> {
             let (active, progress) = RetirementPollExit::resume(retire_snapshot(factory.as_ref(), &mut self.root, &mut effect.nested(child)))?;
             self.active = Some(active);
             if !progress.fits(child) || progress.retained_capacity_bytes != demand.capacity_bytes { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical reader constructor changed its receipt").into()); }
-            return Ok(RetainedCloneStep::Progress(progress));
+            return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_bytes: progress.copied_bytes + demand.copy_bytes, ..progress }));
         }
         if let Some(factory) = self.retirement.take() {
             let factory: Arc<dyn semio_framework_value::FactoryRetirement> = factory;

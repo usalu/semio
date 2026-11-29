@@ -36,7 +36,7 @@ import { dirname, relative, resolve, isAbsolute } from "node:path";
 import { join } from "node:path";
 import { EXPORT_NAME, codePointOrder, escapeRegExp, jsonString, jsonValue, type Dict } from "./🔡️json-text/🟦️.ts";
 import { declaredOptionalFields, declares, declaresParser, definesParser, existingHelper, importsParser, parserRange } from "./📖️declared-types/🟦️.ts";
-import { Context, findOwner, parserKey, parserKeyParts, pointed, renderParser, type Owner, type ParserKey } from "./🧾️parser-render/🟦️.ts";
+import { Context, findOwner, parserKey, parserKeyParts, pointedDocument, renderParser, type Owner, type ParserKey } from "./🧾️parser-render/🟦️.ts";
 import { renderGraphql, renderProto, renderTsType, type Taken, type TypeScope } from "./📐️type-render/🟦️.ts";
 import { PARSER_REGION } from "./🚪️guard-helpers/🟦️.ts";
 import { LeafWriter } from "./✍️leaf-writer/🟦️.ts";
@@ -242,12 +242,12 @@ function typeScope(index: ReadonlyMap<string, Owner>, document: Dict | undefined
         if (specifier === undefined) return undefined;
         if (exported) return `import(${jsonString(specifier, false)}).${last}`;
         if (!pointer.startsWith("/")) return undefined;
-        const target = pointed(pointer, owner.load());
+        const target = pointedDocument(pointer, owner.load());
         return target === undefined ? undefined : { node: target, scope: typeScope(index, owner.load(), owner.ts, receiver, specifier) };
       }
       if (exported) return named(last!);
       if (!pointer.startsWith("/")) return undefined;
-      const target = pointed(pointer, document);
+      const target = pointedDocument(pointer, document);
       return target === undefined ? undefined : { node: target, scope: this };
     },
   };

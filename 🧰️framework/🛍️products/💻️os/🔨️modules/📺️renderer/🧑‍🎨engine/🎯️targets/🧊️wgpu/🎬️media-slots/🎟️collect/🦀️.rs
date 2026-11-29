@@ -66,12 +66,22 @@ fn contract(value:&DslValue,owner:&PresentedMediaOwner)->bool{
 impl OriginalPresentedRoster{
  pub fn output_donated(&self)->bool{self.phase>=15}
  fn check(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.identity.is_some_and(|identity|identity!=(cx.operation(),cx.generation(),cx.clock_source()as usize)){return Err(invalid("presented roster initiating caller changed"))}Ok(())}
+ /// 🎞️ Reuses the caller's work slice while each roster step still makes paid progress.
+ pub fn advance_batch(&mut self,source:&PresentedRosterSource<'_>,engine:&mut Ui,output:&mut Vec<PresentedMediaSlot>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  drive_slice(cx,false,|cx|self.advance(source,engine,output,cx))
+ }
+ /// 🤝️ Returns accepted-tree loans within the caller's retirement budget.
+ pub fn close_batch(&mut self,engine:&mut Ui,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  drive_slice(cx,true,|cx|self.close_step(engine,cx))
+ }
  pub fn advance(&mut self,source:&PresentedRosterSource<'_>,engine:&mut Ui,output:&mut Vec<PresentedMediaSlot>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.initial_failure.is_some()||self.compound.is_some(){return self.close_failed_step(engine,cx)}
   match self.advance_business(source,engine,output,cx){Ok(ready)=>Ok(ready),Err(original)=>{self.initial_failure=Some(original);self.closing=true;Ok(false)}}
  }
  fn advance_business(&mut self,source:&PresentedRosterSource<'_>,engine:&mut Ui,output:&mut Vec<PresentedMediaSlot>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  self.check(cx)?;if !quote(cx,RetirementDemand{depth:1,..Default::default()}){return Ok(false)}if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original presented roster production canceled").into())}if self.closing{return Err(invalid("presented roster has entered source retirement"))}if self.done{return Ok(true)}if self.source.is_none(){if source.surfaces.len()>64||source.bodies.len()>64||!output.is_empty(){return Err(invalid("presented roster source bounds or receiving custody refused"))}if !metadata(cx)?{return Ok(false)}self.owners=Some(ControlledRetirement::new(RosterOwners{props:None,slot:None,slots:Vec::new(),back:None}).unwrap_or_else(|_|unreachable!()));self.source=Some(source.identity());self.blocked=source.blocked;self.identity=Some((cx.operation(),cx.generation(),cx.clock_source()as usize));return Ok(false)}if self.source!=Some(source.identity())||self.blocked!=source.blocked{return Err(invalid("presented roster source geometry moved"))}
+  self.check(cx)?;if !quote(cx,RetirementDemand{depth:1,..Default::default()}){return Ok(false)}if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original presented roster production canceled").into())}if self.closing{return Err(invalid("presented roster has entered source retirement"))}if self.done{return Ok(true)}
+  if self.phase==15{if let Some(owner)=self.owners.as_mut(){if !owner.terminal_is_empty(){let bytes=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(bytes)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(bytes,effect))?;return Ok(false)}}self.done=true;return Ok(true)}
+  if self.source.is_none(){if source.surfaces.len()>64||source.bodies.len()>64||!output.is_empty(){return Err(invalid("presented roster source bounds or receiving custody refused"))}if !metadata(cx)?{return Ok(false)}self.owners=Some(ControlledRetirement::new(RosterOwners{props:None,slot:None,slots:Vec::new(),back:None}).unwrap_or_else(|_|unreachable!()));self.source=Some(source.identity());self.blocked=source.blocked;self.identity=Some((cx.operation(),cx.generation(),cx.clock_source()as usize));return Ok(false)}if self.source!=Some(source.identity())||self.blocked!=source.blocked{return Err(invalid("presented roster source geometry moved"))}
   if self.json_failure.is_some(){return match admit_staged(&mut self.json_failure,&mut self.json_place,cx)?{Some(original)=>Err(original),None=>Ok(false)}}
   if self.phase==0{if self.pin==source.surfaces.len(){if metadata(cx)?{self.phase=1}return Ok(false)}let (window,surface)=&source.surfaces[self.pin];let surface=*surface;if engine.presented_tree(window,surface).is_none(){if metadata(cx)?{self.pin+=1}return Ok(false)}if source.surfaces[..self.pin].iter().any(|(_,other)|*other==surface){if metadata(cx)?{self.pin+=1}return Ok(false)}let Some(loan)=engine.admit_presented_tree_source(surface,cx)?else{return Ok(false)};self.loans[self.pin]=Some(loan);self.pin+=1;return Ok(false)}
   if self.phase==8{
@@ -95,8 +105,7 @@ impl OriginalPresentedRoster{
    act(cx,d,|effect|{if let Some(answer)=stash.run(|reply,recover|(if recover{source.recover_take_authority_into(back,body,effect,reply)}else{source.take_authority_into(back,body,effect,reply)}).map(drop))?{return Ok(((),answer.map_err(OriginalRetirementFailure::into_value_error)?.progress()))}Ok(((),Default::default()))})?;return Ok(false)
   }
   if self.phase==13{if !metadata(cx)?{return Ok(false)}if !self.measure.as_ref().unwrap().terminal_is_empty(){return Err(invalid("presented roster original measurement source remains active"))}self.measure=None;self.pin=0;self.phase=14;return Ok(false)}
-  if self.phase==15{if let Some(owner)=self.owners.as_mut(){if !owner.terminal_is_empty(){let bytes=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(bytes)?;let _=semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(bytes,effect))?;return Ok(false)}}self.done=true;return Ok(true)}
-  if self.phase==14{if self.pin<self.loans.len(){if let Some(loan)=self.loans[self.pin].as_mut(){if engine.original_presented_tree_source(loan).is_none(){return Err(invalid("presented media final accepted source interaction changed"))}if !engine.return_presented_tree_source(loan,cx)?{return Ok(false)}}else if !metadata(cx)?{return Ok(false)}self.pin+=1;return Ok(false)}if !metadata(cx)?{return Ok(false)}self.loans=std::array::from_fn(|_|None);let owners=self.owners.as_mut().unwrap().original_mut().ok_or_else(||invalid("presented roster owners are retiring"))?;*output=std::mem::take(&mut owners.slots);self.phase=15;return Ok(false)}
+  if self.phase==14{if self.pin<source.surfaces.len(){if let Some(loan)=self.loans[self.pin].as_mut(){if engine.original_presented_tree_source(loan).is_none(){return Err(invalid("presented media final accepted source interaction changed"))}if !engine.return_presented_tree_source(loan,cx)?{return Ok(false)}}else if !metadata(cx)?{return Ok(false)}self.pin+=1;return Ok(false)}if !metadata(cx)?{return Ok(false)}self.loans=std::array::from_fn(|_|None);let owners=self.owners.as_mut().unwrap().original_mut().ok_or_else(||invalid("presented roster owners are retiring"))?;*output=std::mem::take(&mut owners.slots);self.phase=15;return Ok(false)}
   let Some((window,body))=source.bodies.get(self.body)else{if metadata(cx)?{self.phase=8}return Ok(false)};
   let Some(owner)=source.owners.iter().find(|(id,_)|id==window).and_then(|(_,owner)|owner.as_ref())else{if metadata(cx)?{self.body+=1}return Ok(false)};
   let Some(surface)=source.surfaces.iter().position(|(id,_)|id==window)else{if metadata(cx)?{self.body+=1}return Ok(false)};
@@ -147,6 +156,25 @@ impl OriginalPresentedRoster{
   match self.close_source_step(engine,cx){Ok(false)=>Ok(false),Err(original)=>{self.closure_failure=Some(original);Ok(false)},Ok(true)=>{if !metadata(cx)?{return Ok(false)}Err(self.initial_failure.take().ok_or_else(||invalid("original media failure custody was lost before publication"))?)}}
  }
  pub fn terminal_is_empty(&self)->bool{self.initial_failure.is_none()&&self.closure_failure.is_none()&&self.compound.is_none()&&self.measure.is_none()&&self.measure_projection.is_none()&&self.measure_admission.is_none()&&self.measure_projecting.terminal_is_empty()&&self.json_place.terminal_is_empty()&&self.compound_place.terminal_is_empty()&&self.measure_tree.is_none()&&self.params.is_none()&&self.assembly.is_none()&&self.decoding.is_none()&&self.json_failure.is_none()&&self.owners.as_ref().is_none_or(|owner|owner.terminal_is_empty())&&self.loans.iter().all(Option::is_none)}
+}
+
+const MEDIA_UNITS_PER_TURN: usize = 256;
+
+fn drive_slice(cx:&mut StepContext<'_>,retirement:bool,mut step:impl FnMut(&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{
+    for _ in 0..MEDIA_UNITS_PER_TURN {
+        let should_yield = if retirement { cx.retirement_should_yield() } else { cx.should_yield() };
+        if should_yield {
+            break;
+        }
+        let before = (cx.retained_progress(), cx.fuel_remaining());
+        if step(cx)? {
+            return Ok(true);
+        }
+        if before == (cx.retained_progress(), cx.fuel_remaining()) {
+            break;
+        }
+    }
+    Ok(false)
 }
 
 impl Drop for OriginalPresentedRoster{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original presented roster requires full paid source retirement before Drop")}}

@@ -18,6 +18,7 @@ semio_ui_locale::app_labels! {
         files_root: native_en "Playbook", native_de "Playbook", reuse_en "Playbook", reuse_de "Playbook";
         files_step: native_en "Step", native_de "Schritt", reuse_en "Step", reuse_de "Schritt";
         files_block: native_en "Block", native_de "Baustein", reuse_en "Block", reuse_de "Baustein";
+        none_placeholder: native_en "No steps yet", native_de "Noch keine Schritte", reuse_en "No steps yet", reuse_de "Noch keine Schritte";
     }
 }
 //#endregion 🔖️Labels

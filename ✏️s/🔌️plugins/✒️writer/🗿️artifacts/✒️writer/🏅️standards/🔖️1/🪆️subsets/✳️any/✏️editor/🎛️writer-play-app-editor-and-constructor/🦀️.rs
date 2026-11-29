@@ -365,19 +365,19 @@ pub fn create_writer_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .action_with(ActionDefinition::new("formatDocument", LocalizedLabel::native("Format Document", "Dokument formatieren"), ActionKind::Mutation, "typography").with_category("transform"))
+            .command(CommandDefinition::new("formatDocument", LocalizedLabel::native("Format Document", "Dokument formatieren"), "document", "typography", ActionKind::Mutation))
             .action_with(ActionDefinition::bounded_catalog("lintDocument", LocalizedLabel::native("Lint Document", "Dokument prüfen"), ActionKind::View).with_category("tools"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .action_with(writer_hidden_operation("textEdit", LocalizedLabel::native("Edit Text", "Text bearbeiten"), "typography"))
             .action_with(writer_hidden_operation("textSplice", LocalizedLabel::native("Type Text", "Text tippen"), "typography"))
-            .action_with(ActionDefinition::new("setText", LocalizedLabel::native("Set Text", "Text festlegen"), ActionKind::Mutation, "sparkles").with_category("transform"))
+            .command(CommandDefinition::new("setText", LocalizedLabel::native("Set Text", "Text festlegen"), "document", "sparkles", ActionKind::Mutation))
             .action_with(writer_hidden_view("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), "camera"))
             .action_with(writer_hidden_operation("commitRename", LocalizedLabel::native("Commit Rename", "Umbenennung übernehmen"), "sparkles").with_category("transform"))
             .action_with(writer_hidden_operation("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"), "sparkles"))
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
-            .action_with(writer_hidden_operation("openDocument", LocalizedLabel::native("Open Document", "Dokument öffnen"), "folder-open"))
-            .action_with(writer_hidden_operation("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden"), "sparkles"))
+            .command(writer_hidden_command("openDocument", LocalizedLabel::native("Open Document", "Dokument öffnen"), "transfer", "folder-open"))
+            .command(writer_hidden_command("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden"), "document", "sparkles"))
             .action_destructive("loadDocumentJson")
             .action_with(writer_hidden_view("requestCompletions", LocalizedLabel::native("Request Completions", "Vervollständigungen anfordern"), "typography").with_category("tools"))
             .action_with(writer_hidden_view("textSelect", LocalizedLabel::native("Select Editor Text", "Editor-Text auswählen"), "text-cursor"))
@@ -400,14 +400,14 @@ pub fn create_writer_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("formatDocument", InteractiveJobClassification::Migrated)
             .action_interactive_job("commitRename", InteractiveJobClassification::Migrated)
             .action_interactive_job("engagementSubmit", InteractiveJobClassification::Migrated)
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new("jack", LocalizedLabel::native("Jack", "Jack")),
                     ActionArgOption::new("dag.jack", LocalizedLabel::native("Dag Jack", "Dag Jack")),
                 ]).default_value(&"jack"),
             ])
-            .action_args("setText", vec![ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()])
-            .action_args("loadDocumentJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Fixture JSON", "Fixture-JSON"))])
+            .command_args("setText", vec![ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()])
+            .command_args("loadDocumentJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Fixture JSON", "Fixture-JSON"))])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .interaction(InteractionDefinition {

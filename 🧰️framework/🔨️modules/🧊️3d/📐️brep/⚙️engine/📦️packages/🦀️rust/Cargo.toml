@@ -30,6 +30,7 @@ semio-framework-3d-brep-tessellation.workspace = true
 semio-framework-3d-brep-validation.workspace = true
 semio-framework-job.workspace = true
 semio-framework-3d-brep-construction.workspace = true
+semio-framework-3d-brep-solid-boundaries.workspace = true
 semio-framework-3d-brep-boolean.workspace = true
 semio-framework-3d-brep-sweep.workspace = true
 semio-framework-3d-brep-offset.workspace = true

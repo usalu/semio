@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 #[cfg(test)] use std::collections::BTreeMap;
 
-pub use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations};
+pub use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, mesh_transfer_buffer_bytes, mesh_transfer_output_bytes, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations};
 pub use semio_framework_3d_brep_mesh_io::{MeshDecode, ObjDecode, StlDecode};
 pub use semio_framework_3d_brep_mesh_io::{MeshTextExport, MeshTextFormat};
 #[path = "📥️mesh-publication/🦀️.rs"]
@@ -23,7 +23,7 @@ pub use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, Sha
 pub use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops};
 use semio_framework_3d_brep_kernel_contract::map_err;
 
-pub use semio_framework_3d_brep_construction::prism_boundary::PrismBoundary;
+pub use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
 pub use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, SectionPolygon};
 pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
 pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;

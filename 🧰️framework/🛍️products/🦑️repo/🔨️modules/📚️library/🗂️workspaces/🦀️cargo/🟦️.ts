@@ -391,6 +391,8 @@ export type CargoPreparationDiagnosticPhaseV1 = "lease-wait" | "lease" | "discov
 export function logCargoPreparationDiagnosticV1(phase: CargoPreparationDiagnosticPhaseV1, owner: string, elapsedMs: number, items: number): void {
   console.error("[cargo-preparation-timing] " + JSON.stringify({ phase, owner, elapsedMs, items }));
 }
+/** 🩺️ Keeps the head of a failed preparation's output, where the cause is written, and its tail, where the stack ends. */
+const preparationDiagnosticV1=(text:string)=>text.length<=4096?text:text.slice(0,2048)+"\n…\n"+text.slice(-2048);
 /** 📖️ Admits an owner-authored executable recipe with literal argv and no implicit producer identity. */
 export function parseCargoPreparation(value: unknown): CargoPreparationV1 {
  const row=object(value);if(Object.keys(row).some(k=>!["script","command"].includes(k)) || (typeof row.script!=="string" || !row.script || isAbsolute(row.script) || /^[A-Za-z]:\//.test(row.script) || row.script.includes("\\")) || row.script.split("/").at(-1)!=="📜️script.ts" || !Array.isArray(row.command) || !row.command.length || row.command.some((v:unknown)=>typeof v!=="string" || !v || v.includes("\0")))throw new Error("Invalid Cargo preparation recipe");return {script:row.script,command:[...row.command]};
@@ -512,7 +514,7 @@ export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationSt
  if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);
  if(result.status!==0||result.signal!==null){
   const sourceEdit=readCargoPreparationSourceEditV1(result,root);if(sourceEdit)throw sourceEdit;
-  const encoding=readOwnedCommandEncodingContextV1(result.stderr)||readOwnedCommandEncodingContextV1(result.stdout),program=readCargoPreparationProgramContextV1(result.stderr)||readCargoPreparationProgramContextV1(result.stdout);throw Error("Native Cargo owner preparation failed status="+result.status+" signal="+result.signal+(encoding?" encoding="+JSON.stringify(encoding):"")+(program?" preparation="+JSON.stringify(program):"")+": "+(result.stderr||result.stdout).slice(-2048));
+  const encoding=readOwnedCommandEncodingContextV1(result.stderr)||readOwnedCommandEncodingContextV1(result.stdout),program=readCargoPreparationProgramContextV1(result.stderr)||readCargoPreparationProgramContextV1(result.stdout);throw Error("Native Cargo owner preparation failed status="+result.status+" signal="+result.signal+(encoding?" encoding="+JSON.stringify(encoding):"")+(program?" preparation="+JSON.stringify(program):"")+": "+preparationDiagnosticV1(result.stderr||result.stdout));
  }
 }
 

@@ -166,6 +166,18 @@ impl semio_framework_value::retirement::RetireOwned for Puzzle3dPlaySnapshot {
         Some(std::mem::size_of::<Self::RetirementCursor>())
     }
 
+    fn retirement_cold_bytes(&self) -> Option<usize> {
+        let shared = |count: usize, weak: usize| weak == 0 && count > 1;
+        let value_shared = self.value.get().is_none_or(|value| shared(std::sync::Arc::strong_count(value), std::sync::Arc::weak_count(value)));
+        (shared(std::sync::Arc::strong_count(&self.typed), std::sync::Arc::weak_count(&self.typed)) && value_shared).then_some(0)
+    }
+
+    fn retirement_cold_release(self) -> Result<usize, Self> {
+        if self.retirement_cold_bytes().is_none() { return Err(self); }
+        drop(self);
+        Ok(0)
+    }
+
     fn controlled_retirement_supported() -> bool {
         true
     }

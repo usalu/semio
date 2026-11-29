@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "structure.linefem.constructLineElementFromCurveAndHeight",
   "version": "1.0.0",
-  "label": "Construct Line Element From Curve And Height",
+  "label": {
+    "native": { "en": "Construct Line Element From Curve And Height", "de": "Linienelement aus Kurve und Höhe konstruieren" },
+    "reuse": { "en": "Construct Line Element From Curve And Height", "de": "Linienelement aus Kurve und Höhe konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

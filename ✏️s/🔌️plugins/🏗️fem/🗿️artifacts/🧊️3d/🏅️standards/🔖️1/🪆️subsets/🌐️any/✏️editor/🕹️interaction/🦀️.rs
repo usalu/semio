@@ -30,8 +30,6 @@ pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_node_point;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_solid_centroid;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_solid_top_point;
-pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_ANALYSIS_ID;
-pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_ANALYSIS;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_COMBINATION;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_ELEMENT;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_LOAD;
@@ -65,7 +63,6 @@ pub fn fem3d_interaction_definition() -> InteractionDefinition {
             granularity(FEM3D_GRANULARITY_SECTION, "Section", "Querschnitt", "beam"),
             granularity(FEM3D_GRANULARITY_LOAD_CASE, "Load Case", "Lastfall", "list"),
             granularity(FEM3D_GRANULARITY_COMBINATION, "Combination", "Kombination", "link"),
-            granularity(FEM3D_GRANULARITY_ANALYSIS, "Analysis", "Analyse", "settings-2"),
         ],
         hierarchy: HierarchyProvider::Topology,
         hover: HoverSpec { enabled: true, transitive: false, channels: vec![FEM3D_POINTER_CHANNEL.into()], broadcast: true },
@@ -92,7 +89,6 @@ pub fn fem3d_interaction_topology(doc: &Fem3dSnapshot) -> semio_framework::Inter
         .chain(doc.sections.iter().filter_map(|item| target(FEM3D_GRANULARITY_SECTION, &item.id)))
         .chain(doc.load_cases.iter().filter_map(|item| target(FEM3D_GRANULARITY_LOAD_CASE, &item.id)))
         .chain(doc.combinations.iter().filter_map(|item| target(FEM3D_GRANULARITY_COMBINATION, &item.id)))
-        .chain(target(FEM3D_GRANULARITY_ANALYSIS, FEM3D_ANALYSIS_ID))
         .collect();
     semio_framework::InteractionTopology { domains: std::collections::BTreeMap::from([(FEM3D_INTERACTION_DOMAIN.to_string(), semio_framework::DomainTopology { ordered })]) }
 }
@@ -137,9 +133,6 @@ pub fn fem3d_entity_kind(doc: &Fem3dSnapshot, identity: &str) -> Option<&'static
     let segments = protocol::wire::decode_scoped_identity(identity).ok()?;
     if matches!(segments.as_slice(), [FEM3D_GRANULARITY_LOAD, _, _]) { return fem3d_load_owner(doc, identity).map(|_| FEM3D_GRANULARITY_LOAD); }
     let [kind, id] = segments.as_slice() else { return None };
-    if *kind == FEM3D_GRANULARITY_ANALYSIS && *id == FEM3D_ANALYSIS_ID {
-        return Some(FEM3D_GRANULARITY_ANALYSIS);
-    }
     if *kind == FEM3D_GRANULARITY_NODE && doc.nodes.iter().any(|node| node.id.as_str() == *id) {
         return Some(FEM3D_GRANULARITY_NODE);
     }
@@ -180,7 +173,7 @@ pub fn fem3d_load_owner<'a>(doc: &'a Fem3dSnapshot, identity: &str) -> Option<(&
 pub fn fem3d_entity_id(identity: &str) -> Option<&str> {
     let segments = protocol::wire::decode_scoped_identity(identity).ok()?;
     match segments.as_slice() {
-        [FEM3D_GRANULARITY_NODE | FEM3D_GRANULARITY_ELEMENT | FEM3D_GRANULARITY_SOLID | FEM3D_GRANULARITY_SUPPORT | FEM3D_GRANULARITY_MATERIAL | FEM3D_GRANULARITY_SECTION | FEM3D_GRANULARITY_LOAD_CASE | FEM3D_GRANULARITY_COMBINATION | FEM3D_GRANULARITY_ANALYSIS, id] | [FEM3D_GRANULARITY_LOAD, _, id] => Some(*id),
+        [FEM3D_GRANULARITY_NODE | FEM3D_GRANULARITY_ELEMENT | FEM3D_GRANULARITY_SOLID | FEM3D_GRANULARITY_SUPPORT | FEM3D_GRANULARITY_MATERIAL | FEM3D_GRANULARITY_SECTION | FEM3D_GRANULARITY_LOAD_CASE | FEM3D_GRANULARITY_COMBINATION, id] | [FEM3D_GRANULARITY_LOAD, _, id] => Some(*id),
         _ => None,
     }
 }

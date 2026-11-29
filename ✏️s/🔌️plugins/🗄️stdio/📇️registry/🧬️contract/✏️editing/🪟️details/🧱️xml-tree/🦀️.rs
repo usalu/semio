@@ -156,8 +156,7 @@ pub(super) fn element_node<P: SnapshotDetailsProvider + ?Sized>(provider: &P, pa
         builder = builder.try_child(group).map_err(|_| error("ui.snapshot-details.item-controls"))?;
         if provider.item_capabilities(path).edit {
             if let Some(section) = windows.within(&id, || add_section(provider, path, &id, children_count, attributes, labels, controller_id, windows, publication_revision))? {
-                let column = ui::column().try_id(format!("{id}-xml-controls")).map_err(|_| error("ui.snapshot-details.xml-controls-id"))?.try_child(section).map_err(|_| error("ui.snapshot-details.xml-add"))?.try_build().map_err(|_| error("ui.snapshot-details.xml-controls"))?;
-                builder = builder.try_child(column).map_err(|_| error("ui.snapshot-details.xml-add"))?;
+                builder = builder.try_child(section).map_err(|_| error("ui.snapshot-details.xml-add"))?;
             }
         }
     }

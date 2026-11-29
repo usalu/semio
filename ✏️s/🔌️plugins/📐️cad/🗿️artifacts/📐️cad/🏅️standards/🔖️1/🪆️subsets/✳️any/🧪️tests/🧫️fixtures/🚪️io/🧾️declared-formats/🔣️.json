@@ -1,0 +1,20 @@
+{
+  "schema": "cad.io.declared-formats",
+  "note": "The stdio formats the cad io declares per direction. Each has a route in the io crate; ifc, png, glb export and gltf-text import have none and are not declared.",
+  "import": [
+    "dwg",
+    "glb",
+    "json",
+    "obj",
+    "step",
+    "stl"
+  ],
+  "export": [
+    "dwg",
+    "gltf",
+    "json",
+    "obj",
+    "step",
+    "stl"
+  ]
+}

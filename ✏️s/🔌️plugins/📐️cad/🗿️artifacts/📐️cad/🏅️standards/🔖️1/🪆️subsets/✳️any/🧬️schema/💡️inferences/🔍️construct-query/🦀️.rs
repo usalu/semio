@@ -23,8 +23,8 @@ pub struct CadTopologyGraph<'a> {
 }
 
 impl<'a> CadTopologyGraph<'a> {
-    #[cfg(test)]
-    pub(crate) fn new(geometry: &'a CadGeometry) -> Self {
+    /// 🕸️ Borrows `geometry` as a read-only queryable graph.
+    pub fn new(geometry: &'a CadGeometry) -> Self {
         Self { geometry }
     }
 }
@@ -121,8 +121,12 @@ impl QueryableGraph for CadTopologyGraph<'_> {
         out
     }
 
-    fn subgraph_snapshot_json(&self, _node_ids: &BTreeSet<String>, _edge_ids: &BTreeSet<String>) -> Option<String> {
-        None
+    fn subgraph_snapshot_json(&self, node_ids: &BTreeSet<String>, edge_ids: &BTreeSet<String>) -> Option<String> {
+        use semio_framework_pack_json::{Object, Value};
+        let text = |value: &str| Value::String(value.to_string());
+        let nodes = self.node_ids().into_iter().filter(|id| node_ids.contains(id)).map(|id| Value::Object(Object::from_iter([("id".to_string(), text(&id)), ("kind".to_string(), text(&self.node_kind(&id).unwrap_or_default()))]))).collect();
+        let edges = self.edges().into_iter().filter(|edge| edge_ids.contains(&edge.id)).map(|edge| Value::Object(Object::from_iter([("id".to_string(), text(&edge.id)), ("kind".to_string(), text(&edge.kind)), ("source".to_string(), text(&edge.source_node_id)), ("target".to_string(), text(&edge.target_node_id))]))).collect();
+        Some(semio_framework_pack_json::to_string(&Value::Object(Object::from_iter([("nodes".to_string(), Value::Array(nodes)), ("edges".to_string(), Value::Array(edges))]))))
     }
 }
 
@@ -130,8 +134,7 @@ impl QueryableGraph for CadTopologyGraph<'_> {
 /// the single entry point `cad-ui`/an MCP tool calls for topology queries (`saved selections`,
 /// non-manifold-edge checks, adjacency lookups), reusing `semio_framework_graph_dsl::run_query_json`
 /// unchanged.
-#[cfg(test)]
-pub(crate) fn run_construct_query(geometry: &CadGeometry, source: &str) -> Result<String, semio_framework_graph_dsl::GraphDslError> {
+pub fn run_construct_query(geometry: &CadGeometry, source: &str) -> Result<String, semio_framework_graph_dsl::GraphDslError> {
     let graph = CadTopologyGraph::new(geometry);
     semio_framework_graph_dsl::run_query_json(&graph, source)
 }

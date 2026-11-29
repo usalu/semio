@@ -40,3 +40,22 @@ pub use semio_s_artifact_norm_en1998_mut_foundations_water::{change_retaining_wa
 pub use semio_s_artifact_norm_en1998_mut_foundations_sliding::{change_foundation_base_friction_deg, change_foundation_base_pore_pressure_pa};
 
 pub use semio_s_artifact_norm_en1998_mut_foundations_more::{change_seismic_slope_governing_layer_id, change_foundation_area_m2, change_foundation_p_rd_pa, change_foundation_passive_resistance_n, change_foundation_k_foundation};
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the foundations mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum FoundationsMutation {
+    InsertFoundation(insert_foundation::InsertFoundation),
+    RemoveFoundation(remove_foundation::RemoveFoundation),
+    ChangeFoundationSupportedBuildingId(change_foundation_supported_building_id::ChangeFoundationSupportedBuildingId),
+    ChangeTieBeamFoundationBId(change_tie_beam_foundation_b_id::ChangeTieBeamFoundationBId),
+    ChangeTieBeamFoundationAId(change_tie_beam_foundation_a_id::ChangeTieBeamFoundationAId),
+}

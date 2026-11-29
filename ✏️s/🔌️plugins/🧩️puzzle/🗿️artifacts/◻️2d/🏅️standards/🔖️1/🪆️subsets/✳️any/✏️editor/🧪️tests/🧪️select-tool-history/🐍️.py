@@ -18,13 +18,6 @@ from shapely.geometry import Point
 
 EDITOR = pathlib.Path(__file__).resolve().parents[2]
 MUTATIONS = EDITOR.parent / "🧬️schema" / "🧬️mutations"
-LEAF_DIRS = {
-    "dragSelection": "✋️drag-selection",
-    "rotateSelection": "🔄️rotate-selection",
-    "scaleSelection": "🔍️scale-selection",
-    "createNode": "🌱create-node",
-    "changeNodeLocked": "🔒change-node-locked",
-}
 TOLERANCE = 1e-9
 
 
@@ -32,10 +25,21 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def leaf_validator(kind, cache={}):
-    if kind not in cache:
-        cache[kind] = jsonschema.Draft7Validator(load(MUTATIONS / LEAF_DIRS[kind] / "🧬️schema" / "🔣️.json"))
-    return cache[kind]
+def leaf_schemas(cache={}):
+    if not cache:
+        for path in MUTATIONS.rglob("🧬️schema/🔣️.json"):
+            document = load(path)
+            tag = document.get("properties", {}).get("mutation", {}).get("const")
+            if tag:
+                cache[tag] = document
+    return cache
+
+
+def leaf_validator(kind):
+    schemas = leaf_schemas()
+    if kind not in schemas:
+        sys.exit(f"no leaf schema under {MUTATIONS} declares mutation {kind!r}; it was moved or renamed")
+    return jsonschema.Draft7Validator(schemas[kind])
 
 
 def leaves(scenario):
@@ -85,7 +89,7 @@ def fold(board, log):
 
 
 def main():
-    corpus = load(pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else EDITOR / "🧫️fixtures" / "🧫️select-tool-history" / "🔣️.json")
+    corpus = load(pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else EDITOR / "🧪️tests" / "🧫️fixtures" / "🧫️select-tool-history" / "🔣️.json")
     domain = load(EDITOR / "🧮️history" / "🧬️schema" / "🔣️.json")
     for scenario in corpus["scenarios"]:
         for outcome in scenario.get("report", []):

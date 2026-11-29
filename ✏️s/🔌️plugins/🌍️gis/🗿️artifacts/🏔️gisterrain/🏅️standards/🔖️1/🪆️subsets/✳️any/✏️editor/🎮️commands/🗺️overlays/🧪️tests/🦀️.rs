@@ -26,7 +26,7 @@ async fn registered_overlay_edits_preserve_grid_and_replay_history() {
     let law: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🗺️overlay-history/🔣️.json")).unwrap();
     let app_manifest = context::gis3d_app_manifest_for_tests();
     for id in ["addOverlayPosition", "moveOverlayPosition"] {
-        let action = app_manifest.definition.actions.iter().find(|action| action.id == id).unwrap();
+        let action = app_manifest.definition.commands.iter().find(|command| command.id == id).unwrap();
         let latitude = action.args.iter().find(|arg| arg.id == "latitude").unwrap();
         assert_eq!(latitude.schema, semio_framework::ArgSchema::number(Some(-90.0), Some(90.0), None, false));
     }

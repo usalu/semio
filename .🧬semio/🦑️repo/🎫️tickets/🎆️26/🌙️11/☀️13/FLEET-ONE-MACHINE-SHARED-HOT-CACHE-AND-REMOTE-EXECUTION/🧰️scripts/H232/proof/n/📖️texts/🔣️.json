@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "id": "test-file",
+  "languages": ["en", "de"],
+  "messages": {
+    "usage": {
+      "en": "Expected: repo test-file [--json] [--bail] [--dry-run] [--] <path>... (one or more test files)",
+      "de": "Erwartet: repo test-file [--json] [--bail] [--dry-run] [--] <Pfad>... (eine oder mehrere Testdateien)"
+    },
+    "option.unknown": {
+      "en": "Unknown option for test-file: {option}",
+      "de": "Unbekannte Option für test-file: {option}"
+    },
+    "option.repeated": {
+      "en": "Repeated option: {option}",
+      "de": "Wiederholte Option: {option}"
+    },
+    "option.value": {
+      "en": "Option {option} needs a value",
+      "de": "Option {option} braucht einen Wert"
+    },
+    "language.unknown": {
+      "en": "Unknown language: {value} (en|de)",
+      "de": "Unbekannte Sprache: {value} (en|de)"
+    },
+    "files.too-many": {
+      "en": "At most {maximum} files per call, got {count}",
+      "de": "Höchstens {maximum} Dateien pro Aufruf, erhalten {count}"
+    },
+    "file.missing": {
+      "en": "No such file: {file}",
+      "de": "Datei nicht gefunden: {file}"
+    },
+    "file.not-file": {
+      "en": "Not a regular file: {file}",
+      "de": "Keine reguläre Datei: {file}"
+    },
+    "file.outside": {
+      "en": "File is outside the checkout: {file}",
+      "de": "Datei liegt außerhalb des Checkouts: {file}"
+    },
+    "file.helper": {
+      "en": "Not a test file: {file} is a declared helper (child program) of the {table} suite table",
+      "de": "Keine Testdatei: {file} ist ein deklarierter Helfer (Kindprogramm) der Suite-Tabelle {table}"
+    },
+    "file.not-test": {
+      "en": "Not a TypeScript, JavaScript or Python oracle test file (expected {extensions}): {file}",
+      "de": "Keine TypeScript-, JavaScript- oder Python-Orakel-Testdatei (erwartet {extensions}): {file}"
+    },
+    "table.invalid": {
+      "en": "The suite table {table} is not readable: {reason}",
+      "de": "Die Suite-Tabelle {table} ist nicht lesbar: {reason}"
+    },
+    "policy.invalid": {
+      "en": "The test-file policy {file} of this checkout is not valid: {reason}",
+      "de": "Die test-file-Richtlinie {file} dieses Checkouts ist nicht gültig: {reason}"
+    },
+    "result.invalid": {
+      "en": "The test-file result violates its schema: {details}",
+      "de": "Das test-file-Ergebnis verletzt sein Schema: {details}"
+    },
+    "plan.row": {
+      "en": "{file}: {mode} {suite}, typecheck {typecheck}, budget {seconds} s{extras}",
+      "de": "{file}: {mode} {suite}, Typprüfung {typecheck}, Budget {seconds} s{extras}"
+    },
+    "plan.extra-python": {
+      "en": ", managed Python",
+      "de": ", verwaltetes Python"
+    },
+    "plan.extra-launcher": {
+      "en": ", launcher {launcher}",
+      "de": ", Starter {launcher}"
+    },
+    "plan.extra-vitest": {
+      "en": ", Vitest config {config}",
+      "de": ", Vitest-Konfiguration {config}"
+    },
+    "plan.extra-skipped": {
+      "en": ", skipped on this host",
+      "de": ", auf diesem Rechner übersprungen"
+    },
+    "run.start": {
+      "en": "[test-file] {index}/{total} {file} ({mode} {suite})",
+      "de": "[test-file] {index}/{total} {file} ({mode} {suite})"
+    },
+    "run.python-unavailable": {
+      "en": "[test-file] managed Python is unavailable ({reason}); running without it",
+      "de": "[test-file] Verwaltetes Python ist nicht verfügbar ({reason}); Lauf ohne es"
+    },
+    "run.remote-done": {
+      "en": "[test-file] {file} ran on {origin} ({seconds} s)",
+      "de": "[test-file] {file} lief auf {origin} ({seconds} s)"
+    },
+    "run.remote-local": {
+      "en": "[test-file] {file} runs here, the remote run was not used: {reason}",
+      "de": "[test-file] {file} läuft hier, der entfernte Lauf wurde nicht genutzt: {reason}"
+    },
+    "run.fleet-store-full": {
+      "en": "[test-file] {file}: fleet store full; running locally",
+      "de": "[test-file] {file}: Flottenspeicher voll; Lauf lokal"
+    },
+    "run.cancelled": {
+      "en": "The test run was cancelled",
+      "de": "Der Testlauf wurde abgebrochen"
+    },
+    "run.deadline": {
+      "en": "{file} exceeded its deadline of {seconds} s",
+      "de": "{file} hat seine Frist von {seconds} s überschritten"
+    },
+    "run.oracle-environment": {
+      "en": "The locked Python environment is not synchronized: run `repo dependencies ensure` ({file})",
+      "de": "Die gesperrte Python-Umgebung ist nicht synchronisiert: `repo dependencies ensure` ausführen ({file})"
+    },
+    "oracle.fixtures-missing": {
+      "en": "The oracle {file} declares fixtures {fixtures} that exist nowhere above it",
+      "de": "Das Orakel {file} deklariert Fixtures {fixtures}, die oberhalb nirgends existieren"
+    },
+    "vitest.config-missing": {
+      "en": "The project {project} declares the Vitest config {config}, which does not exist",
+      "de": "Das Projekt {project} deklariert die Vitest-Konfiguration {config}, die nicht existiert"
+    },
+    "vitest.config-invalid": {
+      "en": "The Vitest config {config} of {project} is not loadable: {reason}",
+      "de": "Die Vitest-Konfiguration {config} von {project} ist nicht ladbar: {reason}"
+    },
+    "vitest.project-invalid": {
+      "en": "The project file {project} is not readable: {reason}",
+      "de": "Die Projektdatei {project} ist nicht lesbar: {reason}"
+    },
+    "oracle.orphan": {
+      "en": "Not an oracle: {file} has no entry point and no oracle above it imports it",
+      "de": "Kein Orakel: {file} hat keinen Einstiegspunkt und kein Orakel darüber bindet es ein"
+    },
+    "row.passed": {
+      "en": "passed  {file} ({suite}, {seconds} s{counts})",
+      "de": "bestanden  {file} ({suite}, {seconds} s{counts})"
+    },
+    "row.failed": {
+      "en": "FAILED  {file} ({suite}, {seconds} s{counts})",
+      "de": "FEHLGESCHLAGEN  {file} ({suite}, {seconds} s{counts})"
+    },
+    "row.ran-on": {
+      "en": ", ran on {origin}",
+      "de": ", lief auf {origin}"
+    },
+    "row.error": {
+      "en": "  error: {error}",
+      "de": "  Fehler: {error}"
+    },
+    "row.skipped": {
+      "en": "SKIPPED (not passed)  {file} ({suite}: not declared for this host)",
+      "de": "ÜBERSPRUNGEN (nicht bestanden)  {file} ({suite}: für diesen Rechner nicht deklariert)"
+    },
+    "row.not-verified": {
+      "en": "NOT VERIFIED (no capable worker)  {file} ({suite}): {missing}",
+      "de": "NICHT VERIFIZIERT (kein fähiger Worker)  {file} ({suite}): {missing}"
+    },
+    "row.ran-here": {
+      "en": ", ran HERE (not on a worker): {reason}",
+      "de": ", lief HIER (nicht auf einem Worker): {reason}"
+    },
+    "needs.managed": {
+      "en": "managed tool {id}",
+      "de": "verwaltetes Werkzeug {id}"
+    },
+    "needs.system": {
+      "en": "system tool {id}",
+      "de": "Systemwerkzeug {id}"
+    },
+    "needs.condition": {
+      "en": "condition {id}",
+      "de": "Bedingung {id}"
+    },
+    "run.not-verified": {
+      "en": "[test-file] {file} is not verified: no machine has {missing}",
+      "de": "[test-file] {file} ist nicht verifiziert: keine Maschine hat {missing}"
+    },
+    "run.provisioned": {
+      "en": "[test-file] {file}: provisioned {tools} through the repository tool setup",
+      "de": "[test-file] {file}: {tools} über das Werkzeug-Setup des Repositorys bereitgestellt"
+    },
+    "row.not-run": {
+      "en": "not run  {file} ({suite}: stopped after the first failure)",
+      "de": "nicht ausgeführt  {file} ({suite}: nach dem ersten Fehler gestoppt)"
+    },
+    "row.counts": {
+      "en": ", {pass} pass, {fail} fail",
+      "de": ", {pass} bestanden, {fail} fehlgeschlagen"
+    },
+    "totals.passed": {
+      "en": "test-file: {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
+      "de": "test-file: {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
+    },
+    "totals.failed": {
+      "en": "test-file: FAILED, {passed} passed, {failed} failed, {skipped} SKIPPED (not passed), {notRun} not run, {seconds} s",
+      "de": "test-file: FEHLGESCHLAGEN, {passed} bestanden, {failed} fehlgeschlagen, {skipped} ÜBERSPRUNGEN (nicht bestanden), {notRun} nicht ausgeführt, {seconds} s"
+    }
+  }
+}

@@ -37,6 +37,23 @@ Generated media lives in `.🧬semio/🎓️teaching/⚡️cache/videos`, includ
 
 Compact Manim folders (`m/t` for Pango SVGs, `m/x` for TeX, `v` for videos, `p` for partial movies) keep paths short. Narration drafts, clause audio and measured timing live under `speech/<source identity>`; subtitle traces live under `trace/<source identity>/<scene>`. These artifacts are regenerated on demand and are never authored source files.
 
+## Voice track
+
+`render` only attaches existing clause recordings; `script.ts speech --language <en|de> [--video <id>]... [--output-root <dir>]` makes them (the same `--output-root` as the render). Each scene's clauses are spoken in the explicit language (`NARRATION` column 1 = English, 2 = German, `$…$` through the spoken lexicon) into `speech/<language>/<source identity>/<beat>_clauses/clause_NN.wav`, and their measured lengths go to `timing.json` so `hold_for` leaves room for them. The next `render` with the same language and output root binds them to the subtitle clock; without recordings it prints why it is silent, in the render language.
+
+The backend is chosen explicitly by `TTS_BACKEND`:
+
+| Value | Voice | Needs |
+| --- | --- | --- |
+| `cloud` (default) | `google/gemini-3.1-flash-tts-preview` through the OpenRouter-compatible endpoint | `TTS_API_KEY` or `OPENROUTER_API_KEY` in `🎓️teaching/.env` or the environment; the key has to come from a person, the pipeline never invents one |
+| `system` | the offline voice of this computer: macOS `say` (Anna, Samantha), Linux `espeak-ng`, Windows `System.Speech` through PowerShell | nothing; `TTS_SYSTEM_VOICE_DE` / `TTS_SYSTEM_VOICE_EN` pick another installed voice |
+
+Without a usable backend `speech` exits with code 3 and the instruction in English or German. Platforms, tools and voices live in `🔊️speech/🖥️system/🔣️.json`.
+
+## Rendering while the staffage sources change
+
+Every cast key contains the digest of the staffage exporter closure and the revision of each catalog asset a source names, so an edit of the staffage tree while a render runs changes the fingerprint of every segment in flight (`Authored sources changed while rendering`). For a long render set `SEMIO_STAFFAGE_SOURCES` to a frozen copy of `🎓️teaching/🏛️architecture/🧍️staffage` (with `🧰️framework` linked beside its `🎓️teaching` parent so the exporter's relative imports keep resolving): the bridge then reads exporter, schema and catalog from the snapshot, and the clips' own sources stay live. Delete the copy afterwards.
+
 ## Exports
 
 Every export is one explicit render profile (`--profile preview|final`; there is no default and no inheritance from an editor toggle). Beside each exported chapter or lesson master the runtime publishes `<movie>.export.json` (schema `📤️export/🧬️schema/🔣️.schema.json`): effective profile and fingerprint, render settings (size, frame rate, effect budgets, overrides, seed), the summed per-scene `work.json` counters and the profile of every input. A preview job must show zero full-morph work; a final job whose clips declare transitions must show real full-morph work, otherwise the export fails instead of silently keeping a preview substitution. Joins, excerpts, presentations, posters, the course joiner and delivery refuse inputs whose certificate or provenance belongs to another profile.

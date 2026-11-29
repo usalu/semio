@@ -1,96 +1,68 @@
-//! 📄️ Remodeling play app panel — the framework Document tab: the reconstruction run as the framework
-//! ledger reports it (`ArtifactView::tool_run`) beside the framework ToolRun panel itself. Progress, steps,
-//! the trace list and the start/pause/step/abort/finalize buttons are the framework panel's
-//! (`📋️tool-run-contract.md` §2.5, §4.1); this panel never keeps run state of its own.
+//! 📄️ Remodeling play app panel — the artifact tree: the document's own entities (media streams, reconstructed
+//! cameras, ground control points, motion tracks and result products). Commands, run state and key hints live on the
+//! framework Run tab (`panels::run`), never here.
 
-use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::tools::reconstruction;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label;
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{MeshSource, RemodelingSnapshot};
 use semio_plugin::tree_item;
+use semio_plugin::ui_node_list;
 use semio_plugin::BuiltNode;
-use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
-use semio_plugin::ToolRunView;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
-use semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY;
-use semio_framework_tool_run::{ToolRunAction, ToolRunState};
 
 //#region 🔖️Constants
-pub const REMODELING_PLAY_BODY_PIPELINE: &str = "remodeling.play.pipeline";
-const REMODELING_PANEL_TAB_RECONSTRUCTION_ID: &str = "framework.panel.document.reconstruction";
-const REMODELING_PANEL_TAB_RUN_ID: &str = "framework.panel.document.run";
+pub const REMODELING_PLAY_BODY_ARTIFACT: &str = "remodeling.play.artifact";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🗂️ The Document tab: the reconstruction readout and the framework run panel as nested tabs.
+/// 🗂️ The artifact tab: one tree body, no nested tabs.
 pub fn definition() -> PanelTabDefinition {
-    PanelTabDefinition {
-        kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()),
-        label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"),
-        group: PanelGroup::Workbench,
-        body_key: None,
-        children: vec![
-            PanelTabDefinition {
-                kind: PanelTabKind::App(REMODELING_PANEL_TAB_RECONSTRUCTION_ID.into()),
-                label: LocalizedLabel::native("Reconstruction", "Rekonstruktion"),
-                group: PanelGroup::Workbench,
-                body_key: Some(REMODELING_PLAY_BODY_PIPELINE.into()),
-                children: Vec::new(),
-            },
-            PanelTabDefinition {
-                kind: PanelTabKind::App(REMODELING_PANEL_TAB_RUN_ID.into()),
-                label: LocalizedLabel::native("Run", "Lauf"),
-                group: PanelGroup::Workbench,
-                body_key: Some(FRAMEWORK_TOOL_RUN_BODY_KEY.into()),
-                children: Vec::new(),
-            },
-        ],
-    }
+    PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_ARTIFACT_ID.into()), label: LocalizedLabel::native(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL, "Artefakt"), group: PanelGroup::Workbench, body_key: Some(REMODELING_PLAY_BODY_ARTIFACT.into()), children: Vec::new() }
 }
 //#endregion 🔖️Definition
 
-//#region 🗣️Language
-fn say(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
-    if locale == Locale::De {
-        de
-    } else {
-        en
-    }
-}
-
-/// 🏁️ What the run's state means for the document, beside the framework state label.
-fn result_text(state: ToolRunState, locale: Locale) -> &'static str {
-    match state {
-        ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused => say(locale, "Cameras and points appear in the Model window as they are reconstructed; nothing is written yet", "Kameras und Punkte erscheinen im Modellfenster, sobald sie rekonstruiert sind; noch wird nichts geschrieben"),
-        ToolRunState::Complete => say(locale, "The reconstruction is ready to finalize", "Die Rekonstruktion ist bereit zum Abschließen"),
-        ToolRunState::Finalizing | ToolRunState::Finalized => say(locale, "The reconstruction is committed as one undoable change", "Die Rekonstruktion ist als eine rückgängig machbare Änderung übernommen"),
-        ToolRunState::Aborting | ToolRunState::Aborted | ToolRunState::Faulted => say(locale, "No reconstruction was committed", "Keine Rekonstruktion wurde übernommen"),
-    }
-}
-//#endregion 🗣️Language
-
 //#region 🔖️Render
-/// 🚦️ The run state, what it means for the document, the stored result and the driving chords.
-pub fn render(scene: &RemodelingSnapshot, run: Option<&ToolRunView>, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let run = run.filter(|run| run.tool_id == reconstruction::TOOL_ID);
-    let state_label = run.map_or_else(|| say(locale, "No reconstruction run", "Kein Rekonstruktionslauf").to_string(), |run| format!("{} · {} {} · {} {}", run.state.label().text(locale), say(locale, "run", "Lauf"), run.identity.id.run, say(locale, "generation", "Generation"), run.identity.generation));
-    let result_label = run.map_or_else(
-        || format!("{}: {}", say(locale, "Stored cameras", "Gespeicherte Kameras"), scene.results.trajectory.as_ref().map_or(0, |trajectory| trajectory.poses.len())),
-        |run| result_text(run.state, locale).to_string(),
-    );
-    let mut rows: Vec<(String, String)> = vec![("remodeling-pipeline.run".to_string(), state_label), ("remodeling-pipeline.result".to_string(), result_label)];
-    for action in [ToolRunAction::Start, ToolRunAction::Pause, ToolRunAction::Step, ToolRunAction::Abort, ToolRunAction::Finalize] {
-        rows.push((format!("remodeling-pipeline.keys.{}", action.id()), format!("{} — {}", action.chord(), action.label().text(locale))));
+/// 🌳️ One section per entity kind that the snapshot holds; a document with none shows the one empty hint.
+pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let cameras = scene.results.trajectory.as_ref().map_or(&[][..], |trajectory| trajectory.poses.as_slice());
+    let products: Vec<(&str, &str)> = [
+        ("mesh", labels.mesh.as_str(), scene.results.mesh.source != MeshSource::Placeholder),
+        ("sparse", labels.sparse_cloud.as_str(), scene.results.sparse.is_some()),
+        ("dense", labels.dense_cloud.as_str(), scene.results.dense.is_some()),
+        ("geo", labels.geo_products.as_str(), scene.results.geo.is_some()),
+    ]
+    .into_iter()
+    .filter_map(|(id, label, present)| present.then_some((id, label)))
+    .collect();
+    let builder = PanelTreeBuilder::new("remodeling-document")?;
+    if scene.streams.is_empty() && cameras.is_empty() && scene.gcps.is_empty() && scene.results.tracks.is_empty() && products.is_empty() {
+        return builder.section("remodeling-document.empty", None, true, ui_node_list([tree_item("remodeling-document.empty.hint", ui_label(labels.no_streams.as_str())?)])?)?.build();
     }
-    PanelTreeBuilder::new("remodeling-pipeline")?
-        .window_section(windows, "remodeling-pipeline.reconstruction", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(say(locale, "Reconstruction", "Rekonstruktion"))?), true, &rows, |(id, text)| tree_item(id.as_str(), text.as_str()))?
-        .build()
+    let mut builder = builder;
+    if !scene.streams.is_empty() {
+        builder = builder.window_section(windows, "remodeling-document.streams", Some(ui_label(labels.panel_media.as_str())?), true, &scene.streams, |stream| tree_item(format!("remodeling-document.stream.{}", stream.id), stream.name.as_str()))?;
+    }
+    if !cameras.is_empty() {
+        builder = builder.window_section(windows, "remodeling-document.cameras", Some(ui_label(labels.cameras.as_str())?), true, cameras, |pose| tree_item(format!("remodeling-document.camera.{}", pose.camera_id), pose.camera_id.as_str()))?;
+    }
+    if !scene.gcps.is_empty() {
+        builder = builder.window_section(windows, "remodeling-document.gcps", Some(ui_label(labels.gcps.as_str())?), true, &scene.gcps, |gcp| tree_item(format!("remodeling-document.gcp.{}", gcp.id), gcp.name.as_str()))?;
+    }
+    if !scene.results.tracks.is_empty() {
+        builder = builder.window_section(windows, "remodeling-document.tracks", Some(ui_label(labels.tracks.as_str())?), true, &scene.results.tracks, |track| tree_item(format!("remodeling-document.track.{}", track.id), track.id.as_str()))?;
+    }
+    if !products.is_empty() {
+        builder = builder.window_section(windows, "remodeling-document.products", Some(ui_label(labels.panel_results.as_str())?), true, &products, |(id, label)| tree_item(format!("remodeling-document.product.{id}"), *label))?;
+    }
+    builder.build()
 }
 //#endregion 🔖️Render
 

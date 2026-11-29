@@ -45,7 +45,7 @@ fn set_active_example_loads_default_fixture_3d() {
 #[test]
 fn set_active_example_is_declared_as_operation_3d() {
     let definition = semio_s_artifact_fem_3d_editor::editor::fem3d::create_fem3d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "setActiveExample").expect("setActiveExample declared");
+    let action = definition.commands.iter().find(|command| command.id == "setActiveExample").expect("setActiveExample declared");
     assert!(matches!(action.kind, ActionKind::Mutation), "loading an example emits a document-replace effect, so it is a Mutation");
     assert!(!action.args.is_empty(), "the palette stages the example choice via a declared select arg");
 }

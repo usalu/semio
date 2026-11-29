@@ -1,7 +1,6 @@
 //! 🧱️ Bounded exact boundary of the orthogonal cell arrangement of two certified boxes.
 
-use super::{empty_result, unsupported, ValueError};
-use crate::BooleanOp;
+use super::{empty_result, unsupported, BooleanOp, ValueError};
 use semio_framework_3d_brep_construction::primitives::{PrimitiveEdge, PrimitiveTrim, planar_pcurve};
 use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_surface::Surface;

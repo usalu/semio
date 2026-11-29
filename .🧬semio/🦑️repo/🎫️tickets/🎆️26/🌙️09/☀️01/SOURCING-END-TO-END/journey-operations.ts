@@ -1,4 +1,4 @@
-import { assert, awaitBeacon, dismissIntroduction, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { assert, awaitBeacon, commandKit, gridArea, dismissIntroduction, isCommand, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** 🛂️ Sourcing operations journey (6081): the Grid Lasso utility (freehand polygon, the selection method follows the armed utility, kinds outside the polygon stay unselected, Escape clears) and a running long operation (Restock) with its visible Cancel control (progress text, accessible names in English and German, keyboard activation, cancelling stops the operation with no document change while the UI stays responsive).
  * Usage: `JOURNEY=operations bun journey-operations.ts [en|de ...]` with the native sourcing host on 6081 (`SOURCING_URL` overrides the address).
@@ -36,7 +36,9 @@ async function journey(browser: Browser, language: "en" | "de") {
     await toggle(win).click();
     await settle(400);
   };
+  const commands = commandKit(page, settle, eventually);
   const form = async (win: Win, id: string, args: Record<string, string | number>) => {
+    if (isCommand(id)) return commands.commandForm(id, args);
     const prefix = `framework.window.${win}.action.${id}`;
     await toggle(win).click();
     await settle(500);
@@ -72,7 +74,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await settle(600);
   };
   const drag = async (path: readonly (readonly [number, number])[], during?: () => Promise<void>) => {
-    const box = (await grid().boundingBox())!;
+    const box = await gridArea(grid());
     const [first, ...rest] = path.map(([x, y]) => [box.x + box.width * x, box.y + box.height * y] as const);
     await page.mouse.move(first![0], first![1]);
     await page.mouse.down();
@@ -81,7 +83,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await page.mouse.up();
     await settle(1200);
   };
-  const frame: readonly (readonly [number, number])[] = [[0.03, 0.08], [0.97, 0.08], [0.97, 0.9], [0.03, 0.9], [0.03, 0.12]];
+  const frame: readonly (readonly [number, number])[] = [[0.03, 0.02], [0.97, 0.02], [0.97, 0.95], [0.03, 0.95], [0.03, 0.06]];
   const operationControls = () => page.locator('[id="framework.operations"]');
   const cancelButton = () => page.locator('[id^="framework.operation."][id$=".cancel"]');
 
@@ -89,6 +91,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await boot();
 
     await step("lasso: the Grid offers a named Lasso Select utility next to Select and arming it shows the Rectangle and Lasso method switch", async () => {
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
       await setPool(KVH, 2);
       await setPool(IPE, 1);
       await setPool(CASEMENT, 1);
@@ -113,12 +116,12 @@ async function journey(browser: Browser, language: "en" | "de") {
       assert.equal(polygons, 1, "the lasso drag draws no polygon overlay");
       await eventually(async () => assert.deepEqual(await selectedKinds(), [CASEMENT, IPE, KVH].sort()));
       const selected = await selectedKinds();
-      await eventually(async () => assert.equal(await page.evaluate(() => document.querySelector('[data-surface-id="window:sourcing-grid"]')?.getAttribute("data-selection-json")?.includes('"lasso"') ?? false), true, "selection record names the lasso method"));
+      await eventually(async () => assert.equal(await page.evaluate(() => document.querySelector('[data-surface-id="window:sourcing-grid"]')?.getAttribute("data-selection-json")?.includes('"activeUtility":"selectLasso"') ?? false), true, "selection record names the lasso method"));
       await armUtility(l.select);
       await page.keyboard.press("Escape");
       await eventually(async () => assert.deepEqual(await selectedKinds(), []));
       let rectangleOverlay = 0;
-      await drag([[0.03, 0.08], [0.97, 0.9]], async () => { rectangleOverlay = await grid().locator("svg[data-coverage] rect").count() + await grid().locator("svg[data-coverage] polygon").count(); });
+      await drag([[0.03, 0.02], [0.97, 0.95]], async () => { rectangleOverlay = await grid().locator("svg[data-coverage] rect").count() + await grid().locator("svg[data-coverage] polygon").count(); });
       assert.ok(rectangleOverlay >= 1, "Select draws a rectangle overlay");
       return { selected, polygons, rectangles, rectangleOverlay };
     });

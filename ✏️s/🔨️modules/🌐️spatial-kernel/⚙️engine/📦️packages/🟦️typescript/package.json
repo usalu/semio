@@ -8,6 +8,7 @@
     "./geometry/definition-ownership": "./📐️geometry/🧭️definition-ownership/🟦️.ts",
     "./geometry/expressions": "./📐️geometry/🧮️expressions/🟦️.ts",
     "./geometry/interaction-spec": "./📐️geometry/🎰️interaction-spec/🟦️.ts",
+    "./geometry/localized-label": "./📐️geometry/🏷️localized-label/🟦️.ts",
     "./geometry/model": "./📐️geometry/🧊️model/🟦️.ts",
     "./geometry/model-space": "./📐️geometry/🌌️model-space/🟦️.ts",
     "./geometry/paths": "./📐️geometry/🗺️paths/🟦️.ts",

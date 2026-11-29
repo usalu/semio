@@ -39,6 +39,10 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🧵️ A retained command keeps the exact session selected by its source document.
     pub fn dispatch_session_command<'a>(&'a mut self, invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
+            if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
+                let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
+                return self.dispatch_action(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: invocation.address.command_id.clone(), args }).await;
+            }
             let owner_plugin_id = match &invocation.address.owner {
                 semio_framework::manifest::CommandOwnerAddress::Plugin { plugin_id } | semio_framework::manifest::CommandOwnerAddress::App { plugin_id, .. } | semio_framework::manifest::CommandOwnerAddress::Mode { plugin_id, .. } => plugin_id,
                 semio_framework::manifest::CommandOwnerAddress::Os => return Err("os commands must be dispatched by the shell".into()),
@@ -338,6 +342,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
         let record: ShellExtensionStoreRecord = serde_json::from_value(answer.get("extension").cloned().ok_or("extension store install missing extension")?).map_err(|error| error.to_string())?;
         let load = self.plugins.load_extension_record(record).await;
+        self.as_session().sync_dock_tabs();
         self.as_window_actions().push_contributions().await?;
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
         load.map(|_| true)
@@ -403,6 +408,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             return Err(error);
         }
         self.plugins.extensions.remove(index);
+        self.as_session().sync_dock_tabs();
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
         Ok(true)
     }

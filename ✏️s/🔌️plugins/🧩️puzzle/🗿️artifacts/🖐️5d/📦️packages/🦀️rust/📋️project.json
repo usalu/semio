@@ -46,6 +46,24 @@
         "graph-generate"
       ]
     },
+    "test-oracles": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/**/*",
+        "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🐍️oracles/**/*",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock"
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "workspace:deps-python"
+      ],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-oracles"
+      }
+    },
     "test": {
       "executor": "repo:script",
       "outputs": [],

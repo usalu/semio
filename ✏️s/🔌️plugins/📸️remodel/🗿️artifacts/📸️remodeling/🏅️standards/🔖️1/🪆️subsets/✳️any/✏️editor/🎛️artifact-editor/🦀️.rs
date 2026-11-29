@@ -295,7 +295,7 @@ impl ArtifactEditor for RemodelingPlayApp {
             capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render(scene, &capture::windows::frames::config::current(cfg), view_state.locale),
             analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), view_state.locale),
             media::REMODELING_PLAY_BODY_MEDIA => media::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, media::REMODELING_PLAY_BODY_MEDIA)),
-            document::REMODELING_PLAY_BODY_PIPELINE => document::render(scene, doc.tool_run(), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_PIPELINE)),
+            document::REMODELING_PLAY_BODY_ARTIFACT => document::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_ARTIFACT)),
             results::REMODELING_PLAY_BODY_RESULTS => results::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, results::REMODELING_PLAY_BODY_RESULTS)),
             parameters::REMODELING_PLAY_BODY_PARAMETERS => parameters::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, parameters::REMODELING_PLAY_BODY_PARAMETERS)),
             calibration_panel::REMODELING_PLAY_BODY_CALIBRATION => calibration_panel::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, calibration_panel::REMODELING_PLAY_BODY_CALIBRATION)),

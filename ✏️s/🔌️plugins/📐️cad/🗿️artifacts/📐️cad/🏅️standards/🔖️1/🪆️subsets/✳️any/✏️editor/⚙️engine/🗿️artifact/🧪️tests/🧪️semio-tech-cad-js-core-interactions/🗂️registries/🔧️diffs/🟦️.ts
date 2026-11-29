@@ -1,4 +1,5 @@
 /** 🔧️ The nurbs pole model diffs, box commit and typology mode action tests. */
+import { localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { ObjectRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { loadTypology } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { listModelObjectsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
@@ -113,7 +114,7 @@ export function registerModelDiffAndTypologyModeTests(kit: RegistriesTestKit): v
     expect(listModelObjectsForModelDefinition(model, defaultModelDefinitionId())).toHaveLength(2);
   });
   it("typologyConstructCommitActionForMode resolves exactly one mode construct action", () => {
-    const ids = typologyConstructAssetIds("energy.energy.hull", "Hull");
+    const ids = typologyConstructAssetIds("energy.energy.hull", localizedLabel("Hull", "Hülle"));
     const kit = typologyConstructKitByInteraction().get(ids.interaction)!;
     expect(typologyConstructCommitActionForMode(kit, "2PointsAndHeight")).toBe(ids.constructFrom2PointsAndHeight);
     expect(typologyConstructCommitActionForMode(kit, "curveAndHeight")).toBe(ids.constructFromCurveAndHeight);

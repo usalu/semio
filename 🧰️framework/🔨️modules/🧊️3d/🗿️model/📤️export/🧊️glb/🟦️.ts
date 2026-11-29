@@ -141,11 +141,14 @@ function primitiveJson(primitive: Primitive, jointCount: number | undefined, mat
     if (values.length !== vertices * expected) throw new Error(`${where}: ${name} needs ${expected} values per vertex`);
     attributes[name] = buffer.add(values, ComponentType.Float, type, { target: BufferTarget.Attribute });
   };
-  if (primitive.mode === "triangles" && readsNormals && quantized === undefined) vec("NORMAL", primitive.normals, "VEC3", 3);
-  else if (primitive.mode === "triangles" && readsNormals && primitive.normals !== undefined) {
-    if (primitive.normals.length !== vertices * 3) throw new Error(`${where}: NORMAL needs 3 values per vertex`);
-    attributes.NORMAL = buffer.add(quantizedNormals(primitive.normals, pace), NORMAL_TYPE, "VEC3", { target: BufferTarget.Attribute, normalized: true, aligned: true });
-    quantized.used = true;
+  if (primitive.mode === "triangles" && readsNormals && primitive.normals !== undefined) {
+    if (quantized === undefined) {
+      vec("NORMAL", primitive.normals, "VEC3", 3);
+    } else {
+      if (primitive.normals.length !== vertices * 3) throw new Error(`${where}: NORMAL needs 3 values per vertex`);
+      attributes.NORMAL = buffer.add(quantizedNormals(primitive.normals, pace), NORMAL_TYPE, "VEC3", { target: BufferTarget.Attribute, normalized: true, aligned: true });
+      quantized.used = true;
+    }
   }
   vec("COLOR_0", primitive.colors, "VEC4", 4);
   if (primitive.joints !== undefined || primitive.weights !== undefined) {

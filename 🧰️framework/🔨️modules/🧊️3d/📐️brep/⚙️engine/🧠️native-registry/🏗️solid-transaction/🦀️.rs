@@ -1,7 +1,7 @@
 //! 🏗️ Funded solid construction and rollback over native body stores.
 
 use semio_framework_3d_brep_boolean::certified_boundaries::{BoreBoundary, MAX_ORTHOGONAL_ENTITIES, OrthogonalBoundary, OrthogonalCells};
-use semio_framework_3d_brep_construction::{circular_prism::CircularPrism,conical_frustum::ConicalFrustum,point_hull::HullBoundary, prism_boundary::PrismBoundary, primitives::{PrimitiveEdge, PrimitiveTrim, SolidPrimitive}};
+use semio_framework_3d_brep_construction::primitives::{PrimitiveEdge, PrimitiveTrim, SolidPrimitive}; use semio_framework_3d_brep_solid_boundaries::{circular_prism::CircularPrism, conical_frustum::ConicalFrustum, point_hull::HullBoundary, prism_boundary::PrismBoundary};
 use semio_framework_3d_brep_representation::arena::{ArenaId, FaceId, ShellId, SolidId, Store};
 use semio_framework_3d_brep_representation::contract::{AnnularRevolution,BoxSectionDraft,ClippedBox,ClippedBoxBoundary,PerforatedPrism,PERFORATED_RING_SIZES,BorePreviewSource,RoundedBox,SphericalCaps,SphericalShell,TorusSector};
 use semio_framework_3d_brep_representation::topology::{Body, Coedge, Edge, EntityRef, Face, Loop, Shell, Solid, Vertex, dummy_coedge, history::{LabelSource, PersistentLabel}};

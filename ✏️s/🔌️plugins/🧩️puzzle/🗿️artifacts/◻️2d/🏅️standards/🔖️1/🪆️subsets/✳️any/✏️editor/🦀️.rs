@@ -64,6 +64,7 @@ use semio_framework::kernel::UiDirtyScope;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::ActionRef;
 use semio_plugin::AppIo;

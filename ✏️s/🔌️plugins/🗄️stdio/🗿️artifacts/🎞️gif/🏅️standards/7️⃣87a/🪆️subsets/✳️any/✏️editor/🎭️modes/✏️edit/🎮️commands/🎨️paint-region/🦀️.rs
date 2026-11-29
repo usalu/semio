@@ -3,7 +3,7 @@
 use super::{Gif87aEditCommand, Gif87aEditor};
 use semio_framework_job::InteractiveJobCloseStep;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedWorkCapacity};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, ArgSchema, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
+use semio_plugin::{ActionArgDef, ActionKind, ArgSchema, CommandDefinition, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
 use semio_ui_locale::LocalizedLabel;
 use crate::standards::v87a::subsets::any::schema::snapshot::GifSnapshot as Snapshot;
 use crate::standards::v87a::subsets::any::schema::mutations::GifMutation as Mutation;
@@ -71,8 +71,8 @@ fn integer_arg(id: &'static str, en: &'static str, de: &'static str, minimum: f6
     argument
 }
 
-pub fn action() -> ActionDefinition {
-    ActionDefinition::bounded_catalog(ACTION_ID, LocalizedLabel::native("Paint Frame Region", "Einzelbildbereich malen"), ActionKind::Mutation).with_args(vec![
+pub fn command() -> CommandDefinition {
+    CommandDefinition::bounded_catalog(ACTION_ID, LocalizedLabel::native("Paint Frame Region", "Einzelbildbereich malen"), "document", ActionKind::Mutation).with_args(vec![
         integer_arg("item", "Frame", "Einzelbild", 0.0, u32::MAX as f64, 0),
         integer_arg("x", "Left (x)", "Links (x)", 0.0, u32::MAX as f64, 0),
         integer_arg("y", "Top (y)", "Oben (y)", 0.0, u32::MAX as f64, 0),

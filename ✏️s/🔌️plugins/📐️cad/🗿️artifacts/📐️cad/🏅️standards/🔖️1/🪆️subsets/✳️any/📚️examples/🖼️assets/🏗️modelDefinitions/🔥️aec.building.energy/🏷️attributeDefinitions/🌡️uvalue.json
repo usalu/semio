@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.uvalue",
   "version": "1.0.0",
-  "label": "U-Value",
-  "description": "Authored thermal transmittance for surfaces.",
+  "label": {
+    "native": { "en": "U-Value", "de": "U-Wert" },
+    "reuse": { "en": "U-Value", "de": "U-Wert" }
+  },
+  "description": {
+    "native": { "en": "Authored thermal transmittance for surfaces.", "de": "Verfasster Wärmedurchgangskoeffizient für Flächen." },
+    "reuse": { "en": "Authored thermal transmittance for surfaces.", "de": "Verfasster Wärmedurchgangskoeffizient für Flächen." }
+  },
   "field": "uValue",
   "targets": ["object"],
   "value": {

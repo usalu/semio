@@ -5,6 +5,7 @@
 //! `applyModelDiff`.
 
 use super::*;
+use semio_ui_locale::{Locale, Terminology};
 use semio_s_artifact_cad_cad_model::{geometry::CadEdgeCurve, geometry::CadPlaneSurface, geometry::CadPrimitiveSlot};
 
 //#region 🧫️Fixtures
@@ -525,9 +526,10 @@ fn solids_resolve_the_style_of_the_object_row_that_owns_them() {
 
 #[test]
 fn toggle_row_labels_read_the_authored_typology_label() {
-    assert_eq!(typology_toggle_row_label("energy.energy.baseplate"), "BasePlate");
-    assert_eq!(typology_toggle_row_label("building.building.wall"), "Wall");
-    assert_eq!(typology_toggle_row_label("made.up.thing"), "Thing");
+    assert_eq!(typology_toggle_row_label("energy.energy.baseplate", Terminology::Native, Locale::En), "BasePlate");
+    assert_eq!(typology_toggle_row_label("building.building.wall", Terminology::Native, Locale::En), "Wall");
+    assert_eq!(typology_toggle_row_label("building.building.wall", Terminology::Native, Locale::De), "Wand");
+    assert_eq!(typology_toggle_row_label("made.up.thing", Terminology::Native, Locale::En), "Thing");
 }
 //#endregion 🔖️Style
 

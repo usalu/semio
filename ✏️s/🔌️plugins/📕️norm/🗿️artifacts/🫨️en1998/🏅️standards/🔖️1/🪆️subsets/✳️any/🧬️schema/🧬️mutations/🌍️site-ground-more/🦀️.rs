@@ -18,3 +18,21 @@ pub mod change_site_alluvium_v_s_m_s;
 #[path = "../✏️change-site-below-alluvium-vsms/🦀️.rs"]
 pub mod change_site_below_alluvium_v_s_m_s;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the site ground more mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum SiteGroundMoreMutation {
+    ChangeSiteLiquefiableLayer(change_site_liquefiable_layer::ChangeSiteLiquefiableLayer),
+    ChangeSiteAlluviumThicknessM(change_site_alluvium_thickness_m::ChangeSiteAlluviumThicknessM),
+    ChangeSiteAlluviumVSMS(change_site_alluvium_v_s_m_s::ChangeSiteAlluviumVSMS),
+    ChangeSiteBelowAlluviumVSMS(change_site_below_alluvium_v_s_m_s::ChangeSiteBelowAlluviumVSMS),
+}

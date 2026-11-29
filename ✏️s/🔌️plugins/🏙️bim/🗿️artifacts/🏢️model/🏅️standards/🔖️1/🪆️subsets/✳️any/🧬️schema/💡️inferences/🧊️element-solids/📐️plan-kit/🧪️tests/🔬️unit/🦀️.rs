@@ -64,9 +64,10 @@ async fn the_planar_projection_is_the_table_the_third_party_case_compares() {
         assert_eq!(projection.as_object().expect("table").len(), planar.len(), "exactly the planar elements are listed");
         for (id, row) in planar {
             assert!(!is_curved(&case.snapshot, id), "{id}");
-            assert!(close(row["volume"].as_f64().expect("number"), projection[id]["volume"].as_f64().expect("number"), 1e-9), "{id}.volume");
+            let tolerance = |key: &str| row[key].as_f64().expect("the oracle states its tolerance");
+            assert!(close(row["volume"].as_f64().expect("number"), projection[id]["volume"].as_f64().expect("number"), tolerance("volume_tolerance")), "{id}.volume");
             for (key, axis) in [("min", 0), ("max", 0), ("min", 1), ("max", 1), ("min", 2), ("max", 2)] {
-                assert!(close(row[key][axis].as_f64().expect("number"), projection[id][key][axis].as_f64().expect("number"), 1e-9), "{id}.{key}[{axis}]");
+                assert!(close(row[key][axis].as_f64().expect("number"), projection[id][key][axis].as_f64().expect("number"), tolerance("bounds_tolerance")), "{id}.{key}[{axis}]");
             }
         }
         for (id, row) in case.expected.as_object().expect("table") {

@@ -14,7 +14,7 @@ use crate::editor::grid2d::window::{effective_camera, Grid2dWindowConfig};
 use crate::schema::snapshot::Grid2dSnapshot;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
@@ -64,25 +64,36 @@ pub fn canvas_actions() -> Vec<ActionDefinition> {
     ]
 }
 
+/// 🧱️ The whole-artifact grid verbs: commands every window of the artifact resolves, each with its staged form and every one `Migrated`.
+pub fn commands() -> Vec<CommandDefinition> {
+    let mut commands = vec![
+        CommandDefinition::bounded_catalog("create-tile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("delete-tile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-tile-weight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-tile-media", LocalizedLabel::native("Change Tile Media", "Kachelbild ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("create-rule", LocalizedLabel::native("Create Rule", "Regel erstellen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("delete-rule", LocalizedLabel::native("Delete Rule", "Regel löschen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle fixieren"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("unmask-cell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", ActionKind::Mutation),
+    ];
+    for command in &mut commands {
+        command.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+        command.args = action_args(&command.id);
+    }
+    commands
+}
+
 /// 🧱️ Stitched into the app manifest by `crate::editor::grid2d::create_grid2d_editor`.
 pub fn definition() -> WindowKindDefinition {
     let mut actions = vec![
-        ActionDefinition::bounded_catalog("create-tile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("delete-tile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("change-tile-weight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("change-tile-media", LocalizedLabel::native("Change Tile Media", "Kachelbild ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("create-rule", LocalizedLabel::native("Create Rule", "Regel erstellen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("delete-rule", LocalizedLabel::native("Delete Rule", "Regel löschen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle fixieren"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("unmask-cell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("pick-cell", LocalizedLabel::native("Pick Cell", "Zelle wählen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("set-active-tile", LocalizedLabel::native("Set Active Tile", "Aktive Kachel setzen"), ActionKind::View),
         ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View),
         ActionDefinition::bounded_catalog("set-grid-visible", LocalizedLabel::native("Show Grid", "Raster zeigen"), ActionKind::View),

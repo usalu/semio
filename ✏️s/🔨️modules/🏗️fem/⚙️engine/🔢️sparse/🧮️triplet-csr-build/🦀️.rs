@@ -32,6 +32,7 @@ pub enum CsrTripletBuildStage {
     ReserveIndices,
     ReserveValues,
     Merge,
+    ReleaseEntries,
     ReserveIndptr,
     Indptr,
     Complete,
@@ -40,7 +41,7 @@ pub enum CsrTripletBuildStage {
 impl CsrTripletBuildStage {
     /// 🔁️ Whether every unit of the phase only reads and writes reserved slots, so one quoted step may batch several units without allocating.
     fn is_in_place(self) -> bool {
-        matches!(self, Self::InitializeRows | Self::Sort | Self::CountUnique | Self::Merge | Self::Indptr)
+        matches!(self, Self::InitializeRows | Self::Sort | Self::CountUnique | Self::Merge | Self::ReleaseEntries | Self::Indptr)
     }
 }
 
@@ -62,6 +63,7 @@ pub struct CsrTripletBuild {
     pub last_key: Option<(u32, u32)>,
     pub matrix: Option<Csr>,
     pub n: usize,
+    pub released_bytes: usize,
 }
 
 impl CsrTripletBuild {
@@ -84,6 +86,7 @@ impl CsrTripletBuild {
             last_key: None,
             matrix: None,
             n,
+            released_bytes: 0,
         }
     }
 
@@ -140,6 +143,8 @@ impl CsrTripletBuild {
                     Self::quote(entry + size_of::<u32>() + size_of::<f64>(), placement + Self::quote_get(&self.entries, self.merge_cursor)?)
                 }
             },
+            CsrTripletBuildStage::ReleaseEntries if self.entries.is_empty() => Self::quote(size_of::<usize>(), 1),
+            CsrTripletBuildStage::ReleaseEntries => paged_owner_retirement_demand(&self.entries).map_err(|_| CSR_TRIPLET_QUOTE),
             CsrTripletBuildStage::ReserveIndptr => {
                 let required = self.n.checked_add(1).ok_or(CSR_TRIPLET_QUOTE)?;
                 if self.indptr.capacity() < required { Self::quote_reserve(&self.indptr, required) } else { Self::quote(size_of::<u32>(), Self::quote_push(&self.indptr)?) }
@@ -228,7 +233,20 @@ impl CsrTripletBuild {
                     }
                     self.merge_cursor += 1;
                 } else {
+                    self.stage = CsrTripletBuildStage::ReleaseEntries;
+                }
+            }
+            CsrTripletBuildStage::ReleaseEntries => {
+                let grant = effect.grant();
+                let covered = paged_owner_retirement_demand(&self.entries).is_ok_and(|demand| semio_s_fem_payload_turns::numerical_grant_covers(grant, demand));
+                if !covered {
                     self.stage = CsrTripletBuildStage::ReserveIndptr;
+                } else {
+                    match close_paged_owner_step(&mut self.entries, grant.maximum_release_bytes) {
+                        Ok(Some((_, bytes))) => self.released_bytes += bytes,
+                        Ok(None) => self.stage = CsrTripletBuildStage::ReserveIndptr,
+                        Err(()) => return Err(b"fem.triplet-csr-release"),
+                    }
                 }
             }
             CsrTripletBuildStage::ReserveIndptr => {
@@ -275,13 +293,13 @@ impl CsrTripletBuild {
         let mut copy_bytes = demand.copy_bytes;
         let mut complete = self.advance(effect)?;
         for _ in 1..CSR_UNITS_PER_STEP {
-            if complete || !self.stage.is_in_place() { break; }
+            if complete || !self.stage.is_in_place() || self.stage == CsrTripletBuildStage::ReleaseEntries && self.entries.is_empty() { break; }
             let next = self.next_demands()?;
             if !numerical_grant_covers(effect.grant(), next) { break; }
             copy_bytes = copy_bytes.max(next.copy_bytes);
             complete = self.advance(effect)?;
         }
-        Ok((complete, RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes: self.allocated_bytes().saturating_sub(before), released_bytes: 0 }))
+        Ok((complete, RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, retained_capacity_bytes: self.allocated_bytes().saturating_sub(before), released_bytes: std::mem::take(&mut self.released_bytes) }))
     }
 
     /// 🧾️ Quotes the copy of the finished matrix out of this build, or `None` before it exists.

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "command.constrainMoveCursor",
   "version": "1.0.0",
-  "label": "ConstrainMoveCursor",
+  "label": {
+    "native": { "en": "Constrain Move Cursor", "de": "Verschiebecursor einschränken" },
+    "reuse": { "en": "Constrain Move Cursor", "de": "Verschiebecursor einschränken" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -198,11 +198,34 @@ pub(super) const SUBSPACE_PUBLICATION_MINIMUM_ITERATIONS: usize = 8;
 /// 🌡️ Power steps that estimate the spectral radius of `K⁻¹B` for the shift; each costs one solve, where the former rigorous bound cost one solve per equation.
 pub(super) const SUBSPACE_SHIFT_POWER_STEPS: usize = 24;
 
-/// 🌡️ Safety factor on the estimated spectral radius. Any shift of at least half the radius already keeps the dominant eigenspace positive; the margin covers the estimate's slow approach from below.
-pub(super) const SUBSPACE_SHIFT_MARGIN: f64 = 1.25;
+/// 🌡️ Shift per estimated spectral radius `ρ` of `K⁻¹B` when the dominant eigenvalue is positive: the positive modes already out-rank every negative one, so only a small margin against an underestimated `ρ` is needed, and a small shift keeps the convergence ratio `(μₘ₊₁+σ)/(μ₁+σ)` as steep as the unshifted one.
+pub(super) const SUBSPACE_SHIFT_POSITIVE_MARGIN: f64 = 0.1;
+
+/// 🌡️ Shift per estimated spectral radius when the dominant eigenvalue is negative: any `σ ≥ (ρ−μ₁)/2` keeps the negative modes below the positive ones, so three quarters of `ρ` covers an estimate that approaches `ρ` from below.
+pub(super) const SUBSPACE_SHIFT_NEGATIVE_MARGIN: f64 = 0.75;
 
 /// 🪜️ Most subspace columns an interactive job grows to when it does not converge; larger orders fail with an unconverged witness instead of escalating to a dense solve.
 pub(super) fn subspace_column_ceiling(n: usize, p: usize) -> usize { n.min(64.max(p.saturating_add(8).saturating_mul(4))) }
+
+impl SubspaceCheckpoint {
+    pub(super) fn spectrum(&self)->SubspaceSpectrum{if !self.converged{SubspaceSpectrum::Unresolved}else if self.final_theta.is_empty(){SubspaceSpectrum::NoPositive}else{SubspaceSpectrum::Positive{available:self.final_theta.len()}}}
+
+    pub(super) fn outcome(&self,index:usize,geometric:bool)->EigenOutcome{
+        match self.spectrum(){
+            SubspaceSpectrum::Unresolved=>EigenOutcome::NotConverged,
+            SubspaceSpectrum::Positive{available} if index<available=>EigenOutcome::Solved,
+            SubspaceSpectrum::Positive{available}=>EigenOutcome::BeyondAvailable{available},
+            SubspaceSpectrum::NoPositive if !geometric=>EigenOutcome::BeyondAvailable{available:0},
+            SubspaceSpectrum::NoPositive if self.b.entries_len()==0=>EigenOutcome::NoLoad,
+            SubspaceSpectrum::NoPositive=>EigenOutcome::TensionDominated,
+        }
+    }
+
+    /// 🛑️ Whether the job spent its iterations and ends unconverged instead of running on.
+    pub(super) fn exhausted(&self) -> bool {
+        self.iteration >= self.max_iter
+    }
+}
 
 #[derive(Clone, PartialEq)]
 pub(super) struct SubspaceWork {
@@ -413,7 +436,7 @@ impl SubspaceCheckpoint {
         self.work.scalar = 0.0;
     }
 
-    /// 🌡️ Power step of the shift estimate: forms `rhs = B·x₀` row by row from the probe vector `x₀` and accumulates `‖x₀‖²` in `coefficient`.
+    /// 🌡️ Power step of the shift estimate: forms `rhs = B·x₀` row by row from the probe vector `x₀` (the first column of the random start, then the normalised image kept in `candidate_x`) and accumulates `‖x₀‖²` in `coefficient` and `x₀ᵀBx₀` in `tangent`.
     pub(super) fn advance_inverse_norm_initialize(&mut self)->Result<(),()>{
         let work=&mut self.work;
         if work.first==self.n{self.reset_cursor(SubspaceStage::FactorForwardEntry);return Ok(())}
@@ -424,20 +447,21 @@ impl SubspaceCheckpoint {
             let row=self.b.index(index).ok_or(())?as usize;
             let value=self.b.value(index).ok_or(())?;
             if row>=self.n||!value.is_finite(){return Err(())}
-            work.scalar+=value*self.x.get(row,0);
+            work.scalar+=value*if work.reserve==0{self.x.get(row,0)}else{work.candidate_x.get(row,0)};
             work.third+=1;
             return Ok(())
         }
-        let probe=self.x.get(work.first,0);
+        let probe=if work.reserve==0{self.x.get(work.first,0)}else{work.candidate_x.get(work.first,0)};
         work.rhs.set(work.first,0,work.scalar);
         work.coefficient+=probe*probe;
+        work.tangent+=probe*work.scalar;
         work.scalar=0.0;
         work.third=0;
         work.first+=1;
         Ok(())
     }
 
-    /// 🌡️ Closes a power step: the growth `‖K⁻¹B x₀‖/‖x₀‖` is the running spectral radius estimate of `K⁻¹B`, `x₀` becomes the normalised image, and after the last step the estimate is the shift `σ`, which keeps every negative eigenvalue of `K⁻¹B + σ` below the positive ones.
+    /// 🌡️ Closes a power step; a probe that `B` maps to zero proves `B = 0` for a random start, so the pencil has no positive eigenvalue and the job is certified converged with an empty positive spectrum. Otherwise the growth `‖K⁻¹B x₀‖/‖x₀‖` is the running spectral radius estimate of `K⁻¹B`, `x₀` becomes the normalised image, and after the last step the estimate is the shift `σ`, which keeps every negative eigenvalue of `K⁻¹B + σ` below the positive ones.
     pub(super) fn advance_inverse_norm_accumulate(&mut self)->Result<(),()>{
         let n=self.n;
         let work=&mut self.work;
@@ -448,6 +472,11 @@ impl SubspaceCheckpoint {
                     let growth=work.scalar.sqrt();
                     let ratio=growth/work.coefficient.sqrt();
                     if !ratio.is_finite(){return Err(())}
+                    if growth==0.0{
+                        self.eigensystem_certified=true;
+                        self.converged=true;
+                        return Ok(())
+                    }
                     work.cosine=ratio;
                     work.sine=growth;
                     work.second=0;
@@ -457,23 +486,26 @@ impl SubspaceCheckpoint {
             _=>{
                 if work.sine>0.0&&work.second<n{
                     let value=work.solved.get(work.second,0)/work.sine;
-                    self.x.set(work.second,0,value);
+                    work.candidate_x.set(work.second,0,value);
                     work.second+=1;
                     return Ok(())
                 }
                 let ratio=work.cosine;
+                let margin=if work.tangent<0.0{SUBSPACE_SHIFT_NEGATIVE_MARGIN}else{SUBSPACE_SHIFT_POSITIVE_MARGIN};
                 let done=work.sine==0.0||work.reserve+1>=SUBSPACE_SHIFT_POWER_STEPS;
                 let step=work.reserve+1;
                 if done{
-                    self.shift=Some(ratio*SUBSPACE_SHIFT_MARGIN);
+                    self.shift=Some(ratio*margin);
                     self.reset_cursor(SubspaceStage::NormRightRows);
                     self.work.coefficient=0.0;
                     self.work.cosine=0.0;
                     self.work.sine=0.0;
+                    self.work.tangent=0.0;
                     self.work.reserve=0;
                 }else{
                     self.reset_cursor(SubspaceStage::NormInverseInitialize);
                     self.work.coefficient=0.0;
+                    self.work.tangent=0.0;
                     self.work.reserve=step;
                 }
             }
@@ -550,7 +582,28 @@ impl SubspaceIterationJob {
         EigenPairs { values: self.state.final_theta.iter().take(self.state.p).copied().collect(), vectors: (0..self.state.p.min(self.state.final_theta.len()).min(self.state.x.cols)).map(|column| mat_col(&self.state.x, column)).collect() }
     }
 
-    pub fn spectrum(&self)->SubspaceSpectrum{if !self.state.converged{SubspaceSpectrum::Unresolved}else if self.state.final_theta.is_empty(){SubspaceSpectrum::NoPositive}else{SubspaceSpectrum::Positive{available:self.state.final_theta.len()}}}
+    /// 🔬️ The retained pencil as dense row-major `(order, K, B)` for a third-party cross-check: `K = L·D·Lᵀ` rebuilt from the retained factor (in the job's own equation order, which both matrices share) and `B` from the retained right matrix. Diagnostic only, `O(n³)`.
+    pub fn dense_pencil(&self)->(usize,Vec<f64>,Vec<f64>){
+        let n=self.state.n;let factor=&self.state.k_factor;
+        let mut lower=vec![0.0;n*n];
+        for column in 0..n{
+            lower[column*n+column]=1.0;
+            for entry in 0..factor.column_entries_len(column).unwrap_or(0){if let Some((row,value))=factor.column_entry(column,entry){lower[row as usize*n+column]=value;}}
+        }
+        let mut stiffness=vec![0.0;n*n];
+        for row in 0..n{for column in 0..n{stiffness[row*n+column]=(0..n).map(|k|lower[row*n+k]*factor.diagonal(k).unwrap_or(0.0)*lower[column*n+k]).sum();}}
+        let mut right=vec![0.0;n*n];
+        for row in 0..n{
+            let(start,end)=(self.state.b.indptr(row).unwrap_or(0)as usize,self.state.b.indptr(row+1).unwrap_or(0)as usize);
+            for index in start..end{if let(Some(column),Some(value))=(self.state.b.index(index),self.state.b.value(index)){right[row*n+column as usize]=value;}}
+        }
+        (n,stiffness,right)
+    }
+
+    /// 🧭️ Classifies the finished solve for `index`; `geometric` names a buckling pencil, whose empty positive spectrum is either an exactly zero right matrix (no load) or tension dominated, where a mass pencil simply has no mode.
+    pub fn outcome(&self,index:usize,geometric:bool)->EigenOutcome{self.state.outcome(index,geometric)}
+
+    pub fn spectrum(&self)->SubspaceSpectrum{self.state.spectrum()}
 
     pub fn visual_mode_scalar(&self, mode: usize, index: usize) -> Option<(f64, f64)> {
         let eigenvalue = *self.state.final_theta.get(mode)?;

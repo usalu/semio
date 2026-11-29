@@ -1,5 +1,7 @@
 //! 🧱️ One runtime shard of `stdio-pdf`: its declared apps close in their own crate, so this crate alone instantiates their app-generic runtime.
 
+#![recursion_limit = "256"]
+
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
 use semio_plugin::plugin_app_close_prelude::*;
@@ -8,12 +10,44 @@ use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The owner-authored runtime apps of this shard.
     pub enum StdioPdf14Apps: PluginApp {
-        Pdf14AEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14a::Pdf14AEditor>>),
-        Pdf14AViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14a::Pdf14AViewer>>),
-        Pdf14Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14::Pdf14Editor>>),
-        Pdf14Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14::Pdf14Viewer>>),
-        Pdf14XEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14x::Pdf14XEditor>>),
-        Pdf14XViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14x::Pdf14XViewer>>),
+        StdioPdf14EditorApps(semio_hub_stdio_pdf14_editor_apps::StdioPdf14EditorApps),
+        StdioPdf14ViewerApps(semio_hub_stdio_pdf14_viewer_apps::StdioPdf14ViewerApps),
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14a::Pdf14AEditor>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14a::Pdf14AEditor>>) -> Self {
+        Self::StdioPdf14EditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14::Pdf14Editor>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14::Pdf14Editor>>) -> Self {
+        Self::StdioPdf14EditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14x::Pdf14XEditor>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf14x::Pdf14XEditor>>) -> Self {
+        Self::StdioPdf14EditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14a::Pdf14AViewer>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14a::Pdf14AViewer>>) -> Self {
+        Self::StdioPdf14ViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14::Pdf14Viewer>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14::Pdf14Viewer>>) -> Self {
+        Self::StdioPdf14ViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14x::Pdf14XViewer>>> for StdioPdf14Apps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf14x::Pdf14XViewer>>) -> Self {
+        Self::StdioPdf14ViewerApps(app.into())
     }
 }
 

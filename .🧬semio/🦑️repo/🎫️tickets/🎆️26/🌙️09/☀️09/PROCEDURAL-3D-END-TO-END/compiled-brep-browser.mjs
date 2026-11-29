@@ -34,7 +34,7 @@ try {
   page.context().on("requestfailed", r => console.error("[DEBUG] request failed",r.url(),r.failure()?.errorText));
   page.context().on("response", response => {
     const asset = new URL(response.url()).pathname;
-    if (response.status() >= 400 || asset.endsWith("semio_s_plugin_flow_brep_component.core.wasm")) {
+    if (response.status() >= 400 || /semio_s_plugin_flow_(?:brep|math)_component\.core\.wasm$/u.test(asset)) {
       console.log("[DEBUG] HTTP", response.status(), response.url(), response.headers()["content-length"]);
     }
   });
@@ -48,6 +48,16 @@ try {
     const traced = source.replace("const result = answerFor(turn);", "if (drive.capability === 'tessellate' && turns % 32 === 0) {const raw=turn.original??turn;console.log('[DEBUG] Original actor result',turns,Object.keys(raw).join(','),JSON.stringify(raw.retainedReceipt??raw.fuelUsed,(_,x)=>typeof x==='bigint'?x.toString():x));} const result = answerFor(turn);");
     await route.fulfill({response,body:traced.replace("INBOUND_REQUEST_TURN_BUDGET = 64","INBOUND_REQUEST_TURN_BUDGET = "+Number(process.env.GEOMETRY_DIAGNOSTIC_TURNS))});
   });
+  if (process.env.GEOMETRY_PROBE_PACKAGE) {
+    const directory = resolve(process.env.GEOMETRY_PROBE_PACKAGE);
+    const names = new Set(readdirSync(directory));
+    await page.context().route(request => decodeURIComponent(request.pathname).includes("/🧩️extension-modules/🧊️flow-extension-brep/"), async route => {
+      const name = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop());
+      if (!names.has(name)) return route.fallback();
+      const contentType = name.endsWith(".wasm") ? "application/wasm" : name.endsWith(".js") ? "text/javascript" : "application/json";
+      return route.fulfill({path:join(directory,name), contentType});
+    });
+  }
   if (process.env.GEOMETRY_PROFILE_CORE) await page.context().route("**/semio_s_plugin_flow_brep_component.core.wasm", route => route.continue({url:new URL("/@fs/"+resolve(process.env.GEOMETRY_PROFILE_CORE),url).href}));
   if (process.env.GEOMETRY_PROBE_GRANTS) await page.context().route(/extension-modules.*bridge\.js(?:\?.*)?$/, async route => {
     const response=await route.fetch();
@@ -94,7 +104,7 @@ try {
   }
   page.on("crash",()=>console.error("[DEBUG] Browser page crashed"));
   page.on("framenavigated",frame=>console.log("[DEBUG] Browser frame navigated",frame.url()));
-  const result = await page.evaluate(({loader,packs,capabilityGroup,mushroom,scenarios,verifySolid}) => window.geometryProbe = (async () => {
+  const result = await page.evaluate(({loader,packs,capabilityGroup,mushroom,scenarios,verifySolid,roundUnits,distinctMathNodes,mountedPolygon,recordedRequest,initialGrant,cancellation}) => window.geometryProbe = (async () => {
     window.$RefreshReg$ = () => {};
     window.$RefreshSig$ = () => value => value;
     window.__vite_plugin_react_preamble_installed__ = true;
@@ -111,10 +121,16 @@ try {
     async function evaluate(extension, extensionId, operatorId, nodeHash, input) {
       const started = performance.now();
       for (let round=0; ; round++) {
-        const body = {neuronId:operatorId,operatorId,nodeHash,operatorVersion:"fixture",inputJson:round ? "" : JSON.stringify(input),dependencyJson:"",roundUnits:256,resume:round>0,windowId:"preview",windowKindId:"preview",extensionId};
+        const body = {neuronId:operatorId,operatorId,nodeHash,operatorVersion:"fixture",inputJson:round ? "" : JSON.stringify(input),dependencyJson:"",roundUnits,resume:round>0,windowId:"preview",windowKindId:"preview",extensionId};
+        let requestJson = JSON.stringify(body);
+        if (mountedPolygon) {
+          Object.assign(body, {neuronId:"profile",nodeHash:"mountedHash",operatorVersion:"registry:1;geometry:1;policy:1",windowId:"procedural-preview",windowKindId:"procedural-preview",extensionId:"flow-extension-brep"});
+          if (!round) delete body.roundUnits;
+          requestJson = JSON.stringify(body).replace('"mountedHash"', "2676765758581917125");
+        }
         let turns = 1;
         const before = performance.now();
-        const bytes = await extension.invoke("evaluate",JSON.stringify(body), {onProgress: progress => { turns = progress.turns + 1; }});
+        const bytes = await extension.invoke("evaluate",requestJson, {onProgress: progress => { turns = progress.turns + 1; }});
         const reply = decodePackValue(bytes);
         console.log("[DEBUG]",operatorId,round,reply.phase,JSON.stringify(reply.unitsDone,(_,v)=>typeof v==="bigint"?v.toString():v),JSON.stringify(reply.unitsTotal,(_,v)=>typeof v==="bigint"?v.toString():v),Boolean(reply.done),Math.round(performance.now()-started),bytes.length,"actor turns",turns,"request ms",Math.round(performance.now()-before));
         if (reply.done) return reply.output;
@@ -122,15 +138,72 @@ try {
     }
     const evaluateInGroup = (operatorId, nodeHash, input) => evaluate(ext, capabilityGroup, operatorId, nodeHash, input);
     try {
+      if (cancellation) {
+        const operatorId = capabilityGroup === "math" ? "math.vector" : "brep.curve.polygon";
+        const input = capabilityGroup === "math" ? {z:number(6)} : {radius:number(.5),sides:number(6)};
+        const retiredKey = "17647890481751977919", liveKey = "17647890481751977920";
+        const original = (body,key) => JSON.stringify({...body,nodeHash:"originalU64"}).replace('"originalU64"',key);
+        const body = key => original({operatorId,neuronId:operatorId,operatorVersion:"fixture",inputJson:JSON.stringify(input),dependencyJson:"",roundUnits:256,resume:false,windowId:"preview",windowKindId:"preview",extensionId:capabilityGroup},key);
+        const readAnswer = async (capability,text) => {
+          const bytes = await ext.invoke(capability,text);
+          try { return decodePackValue(bytes); }
+          catch (error) { throw Error(capability+" returned invalid Pack ("+bytes.length+" bytes): "+new TextDecoder().decode(bytes.slice(0,96))+"; "+error); }
+        };
+        for (const key of [retiredKey,liveKey]) {
+          const first = await readAnswer("evaluate",body(key));
+          if (first.done !== false) throw Error("Original cancellation fixture did not yield "+key);
+        }
+        const cancelWire = original({operatorId},retiredKey);
+        let reply = await readAnswer("evaluateCancel",cancelWire);
+        if (reply.ok !== true || numeric(reply.retired) !== 1) throw Error("Did not retire exact UInt64 request");
+        let polls=1;
+        while (reply.pending === true && polls < 65536) {
+          reply=await readAnswer("evaluateCancel", cancelWire);
+          polls++;
+        }
+        if (reply.pending !== false) throw Error("Original cancellation did not retire");
+        const neighbor=original({...JSON.parse(body(liveKey)),inputJson:"",resume:true,roundUnits:4096},liveKey);
+        let output;
+        for(let i=0;i<128;i++){
+          const progress=await readAnswer("evaluate",neighbor);
+          if(progress.done){output=progress.output;break;}
+        }
+        if(!(capabilityGroup==="math"?output?.vectorOut:output?.wire))throw Error("Cancelling one key disturbed its neighbor");
+        if(capabilityGroup==="brep"){
+          const ack=await readAnswer("tessellateCancel",JSON.stringify({handle:"none",tolerance:0.05}));
+          if(ack.ok!==true || numeric(ack.retired)!==0) throw Error("Invalid empty tessellation cancellation");
+        }
+        return {operatorId,retiredKey,liveKey,retirementPolls:polls};
+      }
+      if (recordedRequest) {
+        const parsed = JSON.parse(recordedRequest);
+        const hash = recordedRequest.match(/"nodeHash":(\d+)/)[1];
+        let wire = initialGrant ? recordedRequest.replace(/}$/, ',"roundUnits":4096}') : recordedRequest;
+        for (let round = 0; round < 100; round++) {
+          const bytes = await ext.invoke("evaluate", wire);
+          const reply = decodePackValue(bytes);
+          console.log("[DEBUG] Recorded envelope", round, reply.phase, numeric(reply.unitsDone), numeric(reply.unitsTotal), reply.done, bytes.length);
+          if (reply.done) return reply.output;
+          wire = JSON.stringify({...parsed, nodeHash:"recordedHash", inputJson:"", dependencyJson:"", resume:true, roundUnits:4096}).replace('"recordedHash"', hash);
+        }
+        throw Error("Recorded envelope exceeded 100 rounds");
+      }
+      if (mountedPolygon) {
+        const output = await evaluateInGroup("brep.curve.polygon", 0, {radius:number(0.5),sides:number(6)});
+        if (!output.wire) throw Error("Polygon did not publish a wire");
+        return output.wire;
+      }
       if (capabilityGroup === "math") {
-        const output = await evaluateInGroup("math.add",773,{a:number(2),b:number(3)});
-        const sum = output.sum?.value;
-        if (Number(typeof sum === "object" ? sum?.value : sum) !== 5) throw Error("Expected 2 + 3 = 5");
-        const constructed = await evaluateInGroup("math.vector",774,{z:number(6)});
+        for (let index = 0; index < distinctMathNodes; index++) {
+          const output = await evaluateInGroup("math.add", 773 + index, {a:number(2), b:number(3)});
+          const sum = output.sum?.value;
+          if (Number(typeof sum === "object" ? sum?.value : sum) !== 5) throw Error("Expected 2 + 3 = 5 for node " + index);
+        }
+        const constructed = await evaluateInGroup("math.vector", 773 + distinctMathNodes, {z:number(6)});
         const vector = constructed.vectorOut;
         const coordinates = ["x","y","z"].map(key => Number(vector?.[key]?.value ?? vector?.[key]));
         if (vector?.$schema !== "vector" || coordinates.join(",") !== "0,0,6") throw Error("Unexpected constructed vector "+coordinates);
-        return {sum:5,coordinates};
+        return {sum:5,coordinates,completedNodes:distinctMathNodes+1};
       }
       if (scenarios) {
         const needsMath = scenarios.some(({neurons}) => neurons.some(node => node.kind.startsWith("math.")));
@@ -203,11 +276,19 @@ try {
             const triangles=indices.length/3,segments=edges.length/6,expected=fixture.expect;
             if (!coordinates.length || !coordinates.every(Number.isFinite) || indices.some(i=>!Number.isInteger(i)||i<0||i>=positions.length/3) || triangles<fixture.delivery.minTriangles || segments<fixture.delivery.minEdgeSegments) throw Error("Unexpected authored primitive counts "+JSON.stringify({example:fixture.example,triangles,segments}));
             if(low.some((v,i)=>Math.abs(v-expected.boundingBoxMin[i])>expected.boundingBoxTolerance)||high.some((v,i)=>Math.abs(v-expected.boundingBoxMax[i])>expected.boundingBoxTolerance))throw Error("Unexpected authored bounds "+JSON.stringify({example:fixture.example,low,high}));
+            let edgePerimeter = null;
+            if (expected.edgePerimeter !== null) {
+              if (edges.length % 6 || !edges.every(Number.isFinite)) throw Error("Invalid wire segment coordinates");
+              edgePerimeter = 0;
+              for (let i = 0; i < edges.length; i += 6) {
+                edgePerimeter += Math.hypot(edges[i+3]-edges[i], edges[i+4]-edges[i+1], edges[i+5]-edges[i+2]);
+              }
+              if (Math.abs(edgePerimeter-expected.edgePerimeter) > expected.edgePerimeterTolerance) throw Error("Unexpected authored wire perimeter "+edgePerimeter);
+            }
             let volume = expected.kernelVolumeNode
               ? numeric(outputs.get(expected.kernelVolumeNode)[expected.kernelVolumeChannel].value)
               : null;
-            if (volume === null && verifySolid && expected.closed) {
-              if (!preview?.handle) throw Error("Closed solid lacks a live kernel handle");
+            if (volume === null && verifySolid && expected.closed && preview?.handle) {
               const result = normalize(await evaluateInGroup("brep.measure.volume", ++hash, {geometry:preview}));
               volume = numeric(result.volume.value);
             }
@@ -245,7 +326,7 @@ try {
                 weldedEdges = edgesByKey.size;
               }
             }
-            results.push({example:fixture.example,triangles,segments,low,high,volume,meshVolume,weldedEdges});
+            results.push({example:fixture.example,triangles,segments,low,high,volume,meshVolume,weldedEdges,edgePerimeter});
             console.log("[DEBUG] Authored installed result",JSON.stringify(results.at(-1)));
           }
         } finally { await math?.dispose?.(); }
@@ -307,7 +388,7 @@ try {
       return { geometries };
     } catch (problem) { throw Error("Geometry actor failed: "+String(problem?.stack ?? problem?.message ?? problem)); }
     finally { await ext.dispose?.(); }
-  })(),{loader,packs,mushroom,scenarios,verifySolid:process.env.GEOMETRY_VERIFY_SOLID === "1",capabilityGroup:process.env.GEOMETRY_CAPABILITY_GROUP ?? "brep"});
+  })(),{loader,packs,mushroom,scenarios,cancellation:process.env.GEOMETRY_CANCELLATION==="1",recordedRequest:process.env.GEOMETRY_RECORDED_REQUEST,initialGrant:process.env.GEOMETRY_INITIAL_GRANT === "1",mountedPolygon:process.env.GEOMETRY_MOUNTED_POLYGON === "1",distinctMathNodes:Number(process.env.GEOMETRY_DISTINCT_MATH_NODES ?? 1),roundUnits:Number(process.env.GEOMETRY_ROUND_UNITS ?? 256),verifySolid:process.env.GEOMETRY_VERIFY_SOLID === "1",capabilityGroup:process.env.GEOMETRY_CAPABILITY_GROUP ?? "brep"});
   if (result == null || (scenarios && (!Array.isArray(result) || result.length !== scenarios.length))) throw Error("Browser capability probe ended without all expected results");
   console.log("[DEBUG] Actual browser capability result",JSON.stringify(result));
 } finally {

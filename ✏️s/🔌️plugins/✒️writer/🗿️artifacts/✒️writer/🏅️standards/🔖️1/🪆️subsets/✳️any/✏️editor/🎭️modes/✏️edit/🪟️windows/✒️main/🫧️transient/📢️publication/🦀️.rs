@@ -31,7 +31,7 @@ struct WriterPreparation {
 
 impl ArtifactEphemeralPreparationTask<WriterMainWindowTransient, WriterMainWindowTransientMutation> for WriterPreparation {
     /// 🧵️ Copied bytes are a complete, unchanged immutable String before unchecked conversion; every turn pays its reservation, copy page and root allocation from its own grant.
-    fn advance(&mut self, base: &WriterMainWindowTransient, mutation: &mut Option<WriterMainWindowTransientMutation>, grant: ArtifactStoreOneItemGrant) -> Result<ArtifactEphemeralPreparationTaskStep<WriterMainWindowTransient>, ValueError> {
+    fn advance(&mut self, base: &WriterMainWindowTransient, mutation: &mut Option<WriterMainWindowTransientMutation>, grant: ArtifactStoreOneItemGrant, _receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<ArtifactEphemeralPreparationTaskStep<WriterMainWindowTransient>, ValueError> {
         if grant.maximum_items == 0 { return Ok(ArtifactEphemeralPreparationTaskStep::Blocked); }
         let Some(operation) = mutation.as_ref() else { return Ok(ArtifactEphemeralPreparationTaskStep::Blocked) };
         let copy_text = !matches!(operation, WriterMainWindowTransientMutation::SetEngagementInput(_));
@@ -68,14 +68,22 @@ impl ArtifactEphemeralPreparationTask<WriterMainWindowTransient, WriterMainWindo
     fn begin_close(&mut self) {}
 }
 
-impl ErasedSnapshotRetirement for WriterPreparation {
-    fn close_step(&mut self, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
+impl WriterPreparation {
+    fn close_bytes(&mut self, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(empty)); }
         let bytes = self.bytes.capacity();
         if grant.maximum_items == 0 || grant.maximum_release_bytes < bytes { return Ok(RetainedCloneStep::Progress(empty)); }
         drop(std::mem::take(&mut *self.bytes));
         Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..empty }))
+    }
+}
+
+impl ErasedSnapshotRetirement for WriterPreparation {
+    fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
+        let grant = effect.grant();
+        let result = self.close_bytes(grant).map_err(semio_framework_value::RetirementPollExit::from);
+        semio_framework_value::RetirementPollExit::settle(effect, result)
     }
 
     fn terminal_is_empty(&self) -> bool { self.bytes.is_empty() && self.bytes.capacity() == 0 }

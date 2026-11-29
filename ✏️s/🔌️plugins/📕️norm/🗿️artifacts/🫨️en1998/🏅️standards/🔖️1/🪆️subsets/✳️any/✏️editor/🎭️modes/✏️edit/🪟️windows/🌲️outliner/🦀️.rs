@@ -19,12 +19,22 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+/// 🌲️ The outlined entity collections in registry order, shared by the outliner window and the artifact panel.
+pub fn collections() -> Vec<OutlinedCollection> {
+    ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect()
+}
+
+/// 🌲️ The value tree of the document the outliner window and the artifact panel read.
+pub fn tree(host: &crate::Host) -> semio_framework_value::DslValue {
+    semio_framework_value::ToValue::to_value(host.document())
+}
+
 /// 🌲️ Entity kinds first (registry order), then every other list of entities of the document, marking the selection the mirror resolved.
 pub fn render(host: &crate::Host, selection: &NormSelection, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let collections: Vec<OutlinedCollection> = ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect();
+    let collections = collections();
     let state = selection.outliner_state_in(super::checks::INTERACTION_DOMAIN);
     let report: &CheckReport = host.report();
-    render_outliner_document(&semio_framework_value::ToValue::to_value(host.document()), &collections, Some(crate::field_meta::en1998_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
+    render_outliner_document(&tree(host), &collections, Some(crate::field_meta::en1998_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
 }
 //#endregion 🔖️Render
 

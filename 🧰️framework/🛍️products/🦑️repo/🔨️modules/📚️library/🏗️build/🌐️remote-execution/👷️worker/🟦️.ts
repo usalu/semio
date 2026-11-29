@@ -426,12 +426,13 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   const linked=executable!==undefined&&toolName==="rustc"&&offloadCrateTypesOfV1(args).includes("cdylib"),asked=linked&&!remoteExecutionCodegenSerialRequestedV1(args)?Math.max(1,Math.floor(await run.threads?.().catch(()=>1)??1)):1;
   let granted=1,taskPid:number|undefined;
   const chunks=checkoutRun===undefined?undefined:createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
-  const collected:Collected=checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRun.env,checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);}).then(async raw=>raw.cancelled||raw.timedOut?raw:{...raw,...await checkoutRun!.finish(raw)}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
+  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRun.env,checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);}).then(async raw=>raw.cancelled||raw.timedOut?raw:{...raw,...await checkoutRun!.finish(raw)}).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
    granted=pool===undefined?1:asked;
    const wrapped=run.sandbox.wrap({argv:[executable,...(linked?remoteExecutionCodegenArgumentsV1(args.slice(1),granted):args.slice(1))],env:pool===undefined?env:{...env,...pool},cwd,root,network:run.network===true,...(readable.length>0?{readable}:{})});
    return execute(wrapped.argv,wrapped.env,wrapped.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);});
   }),executionEnd=Date.now();
   await chunks?.close();
+  await checkoutRun?.onEnd?.(collected.cancelled||run.signal.aborted?"cancelled":collected.timedOut?"timeout":"ended");
   if(collected.cancelled||run.signal.aborted)return {outcome:"cancelled",status:{code:1,message:"Cancelled"},actionResult:null};
   if(collected.timedOut)return fail(4,`Action exceeded its timeout of ${run.timeoutSeconds}s`);
   if(collected.exitCode===137&&remoteExecutionWardenCancelledV1({exitCode:collected.exitCode,cancels:await(run.wardenCancels??wardenCancelsV1)(executionStart).catch(()=>[]),work,...taskPid===undefined?{}:{pid:taskPid}}))return {outcome:"refused",status:{code:8,message:`${commandTextV1("en","refusal.warden-cancelled")} / ${commandTextV1("de","refusal.warden-cancelled")}`},actionResult:null,refusal:"warden-cancelled"};
@@ -568,19 +569,20 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  heartbeat.unref();
  let wake:(()=>void)|undefined,refusing=false;
  const publish=():void=>{options.observe?.({state:refusing?"refusing":running.size>0?"busy":"idle",concurrency:options.concurrency,running:running.size,sandbox:sandbox.name,confinement,network});};
- const send=async(task:string,report:RemoteExecutionTaskResultV1):Promise<void>=>{
+ const send=async(task:string,report:RemoteExecutionTaskResultV1):Promise<boolean>=>{
   const outage=readRemoteExecutionPolicyV1().worker.outage,until=Date.now()+outage.seconds*1000;let told=false;
   for(let attempt=0;!options.signal.aborted;attempt++){
-   try{await call("POST",`/v1/workers/${registered!.id}/tasks/${task}/result`,report,AbortSignal.timeout(30000));return;}
+   try{await call("POST",`/v1/workers/${registered!.id}/tasks/${task}/result`,report,AbortSignal.timeout(30000));return true;}
    catch(error){
     const message=(error as Error).message,answered=/^Scheduler answered (\d+)/u.exec(message),status=answered===null?0:Number(answered[1]);
-    if(answered!==null&&status!==404&&status<500&&status!==408&&status!==429){say("reconnecting",`report refused: ${message}`);return;}
-    if(Date.now()>=until){say("reconnecting",`report lost after ${outage.seconds} s: ${message}`);return;}
+    if(answered!==null&&status!==404&&status<500&&status!==408&&status!==429){say("reconnecting",`report refused: ${message}`);return false;}
+    if(Date.now()>=until){say("reconnecting",`report lost after ${outage.seconds} s: ${message}`);return true;}
     if(!told){told=true;say("reconnecting",`report of ${task} kept, retrying: ${message}`);}
     if(status===404)await register();
     await runtimeSleepV1(Math.min(outage.maximumMilliseconds,Math.max(200,outage.initialMilliseconds/4)*2**Math.min(attempt,10)));
    }
   }
+  return true;
  };
  const finishTask=async(task:RemoteExecutionTaskV1,controller:AbortController,reservation?:string):Promise<void>=>{
   ensureWardenV1();
@@ -588,7 +590,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
   const limit=setTimeout(()=>{controller.abort();},(task.timeoutSeconds+readRemoteExecutionPolicyV1().server.cancelGraceSeconds)*1000);
    const result=await executeRemoteExecutionActionV1({properties,instance:task.instance,action:task.action,timeoutSeconds:task.timeoutSeconds,content:content!,directory:options.directory,work:workDirectory,workerName:name,sandbox,network:network==="allowed",actions,materialize:options.materialize,inlineOutputBytes:options.inlineOutputBytes,signal:controller.signal,meter:{attach:pid=>{meter.attach(task.id,pid);},peak:()=>meter.finish(task.id)},...(options.threads?{threads:async()=>{const others=[...running.keys()].filter(id=>id!==task.id),count=await options.threads!({others:others.reduce((sum,id)=>sum+(grants.get(id)??1),0),peakMegabytes:task.peakMegabytes??0,held:heldUnits(others),...reservation===undefined?{}:{reservation}});grants.set(task.id,count);return count;}}:{}),...(options.keepWork?{keepWork:true}:{}),...(options.tools?{tools:options.tools}:{}),...(options.commands?{commands:options.commands}:{}),...(options.checkoutTests?{checkoutTests:options.checkoutTests}:{}),blobs:store}).finally(()=>{clearTimeout(limit);meter.finish(task.id);});
   const report:RemoteExecutionTaskResultV1={version:1,outcome:result.outcome,status:result.status,actionResult:result.actionResult?Buffer.from(result.actionResult).toString("base64"):null,...result.outcome==="refused"?{refusal:result.refusal??"warden-cancelled"}:{}};
-  await send(task.id,report);
+  if(!await send(task.id,report)&&report.outcome!=="failed")await send(task.id,{version:1,outcome:"failed",status:{code:14,message:`The scheduler rejected the report of the ${report.outcome} outcome`},actionResult:null});
   say(result.outcome==="cancelled"?"cancelled":result.outcome==="refused"?"refused":"finished",`${task.id} ${result.outcome} ${result.status.code}`);
   if(Date.now()-pruned>30000){pruned=Date.now();void store.prune().catch(()=>{});}
   retire();

@@ -6,7 +6,7 @@
     "native": { "en": "Construct Reinforced Concrete Internal Wall", "de": "Stahlbeton-Innenwand konstruieren" },
     "reuse": { "en": "Construct Reinforced Concrete Internal Wall", "de": "Stahlbeton-Innenwand konstruieren" }
   },
-  "key": "r",
+  "key": "ri",
   "interaction": {
     "spatialGroundPick": true,
     "pickDisabledStates": ["choose_mode", "committed"],

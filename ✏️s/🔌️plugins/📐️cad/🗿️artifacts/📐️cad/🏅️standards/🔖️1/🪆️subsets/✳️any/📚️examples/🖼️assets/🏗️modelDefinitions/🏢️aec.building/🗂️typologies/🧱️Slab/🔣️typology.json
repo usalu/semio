@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "building.building.slab",
   "version": "1.0.0",
-  "label": "Slab",
-  "description": "Horizontal planar floor or deck element.",
+  "label": {
+    "native": { "en": "Slab", "de": "Platte" },
+    "reuse": { "en": "Slab", "de": "Platte" }
+  },
+  "description": {
+    "native": { "en": "Horizontal planar floor or deck element.", "de": "Horizontales ebenes Boden- oder Deckenelement." },
+    "reuse": { "en": "Horizontal planar floor or deck element.", "de": "Horizontales ebenes Boden- oder Deckenelement." }
+  },
   "primitiveKinds": ["surface"],
   "style": {
     "color": "#BDBDBD",

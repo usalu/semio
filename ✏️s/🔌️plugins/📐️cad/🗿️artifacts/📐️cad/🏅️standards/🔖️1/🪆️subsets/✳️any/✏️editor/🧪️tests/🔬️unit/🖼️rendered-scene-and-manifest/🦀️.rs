@@ -147,14 +147,14 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
         "setDislocateOption",
     ];
     for action_id in hidden_actions {
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).unwrap_or_else(|| panic!("action {action_id} missing from manifest"));
-        assert!(!action.in_palette, "internal action {action_id} must have in_palette: false");
+        let in_palette = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).map(|action| action.in_palette).or_else(|| definition.commands.iter().find(|command| command.id == action_id).map(|command| command.in_palette)).unwrap_or_else(|| panic!("verb {action_id} missing from manifest"));
+        assert!(!in_palette, "internal verb {action_id} must have in_palette: false");
     }
 
     let palette_user_actions = ["addObject", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection"];
     for action_id in palette_user_actions {
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).unwrap_or_else(|| panic!("user action {action_id} missing from manifest"));
-        assert!(action.in_palette, "user action {action_id} must have in_palette: true");
+        let in_palette = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).map(|action| action.in_palette).or_else(|| definition.commands.iter().find(|command| command.id == action_id).map(|command| command.in_palette)).unwrap_or_else(|| panic!("user verb {action_id} missing from manifest"));
+        assert!(in_palette, "user verb {action_id} must have in_palette: true");
     }
 }
 
@@ -194,12 +194,21 @@ async fn window_engagements_registered_for_all_four_panes() {
     close(&mut app);
 }
 
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = new_app().await;
+    let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, "cad.play.artifact", &view, app.1.cx()).await.expect("the artifact body renders");
+    close(&mut app);
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
 /// 🙈️ LAW: a reference row's set-verbs are idempotent by value — `setReferenceHidden`/`setReferenceLocked` with the value
 /// the row's target asks for emit exactly one reference edit, and replaying them against the edited document emits none,
 /// so a stale second click leaves one history row's effect; a set-verb without its value is refused at the command
 /// boundary, never defaulted into a flip.
-#[test]
-fn reference_set_verbs_are_idempotent_by_value_and_refuse_a_missing_value() {
+#[semio_framework_async_macros::async_test]
+async fn reference_set_verbs_are_idempotent_by_value_and_refuse_a_missing_value() {
     let scene = forest_play_scene();
     let reference = scene.references_by_model_definition_id.get(CAD_MODEL_DEFINITION_ENERGY).and_then(|references| references.first()).expect("energy reference").clone();
     let history = empty_history();
@@ -210,7 +219,7 @@ fn reference_set_verbs_are_idempotent_by_value_and_refuse_a_missing_value() {
         ("setReferenceHidden", json!({ "hidden": !reference.hidden, "modelDefinitionId": CAD_MODEL_DEFINITION_ENERGY, "referenceId": reference.id.as_str() }), (|reference: &CadReference| reference.hidden) as fn(&CadReference) -> bool),
         ("setReferenceLocked", json!({ "locked": !reference.locked, "modelDefinitionId": CAD_MODEL_DEFINITION_ENERGY, "referenceId": reference.id.as_str() }), (|reference: &CadReference| reference.locked) as fn(&CadReference) -> bool),
     ] {
-        assert!(<CadPlayApp as ArtifactEditor>::command_from_action(verb, Some((semio_framework_pack_json::to_dsl_value(&identity)).clone()), None).is_err(), "{verb} without its value must be refused");
+        assert!(<CadPlayApp as ArtifactEditor>::command_from_action(verb, &mut Some(semio_framework_pack_json::to_dsl_value(&identity)), &mut None).is_err(), "{verb} without its value must be refused");
         let command = command_from_action(verb, Some(&args));
         let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), None, CadWorldWindowTransient::default());
         let first = command.dispatch(&ArtifactView::new(&scene, &history), &cfg, &mut ctx).unwrap_or_else(|fault| panic!("{verb}: {fault:?}"));

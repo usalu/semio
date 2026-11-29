@@ -1,0 +1,12 @@
+{
+  "mutation": "createStructureClassicModel",
+  "childId": "cad-structure-2",
+  "target": {
+    "artifactId": "cad-structure-2",
+    "dialect": {
+      "artifactKind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "brep"
+    }
+  }
+}

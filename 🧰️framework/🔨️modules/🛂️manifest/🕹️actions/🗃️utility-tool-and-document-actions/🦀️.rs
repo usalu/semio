@@ -100,14 +100,14 @@ pub const EXPORT_MEDIA_FILE_ACTION_ID: &str = "exportMediaFile";
 /// 📸️ The shell-intercepted action that downloads the current materialized snapshot through its declared broker port.
 pub const EXPORT_SNAPSHOT_FILE_ACTION_ID: &str = "exportSnapshotFile";
 
-/// 🔌️ Declares a binary output download with static representation metadata and localized chrome.
-pub fn media_file_export_action_definition(action_id: &str, label: LocalizedLabel, output_port: &str, filename: &str, media_type: &str, format_kind: &str) -> ActionDefinition {
+/// 🔌️ Declares a whole-artifact binary output download command with static representation metadata and localized chrome.
+pub fn media_file_export_command_definition(command_id: &str, label: LocalizedLabel, output_port: &str, filename: &str, media_type: &str, format_kind: &str) -> CommandDefinition {
     let args = [("outputPort", output_port), ("filename", filename), ("mediaType", media_type), ("formatKind", format_kind)].map(|(id, value)| {
         let mut argument = ActionArgDef::text(id, LocalizedLabel::native(id, id)).default_value(&value);
         argument.presentation = Some(ArgPresentation::Hidden);
         argument
     });
-    ActionDefinition { in_palette: true, ..ActionDefinition::resumable_framework(action_id, label, ActionKind::Shell, "export").with_category("transfer").with_args(args).audience(CapabilityAudience::Chrome) }
+    CommandDefinition::resumable_framework(command_id, label, "transfer", "export", ActionKind::Shell).with_args(args).audience(CapabilityAudience::Chrome)
 }
 
 /// 📂️ The shell-intercepted action that opens one declared natural file as a new document owner.
@@ -116,12 +116,20 @@ pub const OPEN_ARTIFACT_FILE_ACTION_ID: &str = "openArtifactFile";
 /// 📄️ The ABI media port reserved for an editor's declared natural-file representation.
 pub const NATURAL_FILE_PORT_ID: &str = "artifact:native";
 
-/// 🎬️ The framework-injected Export/Import Document pair: `Shell` verbs in the palette and the `transfer` ribbon
-/// category, shell chrome ([`CapabilityAudience::Chrome`]) — agents export through the MCP's own artifact export.
-pub fn document_transfer_action_definitions() -> [ActionDefinition; 2] {
+/// 🎬️ The framework-injected Export/Import Document pair: whole-artifact `Shell` commands in the footer `transfer` category,
+/// shell chrome ([`CapabilityAudience::Chrome`]) — agents export through the MCP's own artifact export.
+pub fn document_transfer_command_definitions() -> [CommandDefinition; 2] {
     [
-        ActionDefinition::resumable_framework(EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Export Document", "Dokument exportieren"), ActionKind::Shell, "export").with_category("transfer").audience(CapabilityAudience::Chrome),
-        ActionDefinition::resumable_framework(IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Import Document…", "Dokument importieren…"), ActionKind::Shell, "import").with_category("transfer").audience(CapabilityAudience::Chrome),
+        CommandDefinition::resumable_framework(EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Export Document", "Dokument exportieren"), "transfer", "export", ActionKind::Shell).audience(CapabilityAudience::Chrome),
+        CommandDefinition::resumable_framework(IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", "import", ActionKind::Shell).audience(CapabilityAudience::Chrome),
+    ]
+}
+
+/// 💾️ The framework-owned Save File / Open File pair of an app that declares a natural file codec: whole-artifact `Shell` commands in the footer `transfer` category, shell chrome, performed by the shell and carrying the codec metadata as hidden arguments.
+pub fn natural_file_command_definitions(args: Vec<ActionArgDef>) -> [CommandDefinition; 2] {
+    [
+        CommandDefinition::resumable_framework(SAVE_ARTIFACT_FILE_ACTION_ID, LocalizedLabel::native("Save File", "Datei speichern"), "transfer", "save", ActionKind::Shell).with_args(args.clone()).audience(CapabilityAudience::Chrome),
+        CommandDefinition::resumable_framework(OPEN_ARTIFACT_FILE_ACTION_ID, LocalizedLabel::native("Open File…", "Datei öffnen…"), "transfer", "folder-open", ActionKind::Shell).with_args(args).audience(CapabilityAudience::Chrome),
     ]
 }
 

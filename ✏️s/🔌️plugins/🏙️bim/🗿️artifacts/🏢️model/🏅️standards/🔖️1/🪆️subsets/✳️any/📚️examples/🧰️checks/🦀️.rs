@@ -93,6 +93,20 @@ impl Asset {
     }
 }
 
+/// ♻️ One bundled example decoded and inferred once for every test that reads it: the checked inference (deterministic, complete and clean) is shared instead of being run again by each test. Tests that edit the model decode their own copy.
+pub struct Example {
+    pub model: ModelSnapshot,
+    pub inferred: ModelInference,
+}
+
+impl Example {
+    pub fn of(asset: &Asset) -> Self {
+        let model = asset.model();
+        let inferred = infer(&model);
+        Self { model, inferred }
+    }
+}
+
 fn top_storey(top: &TopConstraint) -> Option<&str> {
     match top {
         TopConstraint::Storey { storey, .. } => Some(storey),

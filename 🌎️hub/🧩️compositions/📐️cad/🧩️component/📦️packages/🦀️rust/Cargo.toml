@@ -20,6 +20,7 @@ consumes = ["cad.computer"]
 
 [[package.metadata.semio.playground]]
 variant = "cad"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/📐️cad/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.cad.cad@1/*#editor"
 ports = { react = 6020, wgpu = 6120 }

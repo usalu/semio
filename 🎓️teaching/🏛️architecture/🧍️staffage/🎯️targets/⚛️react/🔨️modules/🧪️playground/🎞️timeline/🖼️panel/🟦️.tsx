@@ -13,7 +13,7 @@ import { useClock, type StaffageClock } from "../../../⏱️clock/🟦️.ts";
 import { useArchive } from "../../../🧭️context/🟦️.tsx";
 import { useSize } from "../../../🥞️levels/🟦️.tsx";
 import { Transport } from "../../../⏯️transport/🟦️.tsx";
-import { Bar, Button, CheckField, Cell, Column, NumberField, cn } from "../../../🪟️chrome/🟦️.tsx";
+import { Bar, Button, CheckField, Cell, Column, NumberField, ScrollPane, cn } from "../../../🪟️chrome/🟦️.tsx";
 import type { Placement, Track } from "../../../💾️persistence/🟦️.ts";
 import { clipDurationS, passS, readTrack, windowEndS } from "../🟦️.ts";
 
@@ -57,8 +57,10 @@ export function TimelinePanel(props: {
   const pxPerS = trackPx / timelineS;
   const seconds = (value: number): string => `${formatNumber(value, 2, language)} s`;
   const ticks = (() => {
-    const step = timelineS > 60 ? 10 : timelineS > 20 ? 5 : timelineS > 8 ? 2 : 1;
-    return Array.from({ length: Math.floor(timelineS / step) + 1 }, (_, index) => index * step);
+    const minStep = Math.max(1, 48 / pxPerS);
+    const magnitude = 10 ** Math.floor(Math.log10(minStep));
+    const step = [1, 2, 5, 10].find(multiplier => multiplier * magnitude >= minStep)! * magnitude;
+    return Array.from({ length: Math.floor(Math.max(0, trackPx - 40) / (step * pxPerS)) + 1 }, (_, index) => index * step);
   })();
   const gesture = useRef<Drag | null>(null);
   const begin = (placement: Placement, kind: Drag["kind"], event: ReactPointerEvent, windowS: number): void => {
@@ -99,90 +101,92 @@ export function TimelinePanel(props: {
     else onChange(placement.id, { durationS: 0.1 }, t("playground.timeline.said.length", { title, length: seconds(0.1) }));
   };
   return (
-    <Column as="section" aria-label={t("playground.timeline.title")} data-timeline="">
+    <Column as="section" aria-label={t("playground.timeline.title")} data-timeline="" data-staffage-scroll-parent="">
       <Transport clock={clock} label={t("playground.timeline.transport")} />
       <Bar below="tablet">
         <CheckField label={t("playground.timeline.auto")} checked={chosenS === null} onChange={(auto) => onTimeline(auto ? null : timelineS)} />
         <NumberField label={t("playground.timeline.length")} unit="s" min={1} max={3600} step={0.5} value={chosenS ?? timelineS} onChange={(value) => value !== null && value >= 1 && onTimeline(value)} className="lg:max-w-48" />
       </Bar>
-      <div ref={attach} className="relative overflow-hidden" data-timeline-rows="">
-        <div className="flex items-end border-t border-current/20 text-[0.65rem] text-muted-foreground" aria-hidden="true" data-border-probe-art="">
-          <span style={{ width: LABEL_PX }} className="shrink-0 px-single" />
-          <div className="relative h-5 flex-1" style={{ width: trackPx }}>
-            {ticks.map((tick) => (
-              <span key={tick} className="absolute bottom-0 border-l border-current/50 pl-px font-mono" style={{ left: tick * pxPerS }}>{tick}s</span>
-            ))}
-          </div>
-        </div>
-        {placements.length === 0 ? <Cell className="py-single"><span className="text-xs text-muted-foreground">{t("playground.timeline.empty")}</span></Cell> : null}
-        {placements.map((placement) => {
-          const asset = assets.get(placement.asset);
-          const title = titleOf(placement.asset);
-          const clipS = asset === undefined ? 0 : clipDurationS(asset, placement.pick);
-          const shown = drag?.id === placement.id ? { ...placement, startS: drag.startS, durationS: drag.durationS } : placement;
-          const endS = windowEndS(shown, timelineS);
-          const windowS = Math.max(endS - shown.startS, 0.1);
-          const reading = asset === undefined ? null : readTrack(placement, clipS, state.timeS, timelineS);
-          const pass = passS(clipS, placement) * pxPerS;
-          const widthPx = Math.max(windowS * pxPerS, MIN_BAR_PX);
-          const picked = selected === placement.id;
-          return (
-            <div key={placement.id} className={cn("flex items-center border-t border-current/20", picked && "bg-muted/40")} data-timeline-row={placement.id} data-phase={reading?.phase ?? "unavailable"}>
-              <div className="flex shrink-0 items-center gap-single px-single" style={{ width: LABEL_PX }}>
-                <Button variant="quiet" icon={placement.holdS === null ? "pause" : "play"} disabled={clipS <= 0 || reading === null} aria-label={t(placement.holdS === null ? "playground.asset.pauseOne" : "playground.asset.playOne", { title })} title={t(placement.holdS === null ? "playground.asset.pauseOne" : "playground.asset.playOne", { title })} aria-pressed={placement.holdS !== null} onClick={() => reading !== null && onChange(placement.id, { holdS: placement.holdS === null ? reading.cycleS : null }, t(placement.holdS === null ? "playground.asset.said.paused" : "playground.asset.said.playing", { title }))} />
-                <button type="button" aria-pressed={picked} data-shared-border-frame="" data-shared-border-edges="" onClick={() => onSelect(placement.id)} className="min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs text-foreground">{title}</button>
-              </div>
-              <div className="relative h-8 flex-1" style={{ width: trackPx }}>
-                <div
-                  role="slider"
-                  tabIndex={0}
-                  data-shared-border-frame=""
-                  data-shared-border-edges=""
-                  aria-label={t("playground.timeline.startOf", { title })}
-                  aria-valuemin={0}
-                  aria-valuemax={Math.max(timelineS, shown.startS)}
-                  aria-valuenow={Number(shown.startS.toFixed(2))}
-                  aria-valuetext={seconds(shown.startS)}
-                  data-bar={placement.id}
-                  data-start-s={shown.startS}
-                  data-end-s={endS}
-                  onFocus={() => onSelect(placement.id)}
-                  onKeyDown={keyed(placement, "start", windowS)}
-                  onPointerDown={(event) => begin(placement, "start", event, windowS)}
-                  onPointerMove={move}
-                  onPointerUp={end}
-                  onPointerCancel={end}
-                  className={cn("absolute inset-y-0 cursor-grab touch-none border-l border-current bg-[var(--accent)]/30 active:cursor-grabbing", picked && "bg-[var(--accent)]/55")}
-                  style={{ left: shown.startS * pxPerS, width: widthPx, backgroundImage: pass > 4 ? `repeating-linear-gradient(90deg, transparent 0, transparent ${pass - 1}px, currentColor ${pass - 1}px, currentColor ${pass}px)` : undefined }}
-                >
-                </div>
-                <div
-                  role="slider"
-                  tabIndex={0}
-                  data-shared-border-frame=""
-                  data-shared-border-edges=""
-                  aria-label={t("playground.timeline.lengthOf", { title })}
-                  aria-valuemin={0.1}
-                  aria-valuemax={Math.max(timelineS, windowS)}
-                  aria-valuenow={Number(windowS.toFixed(2))}
-                  aria-valuetext={shown.durationS === null ? t("playground.timeline.toEnd", { length: seconds(windowS) }) : seconds(windowS)}
-                  data-bar-end={placement.id}
-                  onFocus={() => onSelect(placement.id)}
-                  onKeyDown={keyed(placement, "length", windowS)}
-                  onDoubleClick={() => onChange(placement.id, { durationS: null }, t("playground.timeline.said.toEnd", { title }))}
-                  onPointerDown={(event) => begin(placement, "length", event, windowS)}
-                  onPointerMove={move}
-                  onPointerUp={end}
-                  onPointerCancel={end}
-                  className="absolute inset-y-0 w-2 cursor-ew-resize touch-none bg-current"
-                  style={{ left: shown.startS * pxPerS + widthPx - 8 }}
-                />
-              </div>
+      <ScrollPane data-timeline-scroll="" role="region" aria-label={t("playground.timeline.tracks")} tabIndex={0}>
+        <div ref={attach} className="relative overflow-clip" data-timeline-rows="">
+          <div className="flex items-end border-t border-current/20 text-[0.65rem] text-muted-foreground" aria-hidden="true" data-border-probe-art="" data-timeline-ruler="">
+            <span style={{ width: LABEL_PX }} className="shrink-0 px-single" />
+            <div className="relative h-5 flex-1" style={{ width: trackPx }}>
+              {ticks.map((tick) => (
+                <span key={tick} className="absolute bottom-0 border-l border-current/50 pl-px font-mono" style={{ left: tick * pxPerS }}>{tick}s</span>
+              ))}
             </div>
-          );
-        })}
-        <div aria-hidden="true" data-playhead="" className="pointer-events-none absolute bottom-0 top-0 w-px bg-[var(--accent)]" style={{ left: LABEL_PX + state.timeS * pxPerS }} />
-      </div>
+          </div>
+          {placements.length === 0 ? <Cell className="py-single"><span className="text-xs text-muted-foreground">{t("playground.timeline.empty")}</span></Cell> : null}
+          {placements.map((placement) => {
+            const asset = assets.get(placement.asset);
+            const title = titleOf(placement.asset);
+            const clipS = asset === undefined ? 0 : clipDurationS(asset, placement.pick);
+            const shown = drag?.id === placement.id ? { ...placement, startS: drag.startS, durationS: drag.durationS } : placement;
+            const endS = windowEndS(shown, timelineS);
+            const windowS = Math.max(endS - shown.startS, 0.1);
+            const reading = asset === undefined ? null : readTrack(placement, clipS, state.timeS, timelineS);
+            const pass = passS(clipS, placement) * pxPerS;
+            const widthPx = Math.max(windowS * pxPerS, MIN_BAR_PX);
+            const picked = selected === placement.id;
+            return (
+              <div key={placement.id} className={cn("flex items-center border-t border-current/20", picked && "bg-muted/40")} data-timeline-row={placement.id} data-phase={reading?.phase ?? "unavailable"}>
+                <div className="flex shrink-0 items-center gap-single px-single" style={{ width: LABEL_PX }}>
+                  <Button variant="quiet" icon={placement.holdS === null ? "pause" : "play"} disabled={clipS <= 0 || reading === null} aria-label={t(placement.holdS === null ? "playground.asset.pauseOne" : "playground.asset.playOne", { title })} title={t(placement.holdS === null ? "playground.asset.pauseOne" : "playground.asset.playOne", { title })} aria-pressed={placement.holdS !== null} onClick={() => reading !== null && onChange(placement.id, { holdS: placement.holdS === null ? reading.cycleS : null }, t(placement.holdS === null ? "playground.asset.said.paused" : "playground.asset.said.playing", { title }))} />
+                  <button type="button" aria-pressed={picked} data-shared-border-frame="" data-shared-border-edges="" onClick={() => onSelect(placement.id)} className="min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs text-foreground">{title}</button>
+                </div>
+                <div className="relative h-8 flex-1" style={{ width: trackPx }}>
+                  <div
+                    role="slider"
+                    tabIndex={0}
+                    data-shared-border-frame=""
+                    data-shared-border-edges=""
+                    aria-label={t("playground.timeline.startOf", { title })}
+                    aria-valuemin={0}
+                    aria-valuemax={Math.max(timelineS, shown.startS)}
+                    aria-valuenow={Number(shown.startS.toFixed(2))}
+                    aria-valuetext={seconds(shown.startS)}
+                    data-bar={placement.id}
+                    data-start-s={shown.startS}
+                    data-end-s={endS}
+                    onFocus={() => onSelect(placement.id)}
+                    onKeyDown={keyed(placement, "start", windowS)}
+                    onPointerDown={(event) => begin(placement, "start", event, windowS)}
+                    onPointerMove={move}
+                    onPointerUp={end}
+                    onPointerCancel={end}
+                    className={cn("absolute inset-y-0 cursor-grab touch-none border-l border-current bg-[var(--accent)]/30 active:cursor-grabbing", picked && "bg-[var(--accent)]/55")}
+                    style={{ left: shown.startS * pxPerS, width: widthPx, backgroundImage: pass > 4 ? `repeating-linear-gradient(90deg, transparent 0, transparent ${pass - 1}px, currentColor ${pass - 1}px, currentColor ${pass}px)` : undefined }}
+                  >
+                  </div>
+                  <div
+                    role="slider"
+                    tabIndex={0}
+                    data-shared-border-frame=""
+                    data-shared-border-edges=""
+                    aria-label={t("playground.timeline.lengthOf", { title })}
+                    aria-valuemin={0.1}
+                    aria-valuemax={Math.max(timelineS, windowS)}
+                    aria-valuenow={Number(windowS.toFixed(2))}
+                    aria-valuetext={shown.durationS === null ? t("playground.timeline.toEnd", { length: seconds(windowS) }) : seconds(windowS)}
+                    data-bar-end={placement.id}
+                    onFocus={() => onSelect(placement.id)}
+                    onKeyDown={keyed(placement, "length", windowS)}
+                    onDoubleClick={() => onChange(placement.id, { durationS: null }, t("playground.timeline.said.toEnd", { title }))}
+                    onPointerDown={(event) => begin(placement, "length", event, windowS)}
+                    onPointerMove={move}
+                    onPointerUp={end}
+                    onPointerCancel={end}
+                    className="absolute inset-y-0 w-2 cursor-ew-resize touch-none bg-current"
+                    style={{ left: shown.startS * pxPerS + widthPx - 8 }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          <div aria-hidden="true" data-playhead="" className="pointer-events-none absolute bottom-0 top-0 w-px bg-[var(--accent)]" style={{ left: LABEL_PX + state.timeS * pxPerS }} />
+        </div>
+      </ScrollPane>
     </Column>
   );
 }

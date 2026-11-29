@@ -1,11 +1,14 @@
 //! 🧠️ Session core: the shell allocator, `Session`, its capture and retirement state, and the geometry port.
 
 use super::*;
-use semio_framework_3d_brep_engine::{AnalyticPublication, ConicFacePublication, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, SECTION_FACE_LIMIT, SolidPrimitive, SolidPublication, VertexPublication};
+use semio_framework_3d_brep_engine as brep_engine;
+use semio_framework_pack_json as pack_json;
+use semio_os_flow_geometry as flow_geometry;
+use brep_engine::{AnalyticPublication, ConicFacePublication, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, SECTION_FACE_LIMIT, SolidPrimitive, SolidPublication, VertexPublication};
 use semio_framework_value::{RetainedCloneGrant, RetirementDemand};
-use semio_framework_3d_brep_engine::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
-use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
-use semio_framework_3d_brep_engine::{MeshDecode, MeshPublication};
+use brep_engine::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
+use brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+use brep_engine::{MeshDecode, MeshPublication};
 
 trait GeometryPublication {
     fn handle(&self) -> &str;
@@ -171,7 +174,7 @@ impl Drop for SessionCapture {
 pub trait GeometryOperations: Send + Sync {
     fn export(&self, _: &Brep, format: &str, _: &[GeometryHandle], _: f64) -> Result<(String,bool),BrepModuleError> { Err(BrepModuleError::UnsupportedExportFormat(format.into())) }
     fn import(&self, _: &mut Brep, format: &str, _: &str, _: f64) -> Result<Vec<GeometryHandle>,BrepModuleError> { Err(BrepModuleError::UnsupportedImportFormat(format.into())) }
-    fn invoke(&self, _: &mut Brep, method: &str, _: &semio_framework_pack_json::Value) -> Result<semio_framework_pack_json::Value,BrepModuleError> { Err(BrepModuleError::UnknownMethod(method.into())) }
+    fn invoke(&self, _: &mut Brep, method: &str, _: &pack_json::Value) -> Result<pack_json::Value,BrepModuleError> { Err(BrepModuleError::UnknownMethod(method.into())) }
 }
 impl GeometryOperations for () {}
 
@@ -260,7 +263,7 @@ impl Session {
     /// 🔗️ Captures this exact authority for a supplied operator or retained composition reader.
     pub fn capture(&self) -> SessionCapture { SessionCapture::owned(self.clone()) }
     /// 🔌️ Supplies one separately admitted retained-job authority over this kernel family.
-    pub fn port(&self) -> Box<dyn semio_os_flow_geometry::GeometryPort> {Box::new(self.admitted_port())}
+    pub fn port(&self) -> Box<dyn flow_geometry::GeometryPort> {Box::new(self.admitted_port())}
     pub(super) fn admitted_port(&self)->SessionPort{
         let mut claims = self.state.claims.try_lock().expect("geometry claims");
         let authority = self.state.next_authority.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -325,7 +328,7 @@ pub fn with_kernel<T>(&self, f: impl FnOnce(&mut Brep) -> Result<T, EvalError>) 
     result
 }
 /// 🎯️ Plans an analytic curve without scanning or copying session handles.
-pub fn plan_analytic_curve(&self, parameters: semio_framework_3d_brep_engine::AnalyticCurveParameters) -> Result<semio_framework_3d_brep_engine::AnalyticPublication, ValueError> {
+pub fn plan_analytic_curve(&self, parameters: brep_engine::AnalyticCurveParameters) -> Result<brep_engine::AnalyticPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_analytic_curve(parameters))
 }
 
@@ -361,45 +364,45 @@ pub fn plan_analytic_arc(&self, center:Vec3,normal:Vec3,radius:f64,start:f64,end
 }
 
 /// 📐️ Stages the analytic affine image in its original kernel.
-pub fn plan_analytic_transform(&self, source: &str, transform: semio_framework_3d_brep_engine::AnalyticTransform) -> Result<AnalyticPublication,ValueError> {
+pub fn plan_analytic_transform(&self, source: &str, transform: brep_engine::AnalyticTransform) -> Result<AnalyticPublication,ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_analytic_transform(source, transform))
 }
 
 /// 🎫️ Captures one original certified Boolean operand with no topology copy.
-pub fn capture_boolean_operand(&self, handle: &str) -> Result<semio_framework_3d_brep_engine::BooleanOperand, ValueError> {
+pub fn capture_boolean_operand(&self, handle: &str) -> Result<brep_engine::BooleanOperand, ValueError> {
     self.with_open_kernel(|kernel| kernel.capture_boolean_operand(handle))
 }
 
 /// 🔍️ Starts acquisition of the general Boolean's source faces.
-pub fn plan_boolean_preparation(&self, a: &str, b: &str) -> Result<semio_framework_3d_brep_engine::BooleanPreparation, ValueError> {
+pub fn plan_boolean_preparation(&self, a: &str, b: &str) -> Result<brep_engine::BooleanPreparation, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_boolean_preparation(a,b))
 }
 
 /// 📏️ Quotes one original source face lookup and transfer.
-pub fn boolean_preparation_demand(&self, a: &str, b: &str, preparation: &semio_framework_3d_brep_engine::BooleanPreparation)
+pub fn boolean_preparation_demand(&self, a: &str, b: &str, preparation: &brep_engine::BooleanPreparation)
     -> Result<RetirementDemand, ValueError> {
     self.kernel().try_lock().map_err(|_| ownership_busy())?.boolean_preparation_demand(a,b,preparation)
 }
 
 /// 🧩️ Acquires one original source face for general Boolean preparation.
-pub fn step_boolean_preparation(&self, a: &str, b: &str, preparation: &mut semio_framework_3d_brep_engine::BooleanPreparation,
+pub fn step_boolean_preparation(&self, a: &str, b: &str, preparation: &mut brep_engine::BooleanPreparation,
     effect: &mut RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), ValueError> {
     self.with_open_kernel(|kernel| kernel.step_boolean_preparation(a,b,preparation,effect))
 }
 
 /// ⚖️ Admits an exact certified Boolean result without copying any live session rows.
-pub fn plan_certified_boolean(&self, a: &str, b: &str, first: &semio_framework_3d_brep_engine::BooleanOperand,
-    operation: semio_framework_3d_brep_engine::BooleanOperation) -> Result<semio_framework_3d_brep_engine::CertifiedBooleanResult<SolidPatternPublication>, ValueError> {
+pub fn plan_certified_boolean(&self, a: &str, b: &str, first: &brep_engine::BooleanOperand,
+    operation: brep_engine::BooleanOperation) -> Result<brep_engine::CertifiedBooleanResult<SolidPatternPublication>, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_certified_boolean(a, b, first, operation))
 }
 
 /// 🛢️ Stages the affine image of a live certified solid recipe if it remains exact.
-pub fn plan_certified_solid_transform(&self, source: &str, transform: semio_framework_3d_brep_engine::AnalyticTransform) -> Result<Option<semio_framework_3d_brep_engine::SolidPublication>,ValueError> {
+pub fn plan_certified_solid_transform(&self, source: &str, transform: brep_engine::AnalyticTransform) -> Result<Option<brep_engine::SolidPublication>,ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_certified_solid_transform(source, transform))
 }
 
 /// ✂️ Captures one certified box and plane for a retained section.
-pub fn plan_section(&self,source:&str,origin:Vec3,normal:Vec3)->Result<semio_framework_3d_brep_engine::SectionPlan,ValueError>{
+pub fn plan_section(&self,source:&str,origin:Vec3,normal:Vec3)->Result<brep_engine::SectionPlan,ValueError>{
     if self.is_closed(){return Err(ownership_busy());}
     self.kernel().try_lock().map_err(|_|ownership_busy())?.plan_section(source,origin,normal)
 }
@@ -410,7 +413,7 @@ pub fn analytic_bounds_depth(&self, handle: &str) -> Result<usize, ValueError> {
 }
 
 /// 🔳️ Stages a solid for the exact world bounds of one live analytic source.
-pub fn plan_analytic_bounds(&self, handle: &str) -> Result<semio_framework_3d_brep_engine::SolidPublication, ValueError> {
+pub fn plan_analytic_bounds(&self, handle: &str) -> Result<brep_engine::SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_analytic_bounds(handle))
 }
 
@@ -455,7 +458,7 @@ pub fn original_solid_classification(&self, handle: &str, point: Vec3) -> Result
 }
 
 /// 🧭️ Opens the retained distance cursor for an original vertex and planar face pair.
-pub fn plan_face_distance(&self, a: &str, b: &str) -> Result<Option<(semio_framework_3d_brep_engine::PlanarClosestJob, bool)>, ValueError> {
+pub fn plan_face_distance(&self, a: &str, b: &str) -> Result<Option<(brep_engine::PlanarClosestJob, bool)>, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.plan_face_distance(a, b))
 }
 
@@ -477,17 +480,17 @@ pub fn loft_depth(&self, handles: [&str; 2]) -> Result<usize, ValueError> {
 }
 
 /// 🧱️ Stages a compatible two-profile exact Loft.
-pub fn plan_exact_loft(&self, handles: [&str; 2]) -> Result<semio_framework_3d_brep_engine::LoftPlan, ValueError> {
+pub fn plan_exact_loft(&self, handles: [&str; 2]) -> Result<brep_engine::LoftPlan, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_exact_loft(handles))
 }
 
 /// 📏️ Quotes one funded check of corresponding Loft lines.
-pub fn loft_draft_demand(&self, handles: [&str; 2], draft: &semio_framework_3d_brep_engine::LoftDraft) -> Result<RetirementDemand, ValueError> {
+pub fn loft_draft_demand(&self, handles: [&str; 2], draft: &brep_engine::LoftDraft) -> Result<RetirementDemand, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.loft_draft_demand(handles, draft))
 }
 
 /// 🛠️ Advances one original Loft pair without copying either whole profile.
-pub fn step_loft_draft(&self, handles: [&str; 2], draft: &mut semio_framework_3d_brep_engine::LoftDraft, effect: &mut RetainedAllocationEffect<'_>)
+pub fn step_loft_draft(&self, handles: [&str; 2], draft: &mut brep_engine::LoftDraft, effect: &mut RetainedAllocationEffect<'_>)
     -> Result<(Option<PrismDraft>, RetainedCloneProgress), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.step_loft_draft(handles, draft, effect))
 }
@@ -498,37 +501,37 @@ pub fn straight_sweep_depth(&self, profile: &str, path: &str, guide: Option<&str
 }
 
 /// 🛤️ Stages an exact straight sweep with the certified solid topology cursors.
-pub fn plan_straight_sweep(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<semio_framework_3d_brep_engine::PlanarExtrusion, ValueError> {
+pub fn plan_straight_sweep(&self, profile: &str, path: &str, guide: Option<&str>) -> Result<brep_engine::PlanarExtrusion, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_straight_sweep(profile, path, guide))
 }
 
 /// 📦️ Stages the closed convex hull through the exact original solid publisher.
-pub fn finish_point_hull(&self, draft: &mut semio_framework_3d_brep_engine::HullDraft) -> Result<SolidPublication, ValueError> {
+pub fn finish_point_hull(&self, draft: &mut brep_engine::HullDraft) -> Result<SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.finish_point_hull(draft))
 }
 
 /// 🐚️ Captures a certified box and positive thickness in the original session.
-pub fn plan_shell(&self, handle: &str, thickness: f64) -> Result<semio_framework_3d_brep_engine::ShellDraft, ValueError> {
+pub fn plan_shell(&self, handle: &str, thickness: f64) -> Result<brep_engine::ShellDraft, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.plan_shell(handle, thickness))
 }
 
 /// 🎟️ Quotes one original selection before adding a shell opening.
-pub fn shell_face_depth(&self, draft: &semio_framework_3d_brep_engine::ShellDraft, handle: &str) -> Result<usize, ValueError> {
+pub fn shell_face_depth(&self, draft: &brep_engine::ShellDraft, handle: &str) -> Result<usize, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.shell_face_depth(draft, handle))
 }
 
 /// 🪟️ Admits a selected original box face without creating topology.
-pub fn add_shell_face(&self, draft: &mut semio_framework_3d_brep_engine::ShellDraft, handle: &str) -> Result<(), ValueError> {
+pub fn add_shell_face(&self, draft: &mut brep_engine::ShellDraft, handle: &str) -> Result<(), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.add_shell_face(draft, handle))
 }
 
 /// 🪚️ Stages the exact closed boundary from the selected box opening sides.
-pub fn finish_shell(&self, draft: &semio_framework_3d_brep_engine::ShellDraft, handle: &str) -> Result<SolidPublication, ValueError> {
+pub fn finish_shell(&self, draft: &brep_engine::ShellDraft, handle: &str) -> Result<SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.finish_shell(draft, handle))
 }
 
 /// ↔️ Stages a signed sharp box offset through the original solid publisher.
-pub fn plan_certified_solid_offset(&self, handle: &str, distance: f64) -> Result<semio_framework_3d_brep_engine::SolidPublication, ValueError> {
+pub fn plan_certified_solid_offset(&self, handle: &str, distance: f64) -> Result<brep_engine::SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_certified_solid_offset(handle, distance))
 }
 
@@ -553,17 +556,17 @@ pub fn original_surface_sample(&self, handle: &str, u: f64, v: f64, normal: bool
 }
 
 /// 📏️ Starts a funded wire length query when the source is a wire.
-pub fn plan_wire_length(&self, handle: &str) -> Result<Option<semio_framework_3d_brep_engine::WireLengthJob>, ValueError> {
+pub fn plan_wire_length(&self, handle: &str) -> Result<Option<brep_engine::WireLengthJob>, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.plan_wire_length(handle))
 }
 
 /// 🪙️ Quotes the current original wire measurement turn.
-pub fn wire_length_demand(&self, handle: &str, query: &semio_framework_3d_brep_engine::WireLengthJob) -> Result<RetirementDemand, ValueError> {
+pub fn wire_length_demand(&self, handle: &str, query: &brep_engine::WireLengthJob) -> Result<RetirementDemand, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.wire_length_demand(handle, query))
 }
 
 /// 📐️ Advances the original edge measurement.
-pub fn step_wire_length(&self, handle: &str, query: &mut semio_framework_3d_brep_engine::WireLengthJob, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<f64>, RetainedCloneProgress), ValueError> {
+pub fn step_wire_length(&self, handle: &str, query: &mut brep_engine::WireLengthJob, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<f64>, RetainedCloneProgress), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.step_wire_length(handle, query, effect))
 }
 
@@ -578,17 +581,17 @@ pub fn original_geometry_closest_point(&self, handle: &str, target: Vec3) -> Res
 }
 
 /// 🎟️ Plans a closest-point cursor over the original line-trimmed face.
-pub fn plan_planar_closest(&self, handle: &str, target: Vec3) -> Result<Option<semio_framework_3d_brep_engine::PlanarClosestJob>, ValueError> {
+pub fn plan_planar_closest(&self, handle: &str, target: Vec3) -> Result<Option<brep_engine::PlanarClosestJob>, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.plan_planar_closest(handle, target))
 }
 
 /// 📏️ Quotes one original planar face cursor step.
-pub fn planar_closest_demand(&self, handle: &str, job: &semio_framework_3d_brep_engine::PlanarClosestJob) -> Result<RetirementDemand, ValueError> {
+pub fn planar_closest_demand(&self, handle: &str, job: &brep_engine::PlanarClosestJob) -> Result<RetirementDemand, ValueError> {
     self.with_original_geometry_query(|kernel| kernel.planar_closest_demand(handle, job))
 }
 
 /// ⏱️ Projects through one granted original planar face cursor step.
-pub fn step_planar_closest(&self, handle: &str, job: &mut semio_framework_3d_brep_engine::PlanarClosestJob, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<semio_framework_3d_brep_engine::PlanarClosestOutput>, RetainedCloneProgress), ValueError> {
+pub fn step_planar_closest(&self, handle: &str, job: &mut brep_engine::PlanarClosestJob, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<brep_engine::PlanarClosestOutput>, RetainedCloneProgress), ValueError> {
     self.with_original_geometry_query(|kernel| kernel.step_planar_closest(handle, job, effect))
 }
 
@@ -646,28 +649,28 @@ pub fn original_center_of_mass(&self, handle: &str) -> Result<Vec3,ValueError> {
 }
 
 /// 🧊️ Starts exact polygon-face integration from an original live solid.
-pub fn plan_planar_measure(&self, handle: &str, measure_area: bool) -> Result<semio_framework_3d_brep_engine::PlanarMeasureJob, ValueError> {
+pub fn plan_planar_measure(&self, handle: &str, measure_area: bool) -> Result<brep_engine::PlanarMeasureJob, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_planar_measure(handle,measure_area))
 }
 
 /// ⚖️ Starts exact retained center-of-mass integration for a planar solid or compound.
-pub fn plan_planar_center_of_mass(&self,handle:&str)->Result<semio_framework_3d_brep_engine::PlanarMeasureJob,ValueError>{
+pub fn plan_planar_center_of_mass(&self,handle:&str)->Result<brep_engine::PlanarMeasureJob,ValueError>{
     self.with_original_geometry_query(|kernel|kernel.plan_planar_center_of_mass(handle))
 }
 
 /// 📦️ Opens the retained cursor for an exact planar axis range.
-pub fn plan_planar_bounds(&self,handle:&str)->Result<semio_framework_3d_brep_engine::PlanarMeasureJob,ValueError>{
+pub fn plan_planar_bounds(&self,handle:&str)->Result<brep_engine::PlanarMeasureJob,ValueError>{
     self.with_original_geometry_query(|kernel|kernel.plan_planar_bounds(handle))
 }
 
 /// 📐️ Quotes one original polygon-volume integration.
-pub fn planar_measure_demand(&self, handle: &str, job: &semio_framework_3d_brep_engine::PlanarMeasureJob) -> Result<RetirementDemand, ValueError> {
+pub fn planar_measure_demand(&self, handle: &str, job: &brep_engine::PlanarMeasureJob) -> Result<RetirementDemand, ValueError> {
     self.kernel().try_lock().map_err(|_| ownership_busy())?.planar_measure_demand(handle, job)
 }
 
 /// 🧮️ Advances exact polygon-volume integration with the original work and copy grant.
 pub fn step_planar_measure(
-    &self, handle: &str, job: &mut semio_framework_3d_brep_engine::PlanarMeasureJob, effect: &mut RetainedAllocationEffect<'_>,
+    &self, handle: &str, job: &mut brep_engine::PlanarMeasureJob, effect: &mut RetainedAllocationEffect<'_>,
 ) -> Result<(Option<f64>, RetainedCloneProgress), ValueError> {
     self.with_open_kernel(|kernel| kernel.step_planar_measure(handle, job, effect))
 }
@@ -776,7 +779,7 @@ pub fn plan_orthogonal_cells(&self, axes: [[f64;4];3], cells: u32) -> Result<Sol
     self.with_open_kernel(|kernel| kernel.plan_orthogonal_cells(axes,cells))
 }
 /// 📥️ Stages one exact solid boundary from a funded exchange cursor.
-pub fn plan_exchange_boundary(&self, boundary: semio_framework_3d_brep_engine::SolidExchangeBoundary) -> Result<SolidPublication, ValueError> {
+pub fn plan_exchange_boundary(&self, boundary: brep_engine::SolidExchangeBoundary) -> Result<SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_exchange_boundary(boundary))
 }
 
@@ -838,7 +841,7 @@ pub fn plan_closed_helical_sweep(&self, handle:&str, origin:Vec3, direction:Vec3
 }
 
 /// 🧱️ Starts the exact cylinder or prism for the original planar face thickness.
-pub fn plan_planar_thickening(&self, handle: &str, thickness: f64) -> Result<semio_framework_3d_brep_engine::PlanarExtrusion, ValueError> {
+pub fn plan_planar_thickening(&self, handle: &str, thickness: f64) -> Result<brep_engine::PlanarExtrusion, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_planar_thickening(handle, thickness))
 }
 
@@ -931,7 +934,7 @@ pub fn original_intersection_curve_source_depth(&self, sources: &[&str]) -> Resu
 }
 
 /// 📐️ Quotes one exact source face or halfedge for cuboid sewing.
-pub fn cuboid_sew_demand(&self, draft: &semio_framework_3d_brep_engine::CuboidSew, source: &str) -> Result<RetirementDemand, ValueError> {
+pub fn cuboid_sew_demand(&self, draft: &brep_engine::CuboidSew, source: &str) -> Result<RetirementDemand, ValueError> {
     self.with_original_geometry_query(|kernel| {
         let (face, revision, depth) = kernel.cuboid_sew_source(source)?;
         if draft.next_face().is_none() {
@@ -942,7 +945,7 @@ pub fn cuboid_sew_demand(&self, draft: &semio_framework_3d_brep_engine::CuboidSe
 }
 
 /// 🪡️ Advances one source record or stages the fresh canonical solid under the same session lock.
-pub fn step_cuboid_sew(&self, draft: &mut semio_framework_3d_brep_engine::CuboidSew, source: &str) -> Result<Option<SolidPublication>, ValueError> {
+pub fn step_cuboid_sew(&self, draft: &mut brep_engine::CuboidSew, source: &str) -> Result<Option<SolidPublication>, ValueError> {
     if self.is_closed() { return Err(ownership_busy()); }
     let mut kernel = self.kernel().try_lock().map_err(|_| ownership_busy())?;
     let (face, revision, _) = kernel.cuboid_sew_source(source)?;
@@ -962,7 +965,7 @@ pub fn plan_original_surface_intersection(&self, a: &str, b: &str, tolerance: f6
 }
 
 /// 🪚️ Plans one exact finishing prism from a selected box member.
-pub fn plan_box_finish(&self, shape: &str, member: &[&str], finish: semio_framework_3d_brep_engine::BoxFinish) -> Result<SolidPublication, ValueError> {
+pub fn plan_box_finish(&self, shape: &str, member: &[&str], finish: brep_engine::BoxFinish) -> Result<SolidPublication, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_box_finish(shape,member,finish))
 }
 
@@ -1143,7 +1146,7 @@ pub fn plan_polygon_face_offset(&self, source: &str, distance: f64) -> Result<Op
 }
 
 /// 🔁️ Admits a retained affine image of the original planar line ring.
-pub fn plan_polygon_face_transform(&self, source: &str, transform: semio_framework_3d_brep_engine::AnalyticTransform) -> Result<Option<PolygonFacePublication>, ValueError> {
+pub fn plan_polygon_face_transform(&self, source: &str, transform: brep_engine::AnalyticTransform) -> Result<Option<PolygonFacePublication>, ValueError> {
     self.with_open_kernel(|kernel| kernel.plan_polygon_face_transform(source, transform))
 }
 
@@ -1346,7 +1349,7 @@ pub fn close_staged_geometry_claim(&self, key: &str, effect: &mut RetainedAlloca
 }
 
 /// 🎟️ Drives the genuine retained Boolean job under the same original context without whole registry snapshots.
-pub fn step_boolean_job(&self,job:&mut semio_framework_3d_brep_engine::BrepBooleanJob,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_3d_brep_engine::BrepBooleanStep,semio_framework_job::OriginalTurnFailure>{
+pub fn step_boolean_job(&self,job:&mut brep_engine::BrepBooleanJob,cx:&mut semio_framework_job::StepContext<'_>)->Result<brep_engine::BrepBooleanStep,semio_framework_job::OriginalTurnFailure>{
     if self.is_closed(){return Err(ownership_busy().into())}
     let mut kernel=self.kernel().try_lock().map_err(|_|ownership_busy())?;kernel.step_boolean_job_sync(job,cx)
 }
@@ -1356,21 +1359,21 @@ pub fn with_kernel_read<T>(&self, f: impl FnOnce(&Brep) -> Result<T, EvalError>)
     f(&guard)
 }
 /// 📦 Advances an owned mesh import and admits exactly its final published handle.
-pub fn step_mesh_import(&self,cursor:&mut semio_framework_3d_brep_engine::MeshImportCursor,budget:usize)->Result<Option<GeometryHandle>,EvalError> {
+pub fn step_mesh_import(&self,cursor:&mut brep_engine::MeshImportCursor,budget:usize)->Result<Option<GeometryHandle>,EvalError> {
     if self.is_closed() {return Err(EvalError::InvalidInput("geometry.session-closed".into()));}
     let mut claims=self.state.claims.try_lock().map_err(|_|EvalError::InvalidInput("geometry claims owner busy".into()))?;let mut guard=self.kernel().try_lock().map_err(|_|EvalError::InvalidInput("brep kernel owner busy".into()))?;
     let result=guard.step_mesh_import_sync(cursor,budget).map_err(|error|map_kernel_error(&error))?;
     if let Some(handle)=&result {claims.entry(self.state.authority).or_default().insert(handle.as_str().to_string());self.claims_changed();}Ok(result)
 }
 /// 🧾️ Keeps the actual import cleanup work on lock refusal and producer failure.
-pub fn close_mesh_import_original(&self,cursor:&mut semio_framework_3d_brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome{
+pub fn close_mesh_import_original(&self,cursor:&mut brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome{
  let mut guard=match self.kernel().try_lock(){Ok(guard)=>guard,Err(_)=>return semio_framework_value::RetainedWorkOutcome{result:Err(ownership_busy()),work:0}};guard.close_mesh_import_original(cursor,effect)
 }
-pub fn close_mesh_import(&self,cursor:&mut semio_framework_3d_brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.close_mesh_import_original(cursor,effect).result}
-pub fn next_mesh_import_copy_byte_demand(&self,cursor:&semio_framework_3d_brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_copy_byte_demand(guard.tessellation_body())}
-pub fn next_mesh_import_capacity_byte_demand(&self,cursor:&semio_framework_3d_brep_engine::MeshImportCursor,copy:usize)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_capacity_byte_demand(guard.tessellation_body(),copy)}
-pub fn next_mesh_import_release_byte_demand(&self,cursor:&semio_framework_3d_brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_release_byte_demand(guard.tessellation_body())}
-pub fn next_mesh_import_depth_demand(&self,cursor:&semio_framework_3d_brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_depth_demand(guard.tessellation_body())}
+pub fn close_mesh_import(&self,cursor:&mut brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.close_mesh_import_original(cursor,effect).result}
+pub fn next_mesh_import_copy_byte_demand(&self,cursor:&brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_copy_byte_demand(guard.tessellation_body())}
+pub fn next_mesh_import_capacity_byte_demand(&self,cursor:&brep_engine::MeshImportCursor,copy:usize)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_capacity_byte_demand(guard.tessellation_body(),copy)}
+pub fn next_mesh_import_release_byte_demand(&self,cursor:&brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_release_byte_demand(guard.tessellation_body())}
+pub fn next_mesh_import_depth_demand(&self,cursor:&brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_depth_demand(guard.tessellation_body())}
 
 pub fn retain_geometry_handles(&self, live: &[String]) {
     let mut claims = self.state.claims.try_lock().expect("geometry claims");
@@ -1386,13 +1389,13 @@ pub fn retain_tessellation_jobs(&self,live:&[String]) {
     if self.is_closed() {return;}
     let Ok(mut owner)=self.tessellation_jobs().try_lock() else {return};
     let Some(registry)=owner.original_mut() else {return};
-    for (key,retained) in registry.jobs.slot_entries_mut() {if !retained.retired && !live.iter().any(|handle|handle==&key.0) {retained.job.cancel();retained.retired=true;}}
+    for (key,retained) in registry.jobs.slot_entries_mut() {if !retained.retired && !live.iter().any(|handle|handle==&key.0.0) {retained.job.cancel();retained.retired=true;}}
     registry.retire_slot=0;
 }
 pub fn cancel_tessellation(&self,handle:&str,tolerance:f64)->bool {
     let Ok(mut owner)=self.tessellation_jobs().try_lock() else {return false};
     let Some(registry)=owner.original_mut() else {return false};
-    for (key,retained) in registry.jobs.slot_entries_mut() {if key.0==handle && key.1==tolerance.to_bits() && !retained.retired {retained.job.cancel();retained.retired=true;registry.retire_slot=0;return true;}}
+    for (key,retained) in registry.jobs.slot_entries_mut() {if key.0.0==handle && key.0.1==tolerance.to_bits() && !retained.retired {retained.job.cancel();retained.retired=true;registry.retire_slot=0;return true;}}
     false
 }
 pub fn cancel_all_tessellations(&self)->usize {
@@ -1445,7 +1448,7 @@ fn cancel_step_retained(&self,effect:&mut RetainedAllocationEffect<'_>,receipt:&
 fn retire_jobs_for_handle(&self,handle:&str) {
     let Ok(mut owner)=self.tessellation_jobs().try_lock() else {return};
     let Some(registry)=owner.original_mut() else {return};
-    for (key,retained) in registry.jobs.slot_entries_mut() {if key.0==handle && !retained.retired {retained.job.cancel();retained.retired=true;}}
+    for (key,retained) in registry.jobs.slot_entries_mut() {if key.0.0==handle && !retained.retired {retained.job.cancel();retained.retired=true;}}
     registry.retire_slot=0;
 }
 /// 🎟️ Transfers one original cancelled row inline, then pays its exact typed retirement demands.
@@ -1482,23 +1485,27 @@ fn retire_tessellations_cold(&self)->Result<(),String> {
 pub fn tessellation_progress(&self,handle:&str,tolerance:f64)->Option<(usize,usize,&'static str)> {
     let owner=self.tessellation_jobs().try_lock().ok()?;
     let registry=owner.original()?;
-    let retained=registry.jobs.iter().filter(|(key,_)|key.0==handle&&key.1==tolerance.to_bits()).max_by_key(|(_,row)|row.last_step).map(|(_,row)|row)?;
+    let retained=registry.jobs.iter().filter(|(key,_)|key.0.0==handle&&key.0.1==tolerance.to_bits()).max_by_key(|(_,row)|row.last_step).map(|(_,row)|row)?;
     if retained.retired {return None;}
     let progress=retained.job.progress();
+    if retained.output.is_some() {
+        let done = progress.units_total.saturating_add(retained.validation_units);
+        return Some((done, done.saturating_add(1), "awaiting-grant"));
+    }
     Some((progress.units_done.saturating_add(if retained.validated {retained.validation_units}else {0}),progress.units_total.saturating_add(retained.validation_units),if retained.validated {progress.phase.tag()}else {"validating"}))
 }
-fn with_cached_mesh_at_or_finer<R>(&self, handle: &str, tolerance: f64, read: impl FnOnce(&semio_framework::MeshData) -> R) -> Option<R> {
+fn with_cached_mesh_at_or_finer<R>(&self, handle: &str, tolerance: f64, read: impl FnOnce(&semio_framework_3d_brep_representation::contract::MeshTransfer) -> R) -> Option<R> {
     if self.is_closed() { return None; }
     let kernel = self.kernel().try_lock().ok()?;
     let revision = kernel.preview_validation_revision();
     let cache = self.mesh_cache().try_lock().ok()?;
     if let Some(exact) = cache.iter().find(|(key,_)|key.0==handle&&key.1==tolerance.to_bits()).map(|(_,mesh)|mesh) {
-        if exact.valid && exact.revision == revision {return Some(read(&exact.mesh));}
+        if exact.valid && exact.revision == revision {return Some(read(&exact.transfer));}
     }
-    let mut best: Option<(f64, &semio_framework::MeshData)> = None;
+    let mut best: Option<(f64, &semio_framework_3d_brep_representation::contract::MeshTransfer)> = None;
     for ((cached_handle,bits),cached) in cache.iter() {
         if !cached.valid || cached.revision != revision {continue;}
-        let mesh=&cached.mesh;
+        let mesh=&cached.transfer;
         if cached_handle != handle {
             continue;
         }
@@ -1513,18 +1520,14 @@ fn with_cached_mesh_at_or_finer<R>(&self, handle: &str, tolerance: f64, read: im
     best.map(|(_, mesh)| read(mesh))
 }
 pub fn cached_mesh_at_or_finer(&self, handle: &str, tolerance: f64) -> Option<semio_framework::MeshData> {
-    self.with_cached_mesh_at_or_finer(handle, tolerance, semio_framework::MeshData::clone)
+    self.with_cached_mesh_at_or_finer(handle, tolerance, brep_engine::mesh_data_from_mesh_transfer)?.ok()
 }
 /// 📏️ Exact retained payload extent of the cached mesh the next tessellation turn would clone out; `0` when none is cached.
 pub fn cached_mesh_payload_bytes(&self, handle: &str, tolerance: f64) -> usize {
-    self.with_cached_mesh_at_or_finer(handle, tolerance, mesh_payload_bytes).unwrap_or(0)
+    self.with_cached_mesh_at_or_finer(handle, tolerance, brep_engine::mesh_transfer_buffer_bytes).unwrap_or(0)
 }
-pub(super) fn tessellation_work_units(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64)->usize {
-    self.tessellation_jobs().try_lock().ok().and_then(|owner|owner.original().and_then(|registry|registry.jobs.iter().find(|(key,_)|key.0==handle&&key.1==tolerance.to_bits()&&key.2==identity.operation&&key.3==identity.generation).map(|(_,row)|row.source_units+row.job.progress().units_done+if row.validated{row.validation_units}else{0}))).unwrap_or(0)
-}
-
-pub(super) fn step_tessellation_row(&self,guard:&Brep,key:&TessellationJobKey,retained:&mut RetainedTessellation,geometry:Option<&GeometryHandle>,budget:usize)->TessellationStepOutcome{
-    let Some(geometry)=geometry.or(retained.geometry.as_ref())else{return TessellationStepOutcome::Failed{message:"original tessellation row has no retained geometry source".into()};};
+pub(super) fn step_tessellation_row(guard:&Brep,retained:&mut RetainedTessellation,budget:usize)->TessellationStepOutcome{
+    let Some(geometry)=retained.geometry.as_ref()else{return TessellationStepOutcome::Failed{message:"original tessellation row has no retained geometry source".into()};};
     let mut remaining=budget;
     if !retained.validated {
         if remaining==0 {return TessellationStepOutcome::Working {units_done:retained.source_units,units_total:retained.job.progress().units_total.saturating_add(retained.source_units).saturating_add(1),faces_done:0,faces_total:0,phase:"validating"};}
@@ -1547,12 +1550,16 @@ pub(super) fn step_tessellation_row(&self,guard:&Brep,key:&TessellationJobKey,re
             TessellationStepOutcome::Cancelled
         }
         Ok(TessellationStep::Done(progress)) => {
-            retained.retired=true;
-            let Some((transfer,_report))=retained.job.take_mesh() else {return TessellationStepOutcome::Failed {message:"finished tessellation job produced no mesh".into()};};
-            retained.output=Some(transfer);
-            let mesh=match semio_framework_3d_brep_engine::mesh_data_from_mesh_transfer(retained.output.as_ref().unwrap()) {Ok(mesh)=>mesh,Err(error)=>return TessellationStepOutcome::Failed {message:error.to_string()}};
-            if let Ok(mut cache)=self.mesh_cache().try_lock() {retained.previous_mesh=cache.insert((key.0.clone(),key.1),CachedMesh {mesh:mesh.clone(),valid:true,revision:guard.preview_validation_revision()});}
-            TessellationStepOutcome::Ready { mesh, units_total:progress.units_total.saturating_add(validation_units).saturating_add(retained.source_units),faces_total:progress.faces_total }
+            let Some((transfer, _)) = retained.job.take_mesh() else {
+                retained.retired = true;
+                return TessellationStepOutcome::Failed { message: "finished tessellation job produced no mesh".into() };
+            };
+            retained.output = Some(CachedMesh { transfer, valid: true, revision: guard.preview_validation_revision() });
+            let units_done = progress.units_total.saturating_add(validation_units).saturating_add(retained.source_units);
+            TessellationStepOutcome::Working {
+                units_done, units_total: units_done.saturating_add(1),
+                faces_done: progress.faces_done, faces_total: progress.faces_total, phase: "awaiting-grant",
+            }
         }
     }
 }
@@ -1582,12 +1589,12 @@ pub fn export_solid_json(&self, handles: &[String], format: &str, deflection: f6
         }
     });
     match outcome {
-        Ok((data, binary)) => semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
-            ("data".to_string(), semio_framework_pack_json::Value::String(data)),
-            ("binary".to_string(), semio_framework_pack_json::Value::Bool(binary)),
-            ("format".to_string(), semio_framework_pack_json::Value::String(format.to_string())),
+        Ok((data, binary)) => pack_json::to_string(&pack_json::object([
+            ("data".to_string(), pack_json::Value::String(data)),
+            ("binary".to_string(), pack_json::Value::Bool(binary)),
+            ("format".to_string(), pack_json::Value::String(format.to_string())),
         ])),
-        Err(error) => semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("error".to_string(), semio_framework_pack_json::Value::String(error.to_string()))])),
+        Err(error) => pack_json::to_string(&pack_json::object([("error".to_string(), pack_json::Value::String(error.to_string()))])),
     }
 }
 pub fn import_solid_json(&self, format: &str, data: &str, tolerance: f64) -> String {
@@ -1605,186 +1612,15 @@ pub fn import_solid_json(&self, format: &str, data: &str, tolerance: f64) -> Str
     });
     if let Ok(handles) = &outcome { claims.entry(self.state.authority).or_default().extend(handles.iter().cloned()); self.claims_changed();}
     match outcome {
-        Ok(handles) => semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("handles".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&handles)))])),
-        Err(error) => semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("error".to_string(), semio_framework_pack_json::Value::String(error.to_string()))])),
+        Ok(handles) => pack_json::to_string(&pack_json::object([("handles".to_string(), pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&handles)))])),
+        Err(error) => pack_json::to_string(&pack_json::object([("error".to_string(), pack_json::Value::String(error.to_string()))])),
     }
 }
-fn brep_invoke_inner(&self, method: &str, args_json: &str) -> Result<semio_framework_pack_json::Value, BrepModuleError> {
+fn brep_invoke_inner(&self, method: &str, args_json: &str) -> Result<pack_json::Value, BrepModuleError> {
     let mut claims = self.state.claims.try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
     if self.is_closed() { return Err(BrepModuleError::InvalidArgs("geometry.session-closed".into())); }
     let args = invoke_args(args_json)?;
     let result = match method {
-        "box" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.box_prim(arg_f64(&args, "width")?, arg_f64(&args, "depth")?, arg_f64(&args, "height")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "sphere" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.sphere_prim(arg_f64(&args, "radius")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "cylinder" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.cylinder_prim(arg_f64(&args, "radius")?, arg_f64(&args, "height")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "cone" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.cone_prim(arg_f64(&args, "radius")?, arg_f64(&args, "height")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "lineCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.line_curve(arg_vec3(&args, "start")?, arg_vec3(&args, "end")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "circleCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.circle_curve(arg_vec3(&args, "center")?, arg_vec3(&args, "normal")?, arg_f64(&args, "radius")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "arcCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard
-                .arc_curve(arg_vec3(&args, "center")?, arg_vec3(&args, "normal")?, arg_f64(&args, "radius")?, arg_f64(&args, "startAngle")?, arg_f64(&args, "endAngle")?)
-                .map(handle_result)
-                .map_err(BrepModuleError::from)
-        }
-        "ellipseCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard
-                .ellipse_curve(arg_vec3(&args, "center")?, arg_vec3(&args, "normal")?, arg_f64(&args, "semiMajor")?, arg_f64(&args, "semiMinor")?)
-                .map(handle_result)
-                .map_err(BrepModuleError::from)
-        }
-        "interpolateCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.interpolate_curve(&arg_points(&args, "points")?, arg_usize(&args, "degree")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "approximateCurve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard
-                .approximate_curve(&arg_points(&args, "points")?, arg_usize(&args, "degree")?, arg_usize(&args, "controlPoints")?)
-                .map(handle_result)
-                .map_err(BrepModuleError::from)
-        }
-        "polylineWire" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.polyline_wire(&arg_points(&args, "points")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "rectangleWire" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.rectangle_wire(arg_f64(&args, "width")?, arg_f64(&args, "height")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "planarFaceFromPoints" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.planar_face_from_points(&arg_points(&args, "points")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "planarFaceFromWire" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.planar_face_from_wire(&arg_handle(&args, "wire")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "extrudeWire" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.extrude_wire(&arg_handle(&args, "wire")?, arg_vec3(&args, "vector")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "extrude" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.extrude(&arg_handle(&args, "face")?, arg_vec3(&args, "direction")?, arg_f64(&args, "distance")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "revolve" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard
-                .revolve(&arg_handle(&args, "face")?, arg_vec3(&args, "axisOrigin")?, arg_vec3(&args, "axisDirection")?, arg_f64(&args, "angle")?)
-                .map(handle_result)
-                .map_err(BrepModuleError::from)
-        }
-        "loft" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.loft(&arg_handles(&args, "profiles")?, arg_bool_or(&args, "smooth", false)).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "sweep" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.sweep(&arg_handle(&args, "profile")?, &arg_handle(&args, "path")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "thickenFace" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.thicken_face(&arg_handle(&args, "face")?, arg_f64(&args, "thickness")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "offsetFace" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.offset_face(&arg_handle(&args, "face")?, arg_f64(&args, "distance")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "fuse" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.fuse(&arg_handle(&args, "a")?, &arg_handle(&args, "b")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "cut" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.cut(&arg_handle(&args, "a")?, &arg_handle(&args, "b")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "intersect" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.intersect(&arg_handle(&args, "a")?, &arg_handle(&args, "b")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "translate" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.translate(&arg_handle(&args, "shape")?, arg_vec3(&args, "offset")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "rotate" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.rotate(&arg_handle(&args, "shape")?, arg_vec3(&args, "axis")?, arg_f64(&args, "angle")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "rotateAbout" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard
-                .rotate_about(&arg_handle(&args, "shape")?, arg_vec3(&args, "origin")?, arg_vec3(&args, "axis")?, arg_f64(&args, "angle")?)
-                .map(handle_result)
-                .map_err(BrepModuleError::from)
-        }
-        "scale" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.scale(&arg_handle(&args, "shape")?, arg_f64(&args, "factor")?, arg_vec3(&args, "center")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "mirror" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.mirror(&arg_handle(&args, "shape")?, arg_vec3(&args, "origin")?, arg_vec3(&args, "normal")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "sewFaces" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.sew_faces(&arg_handles(&args, "faces")?, arg_f64_or(&args, "tolerance", 1e-6)).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "faceFromWire" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.face_from_wire(&arg_handle(&args, "wire")?).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "healSolid" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.heal_solid(&arg_handle(&args, "shape")?, arg_f64_or(&args, "tolerance", 1e-6)).map(handle_result).map_err(BrepModuleError::from)
-        }
-        "volume" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.volume(&arg_handle(&args, "shape")?).map(number_result).map_err(BrepModuleError::from)
-        }
-        "area" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.area(&arg_handle(&args, "shape")?).map(number_result).map_err(BrepModuleError::from)
-        }
-        "length" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.length(&arg_handle(&args, "shape")?).map(number_result).map_err(BrepModuleError::from)
-        }
-        "centerOfMass" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.center_of_mass(&arg_handle(&args, "shape")?).map(vec3_result).map_err(BrepModuleError::from)
-        }
-        "distance" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.distance(&arg_handle(&args, "a")?, &arg_handle(&args, "b")?).map(number_result).map_err(BrepModuleError::from)
-        }
-        "deconstruct" => {
-            let mut guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.deconstruct(&arg_handle(&args, "shape")?).map(topology_result).map_err(BrepModuleError::from)
-        }
-        "tessellate" => {
-            let guard = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
-            guard.tessellate(&arg_handle(&args, "shape")?, arg_f64_or(&args, "tolerance", 1e-3)).map(|mesh| mesh_result(&mesh)).map_err(BrepModuleError::from)
-        }
         "dispose" => {
             let handle = arg_handle(&args, "handle")?;
             if claims.iter().any(|(authority, handles)| *authority != self.state.authority && handles.contains(&handle.0)) { return Err(BrepModuleError::InvalidArgs("geometry.handle-retained-by-other-authority".into())); }
@@ -1807,11 +1643,14 @@ fn brep_invoke_inner(&self, method: &str, args_json: &str) -> Result<semio_frame
         }
         other => {
             let mut guard = self.kernel().try_lock().map_err(|_|BrepModuleError::OwnerBusy)?;
-            self.state.operations.invoke(&mut guard,other,&args)
+            match invoke_kernel(&mut guard, other, &args)? {
+                Some(result) => Ok(result),
+                None => self.state.operations.invoke(&mut guard, other, &args),
+            }
         },
     };
     if let Ok(value) = &result {
-        fn gather(value: &semio_framework_pack_json::Value, handles:&mut AuthorityClaims) {
+        fn gather(value: &pack_json::Value, handles:&mut AuthorityClaims) {
             if let Some(handle) = value.get("handle").and_then(|value| value.as_str()) { handles.insert(handle.into()); }
             for key in ["handles", "vertices", "edges", "faces", "shells"] {
                 if let Some(values) = value.get(key).and_then(|value| value.as_array()) { handles.extend(values.iter().filter_map(|value| value.as_str().map(str::to_string))); }
@@ -1821,19 +1660,35 @@ fn brep_invoke_inner(&self, method: &str, args_json: &str) -> Result<semio_frame
     }
     result
 }
+/// 🎟️ Admits an original mesh export under the live Session kernel.
+pub fn plan_mesh_export(&self, handle: &str, tolerance: f64, format: brep_engine::MeshTextFormat) -> Result<NativeMeshExport, ValueError> {
+    if !tolerance.is_finite() || tolerance <= 0.0 {
+        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mesh export requires positive finite deflection"));
+    }
+    self.with_original_geometry_query(|kernel| NativeMeshExport::plan(kernel, handle, tolerance, format))
+}
+
+pub fn mesh_export_demand(&self, handle: &str, export: &NativeMeshExport) -> Result<RetirementDemand, ValueError> {
+    self.with_original_geometry_query(|kernel| export.demand(kernel, handle))
+}
+
+pub fn step_mesh_export(&self, handle: &str, export: &mut NativeMeshExport, effect: &mut RetainedAllocationEffect) -> Result<RetainedCloneProgress, ValueError> {
+    self.with_original_geometry_query(|kernel| export.step(kernel, handle, effect))
+}
+
 pub fn brep_invoke_json(&self, method: &str, args_json: &str) -> String {
     match self.brep_invoke_inner(method, args_json) {
-        Ok(value) => semio_framework_pack_json::to_string(&value),
-        Err(error) => semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("error".to_string(), semio_framework_pack_json::Value::String(error.to_string()))])),
+        Ok(value) => pack_json::to_string(&value),
+        Err(error) => pack_json::to_string(&pack_json::object([("error".to_string(), pack_json::Value::String(error.to_string()))])),
     }
 }
 }
 
 /// ⚓️ Retains the producing family while retiring a separately admitted job authority.
-struct SessionPort {pub(super) authority:SessionCapture,anchor:SessionCapture,retaining:RetainedOwnerGate<Option<SessionRetention>>,retain_receipt:RetainedCloneProgress,cancel_receipt:RetainedCloneProgress}
+pub(super) struct SessionPort {pub(super) authority:SessionCapture,anchor:SessionCapture,retaining:RetainedOwnerGate<Option<SessionRetention>>,retain_receipt:RetainedCloneProgress,cancel_receipt:RetainedCloneProgress}
 impl SessionPort {fn retained_demand(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{let owner=self.retaining.try_lock().map_err(|_|ownership_busy())?;owner.as_ref().map_or(Ok(Default::default()),|owner|owner.demand(self.authority.session.as_ref().ok_or_else(ownership_busy)?,copy))}}
 impl Drop for SessionPort {fn drop(&mut self) {if !std::thread::panicking() {assert!(self.retaining.get_mut().is_none()&&self.authority.terminal_is_empty() && self.anchor.terminal_is_empty(),"geometry port requires terminal-empty retirement");}}}
-impl semio_os_flow_geometry::GeometryPort for SessionPort {
+impl flow_geometry::GeometryPort for SessionPort {
     fn begin_retain(&mut self,handles:Vec<String>)->Result<(),(ValueError,Vec<String>)>{if self.retaining.get_mut().is_some(){return Err((ownership_busy(),handles));}let Some(session)=self.authority.session.as_ref()else{return Err((ownership_busy(),handles));};*self.retaining.get_mut()=Some(SessionRetention::new(session,handles)?);Ok(())}
     fn retain_terminal_is_empty(&self)->bool{self.retaining.try_lock().is_ok_and(|owner|owner.is_none())}
     fn next_retain_copy_byte_demand(&self)->Result<usize,ValueError>{self.retained_demand(0).map(|demand|demand.copy_bytes)}
@@ -1842,10 +1697,10 @@ impl semio_os_flow_geometry::GeometryPort for SessionPort {
     fn next_retain_depth_demand(&self)->Result<usize,ValueError>{self.retained_demand(0).map(|demand|demand.depth)}
     fn retain_step_progress(&self)->RetainedCloneProgress{self.retain_receipt}
     fn retain_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.retain_receipt=Default::default();let Some(owner)=self.retaining.get_mut()else{return Ok(RetainedCloneStep::Complete(Default::default()));};let result=owner.step(self.authority.session.as_ref().ok_or_else(ownership_busy)?,effect);self.retain_receipt=owner.normal_step_progress();let step=result?;if owner.terminal_is_empty(){*self.retaining.get_mut()=None;Ok(RetainedCloneStep::Complete(step.progress()))}else{Ok(RetainedCloneStep::Progress(step.progress()))}}
-    fn tessellation_demands(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{self.authority.session.as_ref().ok_or_else(ownership_busy)?.tessellation_demands(identity,handle,tolerance,copy)}
-    fn tessellate_step(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_os_flow_geometry::GeometryStep,semio_os_flow_geometry::GeometryWorkProgress),semio_os_flow_geometry::GeometryWorkFailure>{self.authority.session.as_ref().ok_or_else(ownership_busy).map_err(|primary|semio_os_flow_geometry::GeometryWorkFailure::new(primary,0))?.tessellate_step(identity,handle,tolerance,cx)}
-    fn cancel_tessellation_demands(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{self.authority.session.as_ref().ok_or_else(ownership_busy)?.cancel_tessellation_demands(identity,handle,tolerance,copy)}
-    fn cancel_tessellation_step(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(RetainedCloneStep,semio_os_flow_geometry::GeometryWorkProgress),semio_os_flow_geometry::GeometryWorkFailure>{self.authority.session.as_ref().ok_or_else(ownership_busy).map_err(|primary|semio_os_flow_geometry::GeometryWorkFailure::new(primary,0))?.cancel_tessellation_step(identity,handle,tolerance,cx)}
+    fn tessellation_demands(&self,identity:flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{self.authority.session.as_ref().ok_or_else(ownership_busy)?.tessellation_demands(identity,handle,tolerance,copy)}
+    fn tessellate_step(&self,identity:flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(flow_geometry::GeometryStep,flow_geometry::GeometryWorkProgress),flow_geometry::GeometryWorkFailure>{self.authority.session.as_ref().ok_or_else(ownership_busy).map_err(|primary|flow_geometry::GeometryWorkFailure::new(primary,0))?.tessellate_step(identity,handle,tolerance,cx)}
+    fn cancel_tessellation_demands(&self,identity:flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{self.authority.session.as_ref().ok_or_else(ownership_busy)?.cancel_tessellation_demands(identity,handle,tolerance,copy)}
+    fn cancel_tessellation_step(&self,identity:flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(RetainedCloneStep,flow_geometry::GeometryWorkProgress),flow_geometry::GeometryWorkFailure>{self.authority.session.as_ref().ok_or_else(ownership_busy).map_err(|primary|flow_geometry::GeometryWorkFailure::new(primary,0))?.cancel_tessellation_step(identity,handle,tolerance,cx)}
     fn dispose(&self,handle:&str)->Result<(),String> {self.authority.session.as_ref().ok_or("geometry session is closed")?.dispose_geometry(handle)}
     fn begin_cancel(&mut self)->Result<(),ValueError>{self.authority.session.as_ref().ok_or_else(ownership_busy)?.begin_cancel()?;if let Some(owner)=self.retaining.get_mut(){owner.cancel();}Ok(())}
     fn cancel_terminal_is_empty(&self)->bool{self.retain_terminal_is_empty()&&self.authority.session.as_ref().is_none_or(Session::cancel_terminal_is_empty)}

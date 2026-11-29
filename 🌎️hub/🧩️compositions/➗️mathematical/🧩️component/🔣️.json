@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "mathematical",
-    "label": "Mathematical",
+    "label": {
+      "native": { "en": "Mathematical", "de": "Mathematik" },
+      "reuse": { "en": "Mathematical", "de": "Mathematik" }
+    },
     "version": "0.1.0",
     "apps": [
       {

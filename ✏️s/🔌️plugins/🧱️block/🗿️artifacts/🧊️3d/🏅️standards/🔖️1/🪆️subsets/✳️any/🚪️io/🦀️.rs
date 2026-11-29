@@ -42,7 +42,8 @@ extern crate semio_framework_value_derive as value_derive;
 pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     use semio_s_artifact_block_3d_io_write::serializers::artifacts as export;
     use semio_s_artifact_block_3d_io_read::deserializers::artifacts as import;
-    use crate::{Block3dMutation, Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
+    use semio_s_artifact_block_3d_model::{Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
+    use semio_s_artifact_block_3d_mutations::Block3dMutation;
     use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry};
     use semio_plugin::app::declarations::{IoDeclaration, LanguagePair, NativeCodecs};
     use std::sync::OnceLock;
@@ -72,12 +73,155 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
             diff: LanguagePair { text: Some(&langs[2]), binary: None },
             mutations: LanguagePair { text: Some(&langs[1]), binary: Some(&langs[4]) },
             inferences: None,
-            codec: crate::store::bare_artifact_codec::<Block3dSnapshot, Block3dMutation>(BLOCK_3D_SCHEMA.to_string()),
+            codec: store::bare_artifact_codec::<Block3dSnapshot, Block3dMutation>(BLOCK_3D_SCHEMA.to_string()),
         },
         entries: entries(),
     }
 }
 //#endregion 🔖️IoDeclaration
+
+//#region 🎹️DerivedComposition
+pub mod derived_composition {
+    use crate::Block3dAnalyzer;
+    use semio_s_artifact_block_3d_model::Block3dSnapshot;
+    use {store::io::AnalyzeSource,semio_plugin::ArtifactComposition,store::io::ComposeError,store::io::ComposeSource,store::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+
+    const DIALECT: Dialect = Dialect { artifact_kind: "s.block.block3d", standard: StandardId("1"), subset: SubsetId("*") };
+
+    /// 🎹️ The `ArtifactComposition` facet `derive_artifact_facets!` binds in `🧬️schema/🦀️.rs`.
+    /// Native-only by design: foreign dialects are the `io_mechanism` entries in `io()` below, not
+    /// composer sources.
+    pub struct Block3dComposerComposition;
+
+    impl ArtifactComposition for Block3dComposerComposition {
+        type Snapshot = Block3dSnapshot;
+        const WRITES: Dialect = DIALECT;
+
+        fn reads() -> &'static [Dialect] {
+            &[DIALECT]
+        }
+
+        fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
+            for source in sources {
+                if source.dialect == DIALECT {
+                    let native = match &source.payload {
+                        AnalyzeSource::Text(t) => AnalyzeSource::Text(t),
+                        AnalyzeSource::Binary(b) => AnalyzeSource::Binary(b),
+                    };
+                    let analysis = Block3dAnalyzer::analyze(&[native]);
+                    if let Some(snapshot) = analysis.parts.snapshot {
+                        return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
+                    }
+                }
+            }
+            Err(ComposeError { message: "Block3dComposerComposition: no source in this artifact's own dialect".into(), diagnostics: Vec::new() })
+        }
+    }
+}
+pub use derived_composition::*;
+//#endregion 🎹️DerivedComposition
+
+
+
+pub mod derived_construction {
+    use semio_s_artifact_block_3d_diff::Block3dDiff;
+    use semio_s_artifact_block_3d_model::Block3dSnapshot;
+    use semio_s_artifact_block_3d_mutations::Block3dMutation;
+    use semio_plugin::ArtifactBuilder;
+
+    #[derive(Clone, Debug, Default)]
+    pub struct Block3dBuilderConstruction {
+        snapshot: Block3dSnapshot,
+        diagnostics: Vec<semio_framework_diagnostic::Diagnostic>,
+    }
+
+    impl ArtifactBuilder for Block3dBuilderConstruction {
+        type Snapshot = Block3dSnapshot;
+        type Mutation = Block3dMutation;
+        type Diff = Block3dDiff;
+        fn empty() -> Self {
+            Self { snapshot: Block3dSnapshot::default(), diagnostics: Vec::new() }
+        }
+        fn from_snapshot(snapshot: Self::Snapshot) -> Self {
+            Self { snapshot, diagnostics: Vec::new() }
+        }
+        fn from_text(text: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
+            Ok(Self::from_snapshot(<Block3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)?))
+        }
+        fn from_binary(bytes: &[u8]) -> Result<Self, store::PackError> {
+            Ok(Self::from_snapshot(<Block3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes)?))
+        }
+        fn mutate(mut self, mutation: Self::Mutation) -> (Self, protocol::MutationOutcome<Self::Diff>) {
+            let outcome = <Self::Mutation as protocol::ColdMutation<Self::Snapshot>>::diff(&mutation, &self.snapshot);
+            match protocol::apply_diff_cold(outcome.diff(), &self.snapshot) {
+                Ok(snapshot) => self.snapshot = snapshot,
+                Err(error) => self.diagnostics.push(semio_framework_diagnostic::Diagnostic::error("build.apply", semio_framework_diagnostic::TextSpan::at(1, 1), error.to_string())),
+            }
+            (self, outcome)
+        }
+        fn absorb(mut self, diff: Self::Diff) -> protocol::MutationApplyResult<Self> {
+            let snapshot = protocol::apply_diff_cold(&diff, &self.snapshot)?;
+            self.snapshot = snapshot;
+            Ok(self)
+        }
+        fn build(self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>> {
+            if self.diagnostics.is_empty() {
+                Ok(self.snapshot)
+            } else {
+                Err(self.diagnostics)
+            }
+        }
+    }
+}
+pub use derived_construction::*;
+
+pub mod derived_analysis {
+    use semio_s_artifact_block_3d_model::Block3dSnapshot;
+    use {store::io::Analysis,store::io::AnalyzeSource,semio_plugin::ArtifactAnalysis,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+
+    #[derive(Clone, Debug, Default)]
+    pub struct Block3dParts {
+        pub snapshot: Option<Block3dSnapshot>,
+    }
+
+    pub struct Block3dAnalyzerAnalysis;
+
+    impl ArtifactAnalysis for Block3dAnalyzerAnalysis {
+        type Parts = Block3dParts;
+        const DIALECT: Dialect = Dialect { artifact_kind: "s.block.block3d", standard: StandardId("1"), subset: SubsetId("*") };
+
+        fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
+            semio_plugin::io::Confidence::Medium
+        }
+
+        fn analyze(sources: &[AnalyzeSource<'_>]) -> Analysis<Self::Parts> {
+            let mut parts = Block3dParts::default();
+            let mut diagnostics = Vec::new();
+            let mut confidence = semio_plugin::io::Confidence::High;
+            for source in sources {
+                match source {
+                    AnalyzeSource::Text(text) => match <Block3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
+                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Err(err) => {
+                            confidence = semio_plugin::io::Confidence::Low;
+                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.text", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
+                        }
+                    },
+                    AnalyzeSource::Binary(bytes) => match <Block3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes) {
+                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Err(err) => {
+                            confidence = semio_plugin::io::Confidence::Low;
+                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.binary", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
+                        }
+                    },
+                }
+            }
+            Analysis { parts, dialect: Self::DIALECT, confidence, diagnostics }
+        }
+    }
+}
+pub use derived_analysis::*;
+
 
 semio_plugin::derive_artifact_facets!(
     pub spec Block3dBuilderFacets {

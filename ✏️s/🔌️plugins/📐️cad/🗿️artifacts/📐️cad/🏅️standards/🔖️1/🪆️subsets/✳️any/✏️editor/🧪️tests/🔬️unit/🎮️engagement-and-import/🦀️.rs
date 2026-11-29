@@ -177,7 +177,7 @@ async fn import_cad_file_action_imports_obj_by_extension() {
     let obj_text = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
     let obj_data_url = format!("data:model/obj;base64,{}", base64_codec::base64_standard_encode(obj_text));
     let fault = drive_result(&CadPlayApp::default(), &empty_cad_snapshot(), "importCadFile", Some(json!({ "payload": obj_data_url.clone(), "name": "triangle.obj" })), &CadConfig::default()).err().expect("an object import into a pane without a model child is refused");
-    assert_eq!(fault.code.0, "cad.import-object-refused");
+    assert_eq!(fault.code.0, "cad.import.object-refused");
     let mut app = new_app().await;
     let parent = app.snapshot().expect("snapshot");
     let before = pane_objects(&app, CadPaneId::Shape).await.len();

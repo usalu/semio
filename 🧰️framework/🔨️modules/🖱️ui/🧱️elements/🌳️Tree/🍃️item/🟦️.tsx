@@ -518,9 +518,14 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
-              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" className={cn(treeItemLabelSlotClassName, draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
+              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
                 {resolvedLabel as React.ReactNode}
               </LeafLabel>
+              {description ? (
+                <span id={descriptionId} data-slot="tree-description" className={cn(treeItemSecondaryTextClassName, "min-w-0 truncate")}>
+                  {description}
+                </span>
+              ) : null}
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
             {branchCount > 0 && (

@@ -86,7 +86,7 @@ fn german() -> &'static Fem3dLabels {
 /// leaves the rest of the budget to the six the host has not addressed — which the bundled
 /// concrete-forest document needs, at 97 of the 103 records a body may spend.
 fn wide_view() -> ViewModel {
-    let opened = ["materials", "sections", "analysis"].into_iter().map(|suffix| request(&format!("{TREE_NAMESPACE}.{suffix}"), Some(true), 0, 2)).collect();
+    let opened = ["materials", "sections"].into_iter().map(|suffix| request(&format!("{TREE_NAMESPACE}.{suffix}"), Some(true), 0, 2)).collect();
     ViewModel { tree_windows: opened, tree_viewport_rows: Some(512), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }
 }
 
@@ -218,10 +218,10 @@ fn body_nodes(node: &BuiltNode) -> usize {
     1 + node.children.iter().map(body_nodes).sum::<usize>()
 }
 
-const SECTION_SUFFIXES: [&str; SECTIONS] = ["nodes", "elements", "solids", "supports", "load-cases", "combinations", "materials", "sections", "analysis"];
+const SECTION_SUFFIXES: [&str; SECTIONS] = ["nodes", "elements", "solids", "supports", "load-cases", "combinations", "materials", "sections"];
 
 fn section_totals(document: &Fem3dSnapshot) -> [usize; SECTIONS] {
-    [document.nodes.len(), document.elements.len(), document.solids.len(), document.supports.len(), document.load_cases.len(), document.combinations.len(), document.materials.len(), document.sections.len(), 1]
+    [document.nodes.len(), document.elements.len(), document.solids.len(), document.supports.len(), document.load_cases.len(), document.combinations.len(), document.materials.len(), document.sections.len()]
 }
 //#endregion 🔖️Fixtures
 
@@ -242,7 +242,7 @@ async fn demo_document_lists_every_section_with_its_own_count() {
         ("materials", "Materials", document.materials.len()),
         ("sections", "Sections", document.sections.len()),
     ];
-    assert_eq!(tree.children.len(), SECTIONS, "nine sections, analysis included");
+    assert_eq!(tree.children.len(), SECTIONS, "eight sections, no settings among them");
     let json = projection(build(&document, english()));
     for (suffix, noun, count) in expected {
         let node = section_node(&tree, suffix);
@@ -250,7 +250,7 @@ async fn demo_document_lists_every_section_with_its_own_count() {
         assert_eq!(extent_of(node), count, "section {suffix} stamps the extent of its own list");
         assert_eq!(node.children.len(), count.max(1), "a viewport this tall materialises section {suffix} whole");
     }
-    assert!(json.contains("Modal Count 3 · Buckling Count 3 · Deformation Scale 300"), "the analysis row carries the three settings");
+    assert!(!json.contains("Modal Count") && !json.contains("settings") && !json.contains("Analysis"), "the tree holds no analysis settings row: {json}");
     assert_eq!(document.nodes.len(), 20, "the bundled demo is the concrete forest");
     assert_eq!(document.elements.len(), 20);
 }

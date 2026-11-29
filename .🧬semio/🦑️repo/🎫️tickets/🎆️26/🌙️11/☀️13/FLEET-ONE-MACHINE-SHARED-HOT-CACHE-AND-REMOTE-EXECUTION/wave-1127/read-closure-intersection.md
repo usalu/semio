@@ -1,0 +1,453 @@
+SAFE NOW: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H203/s3 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H205/stage /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H209/stage /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H202/stage-image-need /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H206/stage-rustup /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H198/stage-m04 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H198/stage-owners /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H191/stage-1 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H192/stage-2 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H192/stage-typefix
+HOLD UNTIL SEAL: /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H203/stage-H175 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H203/s2 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H203/s4 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H199/stage-H92 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H199/stage-H92-2 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H199/stage-2 /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad/H192/stage-1
+
+# H211: code identity of the running whole-graph read and which pending stages touch it
+Written 05:06 on 11/29 (lane H211, wave 1127). Read only; the only thing I ran is a bun script that computes the closure (`nice`, 1 s, scratch `/private/tmp/claude-501/h211/clo.ts`). SP = /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad.
+
+## 1. The read's code identity
+- Where: `graphReadCodeIdentityV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🪪️read-identity/🟦️.ts`. With no `SEMIO_SEALED_DOOR_DIGEST` in the environment (the read, pid 22037, has none) the identity is `graphReadCodeWatchV1(...).baseline`: the sha256 digest of the import closure (`createSidecarClosureWatchV1` in `🛰️sidecar/🧮️closure/🟦️.ts`: static + literal dynamic imports of `.ts/.mjs`, plus imported json; `📖️texts` folders ignored) of three entries, relative to the library `📚️library/`: `🕸️graph/🕰️host/🟦️.ts`, `🕸️graph/🛑️custody/🟦️.ts`, `🕸️graph/📥️inference/🟨️.mjs`. Declared in `🪪️read-identity/🧬️schema/🔣️.json` (`Scope`). Excluded folders are neither read nor followed: 🏡️resident, 🧭️invocation, 🧠️memory, 🌡️host-capacity, 🌐️remote-cache, 🌐️remote-execution, 🗄️cas, 🧱️job-limits, 🪢️slots, 🔒️leases, 🩺️diagnostics, 🩺️doctor, 🚢️fleet-status, 🧹️cache-gc, 🏛️sealed, 🏃️execution, 📊️reporting, 🧾️ci-report, ⏱️profile, 📈️counter-ledger, 🧾️store-receipt, `../⚡️caching/`, `../../../../../🔨️modules/🏃️process/`.
+- Today's closure (computed 05:05 from the live tree with that very function): 406 files (H103 said 402; the H200 landing added `🫀️work-beat` and others), digest `9860a084f9d48f07cdd8bc97c5efb81b92e4be084dd11bba077587f820cde802`. The list is in section 5.
+- The running read's own digest (claim document `.cache/b/g/m/generations/s/0154b6bc12669f36168f700c.json`, holder pid 22300): `1574c6a9091c426c7de67ff120a75fa97300bb43c3d2bc919a2e89d1d12a3300`, taken at 04:22. It already differs from the live digest: the 04:53/04:59 landings (journal collector, H200 A/B) were inside the closure.
+
+## 2. Pending stages against the closure (intersection by file, `tree/` files and `deletes` of each `stage.json`)
+| stage | files | intersects the closure |
+|---|---|---|
+| SP/H203/stage-H175 | 38 | YES: `🏗️build/⚙️operations/🔣️catalog.json`, `🏗️build/🔣️policy.json` |
+| SP/H203/s2 | 38 | YES: `🏗️build/🔣️policy.json`, `🤝️shared-worktree/🌿️git/🟦️.ts`, `🤝️shared-worktree/🌿️git/🧬️schema/🔣️.json` |
+| SP/H203/s3 | 5 | disjoint |
+| SP/H203/s4 | 17 | YES: `🏗️build/⚙️operations/🔣️catalog.json` |
+| SP/H205/stage | 16 | disjoint |
+| SP/H209/stage | 5 | disjoint |
+| SP/H202/stage-image-need | 3 | disjoint |
+| SP/H206/stage-rustup | 9 | disjoint |
+| SP/H199/stage-H92 (and stage-H92-2) | 22 / 26 | YES: `🏗️build/⚙️operations/🔣️catalog.json` |
+| SP/H199/stage-2 | 18 | YES: `🏗️build/⚙️operations/🔣️catalog.json` (needs H92 first) |
+| SP/H191/stage-1 (the third stage of result-H199) | 13 | disjoint |
+| SP/H192/stage-1 | 22 | YES: `🤝️shared-worktree/🌿️git/🟦️.ts`, `.../🌿️git/🧬️schema/🔣️.json`, `🤝️shared-worktree/🚧️boundary/🟦️.ts` |
+| SP/H192/stage-2 | 19 | disjoint |
+| SP/H192/stage-typefix | 1 | disjoint |
+| SP/H198/stage-m04 | 2 | disjoint |
+| SP/H198/stage-owners | 3 | disjoint |
+(`library/` prefix of the paths shortened to `🏗️build/...` = `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/...`; `🤝️shared-worktree` sits beside the library in `🔨️modules/`.)
+Limits of the method: file-level only (a stage that adds a NEW file reaches the closure only through an edit of a closure file, which would show as a hit); a non-literal dynamic import is invisible to the closure function and to me. The catalog.json hit means the operations catalogue (repo command table) is read by the closure: stages that add a command row change the identity.
+
+## 3. What happens to the RUNNING read when the closure is touched (from live code)
+Facts: the read runs pre-H200 code from memory (started 04:22); the handing over has two sides.
+1. Asker side (new code, live now): a new claim that conflicts with the holder waits in the custody queue (`🕰️generations/🔐️custody/🟨️.mjs`, `hold()` -> `asking()`), computes `askReasonV1` for each blocker (`🪧️door-board/🟨️.mjs`) and writes `<token>.ask.json` with reason `stale-code` (digest differs, fraction not reached) or `stalled`. The asker is whichever process queues behind the read in `generations` custody (a `repo show projects`/refresh with a fresh policy; the sidecar's own read is the holder, queue is empty now: one claim file, ticket 1, `structural: true`, so it conflicts with every owner claim).
+2. Holder side (the read's own code, OLD): `handover()` in its custody: stale digest and a conflicting waiting claim -> `{reason:"stale-code"}` at its next yield/fence; with an ask file present it throws `SEMIO_STALE_IMPLEMENTATION` (the old code has no fraction rule; no `finishedEnoughV1`).
+3. Does the new fraction rule (H200, `staleFinishFraction` 0.1 of the `owners` phase) protect it? NO, for two reasons: (a) the read's in-memory custody is the old code, no fraction; (b) the read's progress document `.cache/b/g/m/generations/s/0154b6bc12669f36168f700c.progress.json` has the old four keys (`advancedMs, done, phase, total`; owners 426 of 5093 at 05:03). The new `readProgressV1` is closed over eight keys (`beats, beatMs, finishDone, finishTotal` added), so the asker reads it as "no progress" (`readSide` returns undefined), `finishedEnoughV1(undefined)` is false, and since the read's digest differs from the current one the ask is `stale-code` at once, at any progress. Even with a readable document the owners counter is 426 of 5471 = 7.8 % < 10 %, so the fraction would not have been reached either (it would at 547 owners).
+4. Consequence: the read is exposed NOW, independent of any further landing: its digest is already stale. A further landing touching the closure changes `current` again but adds no new exposure for this read; what hands it over is a conflicting waiter, not a landing. Nothing in the landing itself queues in this custody that I could prove (I did not read `repo land`). A restart after a handover reads the then-current identity: it is the only read that gets the fraction protection (a landing during it only matters before it passes 10 % of the owners).
+5. Other kill paths of the sidecar (not code identity; `🛰️sidecar/🕸️graph/🔭️read/🟦️.ts`, policy `🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json`): `inferStallMilliseconds` 1 500 000 (25 min without progress), `inferMaximumMilliseconds` 43 200 000 (12 h), `memoryOverrunFactor` 2 with `memoryOverrunMilliseconds` 300 000: footprint above 2 x the 3072 MB grant (6144 MB) with the host under memory pressure and no wave for 5 min. The log's last waves report `parentMegabytes` 6127-6408 and waves 260-390 s apart, so this one is a live risk (it killed none of the earlier reads on its own account that I verified, but it is the condition to watch). The sidecar does not restart the graph server while the read's progress advances (schema text, `serveDeferralMilliseconds`/`progressStallMilliseconds`).
+
+## 4. Recommendation to the train
+- SAFE NOW (disjoint from the 406-file closure): the stages in line 1. They cannot change the read's identity or the next read's.
+- HOLD UNTIL SEAL (touch closure files, mostly the operations catalogue `catalog.json`, build `policy.json` and `shared-worktree/🌿️git`): line 2. For the running read the exposure is already present (see 3.4), so holding is not about this read's digest; it protects the NEXT read: if this one is handed over or dies, a read started after the landings has the new identity and a closure landing within its first 10 % of owners still hands it over; a landing after 10 % does not.
+- Land nothing that queues a structural graph claim on the coordinator while the read runs (no `repo land` fresh-graph step if it waits in `generations` custody; I did not verify that it does).
+
+## 5. The 406 files of the closure (relative to `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/`)
+- 🏗️build/🕸️graph/📥️inference/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧬️schema/🔣️.json
+- 🏗️build/🐢️speed/🟨️.mjs
+- 🏗️build/🐢️speed/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🧮️fact-rows/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧱️guards/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🧱️chunk-classes/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧮️fact-codec/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧮️fact-codec/🧬️schema/🔣️.json
+- 🏗️build/🧊️bounded/🟨️.mjs
+- 🏗️build/🧊️bounded/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🧱️chunk-classes/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🚧️source-failure/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧬️schema/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/🟨️.mjs
+- 🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🌊️races/🟦️.ts
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🌊️races.json
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🔣️.json
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🗣️language/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🗣️language/🔣️.json
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/📸️snapshot.json
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🧲️native/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🧲️native/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🧭️selection/🟦️.ts
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🏷️identity/🟦️.ts
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧬️schema/🔣️.json
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/📄️publication/🟦️.ts
+- 🏗️build/📥️inputs/💾️storage/🟨️.mjs
+- 🏗️build/📥️inputs/💾️storage/🔧️custody/🟨️.mjs
+- 🏗️build/📥️inputs/💾️storage/🔒️writer/🟨️.mjs
+- 🏗️build/📥️inputs/💾️storage/🧬️schema/🔣️.json
+- 🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts
+- 🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts
+- 🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🟦️.ts
+- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🟦️typescript/🧩️members/🟦️.ts
+- 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧩️members/🟦️.ts
+- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/📦️packages/🟦️typescript/🟦️.ts
+- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts
+- 🏗️build/📥️inputs/🔏️revision/🟨️.mjs
+- 🏗️build/📥️inputs/🔏️revision/🧬️schema/🔣️.json
+- 🏗️build/📥️inputs/💾️storage/📒️ledger/🟨️.mjs
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🗃️sqlite/🟦️.ts
+- 🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🔬️source/🟦️.ts
+- 🏗️build/📥️inputs/🔭️interface/🟦️.ts
+- 🏗️build/📥️inputs/🔭️interface/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/🗄️analysis-store/🟨️.mjs
+- 🏗️build/👁️observation/🗄️analysis-store/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/🔢️row-table/🟨️.mjs
+- 🏗️build/👁️observation/📂️directory-stamps/🟨️.mjs
+- 🏗️build/👁️observation/📂️directory-stamps/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/📂️source-names/🟨️.mjs
+- 🏗️build/👁️observation/📂️source-names/🧬️schema/🔣️.json
+- 🏗️build/🧂️text-bytes/🟨️.mjs
+- 🏗️build/👁️observation/🏚️relocation/🟨️.mjs
+- 🏗️build/👁️observation/🪦️producer-publications/🟨️.mjs
+- 🏗️build/👁️observation/🚧️read-parent/🟨️.mjs
+- 🏗️build/👁️observation/🚧️read-parent/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/🧩️field/🟨️.mjs
+- 🏗️build/🧷️format-stamps/🟨️.mjs
+- 🏗️build/🧷️format-stamps/🧬️schema/🔣️.json
+- 🏗️build/📖️texts/🟦️.ts
+- 🏗️build/📖️texts/🔣️.json
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧷️descriptor/🟦️.ts
+- 🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🧷️descriptor.json
+- 🏗️build/🕸️graph/📥️inference/🚦️invocation/🟨️.mjs
+- 🏗️build/👁️observation/📥️reuse/🟨️.mjs
+- 🏗️build/👁️observation/📥️reuse/⏱️timing/🟨️.mjs
+- 🏗️build/👁️observation/📥️reuse/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/📥️reuse/🎫️verified/🟨️.mjs
+- 🏗️build/👁️observation/📥️reuse/🧺️coalesce/🟨️.mjs
+- 🏗️build/📥️inputs/🪶️lean-inventory/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/♻️revision/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/♻️revision/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🌍️environment/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🕸️dependency-edges/🟨️.mjs
+- 🏗️build/🕸️graph/🚪️admission/🟦️.ts
+- 🏗️build/🧬️schema/📋️project/🔣️.json
+- 🏗️build/🧬️schema/🚪️admission.json
+- 🏗️build/🧬️schema/📋️owners.json
+- 🏗️build/🧬️schema/🚪️selection.json
+- 🏗️build/🕸️graph/🚪️admission/🔮️ahead/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
+- 🏗️build/🕸️graph/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧬️schema/🔣️.json
+- 🏗️build/🧭️selection/🟦️.ts
+- 🏗️build/🧭️selection/👁️watch/🟦️.ts
+- 🏗️build/🧭️selection/👁️watch/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🩹️closure-repair/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🩹️closure-repair/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/📖️documents/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧵️edge-reads/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔭️coverage/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔭️coverage/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🩹️closure-repair/🟨️.mjs
+- 🏗️build/📥️inputs/🟨️.mjs
+- 🏗️build/📥️inputs/🪛️toolchain-activation/🟨️.mjs
+- 🏗️build/📥️inputs/🌳️owner-view/🟨️.mjs
+- 🏗️build/📥️inputs/🦀️resolution/🔣️.json
+- 🏗️build/📥️inputs/🦀️resolution/💾️receipt/🟨️.mjs
+- 🏗️build/📥️inputs/🦀️resolution/🟦️.ts
+- 🏗️build/📥️inputs/🔒️lock/🟨️.mjs
+- 🏗️build/⚙️operations/📖️help/🟦️.ts
+- 🏗️build/⚙️operations/🔤️options/🟦️.ts
+- 🏗️build/⚙️operations/🔣️catalog.json
+- 🏗️build/🔌️backends/🟦️.ts
+- 🏗️build/🔌️backends/📋️registry/🔣️.json
+- 🏗️build/🔌️backends/🧬️schema/🔣️.json
+- 🏗️build/📥️inputs/🦀️resolution/🧬️schema/🔣️.json
+- 🏗️build/📥️inputs/🧬️schema/🔣️.json
+- 🏗️build/📥️source/🔏️closure/🗓️scheduling/🟦️.ts
+- 🏗️build/📥️source/🔏️closure/🗓️scheduling/🔣️.json
+- 🏗️build/📥️source/🔏️closure/🗓️scheduling/🧬️schema/🔣️.json
+- 🏗️build/📥️inputs/👻️opaque-source/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔐️custody/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔐️custody/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🪧️door-board/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧩️claims/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧩️claims/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🗃️file-ports/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🪡️edge-heal/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧩️environment-components/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔖️journal/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/✂️cutoff/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/✂️cutoff/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🗃️row-log/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔑️key-table/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🌊️stream-patch/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔤️text-arena/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/💾️store/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️kinds/🟨️.mjs
+- 🏗️build/🕸️graph/🧭️roster/🟨️.mjs
+- 🗂️workspaces/🔣️policy.json
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧾️layer-index/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🧭️row-paths/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/📒️manifest/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🏭️workspace/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🌍️world/🟨️.mjs
+- 🏗️build/🕸️graph/🧮️derived-nodes/🗂️stat-index/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/📸️snapshot/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🫧️overlay/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔀️merge/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔀️merge/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🧭️frontier/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧺️store-batches/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧭️steering/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧭️steering/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🧭️plan/🟨️.mjs
+- 🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🔁️revalidation/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🕓️pending-crates/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🏷️config-owners/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🔎️doubt/🟨️.mjs
+- 🏗️build/🕸️graph/🧭️file-owner/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧷️pin/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🧷️pin/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/⏱️phases/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🛌️yield/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🛌️yield/🔣️.json
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/🌐️glob/🟦️.ts
+- 🏗️build/👷️workers/🟦️.ts
+- 🏗️build/👷️workers/🧬️schema/🔣️.json
+- 🏗️build/🧭️selection/📥️options/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs
+- 🏗️build/🪪️graph-state/🛰️exchange/🟦️.ts
+- 🏗️build/🕸️graph/🕰️generations/🌐️remote-exchange/🧳️portable/🟦️.ts
+- 🏗️build/🪪️graph-state/🟦️.ts
+- 🏗️build/🪪️graph-state/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/🛰️exchange/🧯️refusal/🟦️.ts
+- 🏗️build/🪪️graph-state/🛰️exchange/🧯️refusal/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/🛰️exchange/📡️client/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📊️status/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️origin-files/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️origin-files/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📣️publisher/🟦️.ts
+- 🏗️build/🪪️graph-state/🧶️nx/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+- 🏗️build/🪪️graph-state/📦️project-records/🚚️entry-lane/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs
+- 🏗️build/🚀️bootstrap/🔷️typescript-compiler/🟨️.mjs
+- 🏗️build/🚀️bootstrap/🔷️typescript-compiler/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📦️project-records/🧳️portable/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🗜️packed-rows/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🗜️packed-rows/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📦️project-records/🧳️portable/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/🌍️platform-class/🟦️.ts
+- 🏗️build/🪪️graph-state/🌍️platform-class/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📦️project-records/🚚️entry-lane/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🪆️heavy-questions/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🪆️heavy-questions/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🪆️heavy-questions/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts
+- 🏗️build/🪪️graph-state/🙋️wanted/💰️cost/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/🙋️wanted/🟦️.ts
+- 🏗️build/🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🫀️work-beat/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🍃️leaves/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/👓️walk-views/🧬️schema/🔣️.json
+- 🏗️build/📥️inputs/🎯️precision/🟦️.ts
+- 🏗️build/📥️inputs/🎯️precision/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔀️router/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/♨️reuse/🟨️.mjs
+- 🏗️build/🚀️bootstrap/📦️parsers/🟨️.mjs
+- 🏗️build/📤️arguments/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/💾️entries/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧹️retention/🟨️.mjs
+- 🏗️build/🪪️graph-state/📦️project-records/🍃️leaves/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🍃️leaves/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🌐️remote-exchange/🟦️.ts
+- 🏗️build/🕸️graph/🕰️generations/🌐️remote-exchange/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🌐️remote-exchange/🧲️closure-shards/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/📮️unsent/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📦️project-records/🌱️fresh/🟦️.ts
+- 🏗️build/🪪️graph-state/📦️project-records/🌱️fresh/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🔭️look-queue/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🔭️look-queue/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🏊️pool/🟨️.mjs
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🧭️selection/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🏊️pool/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📜️contract-reads/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📜️contract-reads/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📈️wave-row/🟨️.mjs
+- 🏗️build/🕸️graph/📈️wave-row/🧬️schema/🔣️.json
+- 🏗️build/👁️observation/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/📋️present/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/📋️present/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🧾️registry-reads/🟨️.mjs
+- 🏗️build/🕸️graph/🧾️registry-reads/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🔱️warm/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🔱️warm/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🪆️captured/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️service/🟨️.mjs
+- 🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts
+- 🏗️build/⌨️command/🧭️selection/🟦️.ts
+- 🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json
+- 🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json
+- 🏗️build/📥️source/🔏️closure/🟦️.ts
+- 🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
+- 🏗️build/📥️source/🔏️closure/🧾️diagnostics/🟦️.ts
+- 🏗️build/📥️source/🔏️closure/🛂️readmission/🟦️.ts
+- 🏗️build/📥️source/🔏️closure/🛂️readmission/🧬️schema/🔣️.json
+- 🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts
+- 🏗️build/🕸️graph/🧾️collect-errors/🟨️.mjs
+- 🏗️build/🕸️graph/🧾️collect-errors/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧺️presence-prefetch/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔭️lookahead/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🤝️fleet/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🤝️fleet/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🕸️wasm-outputs/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🕸️wasm-outputs/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs
+- 🏗️build/🎯️host-platform/🟦️.ts
+- 🏗️build/🎯️host-platform/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json
+- 📦️packages/🟦️typescript/🦀️cargo/⚡️caching/📦️artifacts/🕸️wasm/📋️contract/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs
+- 🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts
+- 🧰️framework/🛍️products/📓️print/📦️artifacts/🟦️.ts
+- 🧰️framework/🛍️products/📓️print/📦️artifacts/🧬️schema/🔣️.json
+- 📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🏭️generator-outputs/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🧬️schema/🔣️.json
+- 🧰️framework/📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts
+- 🧰️framework/🔨️modules/⚙️runtime/📄️parse/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🦀️native-manifests/📐️projection/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🧬️schema/🔣️.json
+- 🏗️build/🎚️mode/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🏃️runners/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🟨️.mjs
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🧮️conformance/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🔖️stamps/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/📋️contract/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts
+- 📦️packages/🟦️typescript/📦️artifacts/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/🌱️actor-preparation/🟦️.ts
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧊️prepared-instance/🧵️image-wire/🧬️schema/prepared-image.json
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts
+- 📦️packages/🟦️typescript/📦️artifacts/💾️storage/🧬️schema/🔣️json/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🗂️components/🔣️.json
+- 🏗️build/🕸️graph/📥️inference/🪢️revision-graph/🟨️.mjs
+- 🏗️build/🕸️graph/🛑️custody/🟦️.ts
+- 🏗️build/🕸️graph/🪪️read-identity/🟦️.ts
+- 🏗️build/🕸️graph/🪪️read-identity/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📜️contract/🟦️.ts
+- 🏗️build/🕸️graph/🔐️authority/🟦️.ts
+- 🏗️build/🧬️schema/📥️pin.json
+- 🏗️build/🕸️graph/🗂️generation-files/🟦️.ts
+- 🏗️build/🕸️graph/🕰️host/🟦️.ts
+- 🏗️build/🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts
+- 🏗️build/🚀️bootstrap/📦️parsers/🧬️schema/🔣️.json
+- 🟨️.mjs
+- 🏗️build/🧮️task-model/🔎️module-references/🟦️.ts
+- 🏗️build/🧮️task-model/🧭️platform-class/🟦️.ts
+- 🏗️build/🧮️task-model/🧭️platform-class/🧬️schema/🔣️.json
+- 🏗️build/🧮️task-model/🛡️remote-guard/🟦️.ts
+- 🏗️build/🧮️task-model/🛡️remote-guard/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📍️pin/🟦️.ts
+- 🏗️build/🕸️graph/🧭️discovery/🟦️.ts
+- 🏗️build/🕸️graph/📥️inference/🛡️policy/🟨️.mjs
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🟦️typescript/🟨️.mjs
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🟨️.mjs
+- 📦️packages/🟦️typescript/🏗️build/📥️inputs/🟨️.mjs
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🕸️dependencies/🟨️.mjs
+- 📦️packages/🟦️typescript/🏗️build/🟨️.mjs
+- 📦️packages/🟦️typescript/🏗️build/🕸️graph/📥️inference/🟨️.mjs
+- 🏗️build/🕸️graph/🏷️retention/🟦️.ts
+- 🏗️build/🕸️graph/🤝️prefetch/🟦️.ts
+- 🏗️build/🪪️graph-state/🙋️wanted/📖️read/🟦️.ts
+- 🏗️build/🕸️graph/📁️workspace/🟦️.ts
+- 🏗️build/🕸️graph/🕊️release/🟦️.ts
+- 🏗️build/🕸️graph/🎯️test-owners/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🤝️whole-gate/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/🤝️selected-exchange/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/🤝️selected-exchange/🌊️streamed/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/🤝️selected-exchange/🌊️streamed/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️load/🤝️selected-exchange/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🕰️generations/🤝️whole-gate/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📍️cursor/🟦️.ts
+- 🏗️build/🪪️graph-state/📍️cursor/🧬️schema/🔣️.json
+- 🏗️build/🪪️graph-state/📍️cursor/🧠️verdicts/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🔤️fold/🔣️.json
+- 🏗️build/🪪️graph-state/📥️replica/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📇️book/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts
+- 🏗️build/🔣️policy.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧬️schema/🔣️.json
+- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/⏳️yielding/🟦️.ts
+- 🏗️build/🕸️graph/🕰️generations/🗂️directory-stamps/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🌿️frontier-walk/🟨️.mjs
+- 🏗️build/🕸️graph/🕰️generations/🌿️frontier-walk/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/♻️pass-reuse/🟦️.ts
+- 🏗️build/🕸️graph/📥️load/♻️pass-reuse/🧬️schema/🔣️.json
+- 🏗️build/🕸️graph/🧾️registry-consistency/🟦️.ts
+- 🏗️build/🕸️graph/🧾️registry-consistency/🔏️writer/🟦️.ts

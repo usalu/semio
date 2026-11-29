@@ -36,7 +36,19 @@ export class OriginalBrowserFrameSource {
   const receipt=originalReceiptFromWit(raw,scalar(15));try{this.source.receive(receipt)}catch(original){this.#receiptFailure=original;throw original}this.#returned=this.#returned.then(()=>this.owner.receive(this.admission,receipt));
   if(this.#admission.originalFrameReceiptRefusal()!==0){this.#receiptFailure=raw;throw Error("original-frame.native-authority-refused")}
  }
- #call<T>(produce:(turn:OriginalOperationTurn)=>T):T{const turn=this.source.issue();try{return produce(turn)}catch(original){if(this.#nativeFailure===undefined)this.#nativeFailure=original;throw original}finally{this.#receive(turn)}}
+ #call<T>(produce: (turn: OriginalOperationTurn) => T): T {
+  const turn = this.source.issue();
+  let result: T;
+  try {
+   result = produce(turn);
+  } catch (original) {
+   if (this.#nativeFailure === undefined) this.#nativeFailure = original;
+   try { this.#receive(turn); } catch (receipt) { this.#receiptFailure = receipt; }
+   throw original;
+  }
+  this.#receive(turn);
+  return result;
+ }
  async admit():Promise<void>{for(;;){const ready=this.#call(turn=>this.#admission.admitOriginalFrame(...this.#input(turn)));await this.#returned;if(ready)return;await new Promise<void>(resolve=>setTimeout(resolve,0));}}
  tick(timestamp:number,sequence:bigint,presentation:bigint):string|OriginalBrowserFrameFailure|undefined{
   if(this.#closed||this.#nativeFailure!==undefined||this.#receiptFailure!==undefined)throw Error("original-frame.source-held");
@@ -57,5 +69,24 @@ export class OriginalBrowserFrameSource {
  }
 
  /** ♻️ Original child aliases, failure publication and native authorities finish before this exact parent admission returns. */
- async close():Promise<void>{if(this.#closed)return;this.source.cancel();for(;;){const complete=this.#call(turn=>this.#native().closeOriginalFrame(...this.#input(turn)));await this.#returned;if(complete)break;await new Promise<void>(resolve=>setTimeout(resolve,0));}for(;;){const complete=this.#call(turn=>this.#native().closeOriginalFrameContext(...this.#input(turn)));await this.#returned;if(complete)break;await new Promise<void>(resolve=>setTimeout(resolve,0));}this.source.close();await this.owner.returnClosed(this.admission,true);this.#closed=true;}
+ async close(): Promise<void> {
+  if (this.#closed) return;
+  const native = this.#native();
+  this.source.cancel();
+  for (;;) {
+   const complete = this.#call(turn => native.closeOriginalFrame(...this.#input(turn)));
+   await this.#returned;
+   if (complete) break;
+   await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
+  for (;;) {
+   const complete = this.#call(turn => native.closeOriginalFrameContext(...this.#input(turn)));
+   await this.#returned;
+   if (complete) break;
+   await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
+  this.source.close();
+  await this.owner.returnClosed(this.admission, true);
+  this.#closed = true;
+ }
 }

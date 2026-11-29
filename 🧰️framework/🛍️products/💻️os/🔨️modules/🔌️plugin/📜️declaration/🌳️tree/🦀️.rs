@@ -36,7 +36,7 @@ use semio_plugin_app_builder::ExampleSource;
 use semio_plugin_window_kits::AppActionRegistry;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_reactor_app::PluginApp;
-use semio_plugin_decl_app::mount_natural_file_actions;
+use semio_plugin_decl_app::mount_natural_file_commands;
 use semio_plugin_identity::ArtifactLocale;
 use semio_plugin_ownership::sdk_fault::PluginAssemblyError;
 use semio_plugin_identity::preflight_artifact_identity;

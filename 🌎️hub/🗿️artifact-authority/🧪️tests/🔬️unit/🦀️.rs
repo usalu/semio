@@ -3,7 +3,7 @@ use directory::os_directory::io::binary::artifact_hash::hex_lower;
 use super::adapters::{AUTHORITY_MAX_DIAGNOSTIC_BYTES, LivePluginPackageBinding, PluginHostTrustedArtifactCatalog, bounded_message};
 use super::*;
 use ::directory::os_directory::{DocumentFrontier, DocumentOwner};
-use ::directory::os_store::{serialization::ArtifactCodec, serialization::ArtifactPackFiles, text_format::ArtifactTextFiles, VcsError, codec_registry::register_document_codec};
+use ::directory::os_store::{serialization::{ArtifactCodec, ArtifactCodecReference, ArtifactPackFiles}, text_format::ArtifactTextFiles, VcsError, codec_registry::register_document_codec};
 use semio_plugin_host::{PackageHash, PackageId, PackageRef, PluginGraph};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -178,7 +178,15 @@ fn fixture_replay<'a>(_pack: &'a [u8], _spr: &'a [u8], _envelopes: &'a [u8]) -> 
 }
 
 fn fixture_artifact_codec() -> ArtifactCodec {
-    ArtifactCodec { schema: "fixture.number@1".to_string(), extension: "fixture", native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<i64>(), snapshot_sqlite: None, pack_schema_hash: [0x11; 32], compile_dsl: fixture_compile, print_mirror: fixture_print, edit_text_from_envelope: fixture_edit, apply_ops_binary: fixture_apply, replay_envelopes: fixture_replay }
+    ArtifactCodec {
+        schema: "fixture.number@1".to_string(), extension: "fixture",
+        native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<i64>(),
+        snapshot_sqlite: None, pack_schema_hash: [0x11; 32],
+        reference: Some(ArtifactCodecReference {
+            compile_dsl: fixture_compile, print_mirror: fixture_print, edit_text_from_envelope: fixture_edit,
+            apply_ops_binary: fixture_apply, replay_envelopes: fixture_replay,
+        }),
+    }
 }
 
 fn fixture_manifest() -> semio_framework::PluginManifest {
@@ -385,8 +393,19 @@ async fn canonical_authority_contract_validates_input_and_output_and_failure_ret
 async fn plugin_host_catalog_resolves_only_the_exact_live_package_manifest_kind_schema_and_codec_hash() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔌️authority-adapter/🔣️.json")).expect("adapter fixture");
     register_document_codec(fixture_artifact_codec()).expect("register fixture codec");
+    let retained_only = &fixture["retainedOnly"];
+    let retained_schema = retained_only["artifactSchema"].as_str().expect("retained codec schema");
+    let retained_kind = retained_only["artifactKind"].as_str().expect("retained codec kind");
+    register_document_codec(ArtifactCodec {
+        schema: retained_schema.to_string(), reference: None, ..fixture_artifact_codec()
+    }).expect("register retained codec");
     let graph = PluginGraph::new();
-    graph.register(fixture_manifest()).await.expect("register fixture manifest");
+    let mut manifest = fixture_manifest();
+    let mut retained = manifest.artifact_kinds[0].clone();
+    retained.id = retained_kind.to_string();
+    retained.schema = retained_schema.to_string();
+    manifest.artifact_kinds.push(retained);
+    graph.register(manifest).await.expect("register fixture manifest");
     let package = PackageRef { package: PackageId("fixture.authority.package".to_string()), hash: PackageHash([0x22; 32]) };
     let binding = LivePluginPackageBinding::from_host("fixture.authority", &package);
     let control = control();
@@ -409,6 +428,17 @@ async fn plugin_host_catalog_resolves_only_the_exact_live_package_manifest_kind_
         .await
         .expect("real registered codec application");
     assert_eq!(pair, ArtifactPair { pack: b"15".to_vec(), spr: vec![b's', b'e', b'e', b'd', 0, 0, 0, 1, b'5'] });
+
+    let retained_identity = TrustedArtifactIdentity {
+        artifact_kind: retained_kind.to_string(), artifact_schema: retained_schema.to_string(), ..required.clone()
+    };
+    let retained = catalog.resolve(&retained_identity).await.expect("retained identity still resolves");
+    let stage = ArtifactValidationStage::Input;
+    let retained_error = retained.validate_pair(&pair, stage, &context(&control, limits())).await.unwrap_err();
+    assert!(matches!(retained_error, AuthorityError::Codec { stage: ArtifactValidationStage::Input, message }
+        if message.contains(retained_only["refusal"].as_str().expect("retained codec refusal"))));
+    let replay = retained.replay_envelopes(pair, &[], &context(&control, limits())).await;
+    assert!(matches!(replay, Err(AuthorityError::Codec { stage: ArtifactValidationStage::Output, .. })));
 
     for field in ["plugin_id", "package_id", "package_hash", "version", "artifact_kind", "artifact_schema", "pack_schema_hash"] {
         let mut mismatch = required.clone();

@@ -73,7 +73,8 @@ class ServeScript extends BundleScript {
     process.once("exit", release);
     try {
     const modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
-    const staged = seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, profile), sourceExtensionsRoot: join(runtime, "extensions"), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules) });
+    console.log(`[dev] checking ${receipt.plugins.length} component packages for this instance`);
+    const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, profile), sourceExtensionsRoot: join(runtime, "extensions"), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal: this.invocation.control.signal });
     console.log(`[dev] instance ${layout.root}: ${staged.filter(row => row.changed).length} of ${staged.length} components staged`);
     void awaitTcpReady(host, port, { deadlineMs: 600_000, intervalMs: 250 }).then(outcome => { if (outcome === "ready") { publishServeInstanceLeaseV1(layout, { ...lease, state: "serving" }); console.log(`[dev] serving ${variant} for agent ${owner} at ${lease.origin}`); } });
     const phase=scriptCompilerAdmissionControlV1(this.invocation,`vite:serve:${variant}:${layout.ownerKey}`,0);

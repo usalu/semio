@@ -76,9 +76,8 @@ fn prepared_original_core_opening_uses_exact_image_and_private_paid_storage(){
  let image=prepare();
  let other=prepare();
  let wrong_module=Arc::new(CoreModule::parse(&bytes).unwrap());
- eprintln!("[DEBUG] opening={} instance={}",size_of::<CoreInstanceOpening>(),size_of::<CoreInstance>());
  let stock=grant();
- let slice=RetainedCloneGrant{maximum_copy_bytes:1024,maximum_capacity_bytes:WASM_PAGE_BYTES,..stock};
+ let slice=RetainedCloneGrant{maximum_copy_bytes:size_of::<CoreInstanceOpening>()+1024,maximum_capacity_bytes:WASM_PAGE_BYTES,..stock};
  let offset=fixture["offset"].as_u64().unwrap()as usize;
  let expected=serde_json::from_value::<Vec<u8>>(fixture["bytes"].clone()).unwrap();
  for (index,cancel) in [false,false,true].into_iter().enumerate(){

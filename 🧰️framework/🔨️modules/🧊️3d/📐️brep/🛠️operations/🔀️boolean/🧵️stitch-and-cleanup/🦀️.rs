@@ -77,6 +77,133 @@ pub(super) fn stitch_selected_faces(body: &mut Body, selected: &[FaceId], tol: f
     Ok(add_solid(body, outer, void_shells, rec))
 }
 
+/// 🧵 Makes the selected faces stitchable as 2-manifold lumps. Vertices of the kept faces that sit at one position (the corner two touching operands share) are welded to one id, then every edge used by more than two coedges — an edge or tangent curve where lumps merely touch — is split: the coedges are paired around the edge by the angle of each face's inward direction in the plane normal to it, each face pairing with its angular neighbour on its material side, and every pair beyond the first gets its own copy of the edge, so each lump keeps a manifold boundary while the copies keep sharing their carrier curve and end vertices.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub(super) fn separate_contact_lumps(body: &mut Body, selected: &[FaceId], tol: f64, rec: &mut OpRecorder) {
+    let mut coedges_of_edge: HashMap<EdgeId, Vec<(CoedgeId, FaceId)>> = HashMap::new();
+    for &face in selected {
+        for coedge in body.face_coedges(face) {
+            if let Some(edge) = body.coedges.get(coedge).map(|c| c.edge) {
+                coedges_of_edge.entry(edge).or_default().push((coedge, face));
+            }
+        }
+    }
+    let mut canonical: Vec<(Pnt3, VertexId)> = Vec::new();
+    let radius = tol.max(1e-9) * 10.0;
+    let mut edges: Vec<EdgeId> = coedges_of_edge.keys().copied().collect();
+    edges.sort();
+    for &edge in &edges {
+        let Some(data) = body.edges.get(edge).cloned() else { continue };
+        let mut welded = [data.v0, data.v1];
+        for vertex in &mut welded {
+            let Some(position) = body.vertices.get(*vertex).map(|v| v.position) else { continue };
+            match canonical.iter().find(|(p, _)| p.distance(position) <= radius) {
+                Some(&(_, existing)) => *vertex = existing,
+                None => canonical.push((position, *vertex)),
+            }
+        }
+        if let Some(entry) = body.edges.get_mut(edge) {
+            (entry.v0, entry.v1) = (welded[0], welded[1]);
+        }
+    }
+    let open: Vec<EdgeId> = edges.iter().copied().filter(|edge| coedges_of_edge[edge].len() == 1).collect();
+    let mut merged: HashSet<EdgeId> = HashSet::new();
+    for (i, &keep) in open.iter().enumerate() {
+        if merged.contains(&keep) {
+            continue;
+        }
+        for &other in &open[i + 1..] {
+            if merged.contains(&other) {
+                continue;
+            }
+            let (Some(a), Some(b)) = (body.edges.get(keep).cloned(), body.edges.get(other).cloned()) else { continue };
+            let same_sense = a.v0 == b.v0 && a.v1 == b.v1;
+            let opposite_sense = a.v0 == b.v1 && a.v1 == b.v0;
+            if a.v0 == a.v1 || !(same_sense || opposite_sense) {
+                continue;
+            }
+            let (Some(ca), Some(cb)) = (body.curves3.get(a.curve), body.curves3.get(b.curve)) else { continue };
+            let along = |t: f64| if same_sense { t } else { 1.0 - t };
+            let coincide = [0.25, 0.5, 0.75].into_iter().all(|t| ca.eval(a.range.0 + (a.range.1 - a.range.0) * t).distance(cb.eval(b.range.0 + (b.range.1 - b.range.0) * along(t))) <= radius);
+            if !coincide {
+                continue;
+            }
+            for &(coedge, _) in &coedges_of_edge[&other] {
+                if let Some(entry) = body.coedges.get_mut(coedge) {
+                    entry.edge = keep;
+                    entry.forward ^= !same_sense;
+                }
+            }
+            merged.insert(other);
+            break;
+        }
+    }
+    for &edge in &edges {
+        if merged.contains(&edge) {
+            continue;
+        }
+        let uses = &coedges_of_edge[&edge];
+        if uses.len() < 3 || uses.len() % 2 != 0 {
+            continue;
+        }
+        let Some(pairs) = pair_coedges_around_edge(body, edge, uses) else { continue };
+        let Some(data) = body.edges.get(edge).cloned() else { continue };
+        for pair in pairs.into_iter().skip(1) {
+            let copy = make_edge(body, data.curve, data.range, data.v0, data.v1, data.tol, rec);
+            for coedge in pair {
+                if let Some(entry) = body.coedges.get_mut(coedge) {
+                    entry.edge = copy;
+                }
+            }
+        }
+    }
+}
+
+/// 🧵 Pairs the coedges meeting at one non-manifold `edge` into material wedges: each coedge pairs with the neighbour, in angular order around the edge, on the side its solid material lies, when that neighbour's material faces back. `None` when the wedges do not tile (a degenerate contact), leaving the edge alone.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn pair_coedges_around_edge(body: &Body, edge: EdgeId, uses: &[(CoedgeId, FaceId)]) -> Option<Vec<[CoedgeId; 2]>> {
+    let data = body.edges.get(edge)?;
+    let curve = body.curves3.get(data.curve)?;
+    let middle = 0.5 * (data.range.0 + data.range.1);
+    let along = curve.tangent(middle)?.normalized()?;
+    let reference = along.any_orthogonal();
+    let around = along.cross(reference);
+    let mut wedges: Vec<(f64, f64, CoedgeId)> = Vec::with_capacity(uses.len());
+    for &(coedge, face) in uses {
+        let (co, face_data) = (body.coedges.get(coedge)?, body.faces.get(face)?);
+        let surface = body.surfaces.get(face_data.surface)?;
+        let pcurve = body.curves2.get(co.pcurve?)?;
+        let uv = pcurve.eval(0.5 * (co.prange.0 + co.prange.1));
+        let outward = surface.normal(uv.x, uv.y)?.normalized()? * if face_data.flipped { -1.0 } else { 1.0 };
+        let travel = along * if co.forward != face_data.flipped { 1.0 } else { -1.0 };
+        let inward = outward.cross(travel);
+        let flat = |v: Vec3| v - along * v.dot(along);
+        let direction = flat(inward).normalized()?;
+        let material = flat(-outward).normalized()?;
+        let angle = direction.dot(around).atan2(direction.dot(reference));
+        let sense = if direction.cross(material).dot(along) >= 0.0 { 1.0 } else { -1.0 };
+        wedges.push((angle, sense, coedge));
+    }
+    wedges.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    let count = wedges.len();
+    let neighbour = |i: usize| if wedges[i].1 > 0.0 { (i + 1) % count } else { (i + count - 1) % count };
+    let mut taken = vec![false; count];
+    let mut pairs = Vec::with_capacity(count / 2);
+    for i in 0..count {
+        if taken[i] {
+            continue;
+        }
+        let j = neighbour(i);
+        if j == i || taken[j] || neighbour(j) != i || wedges[j].1 == wedges[i].1 {
+            return None;
+        }
+        taken[i] = true;
+        taken[j] = true;
+        pairs.push([wedges[i].2, wedges[j].2]);
+    }
+    Some(pairs)
+}
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn group_shells(body: &Body, selected: &[FaceId]) -> Vec<Vec<FaceId>> {
     let mut edge_to_faces: HashMap<EdgeId, Vec<FaceId>> = HashMap::new();

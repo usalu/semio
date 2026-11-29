@@ -327,10 +327,10 @@ fn export_outcome(func: &ComponentFunc, results: &[Val]) -> Result<Value, String
 fn define_imports(engine: &wasm::Engine, component: &Component, linker: &mut Linker<ReplayState>, answers: &Arc<Mutex<Answers>>) -> wasm::Result<()> {
     for (name, item) in component.component_type().imports(engine) {
         if name.starts_with("wasi:") { continue }
-        let ComponentItem::ComponentInstance(instance) = item else { continue };
+        let ComponentItem::ComponentInstance(instance) = item.ty else { continue };
         let mut scope = linker.instance(name)?;
         for (function, item) in instance.exports(engine) {
-            let ComponentItem::ComponentFunc(ty) = item else { continue };
+            let ComponentItem::ComponentFunc(ty) = item.ty else { continue };
             let answers = Arc::clone(answers);
             let function = function.to_owned();
             if ty.async_() {
@@ -374,7 +374,7 @@ pub async fn replay_guest_trace(component_bytes: &[u8], trace: &Value) -> Result
         let export = format!("{iface}.{function}");
         let fault = |kind: ReplayFaultKind, detail: String, reproduces_recording: bool| ReplayFault { call: seq, export: export.clone(), kind, detail, reproduces_recording };
         let scope = interfaces.get(iface).and_then(|name| instance.get_export_index(&mut store, None, name)).ok_or_else(|| fault(ReplayFaultKind::Refused, format!("the component exports no interface {iface}"), false))?;
-        let func_index = component.component_type().exports(&engine).find(|(name, _)| interfaces.get(iface).map(String::as_str) == Some(*name)).and_then(|(_, item)| if let ComponentItem::ComponentInstance(instance) = item { instance.exports(&engine).map(|(name, _)| name.to_owned()).find(|name| jco_name(name) == function) } else { None }).and_then(|name| instance.get_export_index(&mut store, Some(&scope), &name)).ok_or_else(|| fault(ReplayFaultKind::Refused, format!("interface {iface} exports no {function}"), false))?;
+        let func_index = component.component_type().exports(&engine).find(|(name, _)| interfaces.get(iface).map(String::as_str) == Some(*name)).and_then(|(_, item)| if let ComponentItem::ComponentInstance(instance) = item.ty { instance.exports(&engine).map(|(name, _)| name.to_owned()).find(|name| jco_name(name) == function) } else { None }).and_then(|name| instance.get_export_index(&mut store, Some(&scope), &name)).ok_or_else(|| fault(ReplayFaultKind::Refused, format!("interface {iface} exports no {function}"), false))?;
         let func = instance.get_func(&mut store, func_index).ok_or_else(|| fault(ReplayFaultKind::Refused, format!("{export} is not a function"), false))?;
         let ty = func.ty(&store);
         let args = call["args"].as_array().cloned().unwrap_or_default();

@@ -19,6 +19,9 @@ pub struct ShellChromeChildCursor {
     pub flag: bool,
     pub fault: bool,
     pub group_phase: u8,
+    pub navbar_controls: Vec<ShellNavbarControl>,
+    pub navbar_role_chip: Option<&'static str>,
+    pub utility_has_leading_neighbor: bool,
     pub shared_border_plan: HashMap<String, Vec<ChromeBorderPaint>>,
     pub shared_border_rects: HashMap<String, Rect>,
     pub shared_border_frames: Vec<ChromeBorderFrame>,
@@ -125,31 +128,34 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     }
 
     pub fn navbar_center_width(&self, atlas: &mut FontAtlas, theme: &Theme) -> f32 {
+        let (controls, role_chip) = self.navbar_center_controls(false);
         let title = self.docs.session.as_ref().map_or_else(|| SHELL_NAVBAR_SESSIONLESS_TITLE.to_string(), |session| shell_navbar_title(&session.app, &self.prefs.terminology_id, self.prefs.active_locale()));
         let logo = theme.gap_standard * SHELL_NAVBAR_LOGO_UI_SPACING;
         let mut logo_title = logo + theme.gap_standard + atlas.measure_text(&title, theme.font_size_body).0 + theme.padding_standard * 2.0;
-        if let Some(role) = self.docs.session.as_ref().map(|session| session.app.role) {
-            let label = shell_surface_role_chip_text(role, self.prefs.locale_id == "de");
+        if let Some(label) = role_chip {
             let item = ChromeGroupItem { control_id: "", icon_id: None, label: Some(label), active: false, disabled: false, kind: HitKind::Button };
-            logo_title += theme.gap_standard + retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(0.0);
+            logo_title += retained_chrome_group_item_width(atlas, theme, &item).unwrap_or(0.0);
+        }
+        logo_title + self.navbar_control_band_width(atlas, theme, &controls) + self.dock.chrome_tab_band_width(atlas, theme, PanelAnchor::TopMiddle)
+    }
+
+    /// 🧩 Composes the app controls in their paint order and the role label when the switcher is absent.
+    pub(super) fn navbar_center_controls(&self, mobile: bool) -> (Vec<ShellNavbarControl>, Option<&'static str>) {
+        let Some(session) = self.docs.session.as_ref() else { return (Vec::new(), None) };
+        let is_de = self.prefs.locale_id == "de";
+        let terminology = self.prefs.active_terminology();
+        let locale = self.prefs.active_locale();
+        let roles = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
+            .map(|entry| shell_role_controls(&entry.manifest.apps, &session.app, terminology, locale, &self.chrome.shortcut_table()))
+            .unwrap_or_default();
+        let role_chip = roles.is_empty().then(|| shell_surface_role_chip_text(session.app.role, is_de));
+        if mobile {
+            return (roles, role_chip);
         }
         let rows = if semio_renderer_wgpu_host_base::boot_locks().example_id.is_empty() { self.docs.session_example_rows(&self.plugins, &self.prefs) } else { Vec::new() };
-        let examples: Vec<ShellNavbarControl> = shell_example_control(&rows, matches!(&self.input.overlay_state, OverlayState::Dropdown(id) if id == "example"), self.prefs.locale_id == "de").into_iter().collect();
-        let modes = self.docs.session.as_ref().map(|session| shell_mode_controls(&session.app, session.view_state.active_mode_id.as_deref(), self.prefs.active_terminology(), self.prefs.active_locale())).unwrap_or_default();
-        let roles = self.docs
-            .session
-            .as_ref()
-            .and_then(|session| self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).map(|entry| shell_role_controls(&entry.manifest.apps, &session.app, self.prefs.active_terminology(), self.prefs.active_locale(), &self.chrome.shortcut_table())))
-            .unwrap_or_default();
-        let widths = [
-            logo_title,
-            self.navbar_control_band_width(atlas, theme, &examples),
-            self.navbar_control_band_width(atlas, theme, &modes),
-            self.navbar_control_band_width(atlas, theme, &roles),
-            self.dock.chrome_tab_band_width(atlas, theme, PanelAnchor::TopMiddle),
-        ];
-        let occupied = widths.into_iter().filter(|width| *width > 0.0).collect::<Vec<_>>();
-        occupied.iter().sum::<f32>() + theme.gap_standard * 2.0 * occupied.len().saturating_sub(1) as f32
+        let modes = shell_mode_controls(&session.app, session.view_state.active_mode_id.as_deref(), terminology, locale);
+        let example = shell_example_control(&rows, matches!(&self.input.overlay_state, OverlayState::Dropdown(id) if id == "example"), is_de);
+        (example.into_iter().chain(modes).chain(roles).collect(), role_chip)
     }
 
     pub fn navbar_chrome_layout(&self, atlas: &mut FontAtlas, theme: &Theme, width: f32) -> ShellNavbarChromeLayout {
@@ -157,7 +163,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let fullscreen_width = self.prefs.fullscreen_item_width(atlas, theme, &self.chrome);
         let top_right_width = self.dock.chrome_tab_band_width(atlas, theme, PanelAnchor::TopRight);
         let fullscreen_left = (width - theme.padding_standard - fullscreen_width).max(theme.padding_standard);
-        let trailing_right = fullscreen_left - if top_right_width > 0.0 { theme.gap_standard } else { 0.0 };
+        let trailing_right = fullscreen_left;
         let trailing_left = (trailing_right - top_right_width).max(0.0);
         let occupied = [ShellChromeBandSpan { left: 0.0, right: leading_right }, ShellChromeBandSpan { left: trailing_left, right: width }];
         ShellNavbarChromeLayout { center: shell_chrome_centered_band(width, &occupied, self.navbar_center_width(atlas, theme)), trailing_right }
@@ -381,6 +387,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         for (row_index, row) in rows.iter().enumerate() {
             let y = flowed_anchor_tab_row_y(anchor.flow().block, panel, row_index, rows.len(), row_h);
             let row_rect = Rect::new(panel.x + theme.gap_standard, y, (panel.w - theme.gap_standard * 2.0).max(0.0), row_h);
+            let Some(row_rect) = row_rect.intersection(panel) else { continue };
             let widths: Vec<f32> = row
                 .iter()
                 .map(|node| {
@@ -399,7 +406,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             let nest = dragging.then(|| self.dock.dock_tab_nest_target(row, atlas, theme, row_rect, offset, input.pointer_x, input.pointer_y)).flatten();
             let tint = |state: DropPlaceState| theme.accent.with_alpha(theme.accent.a * state.tint_alpha());
             if dragging {
-                draw.push_solid([panel.x, y, panel.w, row_h], tint(DropPlaceState::Available));
+                draw.push_solid([row_rect.x, row_rect.y, row_rect.w, row_rect.h], tint(DropPlaceState::Available));
             }
             draw.push_scissor(row_rect);
             let mut chips = Vec::with_capacity(row.len());
@@ -409,8 +416,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 let chip_w = widths[node_index];
                 let chip = Rect::new(x, y + (row_h - theme.control_height) * 0.5, chip_w, theme.control_height);
                 chips.push(DropRect::from_frame([chip.x, chip.y, chip.w, chip.h]));
+                x += chip_w + theme.gap_standard;
+                let Some(visible) = chip.intersection(row_rect) else { continue };
+                let glass = draw.push_glass([visible.x, visible.y, visible.w, visible.h], 0.0, theme.chip_glass(Level::Panel));
+                draw.begin_glass_content(glass);
                 if is_active {
-                    draw.push_rounded([chip.x, chip.y, chip.w, chip.h], theme.accent, theme.border_radius);
+                    draw.push_solid([chip.x, chip.y, chip.w, chip.h], theme.accent);
                 }
                 let fg = if is_active { theme.active_foreground } else { theme.text_muted };
                 let icon_id = if node.is_branch() && self.dock.dock_branch_collapsed(anchor, &node.id) { "chevron-right" } else { node.icon_id.as_str() };
@@ -419,17 +430,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 let label_x = chip.x + theme.padding_standard + PANEL_CHROME_ICON_TINY + theme.gap_standard;
                 note_chrome_label_span(&node.id, atlas, &node.label, label_x, chip.y + (chip.h + theme.font_size_small) * 0.5 - 1.0, (chip.x + chip.w - theme.padding_standard - PANEL_CHROME_GRIP_SIZE - theme.gap_standard - label_x).max(1.0), theme.font_size_small, fg, is_active);
                 chrome_icon(draw, icons, "grip-vertical", chip.x + chip.w - theme.padding_standard - PANEL_CHROME_GRIP_SIZE, chip.y + (chip.h - PANEL_CHROME_GRIP_SIZE) * 0.5, PANEL_CHROME_GRIP_SIZE, fg);
-                let left = chip.x.max(row_rect.x);
-                let top = chip.y.max(row_rect.y);
-                let right = (chip.x + chip.w).min(row_rect.x + row_rect.w);
-                let bottom = (chip.y + chip.h).min(row_rect.y + row_rect.h);
-                if right > left && bottom > top {
-                    let visible = Rect::new(left, top, right - left, bottom - top);
-                    note_chrome_group_item(&item);
-                    input.register_hit(HitTarget { rect: visible, event: None, control_id: Some(node.id.clone()), kind: HitKind::PanelTab, drag_axis: Some(DragAxis::Both), drag_data: None });
-                    self.chrome.chrome_build.register_element_rect(panel_tab_introduction_element_id(&node.id), visible);
-                }
-                x += chip_w + theme.gap_standard;
+                note_chrome_group_item(&item);
+                input.register_hit(HitTarget { rect: visible, event: None, control_id: Some(node.id.clone()), kind: HitKind::PanelTab, drag_axis: Some(DragAxis::Both), drag_data: None });
+                self.chrome.chrome_build.register_element_rect(panel_tab_introduction_element_id(&node.id), visible);
+                let edge_y = if anchor.flow().block.is_reversed() { visible.y } else { visible.y + visible.h - theme.stroke_hairline };
+                draw.push_solid([visible.x, edge_y, visible.w, theme.stroke_hairline], theme.border_normal);
+                draw.end_glass_content();
             }
             if dragging {
                 for (node_index, chip) in chips.iter().enumerate().filter(|(node_index, _)| row[*node_index].is_branch()) {
@@ -444,9 +450,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             draw.pop_scissor();
             paint_scroll_thumb(draw, input, theme, &scroll_id, row_rect, total_width, offset, false);
         }
-        let divider_y = flowed_anchor_tab_divider_y(anchor.flow().block, panel, rows.len() as f32 * row_h);
-        let divider_y = if anchor.flow().block.is_reversed() { divider_y } else { divider_y - theme.stroke_hairline };
-        draw.push_solid([panel.x, divider_y, panel.w, theme.stroke_hairline], theme.border_normal);
+
     }
 
     #[allow(clippy::too_many_arguments, reason = "one retained panel document opportunity forwards the host frame context")]
@@ -573,9 +577,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     cursor.phase = u16::MAX;
                     return false;
                 };
-                self.paint_anchor_tab_bar(anchor, panel_draw, atlas, icons, input, theme, panel);
-                let content = self.dock.anchor_content_rect(anchor, panel, theme);
-                panel_draw.push_scissor(content);
+                panel_draw.push_scissor(panel);
                 cursor.phase = 8;
             }
             8 => {
@@ -607,6 +609,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             }
             9 => {
                 panel_draw.pop_scissor();
+                if let Some(panel) = cursor.rect {
+                    self.paint_anchor_tab_bar(anchor, panel_draw, atlas, icons, input, theme, panel);
+                }
                 cursor.phase = 10;
             }
             10 => {
@@ -674,7 +679,6 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     return false;
                 };
                 panel_draw.push_solid([rect.x, rect.y, rect.w, rect.h], theme.panel);
-                self.paint_mobile_tab_bar(panel_draw, atlas, icons, input, theme, rect, &tabs);
                 cursor.phase = 2;
             }
             2 => {
@@ -716,7 +720,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 self.input.register_retained_body_hits(window.as_str(), content, input);
                 cursor.phase = 3;
             }
-            3 => return true,
+            3 => {
+                if let Some(rect) = cursor.rect {
+                    self.paint_mobile_tab_bar(panel_draw, atlas, icons, input, theme, rect, &tabs);
+                }
+                return true;
+            }
             _ => return false,
         }
         false
@@ -734,10 +743,14 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             if x + chip_w > panel.x + panel.w {
                 break;
             }
-            let chip = Rect::new(x, panel.y, chip_w, theme.control_height);
+            let chip = Rect::new(x, panel.y, chip_w, theme.control_height.min(panel.h));
+            if chip.h <= 0.0 { break; }
+            draw.push_scissor(chip);
+            let glass = draw.push_glass([chip.x, chip.y, chip.w, chip.h], 0.0, theme.chip_glass(Level::Panel));
+            draw.begin_glass_content(glass);
             let is_active = node.id == active;
             if is_active {
-                draw.push_rounded([chip.x, chip.y, chip.w, chip.h], theme.accent, theme.border_radius);
+                draw.push_solid([chip.x, chip.y, chip.w, chip.h], theme.accent);
             }
             let fg = if is_active { theme.active_foreground } else { theme.text_muted };
             chrome_icon(draw, icons, node.icon_id.as_str(), chip.x + theme.padding_standard, chip.y + (chip.h - CHROME_ICON_TINY) * 0.5, CHROME_ICON_TINY, fg);
@@ -747,9 +760,11 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             note_chrome_label_span(&control_id, atlas, &node.label, label_x, chip.y + (chip.h + theme.font_size_small) * 0.5 - 1.0, (chip.x + chip.w - theme.padding_standard - label_x).max(1.0), theme.font_size_small, fg, is_active);
             note_chrome_group_item(&ChromeGroupItem { control_id: &control_id, icon_id: None, label: Some(&node.label), active: is_active, disabled: false, kind: HitKind::PanelTab });
             input.register_hit(HitTarget { rect: chip, event: None, control_id: Some(control_id), kind: HitKind::PanelTab, drag_axis: None, drag_data: None });
+            draw.push_solid([chip.x, chip.y + chip.h - theme.stroke_hairline, chip.w, theme.stroke_hairline], theme.border_normal);
+            draw.end_glass_content();
+            draw.pop_scissor();
             x += chip_w + theme.gap_standard;
         }
-        draw.push_solid([panel.x, panel.y + theme.control_height - theme.stroke_hairline, panel.w, theme.stroke_hairline], theme.border_normal);
     }
 }
 

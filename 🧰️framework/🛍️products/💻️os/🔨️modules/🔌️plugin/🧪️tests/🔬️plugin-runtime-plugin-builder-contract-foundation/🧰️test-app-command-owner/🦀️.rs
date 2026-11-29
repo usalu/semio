@@ -1,0 +1,394 @@
+/// 🔬️ Items of support module 1 that came from included fixture files.
+//#region 🧰️TestAppCommandOwner
+/// 🚫️ No app-owned tool factory and no bounded proof row at all — the shape the three fail-closed
+/// laws (`unproved_command_fails_before_an_overrun_reducer_can_start`,
+/// `activated_tool_factory_keys_are_an_exact_bijection_with_migrated_declarations`,
+/// `ui_dispatch_backstop_rejects_every_non_migrated_action_and_command`) need: they assert that an
+/// UNPROVED verb is refused and that a non-migrated verb never reaches the live tool bus at all.
+#[doc(hidden)]
+pub const TEST_APP_TOOLS_NONE: u8 = 0;
+/// 🧰️ Owned factories plus the proof rows for the generated tool ids — the migrated fixture every
+/// behavioural law uses, paired with `migrated_contract_registry`.
+#[doc(hidden)]
+pub const TEST_APP_TOOLS_FULL: u8 = 2;
+
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_SCHEMA: &str = "semio.test.app-command.v1";
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_RAW_BYTES: usize = 65_536;
+/// 🪜️ Funds one turn of the qualified member ladder a `compositeEdit` of an existing child climbs.
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_WORK_UNITS_PER_STEP: u64 = 256;
+
+/// 🪪️ Every tool id `TestApp::command_id` can answer — the app's own dispatch surface. A verb
+/// missing here has no exact owner-qualified reducer and is refused with
+/// `interactive-job.missing-factory` before it reaches `handle`. The framework-reserved verbs
+/// (`setActiveUtility` included) are owned by `register_framework_reserved_factories` and never listed here.
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_TOOL_IDS: &[&str] = &[
+    "increment",
+    "setLabel",
+    "streamLabel",
+    "badView",
+    "select",
+    "navigate",
+    "noopMutation",
+    "viewNoScope",
+    "viewPartialScope",
+    "incrementViaCommand",
+    "watchdogOverrun",
+    "setLabelViaCommand",
+    "targetWindow",
+    "mode.increment",
+    "compositeEdit",
+    "probeChild",
+    "spawnCountTask",
+    "applyCountFromTask",
+];
+
+/// 🚚️ The store lanes each `TestApp` verb's reducer actually writes. `publish_typed_operation`
+/// refuses any emit that touches a lane its factory did not declare, and app construction refuses a
+/// lane whose store preparation authority the app does not install — so this table, the reducer and
+/// `build_*_store_one_item_preparation_factory` are one declaration in three places.
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+    ArtifactToolPublicationContract { tool_id: "increment", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Transient] },
+    ArtifactToolPublicationContract { tool_id: "setLabel", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "streamLabel", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "badView", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "select", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "navigate", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "noopMutation", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "viewNoScope", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "viewPartialScope", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "incrementViaCommand", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "watchdogOverrun", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "setLabelViaCommand", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "targetWindow", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "mode.increment", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "compositeEdit", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+    ArtifactToolPublicationContract { tool_id: "probeChild", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "spawnCountTask", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "applyCountFromTask", lanes: &[ArtifactToolPublicationLane::Artifact] },
+];
+
+#[doc(hidden)]
+pub fn test_app_command_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(TEST_APP_COMMAND_RAW_BYTES, 4, TEST_APP_COMMAND_WORK_UNITS_PER_STEP, TEST_APP_COMMAND_RAW_BYTES, 7_500, 1, 1)
+}
+
+/// 🧮️ Runs the app's OWN reducer against the roots this job retained — `TestApp::handle` and this
+/// route share `test_app_reduce` verbatim, so a migrated dispatch and a direct one cannot diverge.
+#[doc(hidden)]
+pub fn test_app_command_emit<const RETAINED: bool, const TOOLS: u8>(job: &TestAppCommandJob<RETAINED, TOOLS>) -> Result<Emit<TestMutation, TestConfigMutation, NoDraftMutation>, Fault> {
+    let command = job.command.as_deref().ok_or_else(|| Fault::from("test-app-command-consumed"))?;
+    let snapshot = job.snapshot.as_deref().ok_or_else(|| Fault::from("test-app-command-snapshot-retired"))?;
+    let config = job.config.as_deref().ok_or_else(|| Fault::from("test-app-command-config-retired"))?;
+    let history = job.history.as_deref().ok_or_else(|| Fault::from("test-app-command-history-retired"))?;
+    let children = job.context.as_ref().map_or(ChildContentView::EMPTY, |context| ChildContentView::clone(&context.children));
+    let doc = ArtifactView::with_children(snapshot, history, children);
+    let cfg = ConfigView { snapshot: config, window: job.context.as_ref().and_then(|context| context.window_config.as_ref()) };
+    test_app_reduce(command, &doc, &cfg)
+}
+
+pub struct TestAppCommandInputs {
+    pub controller_id:Option<String>,
+    pub tool_id:Option<String>,
+    pub schema_id:Option<String>,
+    pub window_config: Option<semio_plugin_window_config::WindowConfigSnapshot>,
+    pub interaction_state: Option<semio_framework_value::retirement::arc_custody::ArcLease<InteractionState>>,
+    pub interaction_hover: Option<semio_framework_value::retirement::arc_custody::ArcLease<InteractionHoverState>>,
+    pub instance_operation_owner: Option<semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>,
+    pub output_chunks: Option<ArtifactOutputChunks>,
+}
+
+impl TestAppCommandInputs {
+    /// 🧹️ The next original request input to retire, quoted as the typed retirement lane that owns it: `None` once every input is physically returned.
+    pub fn demands(&self) -> Result<Option<semio_framework_value::RetirementDemand>, semio_framework_value::ValueError> {
+        macro_rules! owned { ($field:ident) => { if self.$field.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.$field).map(Some); } }; }
+        owned!(controller_id);owned!(tool_id);owned!(schema_id);owned!(window_config);owned!(interaction_state);owned!(interaction_hover);owned!(instance_operation_owner);owned!(output_chunks);
+        Ok(None)
+    }
+
+    pub fn step(&mut self, active: &mut Option<Box<dyn store::ErasedSnapshotRetirement>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::retained_clone::RetainedCloneStep>, semio_framework_value::ValueError> {
+        macro_rules! owned { ($field:ident) => { if self.$field.is_some() { return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.$field, active, effect).result.map(Some); } }; }
+        owned!(controller_id);owned!(tool_id);owned!(schema_id);owned!(window_config);owned!(interaction_state);owned!(interaction_hover);owned!(instance_operation_owner);owned!(output_chunks);
+        Ok(None)
+    }
+}
+
+#[doc(hidden)]
+pub struct TestAppCommandJob<const RETAINED: bool, const TOOLS: u8> {
+    pub residual: Option<TestAppCommandInputs>,
+    pub rejected: Option<semio_plugin_decl_app::tool_contract::ArtifactToolCompletionRejection<TestApp<RETAINED, TOOLS>>>,
+    pub admitted: bool,
+    pub metadata: Option<AppOperationContext>,
+    pub command: Option<Box<TestCommand>>,
+    pub snapshot: Option<std::sync::Arc<TestSnapshot>>,
+    pub snapshot_read: Option<store::os_store::snapshot_read::SnapshotRead<TestSnapshot>>,
+    pub retirement: Option<Box<dyn store::ErasedSnapshotRetirement>>,
+    pub config: Option<std::sync::Arc<TestConfig>>,
+    pub history: Option<std::sync::Arc<HistoryView>>,
+    pub context: Option<ArtifactOwnedContextHandle<TestApp<RETAINED, TOOLS>>>,
+    pub completion: Option<ArtifactToolCompletion<TestApp<RETAINED, TOOLS>>>,
+    pub raw: Option<action_bus::RetainedToolWireInput>,
+    pub page: usize,
+    pub closing: bool,
+    pub ladder: Option<CompositeEditLadder>,
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> TestAppCommandJob<RETAINED, TOOLS> {
+    pub fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if let Some(raw) = self.raw.as_ref() {
+            return Ok(semio_framework_value::RetirementDemand { copy_bytes: raw.next_close_copy_byte_demand()?, capacity_bytes: raw.next_close_capacity_byte_demand(body)?, release_bytes: raw.next_close_release_byte_demand()?, depth: raw.next_close_depth_demand()? });
+        }
+        if let Some(ladder) = self.ladder.as_ref() { return ladder.close_demand(body); }
+        if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }
+        if self.command.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.command); }
+        if self.snapshot.is_some() { return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.snapshot); }
+        if self.config.is_some() { return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.config); }
+        if self.history.is_some() { return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.history); }
+        if self.completion.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.completion); }
+        if self.metadata.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.metadata); }
+        if self.context.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.context); }
+        if let Some(residual) = self.residual.as_ref() { return Ok(residual.demands()?.unwrap_or(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() })); }
+        if self.rejected.is_some() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "fixture retains original context until its issuing authority is installed")); }
+        if self.snapshot_read.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.snapshot_read); }
+        Ok(Default::default())
+    }
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> semio_framework_job::InteractiveJob for TestAppCommandJob<RETAINED, TOOLS> {
+    fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>, _return_claim: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'a> {
+            semio_framework_job::InteractiveJobStep::from_callback((move || -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::JobOutcomeBorrow;
+        if self.admitted {
+            return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
+        }
+        if self.rejected.is_some() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "test app retains its rejected original completion").into()); }
+        if cx.is_cancelled() {
+            return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into);
+        }
+        if cx.should_yield() {
+            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+        }
+        if self.raw.as_ref().is_some_and(|raw| self.page < raw.page_count()) {
+            self.page += 1;
+            return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+        }
+        cx.set_stage("test-command-ephemeral");
+        let command = self.command.as_deref().expect("exact worker command");
+        let context = self.context.as_ref().expect("exact worker context");
+        let mut qualified = None;
+        if let TestCommand::CompositeEdit { slot, child_id, child_value } = command {
+            if self.snapshot.as_deref().expect("exact worker snapshot").slot.iter().any(|child| child.child_id == *child_id) {
+                let operation = self.metadata.as_ref().expect("exact worker operation");
+                let ladder = self.ladder.get_or_insert_with(CompositeEditLadder::new);
+                match ladder.advance(&mut self.snapshot_read, &context.children, operation, CompositeEditTarget { slot, child_id, value: *child_value }, cx)? {
+                    Some(preparation) => qualified = Some(preparation),
+                    None => return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into),
+                }
+            }
+        }
+        if qualified.is_none() { cx.consume_fuel(1); }
+        let doc = ArtifactView::with_children(self.snapshot.as_deref().unwrap(), self.history.as_deref().unwrap(), ChildContentView::clone(&context.children));
+        let cfg = ConfigView { snapshot: self.config.as_deref().unwrap(), window: context.window_config.as_ref() };
+        let presence = context.presence_view().expect("captured worker presence authority");
+        let transient = TransientView { snapshot: context.transient.as_ref(), window: context.window_transient.as_ref() };
+        let ephemeral = ::semio_framework_async::poll::resolve_ready(TestApp::<RETAINED, TOOLS>::ephemeral(command, &doc, &cfg, &presence, &transient));
+        let emit = match qualified {
+            Some(preparation) => Ok(Emit { artifact_mutations: vec![test_composite_parent_mutation()], child_preparations: std::collections::VecDeque::from([preparation]), ..Default::default() }),
+            None => test_app_command_emit(self),
+        };
+        let completion = self.completion.as_ref().expect("exact test app command completion");
+        if let Err(original) = completion.complete(emit, ephemeral) {
+            self.rejected = Some(original);
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "test app original completion was rejected").into());
+        }
+        self.admitted = true;
+        JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into)
+    })())
+        }
+
+    fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
+        semio_plugin_testing_laws::artifact_app_laws::fixture_job_outcome(descriptor)
+    }
+
+    fn begin_close(&mut self) {
+        self.closing = true;
+    }
+
+    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::{InteractiveJobCloseStep,close_original_effect_step};
+        use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetirementPollExit as Exit};
+        if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
+        let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;
+        if self.raw.is_none() {
+            if let Some(ladder)=self.ladder.as_mut() {
+                let step=ladder.close_step(cx)?;
+                if ladder.terminal_is_empty(){self.ladder=None}
+                let progress=match step{InteractiveJobCloseStep::Complete{progress}|InteractiveJobCloseStep::Pending{progress}=>progress,other=>return Ok(other)};
+                return Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress}}else{InteractiveJobCloseStep::Pending{progress}});
+            }
+        }
+        if let Some(raw)=self.raw.as_mut() {
+            if !raw.terminal_is_empty(){return close_original_effect_step(cx,demand,|effect|{let result=(||->Result<RetainedCloneStep,Exit>{let step=raw.close_step(effect.grant())?;Exit::pay(effect,1)?;Ok(RetainedCloneStep::Progress(step.progress()))})();Exit::settle(effect,result)});}
+            return close_original_effect_step(cx,demand,|effect|{self.raw=None;let result=Exit::pay(effect,1).map(|()|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));Exit::settle(effect,result)});
+        }
+        let step=close_original_effect_step(cx,demand,|effect|{
+            let body=effect.grant().maximum_copy_bytes;
+            let result=(||->Result<RetainedCloneStep,Exit>{
+                if self.retirement.is_some(){Exit::resume(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement,body,effect))}
+                else if self.command.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.command,&mut self.retirement,effect).result?)}
+                else if self.snapshot.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_shared_lease(&mut self.snapshot,&mut self.retirement,effect).result?)}
+                else if self.config.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_shared_lease(&mut self.config,&mut self.retirement,effect).result?)}
+                else if self.history.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_shared_lease(&mut self.history,&mut self.retirement,effect).result?)}
+                else if self.completion.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.completion,&mut self.retirement,effect).result?)}
+                else if self.metadata.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.metadata,&mut self.retirement,effect).result?)}
+                else if self.context.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.context,&mut self.retirement,effect).result?)}
+                else if let Some(residual)=self.residual.as_mut(){match residual.step(&mut self.retirement,effect)?{Some(step)=>Ok(step),None=>{self.residual=None;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}}}
+                else if self.snapshot_read.is_some(){Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.snapshot_read,&mut self.retirement,effect).result?)}
+                else{Ok(RetainedCloneStep::Complete(Default::default()))}
+            })();
+            Exit::settle(effect,result)
+        })?;
+        Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})
+    }
+
+    fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(0)?.copy_bytes) }
+    fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(body)?.capacity_bytes) }
+    fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(0)?.release_bytes) }
+    fn next_close_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(0)?.depth) }
+
+    fn terminal_is_empty(&self) -> bool {
+        self.closing && self.rejected.is_none() && self.residual.is_none() && self.metadata.is_none() && self.retirement.is_none() && self.raw.is_none() && self.command.is_none() && self.snapshot_read.is_none() && self.snapshot.is_none() && self.config.is_none() && self.history.is_none() && self.context.is_none() && self.completion.is_none() && self.ladder.is_none()
+    }
+}
+
+#[doc(hidden)]
+pub struct TestAppCommandFactory<const RETAINED: bool, const TOOLS: u8> {
+    pub keys: Vec<ToolFactoryKey>,
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> TestAppCommandFactory<RETAINED, TOOLS> {
+    pub fn new(controller_id: &str) -> Self {
+        Self { keys: TEST_APP_COMMAND_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> ToolJobFactory for TestAppCommandFactory<RETAINED, TOOLS> {
+    type Payload = TestAppCommandJob<RETAINED, TOOLS>;
+    type Job = TestAppCommandJob<RETAINED, TOOLS>;
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+    fn payload_schema_id(&self) -> &str {
+        TEST_APP_COMMAND_SCHEMA
+    }
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+    fn execution_contract(&self) -> ToolExecutionContract {
+        test_app_command_contract()
+    }
+    fn admission_demands(&self,_operation:&semio_framework_job::Operation,payload:&Self::Payload,input:Option<&semio_framework_action_bus::RetainedToolWireInput>,checkpoint:Option<&semio_framework_action_bus::RetainedToolWireInput>)->Result<semio_framework::action_bus::ToolJobAdmissionDemand,semio_framework_value::ValueError>{if checkpoint.is_some()||(input.is_some()&&payload.raw.is_some()){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original typed job refuses a replacement wire owner or restart checkpoint"));}Ok(semio_framework::action_bus::ToolJobAdmissionDemand::reused_job())}
+fn admit_job(&mut self,context:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,operation:&semio_framework_job::Operation,payload:&mut Option<Box<Self::Payload>>,input:&mut Option<semio_framework_action_bus::RetainedToolWireInput>,checkpoint:&mut Option<semio_framework_action_bus::RetainedToolWireInput>,output:&mut Option<Box<Self::Job>>)->Result<semio_framework_job::OriginalConstructionStatus,semio_framework_job::OriginalTurnFailure>{let demand=self.admission_demands(operation,payload.as_deref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original typed job payload is absent"))?,input.as_ref(),checkpoint.as_ref())?;semio_framework::action_bus::admit_original_tool_job_controlled(context,admission,operation,payload,input,checkpoint,output,demand,|_,payload,input,_|{if input.is_some(){payload.as_mut().expect("retained original job").raw=input.take();}let job=payload.take().expect("admitted same original job");Ok((job,semio_framework_job::RetainedCloneProgress{copied_items:1,..Default::default()}))})}
+
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> ArtifactOwnedToolJobFactory for TestAppCommandFactory<RETAINED, TOOLS> {
+    type Owner = TestApp<RETAINED, TOOLS>;
+    const TOOL_IDS: &'static [&'static str] = TEST_APP_COMMAND_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = TEST_APP_COMMAND_PUBLICATION_CONTRACTS;
+}
+
+//#endregion 🧰️TestAppCommandOwner
+
+#[doc(hidden)]
+pub const TEST_RESTART_TOOL: &str = "applyCountFromTask";
+#[doc(hidden)]
+pub const TEST_RESTART_SCHEMA: &str = "semio.test.restart-command.v1";
+
+#[doc(hidden)]
+pub fn test_restart_proofs<const RETAINED: bool, const TOOLS: u8>() -> Vec<ArtifactBoundedFirstStepProof> {
+    if RETAINED {
+        return vec![
+            ArtifactBoundedFirstStepProof::new::<TestApp<RETAINED, TOOLS>>(file!(), TestApp::<RETAINED, TOOLS>::APP_ID, "TestRestartFactory", TEST_RESTART_TOOL, TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA, ToolExecutionContract::resumable(4_096, 4, 1, 4_096, 7_500, 1, 1))
+                .with_factory_type::<TestApp<RETAINED, TOOLS>, TestRestartFactory<RETAINED, TOOLS>>(),
+        ];
+    }
+    if TOOLS != TEST_APP_TOOLS_FULL {
+        return Vec::new();
+    }
+    <TestCommand as ::protocol::OpBinary>::TOOL_JOB_IDS
+        .iter()
+        .map(|tool_id| {
+            ArtifactBoundedFirstStepProof::new::<TestApp<RETAINED, TOOLS>>(file!(), TestApp::<RETAINED, TOOLS>::APP_ID, "TestAppCommandFactory", tool_id, TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA, test_app_command_contract())
+                .with_factory_type::<TestApp<RETAINED, TOOLS>, TestAppCommandFactory<RETAINED, TOOLS>>()
+        })
+        .collect()
+}
+
+#[doc(hidden)]
+pub fn test_restart_register<const RETAINED: bool, const TOOLS: u8>(registry: &mut ArtifactToolFactoryRegistry<'_, TestApp<RETAINED, TOOLS>>) -> Result<(), Fault> {
+    if RETAINED {
+        return registry.register(TestRestartFactory::<RETAINED, TOOLS> { keys: vec![ToolFactoryKey::new(registry.controller_id(), TEST_RESTART_TOOL)] });
+    }
+    if TOOLS == TEST_APP_TOOLS_NONE {
+        return Ok(());
+    }
+    registry.register(TestAppCommandFactory::<RETAINED, TOOLS>::new(registry.controller_id()))
+}
+
+#[doc(hidden)]
+pub fn test_restart_build<const RETAINED:bool,const TOOLS:u8>(request:&mut Option<ArtifactOwnedToolJobRequest<TestApp<RETAINED,TOOLS>>>,output:&mut Option<semio_framework::ErasedToolJob>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{let original=request.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original fixture request absent"))?;if RETAINED{assert!(matches!(original.command.as_ref(),TestCommand::ApplyCountFromTask{..}));assert!(original.snapshot.label.is_empty());}else if TOOLS==TEST_APP_TOOLS_NONE||!TEST_APP_COMMAND_TOOL_IDS.contains(&original.tool_id.as_str()){return Ok(false)}test_app_command_job(request,output,construction,cx)}
+
+/// 🧵️ Builds the job on its OWN synchronous frame — every real editor's
+/// `ArtifactEditor::build_tool_job` is sync for the same bounded-stack reason.
+#[doc(hidden)]
+#[inline(never)]
+pub fn test_app_command_job<const RETAINED:bool,const TOOLS:u8>(request:&mut Option<ArtifactOwnedToolJobRequest<TestApp<RETAINED,TOOLS>>>,output:&mut Option<semio_framework::ErasedToolJob>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{crate::job_close_fixture::admit_fixture_tool_job(request,output,construction,cx,|request|{
+    let mut request = request.into_inputs();
+    let job = TestAppCommandJob {
+        rejected: None,
+        admitted: false,
+        residual: Some(TestAppCommandInputs { controller_id:Some(request.controller_id),tool_id:Some(request.tool_id),schema_id:Some(request.payload_schema_id), window_config: request.window_config, interaction_state: Some(semio_framework_value::retirement::arc_custody::ArcLease::new(request.interaction_state)), interaction_hover: Some(semio_framework_value::retirement::arc_custody::ArcLease::new(request.interaction_hover)), instance_operation_owner: Some(request.instance_operation_owner), output_chunks: Some(request.output_chunks) }),
+        metadata: Some(AppOperationContext { app_instance_id: request.app_instance_id, parent_document_id: request.parent_document_id, operation_id: request.operation.operation.0, generation: request.operation.generation.0, canonical_base_revision: request.canonical_base_revision, retained: request.retained, authoring_seed: request.authoring_seed }),
+        command: Some(request.command.into_box()),
+        snapshot: Some(request.snapshot),
+        snapshot_read: Some(request.snapshot_read),
+        retirement: None,
+        config: Some(request.config),
+        history: Some(request.history),
+        context: Some(request.context),
+        completion: Some(request.completion),
+        raw: request.input.take(),
+        page: 0,
+        closing: false,
+        ladder: None,
+    };
+
+job})}
+
+#[doc(hidden)]
+pub struct TestRestartFactory<const RETAINED: bool, const TOOLS: u8> { pub keys: Vec<ToolFactoryKey> }
+
+impl<const RETAINED: bool, const TOOLS: u8> ToolJobFactory for TestRestartFactory<RETAINED, TOOLS> {
+    type Payload = TestAppCommandJob<RETAINED, TOOLS>;
+    type Job = TestAppCommandJob<RETAINED, TOOLS>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { TEST_RESTART_SCHEMA }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { ToolExecutionContract::resumable(4_096, 4, 1, 4_096, 7_500, 1, 1) }
+    fn admission_demands(&self,_operation:&semio_framework_job::Operation,payload:&Self::Payload,input:Option<&semio_framework_action_bus::RetainedToolWireInput>,checkpoint:Option<&semio_framework_action_bus::RetainedToolWireInput>)->Result<semio_framework::action_bus::ToolJobAdmissionDemand,semio_framework_value::ValueError>{if checkpoint.is_some()||(input.is_some()&&payload.raw.is_some()){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original typed job refuses a replacement wire owner or restart checkpoint"));}Ok(semio_framework::action_bus::ToolJobAdmissionDemand::reused_job())}
+fn admit_job(&mut self,context:&mut semio_framework_job::StepContext<'_>,admission:&mut semio_framework_job::OriginalConstructionAdmission,operation:&semio_framework_job::Operation,payload:&mut Option<Box<Self::Payload>>,input:&mut Option<semio_framework_action_bus::RetainedToolWireInput>,checkpoint:&mut Option<semio_framework_action_bus::RetainedToolWireInput>,output:&mut Option<Box<Self::Job>>)->Result<semio_framework_job::OriginalConstructionStatus,semio_framework_job::OriginalTurnFailure>{let demand=self.admission_demands(operation,payload.as_deref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original typed job payload is absent"))?,input.as_ref(),checkpoint.as_ref())?;semio_framework::action_bus::admit_original_tool_job_controlled(context,admission,operation,payload,input,checkpoint,output,demand,|_,payload,input,_|{if input.is_some(){payload.as_mut().expect("retained original job").raw=input.take();}let job=payload.take().expect("admitted same original job");Ok((job,semio_framework_job::RetainedCloneProgress{copied_items:1,..Default::default()}))})}
+
+}
+
+impl<const RETAINED: bool, const TOOLS: u8> ArtifactOwnedToolJobFactory for TestRestartFactory<RETAINED, TOOLS> {
+    type Owner = TestApp<RETAINED, TOOLS>;
+    const TOOL_IDS: &'static [&'static str] = &[TEST_RESTART_TOOL];
+    const DOCUMENT_SCHEMA: &'static str = TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: TEST_RESTART_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact] }];
+}

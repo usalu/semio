@@ -62,7 +62,7 @@ pub(super) fn admit_cad_snapshot(snapshot: &CadSnapshot) -> Result<usize, String
     Ok(retained_bytes)
 }
 
-fn admit_cad_artifact_mutation(mutation: &CadMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
+pub(super) fn admit_cad_artifact_mutation(mutation: &CadMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     let retained_bytes = semio_framework_pack_json::to_json_string(mutation).len();
     if retained_bytes > CAD_ARTIFACT_STORE_MAXIMUM_BYTES {
         return Err("CAD Artifact mutation exceeds its fixed retained byte envelope".into());
@@ -70,7 +70,7 @@ fn admit_cad_artifact_mutation(mutation: &CadMutation) -> Result<store::os_store
     Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_leaf(mutation, retained_bytes))
 }
 
-fn prepare_cad_artifact(base: &CadSnapshot, mutation: &CadMutation) -> Result<(CadSnapshot, Vec<CadMutation>), semio_framework_value::ValueError> {
+pub(super) fn prepare_cad_artifact(base: &CadSnapshot, mutation: &CadMutation) -> Result<(CadSnapshot, Vec<CadMutation>), semio_framework_value::ValueError> {
     admit_cad_snapshot(base).map_err(cad_refusal)?;
     admit_cad_artifact_mutation(mutation).map_err(cad_refusal)?;
     let inverse = <CadMutation as protocol::ColdMutation<CadSnapshot>>::inverse(mutation, base)?;

@@ -380,12 +380,17 @@ pub async fn decode_app_frame(bytes: &[u8]) -> Result<AppFrame, protocol::Protoc
 
 /// 📤️ Atomic bounded frame encoding into caller-admitted storage; failure never modifies output.
 pub fn encode_local_interaction_query_frame_into(reply: &protocol::LocalInteractionQueryReply, out: &mut Vec<u8>) -> Result<(), &'static str> {
-    let length = protocol::local_interaction_query_reply_encoded_len(reply)?;
+    encode_local_interaction_query_frame_ref_into(reply.into(), out)
+}
+
+/// 📤️ The same frame straight from a borrowed reply, so a page's bytes are copied once, into the admitted frame.
+pub fn encode_local_interaction_query_frame_ref_into(reply: protocol::LocalInteractionQueryReplyRef<'_>, out: &mut Vec<u8>) -> Result<(), &'static str> {
+    let length = protocol::local_interaction_query_reply_ref_encoded_len(reply)?;
     let prefix = 1 + ((usize::BITS - length.leading_zeros()).max(1) as usize).div_ceil(7);
     if out.capacity() - out.len() < prefix + length {
         return Err("local-interaction.frame-not-admitted");
     }
     out.push(23);
     protocol::write_varint_u64(out, length as u64);
-    protocol::encode_local_interaction_query_reply_into(reply, out)
+    protocol::encode_local_interaction_query_reply_ref_into(reply, out)
 }

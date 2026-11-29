@@ -121,12 +121,14 @@ pub fn render_body(
     transient: &Wfc2dTransient,
     tool_run: Option<&semio_plugin::ToolRunView>,
     revision: Option<[u8;32]>,
-    locale: semio_ui_locale::Locale,
+    view: &semio_plugin::ViewModel,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let locale = view.locale;
     let empty = Wfc2dTransient::default();
     let transient = if crate::editor::wfc2d::transient::source_matches(&transient.source_revision, revision.as_ref()) { transient } else { &empty };
     let tool_run = tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision));
     match body_key {
+        artifact_panel::WFC_2D_BODY_ARTIFACT => artifact_panel::render(document, view).map(semio_plugin::built_to_component_tree),
         graph::WFC_GRAPH_BODY => {
             let camera = graph::GraphCamera { x: config.camera_x, y: config.camera_y, zoom: config.camera_zoom };
             graph::render(&Wfc2dGraphView(document), camera, &[], locale).map(semio_plugin::built_to_component_tree)
@@ -269,7 +271,9 @@ impl ArtifactEditor for Wfc2dEditor {
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
  Ok((||{
         let ordered = doc.snapshot.slots.iter().map(|slot| TopologyNode { id: slot.id.clone(), granularity: "slot".into(), parent: None }).collect();
-        protocol::InteractionTopology { domains: [("slot".to_string(), protocol::DomainTopology { ordered })].into_iter().collect() }
+        let mut topology = protocol::InteractionTopology { domains: [("slot".to_string(), protocol::DomainTopology { ordered })].into_iter().collect() };
+        topology.domains.extend(artifact_panel::interaction_topology(doc.snapshot).domains);
+        topology
     
 })())
 }
@@ -397,7 +401,7 @@ impl ArtifactEditor for Wfc2dEditor {
     /// Every host request goes through `render_with_request_context` below, which does carry the
     /// lane; this exists for callers that have no request context to offer.
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc.snapshot, cfg.snapshot, &Wfc2dTransient::default(), None, None, view_state.locale)
+        render_body(body_key, doc.snapshot, cfg.snapshot, &Wfc2dTransient::default(), None, None, view_state)
     }
 
     /// 🫧️ The HOST-FACING render: the framework hands the app-local transient store in here, so this
@@ -415,7 +419,7 @@ impl ArtifactEditor for Wfc2dEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_with_transient(body_key, doc, cfg, transient, view_state.locale)
+        render_with_transient(body_key, doc, cfg, transient, view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -431,8 +435,8 @@ pub fn render_with_transient(
     doc: &ArtifactView<'_, Wfc2dSnapshot>,
     cfg: &ConfigView<'_, Wfc2dConfig>,
     transient: &semio_plugin::TransientView<'_, Wfc2dTransient>,
-    locale: semio_ui_locale::Locale,
+    view: &semio_plugin::ViewModel,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), locale)
+    render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view)
 }
 //#endregion 🔖️Editor

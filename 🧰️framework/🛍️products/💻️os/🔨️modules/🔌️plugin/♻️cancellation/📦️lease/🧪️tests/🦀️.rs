@@ -85,6 +85,22 @@ fn original_blocked_token_reselects_a_live_alias(){
  let mut parts=CancellationLeaseParts::unpublished(None,[Some(parent.clone()),None,None],[None,None,None,None],None);
  let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:128};
  close(full,|effect|parts.close_step(canonical,&parent,effect)).0.result.unwrap();parts.token_witness[0]=TokenWitness::Close;
- let quote=parts.retirement_work_demand(full.maximum_copy_bytes).unwrap();let blocked=close(full,|effect|parts.close_step(canonical,&parent,effect)).0;assert!(blocked.work<=u128::from(quote));assert_eq!(blocked.work,2);blocked.result.unwrap();assert!(matches!(parts.token_witness[0],TokenWitness::Select));
+ let quote=parts.retirement_work_demand(full.maximum_copy_bytes).unwrap();let blocked=close(full,|effect|parts.close_step(canonical,&parent,effect)).0;assert!(blocked.work<=u128::from(quote));assert_eq!(blocked.work,1);assert_eq!(blocked.result.unwrap().progress(),Default::default());assert!(matches!(parts.token_witness[0],TokenWitness::Select));
  for _ in 0..1000{if parts.terminal_is_empty(){break}close(full,|effect|parts.close_step(canonical,&parent,effect)).0.result.unwrap();}assert!(parts.terminal_is_empty());drop(parts);drop(parent);finish(open);
+}
+
+#[test]
+fn acknowledged_keyed_lease_closes_after_a_late_registry_alias_returns(){
+ let mut open=open();let lease=begin(&mut open,&original_key(5),true);let canonical=open.issuer.handle().unwrap();
+ let registry=(lease.cancel_token().clone(),lease.publication_claim().clone());let claim=ManuallyDrop::new(lease.publication_claim().clone());
+ let mut cursor=ToolCancellationLeaseRetirement::new(lease);
+ let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:128};
+ let mut quiet=0;
+ for _ in 0..256{let progress=close(full,|effect|cursor.close_step(canonical,effect)).0.result.unwrap().progress();quiet=if progress==Default::default(){quiet+1}else{0};if quiet==8{break}}
+ assert_eq!(quiet,8,"a close blocked on a live alias must settle into empty progress");
+ assert!(claim.is_finished()&&!cursor.terminal_is_empty());
+ for _ in 0..64{assert_eq!(close(full,|effect|cursor.close_step(canonical,effect)).0.result.unwrap().progress(),Default::default());}
+ drop(registry);
+ close_original(&mut cursor,canonical);assert!(cursor.terminal_is_empty());
+ drop(ManuallyDrop::into_inner(claim));assert_eq!(canonical.active.load(std::sync::atomic::Ordering::Acquire),0);finish(open);
 }

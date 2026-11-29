@@ -9,7 +9,7 @@ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::cut::{cut_regions, Cut};
 use crate::standards::v1::subsets::any::schema::inferences::view_linework::filters::{category_of_family, phase_of};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame;
-use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, mean_depth, pieces, silhouette_edges, Facing, Tri};
+use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, joined, mean_depth, pieces, silhouette_edges, Facing, Tri, MIN_STROKE};
 use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
 use crate::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanLinework, PlanStyle, PlanVertex, Sheet};
@@ -84,7 +84,7 @@ fn stroke(sheet: &mut Sheet, element: &str, style: PlanStyle, a: [f64; 2], b: [f
         Some(rect) => clip_segment(a, b, rect),
         None => Some((a, b)),
     };
-    if let Some((a, b)) = segment {
+    if let Some((a, b)) = segment.filter(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1]) >= MIN_STROKE) {
         sheet.polyline(element, PlanKind::Edge, style, false, vertices(&[a, b]));
     }
 }
@@ -122,7 +122,7 @@ pub fn vertical_view(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &I
     }
     let edges_of = if view.detail == DetailLevel::Coarse { silhouette_edges } else { feature_edges };
     let edges: Vec<_> = seen.iter().flat_map(|body| edges_of(body, &frame, view.depth)).collect();
-    for piece in pieces(&edges, &seen, &closing) {
+    for piece in joined(pieces(&edges, &seen, &closing), MIN_STROKE) {
         if piece.visible {
             stroke(&mut sheet, &piece.element, PlanStyle::Projection, piece.a, piece.b, crop);
         } else if view.detail == DetailLevel::Fine {

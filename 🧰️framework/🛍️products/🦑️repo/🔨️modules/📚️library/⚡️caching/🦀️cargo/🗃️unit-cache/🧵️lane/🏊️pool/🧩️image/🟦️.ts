@@ -76,7 +76,7 @@ export async function reclaimLeakedLaneImagesV1(root:string,ports:LaneImagePorts
  if(ports===undefined||!ports.rule.enabled)return Object.freeze({retired:Object.freeze([]),removed:Object.freeze([])});
  const locks=join(root,layout.locks);
  return reclaimLeakedNativeImageShardsV1({directory:ports.directory,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock,pathOf:laneImagePathV1,mounted:world.mounted,guard:async shard=>{
-  if(UNIT_CACHE_POLICY_V1.pool.reserved.includes(shard.key))return undefined;
+  if(shard.key===null||UNIT_CACHE_POLICY_V1.pool.reserved.includes(shard.key))return undefined;
   const claim=tryClaimV1(locks,"lane-"+shard.key);if(!claim)return undefined;
   if(laneLiveV1(lanePathsV1(root,shard.key),nowMs)||ports.holders!==undefined&&await ports.holders(shard)>0){claim.release();return undefined;}
   return()=>claim.release();

@@ -15,6 +15,7 @@
 
 use crate::editor::wfc3d::config::{wfc3d_active_tile_id, Wfc3dConfig, Wfc3dConfigMutation};
 use crate::editor::wfc3d::modes::edit;
+use crate::editor::wfc3d::panels::artifact as artifact_panel;
 use crate::editor::wfc3d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc3d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc3d::transient::{Wfc3dTransient, Wfc3dTransientMutation};
@@ -82,6 +83,10 @@ fn wfc3d_action(id: &'static str, en: &'static str, de: &'static str, kind: Acti
     ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), kind)
 }
 
+fn wfc3d_command(id: &'static str, en: &'static str, de: &'static str, kind: ActionKind) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", kind)
+}
+
 /// 🀄️ The tile, rule and pane-state verbs the graph window does not own. `TOOL_JOB_IDS ∩
 /// migrated` must EQUAL the proof rows exactly, so every retained id is declared here or on a
 /// window kind — one missing row boots the app with `interactive-job.catalog-incomplete`.
@@ -95,7 +100,7 @@ fn wfc3d_action(id: &'static str, en: &'static str, de: &'static str, kind: Acti
 /// shell drops an action no window kind declares, so without this domain every pointer move
 /// over the graph canvas was refused `undeclared-action`.
 pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
-    Editor::builder(WFC3D_DIALECT)
+    let builder = Editor::builder(WFC3D_DIALECT)
         .document(["semio", "wfc", "3d"])
         .artifact_kind(crate::artifact_kind())
         .icon_id("network")
@@ -104,8 +109,12 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .tool(fill::definition())
         .mode_tools(edit::WFC_3D_EDIT_MODE_ID, vec![::semio_framework_async::poll::resolve_ready(ToolRef::new(fill::TOOL_ID))])
         .window_kind_def(graph::definition())
-        .window_kind_def(preview::definition())
+        .window_kind_def(preview::definition());
+    let builder = graph::commands().into_iter().fold(builder, |builder, command| builder.command(command));
+    builder
         .default_layout(edit::layout())
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction())
         .window_kind_actions(preview::WFC_3D_PREVIEW_WINDOW, vec![wfc3d_action("solve", "Solve", "Lösen", ActionKind::Mutation)])
         .interaction(InteractionDefinition {
             id: WFC_3D_INTERACTION_GRAPH.into(),
@@ -116,10 +125,10 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
             selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
         })
         .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_GRAPH)])
-        .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+        .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_destructive("delete-slot")
-        .action_args("setActiveExample", vec![
+        .command_args("setActiveExample", vec![
             ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                 ActionArgOption::new(crate::examples::two_room_corridor::ID, crate::examples::two_room_corridor::label()),
                 ActionArgOption::new(crate::examples::wall_roof_facade_strip::ID, crate::examples::wall_roof_facade_strip::label()),
@@ -133,13 +142,13 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job("nodeGraphEdit", semio_framework::InteractiveJobClassification::Migrated)
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(WFC_3D_NODE_GRAPH_VIEWPORT, LocalizedLabel::native("Graph Viewport", "Graph-Ansicht"), ActionKind::View) })
         .action_interactive_job(WFC_3D_NODE_GRAPH_VIEWPORT, semio_framework::InteractiveJobClassification::Migrated)
-        .action_with(wfc3d_action("create-tile", "Create Tile", "Kachel erstellen", ActionKind::Mutation))
-        .action_with(wfc3d_action("delete-tile", "Delete Tile", "Kachel löschen", ActionKind::Mutation))
+        .command(wfc3d_command("create-tile", "Create Tile", "Kachel erstellen", ActionKind::Mutation))
+        .command(wfc3d_command("delete-tile", "Delete Tile", "Kachel löschen", ActionKind::Mutation))
         .action_destructive("delete-tile")
-        .action_with(wfc3d_action("change-tile-weight", "Change Tile Weight", "Kachelgewicht ändern", ActionKind::Mutation))
-        .action_with(wfc3d_action("change-tile-media", "Reset Tile Media", "Kachelmedium zurücksetzen", ActionKind::Mutation))
-        .action_with(wfc3d_action("create-rule", "Create Rule", "Regel erstellen", ActionKind::Mutation))
-        .action_with(wfc3d_action("delete-rule", "Delete Rule", "Regel löschen", ActionKind::Mutation))
+        .command(wfc3d_command("change-tile-weight", "Change Tile Weight", "Kachelgewicht ändern", ActionKind::Mutation))
+        .command(wfc3d_command("change-tile-media", "Reset Tile Media", "Kachelmedium zurücksetzen", ActionKind::Mutation))
+        .command(wfc3d_command("create-rule", "Create Rule", "Regel erstellen", ActionKind::Mutation))
+        .command(wfc3d_command("delete-rule", "Delete Rule", "Regel löschen", ActionKind::Mutation))
         .action_destructive("delete-rule")
         .action_with(wfc3d_action("change-camera", "Change Camera", "Kamera ändern", ActionKind::View))
         .action_with(wfc3d_action("change-active-tile", "Arm Tile", "Kachel aktivieren", ActionKind::View))
@@ -154,24 +163,24 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job("solve", semio_framework::InteractiveJobClassification::Migrated)
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(fill::COMMIT_FILL_ACTION_ID, LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), ActionKind::Mutation) })
         .action_interactive_job(fill::COMMIT_FILL_ACTION_ID, semio_framework::InteractiveJobClassification::Migrated)
-        .action_args("create-tile", vec![
+        .command_args("create-tile", vec![
             ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
             ActionArgDef::text("label", LocalizedLabel::native("Label", "Bezeichnung")),
             ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).required().default_value(&1.0),
         ])
-        .action_args("delete-tile", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()])
-        .action_args("change-tile-weight", vec![
+        .command_args("delete-tile", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()])
+        .command_args("change-tile-weight", vec![
             ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required(),
             ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).required().default_value(&1.0),
         ])
-        .action_args("change-tile-media", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
-        .action_args("create-rule", vec![
+        .command_args("change-tile-media", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
+        .command_args("create-rule", vec![
             ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
             ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A", "Kachel A")).required(),
             ActionArgDef::text("tileBId", LocalizedLabel::native("Tile B", "Kachel B")).required(),
             ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
         ])
-        .action_args("delete-rule", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()])
+        .command_args("delete-rule", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()])
         .action_args("change-active-tile", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
         .default_layout(edit::layout())
         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed, slots and rules always produce the same assignment.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert mit denselben Slots und Regeln ergibt immer dieselbe Belegung."))

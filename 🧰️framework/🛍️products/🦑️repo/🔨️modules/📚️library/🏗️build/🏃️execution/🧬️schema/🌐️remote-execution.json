@@ -138,6 +138,11 @@
         "defaultInstance",
         "loadExpireSeconds",
         "refusalCooldownSeconds",
+        "refusalMaximumSeconds",
+        "refusalFactor",
+        "replicaWaitSeconds",
+        "refusalRevalidateSeconds",
+        "refusalScopes",
         "keepAliveSeconds",
         "cancelGraceSeconds",
         "stuckSeconds",
@@ -234,9 +239,79 @@
           "maximum": 3600
         },
         "refusalCooldownSeconds": {
+          "description": "The first cool-down of a worker after a refusal for one cause; every further refusal for the same cause in a row multiplies it by refusalFactor up to refusalMaximumSeconds.",
           "type": "integer",
           "minimum": 1,
           "maximum": 3600
+        },
+        "refusalMaximumSeconds": {
+          "description": "The cap of the exponential cool-down of one cause.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "refusalFactor": {
+          "description": "How much longer each refusal for the same cause in a row cools a worker down.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "replicaWaitSeconds": {
+          "description": "How long one request waits for a worker whose replica was behind or whose copy of the input differed before it asks that worker again; a worker is never cooled down for it.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "refusalRevalidateSeconds": {
+          "description": "The age at which a cool-down of a worker is judged again by a fresh load report of its machine (the report period): a report that says the machine admits work ends the cool-downs that are at least this old, so the refusing flag follows the present and no cool-down outlives the report period of a machine that has room.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "refusalScopes": {
+          "description": "What a refusal cause cools down: the request (only this request avoids the worker for replicaWaitSeconds), the class (requests that need at least as much memory as the refused one) or the worker (every request).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "memory",
+            "swap",
+            "swap-activity",
+            "pressure-critical",
+            "pressure-warn",
+            "files",
+            "attaches",
+            "load",
+            "queue-order",
+            "ramp",
+            "quiet-limit",
+            "slots",
+            "disk",
+            "not-ready",
+            "draining",
+            "warden-cancelled",
+            "replica-behind",
+            "input-differs"
+          ],
+          "properties": {
+            "memory": {"$ref": "#/definitions/RefusalScope"},
+            "swap": {"$ref": "#/definitions/RefusalScope"},
+            "swap-activity": {"$ref": "#/definitions/RefusalScope"},
+            "pressure-critical": {"$ref": "#/definitions/RefusalScope"},
+            "pressure-warn": {"$ref": "#/definitions/RefusalScope"},
+            "files": {"$ref": "#/definitions/RefusalScope"},
+            "attaches": {"$ref": "#/definitions/RefusalScope"},
+            "load": {"$ref": "#/definitions/RefusalScope"},
+            "queue-order": {"$ref": "#/definitions/RefusalScope"},
+            "ramp": {"$ref": "#/definitions/RefusalScope"},
+            "quiet-limit": {"$ref": "#/definitions/RefusalScope"},
+            "slots": {"$ref": "#/definitions/RefusalScope"},
+            "disk": {"$ref": "#/definitions/RefusalScope"},
+            "not-ready": {"$ref": "#/definitions/RefusalScope"},
+            "draining": {"$ref": "#/definitions/RefusalScope"},
+            "warden-cancelled": {"$ref": "#/definitions/RefusalScope"},
+            "replica-behind": {"$ref": "#/definitions/RefusalScope"},
+            "input-differs": {"$ref": "#/definitions/RefusalScope"}
+          }
         },
         "keepAliveSeconds": {
           "description": "How often an execution stream repeats its operation while nothing changed, so a client can tell a silent server from a patient one.",
@@ -1774,6 +1849,7 @@
             "policy-off",
             "not-registered",
             "no-headroom",
+            "cooling-down",
             "failed"
           ]
         },
@@ -1985,6 +2061,56 @@
           "type": "integer",
           "minimum": 0
         },
+        "refusals": {
+          "description": "How many refusals of each cause the worker of this machine answered since the scheduler started.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cause", "count"],
+            "properties": {"cause": {"$ref": "#/definitions/Refusal"}, "count": {"type": "integer", "minimum": 1}}
+          }
+        },
+        "claim": {
+          "description": "Whether the scheduler can give this machine an action right now and, when it cannot, which refusal cool-downs are in the way: `idle` is a registered worker that waits with a free slot, `claimable` is `idle` and no cool-down for the default action, `slots` its free action slots, `cooldowns` the active ones by cause.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["idle", "claimable", "slots", "cooldowns"],
+          "properties": {
+            "idle": {"type": "boolean"},
+            "claimable": {"type": "boolean"},
+            "slots": {"type": "integer", "minimum": 0},
+            "width": {
+              "description": "How many lent actions of the declared per-file budget this worker takes at once, from its measured free memory (`memory`: the whole multiples of `perFileMegabytes` that fit), its load per core (`cpu`: the cores still below the load ceiling) and its free slots (`slots`); `limit` names the smallest of the three.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["count", "limit", "perFileMegabytes", "memory", "cpu", "slots"],
+              "properties": {
+                "count": {"type": "integer", "minimum": 0},
+                "limit": {"enum": ["memory", "cpu", "slots"]},
+                "perFileMegabytes": {"type": "integer", "minimum": 1},
+                "memory": {"type": "integer", "minimum": 0},
+                "cpu": {"type": "integer", "minimum": 0},
+                "slots": {"type": "integer", "minimum": 0}
+              }
+            },
+            "cooldowns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["cause", "scope", "secondsLeft", "streak", "peakMegabytes"],
+                "properties": {
+                  "cause": {"$ref": "#/definitions/Refusal"},
+                  "scope": {"$ref": "#/definitions/RefusalScope"},
+                  "secondsLeft": {"type": "integer", "minimum": 0},
+                  "streak": {"type": "integer", "minimum": 1},
+                  "peakMegabytes": {"type": "integer", "minimum": 0}
+                }
+              }
+            }
+          }
+        },
         "code": {
           "description": "The first 16 hex digits of the digest of the code the build agent of that machine runs (the closure of its sidecar), so `repo fleet status` can tell a machine that runs older code than the coordinator's tree.",
           "type": "string",
@@ -2088,6 +2214,16 @@
             "$ref": "#/definitions/LoadRow"
           }
         },
+        "refusals": {
+          "description": "How many refusals of each cause the worker of all machines answered since the scheduler started.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cause", "count"],
+            "properties": {"cause": {"$ref": "#/definitions/Refusal"}, "count": {"type": "integer", "minimum": 1}}
+          }
+        },
         "tasks": {
           "type": "array",
           "items": {
@@ -2124,9 +2260,19 @@
         "disk",
         "not-ready",
         "draining",
-        "warden-cancelled"
+        "warden-cancelled",
+        "replica-behind",
+        "input-differs"
       ],
       "description": "Why a worker's own admission refused an action."
+    },
+    "RefusalScope": {
+      "enum": [
+        "request",
+        "class",
+        "worker"
+      ],
+      "description": "What the cool-down of one refusal cause covers."
     }
   }
 }

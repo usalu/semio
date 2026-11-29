@@ -7,7 +7,7 @@
  * @see ../../📍️placed/🟦️.tsx — the 2D figure that draws a reading
  * @see ../🧊️model/🎞️retime/🟦️.ts — the same rules baked into the animation of the 3D scene
  */
-import type { Asset, Clip } from "@teaching/staffage";
+import type { Asset, Clip, EvaluationQuery } from "@teaching/staffage";
 import type { Placement, Selection, Track } from "../../💾️persistence/🟦️.ts";
 
 /** 🎬️ Where a placement is relative to its window. */
@@ -70,4 +70,12 @@ export const readPlacement = (asset: Asset, placement: Placement, timeS: number,
 /** ⏸️ The track of a placement paused where it is now (`holdS` = its clip time), or playing again. */
 export function paused(reading: TrackReading, pause: boolean): Pick<Track, "holdS"> {
   return { holdS: pause ? reading.cycleS : null };
+}
+
+/** 🎯️ The state a placement rests in, the query its model and its flow are solved for: its pose, its clip (its first instant), else the asset's default pose. */
+export function restQuery(asset: Asset, pick: Placement["pick"]): EvaluationQuery {
+  const chosen = playable(asset, pick);
+  if (chosen?.kind === "pose") return { kind: "pose", pose: chosen.pose };
+  const clip = clipOf(asset, chosen);
+  return clip === undefined ? { kind: "pose", pose: asset.presentation.defaultPose } : { kind: "clip", clip: clip.id, timeS: 0 };
 }

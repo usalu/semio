@@ -84,8 +84,20 @@ impl<T:RetainedClone> RetainedRecordQuery for RetainedRecordField<'_,T>{
  fn closing(&self)->bool{self.row.backing.is_reserved()||self.row.cursor.as_deref().is_some_and(RetainedCloneCursor::close_started)}
  fn ready(&self)->bool{self.row.cursor.as_deref().is_some_and(RetainedCloneCursor::output_ready)}
  fn released(&self)->bool{self.terminal()}
- fn advance_demand(&self,body:usize,maximum:u64)->Result<RetirementDemand,ValueError>{Ok(self.advance_selection(body,maximum)?.demand())}
- fn advance_work(&self,body:usize,maximum:u64)->Result<u64,ValueError>{Ok(self.advance_selection(body,maximum)?.work())}
+ fn advance_demand(&self,body:usize,maximum:u64)->Result<RetirementDemand,ValueError>{
+    let source=self.source()?;
+    match self.row.cursor.as_deref(){
+        Some(cursor)=>cursor.advance_demands(source,body,maximum),
+        None=>Ok(self.row.backing.birth_demand()),
+    }
+ }
+ fn advance_work(&self,body:usize,maximum:u64)->Result<u64,ValueError>{
+    let source=self.source()?;
+    match self.row.cursor.as_deref(){
+        Some(cursor)=>cursor.advance_work_demand(source,body,maximum),
+        None=>Ok(u64::from(maximum>0)),
+    }
+ }
  fn advance_selection(&self,body:usize,maximum:u64)->Result<RetainedCloneSelection,ValueError>{
     let source=self.source()?;
     match self.row.cursor.as_deref(){
@@ -332,5 +344,8 @@ impl<O:RetainedClone,R:RetainedRecordRows<O>> RetainedCloneCursor<O> for Retaine
  fn close_original_into<'r>(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Complete<'r>{self.close_reply(Some(original),body,effect,reply,false)}
  fn recover_close_original_into<'r>(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Complete<'r>{self.close_reply(Some(original),body,effect,reply,true)}
  fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(RetainedCloneCursor::close_demands(self,0)?.depth)}
+ fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(RetainedCloneCursor::close_demands(self,0)?.copy_bytes)}
+ fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(RetainedCloneCursor::close_demands(self,body)?.capacity_bytes)}
+ fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(RetainedCloneCursor::close_demands(self,0)?.release_bytes)}
  fn terminal_is_empty(&self)->bool{self.closing&&self.route.is_none()&&self.child_reply.is_none()&&self.output.is_none()&&self.source.is_none()&&self.close.is_empty()&&self.rows_empty()}
 }

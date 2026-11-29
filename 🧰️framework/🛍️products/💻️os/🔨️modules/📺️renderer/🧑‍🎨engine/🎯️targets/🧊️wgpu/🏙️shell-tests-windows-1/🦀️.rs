@@ -28,7 +28,7 @@ use semio_renderer_wgpu_shell_commands::resolved_execute_args;
 use semio_renderer_wgpu_shell_directory::DirectoryHomeProjection;
 use semio_renderer_wgpu_shell_directory::FRAMEWORK_CHAT_FEED_ID;
 use semio_renderer_wgpu_shell_dock::{DEFAULT_PANEL_WIDTH_PX, PanelAnchorSnapshot, ShellDock, write_os_shell_config_layer_in};
-use semio_renderer_wgpu_shell_docs::{FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SpacePanelState};
+use semio_renderer_wgpu_shell_docs::{FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SpacePanelState};
 use semio_renderer_wgpu_shell_input::{OverlayState, shell_keybinding_rows};
 use semio_renderer_wgpu_shell_pointer::{PointerCtx, WINDOW_UTILITY_RAIL_PARENT, is_reserved_shell_chord_in, pointer_press_belongs_to_shell_chrome, shell_shortcut_for, shell_shortcut_for_in};
 use semio_renderer_wgpu_shell_prefs::{

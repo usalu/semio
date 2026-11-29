@@ -1,0 +1,11 @@
+{
+  "typedPublication": {
+    "maximumFutureBytes": 256
+  },
+  "requesterDelivery": {
+    "stallsPerNode": 6,
+    "maximumClockReadsPerStep": 2000,
+    "maximumWorkUnitsPerDelivery": 100000,
+    "maximumTurnsPerDelivery": 400
+  }
+}

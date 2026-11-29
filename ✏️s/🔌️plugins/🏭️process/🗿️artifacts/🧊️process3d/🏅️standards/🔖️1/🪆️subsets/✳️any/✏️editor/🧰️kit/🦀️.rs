@@ -135,6 +135,11 @@ pub fn ui_label(value: impl AsRef<str>) -> semio_plugin::UiAssemblyResult<semio_
 pub fn internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: ActionKind) -> ActionDefinition {
     ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
 }
+/// 🎛️ A non-palette whole-artifact command declaration (dispatched by UI wiring and agents, never surfaced
+/// in the command palette) with the given execution kind, grouped under the footer `category`.
+pub fn internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition::bounded_catalog(id, label, category, kind).with_in_palette(false)
+}
 
 /// 🎨️ `tree_item_with_action` (SDK)? carries no icon slot, so this app-wide wrapper layers `icon_id` on
 /// top via struct-update syntax — shared by the `🛍️catalogue` and `🛠️workshop` panels.

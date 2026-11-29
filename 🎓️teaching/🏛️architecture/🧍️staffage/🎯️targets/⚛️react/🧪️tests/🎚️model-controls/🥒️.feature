@@ -20,3 +20,12 @@ Feature: Scale and mode of the 3D model are one choice with the 2D drawing
     Then the attributes scale and view follow and the events staffage-scale and staffage-view fire
   Scenario: Both languages are complete
     Then every new text exists in English and German with the same placeholders
+  Scenario: Settings follow the representation
+    Given an asset displayed in a line drawing
+    Then only the drawing controls are offered
+    When the reader selects thermal, forces or moments
+    Then the controls for that representation appear and previous analysis choices are retained
+  Scenario: Custom drawing scale
+    Given a preset drawing scale
+    When the reader chooses Custom
+    Then the denominator is editable and selecting a preset closes the editor

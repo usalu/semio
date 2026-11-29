@@ -59,6 +59,7 @@ app_labels! {
         disabled: native_en "disabled", native_de "deaktiviert", reuse_en "disabled", reuse_de "deaktiviert";
         cameras_calibrated: native_en "Calibrated cameras", native_de "Kalibrierte Kameras", reuse_en "Calibrated cameras", reuse_de "Kalibrierte Kameras";
         rig_extrinsics: native_en "Rig extrinsics", native_de "Rig-Extrinsik", reuse_en "Rig extrinsics", reuse_de "Rig-Extrinsik";
+        cameras: native_en "Cameras", native_de "Kameras", reuse_en "Cameras", reuse_de "Kameras";
         gcps: native_en "Ground control points", native_de "Passpunkte", reuse_en "Ground control points", reuse_de "Passpunkte";
         tracks: native_en "Motion tracks", native_de "Bewegungsspuren", reuse_en "Motion tracks", reuse_de "Bewegungsspuren";
         tracks_none: native_en "No motion tracks", native_de "Keine Bewegungsspuren", reuse_en "No motion tracks", reuse_de "Keine Bewegungsspuren";
@@ -76,7 +77,6 @@ app_labels! {
         qc_genus: native_en "Genus", native_de "Genus", reuse_en "Genus", reuse_de "Genus";
         qc_closed_fallback: native_en "Closed via fallback", native_de "Über Fallback geschlossen", reuse_en "Closed via fallback", reuse_de "Über Fallback geschlossen";
         panel_media: native_en "Media", native_de "Medien", reuse_en "Media", reuse_de "Medien";
-        panel_pipeline: native_en "Pipeline", native_de "Pipeline", reuse_en "Pipeline", reuse_de "Pipeline";
         panel_results: native_en "Results", native_de "Ergebnisse", reuse_en "Results", reuse_de "Ergebnisse";
         panel_parameters: native_en "Parameters", native_de "Parameter", reuse_en "Parameters", reuse_de "Parameter";
         panel_calibration: native_en "Calibration", native_de "Kalibrierung", reuse_en "Calibration", reuse_de "Kalibrierung";

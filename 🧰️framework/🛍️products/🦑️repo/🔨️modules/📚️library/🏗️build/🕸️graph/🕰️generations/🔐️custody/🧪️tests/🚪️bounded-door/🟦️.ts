@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createNodeFilePortV1} from "../../../🟨️.mjs";
 import {createFileClaimLeasePortV1} from "../../../🧩️claims/🟨️.mjs";
+import {DOOR_LIVENESS_V1} from "../../../🪧️door-board/🟨️.mjs";
 import {CUSTODY_POLICY_V1,createSliceCustodyV1,readCustodyClaimV1,renderCustodyMessageV1} from "../../🟨️.mjs";
 
 const roots:string[]=[],sha="a".repeat(64),other="b".repeat(64);
@@ -72,6 +73,22 @@ test("a holder on other code than the library is asked as soon as someone waits,
  await c.release();await (await d).release();
 });
 
+test("a stale holder past the declared fraction runs on, a holder whose work counter grows is never asked for being slow, one whose counter stops is",async()=>{
+ const{custody,clock,said,say}=world(),stall=CUSTODY_POLICY_V1.stallMilliseconds,a=await custody.hold({structural:true,holder:holder(4711,sha),currentDigest:async()=>other});
+ await a.progress({phase:"owners",done:Math.ceil(482*DOOR_LIVENESS_V1.staleFinishFraction),total:482});
+ const b=custody.hold({structural:true,say,holder:holder(4712,other),currentDigest:async()=>other});
+ expect(await until(()=>said.some(row=>row.key==="blockedAll"))).toBe(true);
+ expect(said.some(row=>row.key==="askedStale")).toBe(false);expect(await a.handover()).toBeUndefined();
+ for(let round=1;round<=3;round++){clock.t+=stall;await a.progress({beats:round*10});}
+ await sleep(2500);expect(said.some(row=>row.key==="askedStale"||row.key==="askedStalled")).toBe(false);expect(await a.handover()).toBeUndefined();
+ clock.t+=stall+1000;
+ expect(await until(()=>said.some(row=>row.key==="askedStalled"))).toBe(true);
+ const row=said.find(row=>row.key==="askedStalled")!,english=renderCustodyMessageV1("askedStalled",row.fields as never,"en"),german=renderCustodyMessageV1("askedStalled",row.fields as never,"de");
+ expect(english).toContain("pid 4711");expect(english).toContain("30");expect(german).toContain("Arbeitszähler");expect(row.fields.beats).toBe(30);
+ expect(await a.handover()).toMatchObject({reason:"stalled"});
+ await a.release();await (await b).release();
+},20000);
+
 test("a hand-over error restarts the command on the current code and says what is kept, in both languages",async()=>{
  const{custody}=world(),a=await custody.hold({structural:true,holder:holder(4711)});
  const error=a.handoverError({reason:"stalled"},{done:120,total:482}) as Error&{code:string;handover:{reason:string}};
@@ -102,7 +119,7 @@ test("reads of disjoint owner sets hold at the same time and a structural claim 
 test("sidecars of a dead claim are removed with it and the claim document stays closed",async()=>{
  const{custody,directory}=world(),token="c".repeat(24);mkdirSync(directory,{recursive:true});
  writeFileSync(join(directory,token+".json"),JSON.stringify({version:1,token,ticket:1,owners:[],structural:true,state:"held",queuedMs:1,holder:holder(1)}));
- writeFileSync(join(directory,token+".progress.json"),JSON.stringify({phase:"owners",done:1,total:2,advancedMs:1}));writeFileSync(join(directory,token+".ask.json"),JSON.stringify({version:1,reason:"stalled",atMs:1,by:{pid:2,digest:""}}));
+ writeFileSync(join(directory,token+".progress.json"),JSON.stringify({phase:"owners",done:1,total:2,advancedMs:1,beats:0,beatMs:1,finishDone:1,finishTotal:2}));writeFileSync(join(directory,token+".ask.json"),JSON.stringify({version:1,reason:"stalled",atMs:1,by:{pid:2,digest:""}}));
  expect(await custody.list()).toEqual([]);expect(readdirSync(directory)).toEqual([]);
  expect(()=>readCustodyClaimV1({version:1,token,ticket:1,owners:[],structural:false,state:"held",queuedMs:1,holder:{...holder(1),pid:0}})).toThrow();
  expect(readCustodyClaimV1({version:1,token,ticket:1,owners:[],structural:false,state:"held",queuedMs:1,holder:holder(1)}).holder).toEqual(holder(1));

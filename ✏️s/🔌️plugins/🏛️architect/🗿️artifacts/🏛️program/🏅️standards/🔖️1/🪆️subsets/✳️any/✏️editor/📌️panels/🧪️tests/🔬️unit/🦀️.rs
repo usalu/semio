@@ -11,7 +11,7 @@ use crate::standards::v1::subsets::any::schema::snapshot::{empty_plugin, sample_
 use semio_plugin::{TreeWindowRequest, ViewModel, TREE_WINDOW_DEFAULT_ROWS};
 
 fn unhosted(program: &ProgramSnapshot) -> String {
-    project_render(render(program, &TreeWindows::unhosted()))
+    project_render(render(program, &TreeWindows::unhosted(), semio_plugin::Locale::En))
 }
 
 #[semio_framework_async_macros::async_test]
@@ -22,11 +22,37 @@ async fn the_tab_is_the_framework_document_tab_bound_to_this_apps_body_key() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_tree_lists_program_meta_and_the_elements() {
+async fn the_tree_lists_the_entities_and_no_statistics_or_meta_rows() {
     let program = sample_plugin();
     let json = unhosted(&program);
-    assert!(json.contains("Sample Clinic"));
     assert!(json.contains(&program.elements[0].header.id.to_string()));
+    assert!(!json.contains("Entities tracked") && !json.contains("architect-document.meta") && !json.contains("ProgramSnapshot"), "the artifact tree holds entities only: {json}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn section_labels_are_localized_english_and_german() {
+    let program = sample_plugin();
+    let english = unhosted(&program);
+    assert!(english.contains("\"Registers\"") && english.contains("\"Elements\""));
+    let german = project_render(render(&program, &TreeWindows::unhosted(), semio_plugin::Locale::De));
+    assert!(german.contains("\"Register\"") && german.contains("\"Elemente\"") && !german.contains("\"Elements\""));
+    let empty = project_render(render(&empty_plugin(), &TreeWindows::unhosted(), semio_plugin::Locale::De));
+    assert!(empty.contains("(keine)"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn register_rows_navigate_through_an_entity_row_target_and_never_mutate() {
+    let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: ARCHITECT_BODY_ARTIFACT.into(), node_key: "architect-document.registers".into(), open: Some(true), offset: 0, rows: 4 }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let tree = render(&sample_plugin(), &TreeWindows::for_body(&view, ARCHITECT_BODY_ARTIFACT), semio_plugin::Locale::En).expect("render");
+    let registers = tree.children.iter().find(|child| child.key.as_str() == "architect-document.registers").expect("registers section");
+    assert!(!registers.children.is_empty());
+    for row in registers.children.iter() {
+        assert!(row.bindings.iter().next().is_none(), "{} binds no action", row.key.as_str());
+        let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("tree item") };
+        let target = props.target.as_ref().expect("row target");
+        assert_eq!(target.activation.as_ref().map(|verb| verb.as_str()), Some("selectRegister"));
+        assert!(props.row_actions.iter().next().is_none());
+    }
 }
 
 /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the document panel binds the
@@ -66,7 +92,7 @@ fn oversized_program(count: usize) -> ProgramSnapshot {
 /// 🪟️ The panel body exactly as the host reads it, for the host-known windows in `requests`.
 fn window_body(program: &ProgramSnapshot, requests: Vec<TreeWindowRequest>) -> String {
     let view = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    project_render(render(program, &TreeWindows::for_body(&view, ARCHITECT_BODY_ARTIFACT)))
+    project_render(render(program, &TreeWindows::for_body(&view, ARCHITECT_BODY_ARTIFACT), semio_plugin::Locale::En))
 }
 
 fn request(node_key: &str, open: Option<bool>, offset: u32, rows: u32) -> TreeWindowRequest {

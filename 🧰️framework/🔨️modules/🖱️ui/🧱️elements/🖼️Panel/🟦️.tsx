@@ -23,7 +23,7 @@ import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { useNativeDragArm, useUiDriverDragSurface } from "../🚗️UiDriver/🟦️.tsx";
 import { type UiStatus } from "@semio-tech/ui-styling";
-import { chromeHostedPanelCapRowStyle, chromeHostedPanelTrailingClearStyle, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { chromeHostedPanelTrailingClearStyle, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelDockContext, usePanelTreeUnitDragActive } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, anchorPositionStyle, chromeHostedOpenPanelPositionStyle, flowFromAnchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import { PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
@@ -213,7 +213,7 @@ export interface PanelProps {
    * ⚓️ Where this anchor's folded root tab row lives — `"panel"` (default) keeps the chip-only
    * folded bar on the floating panel; `"chrome"` parks the folded root row in a sibling
    * {@link PanelChromeTabBar} in the navbar/footer. While open, the floating panel hosts the full tab
-   * strip as {@link WindowChrome} left chips (same row as fold, U-cutout between) and is positioned via
+   * strip as {@link WindowChrome} in-content chips and is positioned via
    * {@link chromeHostedOpenPanelPositionStyle} so that cap stays in the shell chrome band (unfold in
    * place). Pair the two by passing the SAME controlled `visible`/`activeTabPath`/`pathMemory` (+ their
    * `on*Change`) to both.
@@ -458,7 +458,6 @@ const Panel: React.FC<PanelProps> = ({
     ...(zIndex !== undefined ? { zIndex } : {}),
   };
   const panelZClass = getLevelZClass("panel");
-  const chromeHostedCapRowStyle = isChromeHosted && visible ? chromeHostedPanelCapRowStyle(anchor, trailingEndWidthPx) : undefined;
   const trailingClearStyle = isChromeHosted && visible ? chromeHostedPanelTrailingClearStyle(anchor, trailingEndWidthPx) : undefined;
 
   if (tabs.length === 0) {
@@ -509,8 +508,8 @@ const Panel: React.FC<PanelProps> = ({
                 level="panel"
                 borderKind={status === "loading" ? "loading" : status === "waiting" ? "waiting" : undefined}
                 capDock={isBottom ? "bottom" : "top"}
-                capRowStyle={chromeHostedCapRowStyle}
-                stackClassName={cn("w-full flex-1 min-h-0 bg-transparent", chromeHostedCapRowStyle && "overflow-visible")}
+                centerCap={horizontal === "middle"}
+                stackClassName="w-full flex-1 min-h-0 bg-transparent"
                 bodyClassName="flex min-h-0 flex-1 flex-col"
                 bodySlot="panel-content"
                 bodyRef={panelContentRef}

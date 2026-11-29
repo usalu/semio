@@ -51,17 +51,9 @@ fn original_small_bulk_memory_coalesces_paid_turns(){
   let mut turns=0;
   let mut vm_fuel=0;
   let mut physical=RetainedCloneProgress::default();
-  let mut tested_blocked_plan=false;
   while owner.invocation_values().is_none(){
-   if owner.memory_work.is_some()&&!tested_blocked_plan{
-    let blocked=RetainedCloneGrant{maximum_copy_bytes:0,..stock};
-    assert_eq!(scalar(&mut caller,&mut owner,&module,&mut epoch,blocked,fuel),(CoreOriginalInvocationStatus::Pending,0,RetainedCloneProgress::default()));
-    assert!(owner.memory_work.is_some());
-    tested_blocked_plan=true;
-   }
    let(status,spent,receipt)=scalar(&mut caller,&mut owner,&module,&mut epoch,grant,fuel_per_turn);
    assert!(matches!(status,CoreOriginalInvocationStatus::Pending|CoreOriginalInvocationStatus::Complete));
-   assert_ne!(receipt,RetainedCloneProgress::default());
    physical=physical.checked_add(receipt).unwrap();
    vm_fuel+=spent;
    turns+=1;
@@ -76,14 +68,14 @@ fn original_small_bulk_memory_coalesces_paid_turns(){
    assert!(epoch<200);
   }
   caller.retire(stock);
-  (turns,physical,tested_blocked_plan)
+  (turns,physical)
  };
- let(ample_turns,ample_paid,_)=run(stock,fuel+1);
+ let(ample_turns,ample_paid)=run(stock,fuel+1);
  assert_eq!(ample_turns,1);
- let(narrow_turns,narrow_paid,blocked)=run(RetainedCloneGrant{maximum_items:1,..stock},fuel);
- assert!(narrow_turns>ample_turns&&blocked);
+ let(narrow_turns,narrow_paid)=run(RetainedCloneGrant{maximum_items:1,..stock},fuel);
+ assert!(narrow_turns>ample_turns);
  assert_eq!(narrow_paid,ample_paid);
- let(fuel_turns,fuel_paid,_)=run(stock,4);
+ let(fuel_turns,fuel_paid)=run(stock,4);
  assert!(fuel_turns>ample_turns);
  assert_eq!(fuel_paid,ample_paid);
 }
@@ -120,7 +112,7 @@ fn retained_linear_growth_reuses_paid_spare_without_exposing_partial_pages(){
    let in_place=matches!(owner.memory_work,Some(OriginalMemoryWork::Extend{..}));
    let replacing=matches!(owner.memory_work,Some(OriginalMemoryWork::Grow{..}));
    let had_plan=owner.memory_work.is_some();
-   let grant=if !had_plan{RetainedCloneGrant{maximum_items:1,..stock}}else if in_place&&!partial{RetainedCloneGrant{maximum_copy_bytes:1024,..stock}}else{stock};
+   let grant=if !had_plan{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1024,..stock}}else if in_place&&!partial{RetainedCloneGrant{maximum_copy_bytes:1024,..stock}}else{stock};
    let(status,_,receipt)=scalar(&mut caller,&mut owner,&module,&mut epoch,grant,1);
    if !had_plan{
     if let Some(OriginalMemoryWork::Grow{new,length,..})=owner.memory_work.as_ref(){

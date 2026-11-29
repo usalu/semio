@@ -104,8 +104,8 @@ pub fn target_style(target: &SpatialPickTarget, hovered: bool, selected: bool, t
     SpatialTargetStyle { color: SpatialColorRef::Token(SpatialScenePalette::FACE), emissive: SpatialColorRef::Token(SpatialScenePalette::FACE_EMISSIVE), opacity: 0.16, line_width: 5.0 }
 }
 
-/// 🏷️ Chrome label for one typology toggle row, authored label first.
-pub fn typology_toggle_row_label(typology_id: &str) -> String {
-    spatial_typology_toggle_label(typology_id, load_typology(typology_id).map(|spec| spec.label.as_str()))
+/// 🏷️ Chrome label for one typology toggle row in the viewer's language, authored label first.
+pub fn typology_toggle_row_label(typology_id: &str, terminology: Terminology, locale: Locale) -> String {
+    spatial_typology_toggle_label(typology_id, load_typology(typology_id).map(|spec| &spec.label), terminology, locale)
 }
 //#endregion 🔖️Style

@@ -1,6 +1,7 @@
 /** 🔄️ Transformation specs: the derive rules, their parsers and the shipped transformation catalog. */
 import { modelDefinitionTransformationModules, modelDefinitionIdFromAssetPath } from "../📥️definition-catalog/🟦️.ts";
 import type { TypologyPrimitiveKind } from "../🟦️.ts";
+import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 /** 🪪️ Qualified transformation id (`modelDefinitionId.transformationId`). */
 export function qualifiedTransformationId(modelDefinitionId: string, transformationId: string): string {
@@ -75,8 +76,8 @@ export interface TransformationSpec {
   readonly schema: "spatial.transformation";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly modelDefinitionId: string;
   readonly source: { readonly modelDefinition: string };
   readonly target: { readonly modelDefinition: string };
@@ -169,7 +170,9 @@ export function parseTransformationSpec(raw: unknown, modelDefinitionId: string)
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.transformation") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   const source = r.source as { modelDefinition?: unknown } | undefined;
   const target = r.target as { modelDefinition?: unknown } | undefined;
   if (typeof source?.modelDefinition !== "string" || typeof target?.modelDefinition !== "string") return null;
@@ -182,8 +185,8 @@ export function parseTransformationSpec(raw: unknown, modelDefinitionId: string)
     schema: "spatial.transformation",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     modelDefinitionId,
     source: { modelDefinition: source.modelDefinition },
     target: { modelDefinition: target.modelDefinition },

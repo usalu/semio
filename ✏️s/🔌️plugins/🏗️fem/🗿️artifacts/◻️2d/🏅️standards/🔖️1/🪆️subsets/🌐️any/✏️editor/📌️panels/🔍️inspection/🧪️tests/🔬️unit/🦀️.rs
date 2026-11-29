@@ -296,16 +296,12 @@ async fn the_body_key_routes_to_this_panel_on_the_live_app_2d() {
     assert!(json.contains("12"), "the demo's twelve nodes are counted");
 }
 
-/// 🧮️ LAW: picking the tree's Analysis row selects the analysis settings and Inspection shows them, instead of staying on the previous entity or the document summary.
+/// 🧮️ LAW: the analysis settings are no entity of the tree: with nothing selected the inspection states them next to the document counts.
 #[semio_framework_async_macros::async_test]
-async fn the_analysis_row_selection_shows_the_analysis_settings_2d() {
+async fn the_analysis_settings_are_reachable_from_the_empty_selection_2d() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
-    let target = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_target_id("analysis", "settings").expect("analysis target");
-    assert_eq!(semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_kind(&demo(), &target), Some("analysis"));
-    let json = english(&demo(), &[target.as_str()]);
+    let json = english(&demo(), &[]);
     for row in ["summary.modal-count", "summary.buckling-count", "summary.deformation-scale"] {
         assert!(json.contains(row), "{row}: {json}");
     }
-    assert!(!json.contains("summary.nodes"), "the analysis settings replace the document counts: {json}");
-    assert!(!json.contains(".actions.delete"), "analysis settings cannot be deleted: {json}");
 }

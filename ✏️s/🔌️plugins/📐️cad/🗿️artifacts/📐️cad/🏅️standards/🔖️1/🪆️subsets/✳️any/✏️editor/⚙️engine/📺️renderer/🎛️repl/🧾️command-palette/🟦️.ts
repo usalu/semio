@@ -1,6 +1,7 @@
 /** 🧾️ CAD renderer REPL: the transition dispatch, the command suggestions, the numeric entry and line submission and the command input key handler. */
 import { humanizeEngagementStepId, reactHostPort, type KeyboardEvent } from "@semio-tech/ui-react";
 import { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { shippedActionCatalog } from "../../../🎬️actions/🧬️action-contract/🟦️.ts";
 import { listKeyedInteractionTransitions, interactionInNumericEntryState, interactionNumericEntryApplyEvent, interactionNumericEntryCommitEvent, interactionNumericEntryExplicitLockValue, interactionStepFinalizeEvent, parseNumericCommandLine, type InteractionKeybindRow } from "../../../🎬️actions/🎰️interaction-state/🟦️.ts";
 import { replActionTextWithoutSpaces, replActiveCompletionSuffix, replBuildDispatchEvent, replInteractionIdOnSpace, replInteractionSuggestions, replPaletteRows, type ReplSuggestion, replTryParseValueInteraction, replUserFacingSuggestionDetail, resolveScopedSpatialInteractionKey } from "../../🧾️repl-model/🟦️.tsx";
 import type { ReplCoreAfter3 } from "../🎯️selection-pointer/🟦️.ts";
@@ -8,7 +9,7 @@ import type { ReplCoreAfter3 } from "../🎯️selection-pointer/🟦️.ts";
 // #region 🪩️Repl
 /** 🧾️ Builds the command palette suggestions and the command input handlers of the REPL. */
 export function useReplCommandPalette(core: ReplCoreAfter3) {
-  const { activeIndex, activeModelDefinitionId, cmdLine, cmdRef, confirmInteractionSelection, documentModel, handleEscapeKey, interactionId, lastFinalizedInteractionId, modelDefinitionScope, onActionSubmit, onInteractionId, onTransitionRun, repeatLastFinalizedInteraction, rt, rtRef, scopedInteractions, setActiveIndex, setCmdLine, setInteractionMenuOpen, snapshot, spec } = core;
+  const { labelText, activeIndex, activeModelDefinitionId, cmdLine, cmdRef, confirmInteractionSelection, documentModel, handleEscapeKey, interactionId, lastFinalizedInteractionId, modelDefinitionScope, onActionSubmit, onInteractionId, onTransitionRun, repeatLastFinalizedInteraction, rt, rtRef, scopedInteractions, setActiveIndex, setCmdLine, setInteractionMenuOpen, snapshot, spec } = core;
   const dispatchTransition = reactHostPort.useCallback(
     (row: InteractionKeybindRow) => {
       onTransitionRun?.(row);
@@ -20,13 +21,15 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
 
   const transitionRows = reactHostPort.useMemo(() => listKeyedInteractionTransitions(spec, snapshot.state), [spec, snapshot.state]);
 
+  const actionLabels = reactHostPort.useMemo(() => new Map(shippedActionCatalog().flatMap((action) => (action.label ? [[action.id, action.label] as const] : []))), []);
+
   const allSuggestions = reactHostPort.useMemo((): ReplSuggestion[] => {
     const out: ReplSuggestion[] = [];
     for (const p of scopedInteractions) {
       out.push({
         kind: "interaction",
         key: p.key,
-        label: p.label,
+        label: labelText(p.label),
         detail: replUserFacingSuggestionDetail(p.key),
         interactionId: p.id,
         onRun: () => onInteractionId(p.id),
@@ -36,7 +39,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       out.push({
         kind: "transition",
         key: row.key,
-        label: row.label,
+        label: labelText(row.label),
         detail: undefined,
         transition: row,
         onRun: () => dispatchTransition(row),
@@ -46,7 +49,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       out.push({
         kind: "selection",
         key: defn.key,
-        label: defn.label,
+        label: labelText(defn.label),
         detail: undefined,
         onRun: () => {
           void rt.query(`CALL ${defn.id}({}) YIELD data.targets AS targets`);
@@ -59,7 +62,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       out.push({
         kind: "action",
         key: tail,
-        label: humanizeEngagementStepId(tail),
+        label: actionLabels.has(actionId) ? labelText(actionLabels.get(actionId)!) : humanizeEngagementStepId(tail),
         detail: undefined,
         onRun: () => {
           void rt.query(`CALL ${actionId}({})`);
@@ -67,7 +70,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       });
     }
     return out;
-  }, [scopedInteractions, transitionRows, modelDefinitionScope, onInteractionId, dispatchTransition, rt]);
+  }, [scopedInteractions, transitionRows, modelDefinitionScope, onInteractionId, dispatchTransition, rt, labelText, actionLabels]);
 
   const filtered = reactHostPort.useMemo(() => replPaletteRows(cmdLine, allSuggestions), [cmdLine, allSuggestions]);
   const interactionMatches = reactHostPort.useMemo(() => replInteractionSuggestions(cmdLine, allSuggestions), [cmdLine, allSuggestions]);

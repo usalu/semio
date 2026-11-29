@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.curve.polyline",
   "version": "1.0.0",
-  "label": "Polyline",
-  "description": "Typology produced by curve.polyline.",
+  "label": {
+    "native": { "en": "Polyline", "de": "Polylinie" },
+    "reuse": { "en": "Polyline", "de": "Polylinie" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." },
+    "reuse": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." }
+  },
   "actions": ["curve.polyline"],
   "interactions": ["curve.polyline"],
   "primitiveKinds": ["curve"]

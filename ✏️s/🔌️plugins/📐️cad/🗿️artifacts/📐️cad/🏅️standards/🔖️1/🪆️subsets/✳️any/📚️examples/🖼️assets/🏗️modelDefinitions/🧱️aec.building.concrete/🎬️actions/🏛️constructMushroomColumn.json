@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.mushroomcolumn.constructMushroomColumn",
   "version": "1.0.0",
-  "label": "Construct Mushroom Column",
+  "label": {
+    "native": { "en": "Construct Mushroom Column", "de": "Pilzstütze konstruieren" },
+    "reuse": { "en": "Construct Mushroom Column", "de": "Pilzstütze konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

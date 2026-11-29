@@ -1,6 +1,7 @@
 //! 👁️ The En1994 viewer app of the `norm-eurocode-structural` plugin: the one instantiation of the instance runtime for [`semio_s_artifact_norm_en1994_viewer::En1994Viewer`], compiled here once so the plugin crate only delegates to it.
 
 #![allow(async_fn_in_trait)]
+#![recursion_limit = "256"]
 
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::plugin_app_close_prelude::*;

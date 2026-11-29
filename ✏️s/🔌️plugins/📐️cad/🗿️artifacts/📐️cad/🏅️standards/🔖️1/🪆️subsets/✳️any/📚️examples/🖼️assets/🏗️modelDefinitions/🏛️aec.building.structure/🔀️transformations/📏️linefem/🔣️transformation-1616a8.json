@@ -2,8 +2,14 @@
   "schema": "spatial.transformation",
   "id": "linefem",
   "version": "1.0.0",
-  "label": "Line Fem",
-  "description": "Derives line FEM typology objects from spatial.shape geometry.",
+  "label": {
+    "native": { "en": "Line FEM", "de": "FEM-Linie" },
+    "reuse": { "en": "Line FEM", "de": "FEM-Linie" }
+  },
+  "description": {
+    "native": { "en": "Derives line FEM typology objects from spatial.shape geometry.", "de": "Leitet Objekte der Linien-FEM-Typologie aus der Geometrie von spatial.shape ab." },
+    "reuse": { "en": "Derives line FEM typology objects from spatial.shape geometry.", "de": "Leitet Objekte der Linien-FEM-Typologie aus der Geometrie von spatial.shape ab." }
+  },
   "source": {
     "modelDefinition": "spatial.shape"
   },

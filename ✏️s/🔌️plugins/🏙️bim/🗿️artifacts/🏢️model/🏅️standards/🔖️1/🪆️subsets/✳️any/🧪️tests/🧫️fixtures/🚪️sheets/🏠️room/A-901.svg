@@ -2,7 +2,8 @@
 <svg viewBox="0 0 210 297" width="210mm" height="297mm" xmlns="http://www.w3.org/2000/svg" class="sheet-page"
     version="1.1" data-unit="mm" data-sheet="sh-notes" data-number="A-901" data-name="Notes" data-paper="A4"
     data-width="210" data-height="297" aria-label="A-901 Notes"><title>A-901 Notes</title><desc>Sheet A-901 Notes: 2 viewport(s) at paper size A4, paper millimetres.</desc><style>
-      .plan{font-family:sans-serif}
+      .sheet{font-family:sans-serif}
+      svg{font-size:3.2px}
       path{stroke:#000;stroke-linecap:round;stroke-linejoin:round;fill:none}
       .cut{stroke-width:0.5}
       .projection{stroke-width:0.25}
@@ -12,7 +13,7 @@
       path.region{fill-rule:evenodd}
       path.region.cut{fill:#1a1a1a}
       path.region.projection{fill:#e6e6e6}
-      text{fill:#000;stroke:none;font-size:3.2px}
+      text{fill:#000;stroke:none}
       text.title{font-size:5px;font-weight:bold}
       text.space-tag{text-anchor:middle}
       text.grid-label{font-size:3.5px;text-anchor:middle;dominant-baseline:central}

@@ -10,6 +10,7 @@
 //! `✏️editor` surface).
 
 #![allow(clippy::result_large_err)]
+#![recursion_limit = "512"]
 
 use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_puzzle_2d_unit_tests::editor::puzzle2d::snapshot::PUZZLE2D_RETAINED_TOOL_IDS;

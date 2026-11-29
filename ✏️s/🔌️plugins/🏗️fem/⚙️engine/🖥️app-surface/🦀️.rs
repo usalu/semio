@@ -235,7 +235,7 @@ pub fn set_active_example_arg(examples: &[semio_plugin::ExampleSource], default_
 }
 
 /// 📝️ Shared `setResultDisplay` arg declarations for both apps' builders — `sourceId` (a case/
-/// combination id), `mode` (static/modal/buckling), and `modeIndex` (0-based, only meaningful for
+/// combination id), `mode` (static/modal/buckling), and `modeIndex` (the 1-based mode number the caption names, only meaningful for
 /// modal/buckling).
 pub fn result_display_action_args() -> Vec<ActionArgDef> {
     vec![
@@ -247,6 +247,15 @@ pub fn result_display_action_args() -> Vec<ActionArgDef> {
         ),
         ActionArgDef::number("modeIndex", LocalizedLabel::data("Mode Index")),
     ]
+}
+/// 🔢️ The stored zero-based mode index of the 1-based mode number a control or the palette enters (below 1 clamps to the first mode).
+pub fn mode_index_of_number(number: f64) -> u32 {
+    number.round().max(1.0) as u32 - 1
+}
+
+/// 🔢️ The 1-based mode number a control shows for a stored zero-based mode index.
+pub fn mode_number_of_index(index: u32) -> u32 {
+    index + 1
 }
 //#endregion 🔖️ResultDisplay
 

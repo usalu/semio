@@ -284,9 +284,19 @@ pub fn dispatch(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Value>, w
         });
     }
     semio_plugin::with_authoring_identity!(|identity| {
-        let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, window_id), &action_meta, &mut identity, app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(|failure| fault_of(app, failure));
+        let result = dispatch_declared(app, action, action_args(args, window_id), &action_meta, &mut identity);
         settle(app, result, &mut identity)
     })
+}
+
+/// 🧭️ Dispatches one verb through the endpoint its declaration names, as the shell does: the addressed command entry for a verb the app declares as a command, the action entry for every other verb.
+fn dispatch_declared(app: &mut Puzzle5dTestApp, verb: &str, args: Option<semio_framework_value::DslValue>, meta: &ActionMeta, identity: Identity<'_, '_>) -> Result<InvocationResult, Fault> {
+    let close = semio_plugin::artifact_app_laws::fixture_mounted_policy().close;
+    let admitted = match semio_framework::resolve_declared_command_address("", &create_puzzle5d_app(), None, verb) {
+        Some(address) => block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, args, None, meta, identity, app.1.cx(), close)),
+        None => block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, args, meta, identity, app.1.cx(), close)),
+    };
+    admitted.map_err(|failure| fault_of(app, failure))
 }
 
 /// 🧾️ The addressed window rides in the action arguments, exactly as the shell sends it.
@@ -322,7 +332,7 @@ pub fn dispatch_traced(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Va
 }
 
 fn dispatch_traced_with(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Value>, window_id: Option<&str>, action_meta: &ActionMeta, base: semio_plugin::app::TypedOperationUnitCensus, started: std::time::Instant, identity: Identity<'_, '_>) -> Result<InvocationResult, Fault> {
-    let mut result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, window_id), action_meta, identity, app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(|failure| fault_of(app, failure))?;
+    let mut result = dispatch_declared(app, action, action_args(args, window_id), action_meta, identity)?;
     let mut fault = None;
     let mut lanes: std::collections::BTreeMap<String, u64> = std::collections::BTreeMap::new();
     let mut next_turn = 1_u64;
@@ -369,7 +379,7 @@ pub fn dispatch_armed(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Val
     view.active_utility_by_window_id.insert(window_id.to_string(), Some(utility_id.to_string()));
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..meta("local") };
     let outcome = semio_plugin::with_authoring_identity!(|identity| {
-        let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, Some(window_id)), &action_meta, &mut identity, app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(|failure| fault_of(app, failure));
+        let result = dispatch_declared(app, action, action_args(args, Some(window_id)), &action_meta, &mut identity);
         settle(app, result, &mut identity)
     });
     if let Some(view) = action_meta.view_state.and_then(|view| std::sync::Arc::try_unwrap(view).ok()) {

@@ -63,6 +63,40 @@
     "repeat",
     "false"
    ]
+  },
+  {
+   "name": "the replaced job's cancel travels until the spawn is acknowledged",
+   "steps": [
+    "replaces",
+    "refuse",
+    "replaces",
+    "take",
+    "replaces",
+    "acknowledge",
+    "replaces"
+   ],
+   "trace": [
+    "Some(7)",
+    "repeat",
+    "Some(7)",
+    "true",
+    "Some(7)",
+    "None"
+   ]
+  },
+  {
+   "name": "a replaced job that ended is never cancelled again by a repeat",
+   "steps": [
+    "refuse",
+    "forget",
+    "replaces",
+    "take"
+   ],
+   "trace": [
+    "repeat",
+    "None",
+    "true"
+   ]
   }
  ]
 }

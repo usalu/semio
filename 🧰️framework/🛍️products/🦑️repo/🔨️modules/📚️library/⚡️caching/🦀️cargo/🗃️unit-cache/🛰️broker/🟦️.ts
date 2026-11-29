@@ -1,5 +1,6 @@
 import {createConnection} from "node:net";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
+import {renewedLinkV1} from "../../../../🏗️build/💓️renewal/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.broker;
 type Environment=Readonly<Record<string,string|undefined>>;
@@ -18,15 +19,24 @@ export function brokerOfV1(environment:Environment):Endpoint|undefined{
  return environment.SEMIO_UNIT_CACHE_BROKER_REPLAY==="on"?compilerBrokerOfV1(environment):undefined;
 }
 
-function exchange(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom"):Promise<Record<string,unknown>|undefined>{
- return new Promise(done=>{
-  const socket=createConnection(endpoint),timer=setTimeout(()=>{socket.destroy();done(undefined);},policy.timeoutMilliseconds);let text="";
+function attempt(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom"|"queued",signal?:AbortSignal):Promise<Record<string,unknown>|undefined>{
+ return new Promise((done,fail)=>{
+  const socket=createConnection(endpoint),timer=setTimeout(()=>{socket.destroy();done(undefined);},policy.timeoutMilliseconds);let text="",connected=false;
   const finish=(value:Record<string,unknown>|undefined)=>{clearTimeout(timer);socket.destroy();done(value);};
-  socket.on("error",()=>finish(undefined));
-  socket.on("connect",()=>socket.write(JSON.stringify(message)+"\n"));
+  const dropped=()=>{clearTimeout(timer);socket.destroy();if(connected)fail(Object.assign(new Error("the broker closed the connection before it answered"),{lost:true}));else done(undefined);};
+  signal?.addEventListener("abort",()=>finish(undefined),{once:true});
+  socket.on("error",dropped);
+  socket.on("connect",()=>{connected=true;socket.write(JSON.stringify(message)+"\n");});
   socket.on("data",chunk=>{text+=chunk;const at=text.indexOf("\n");if(at<0)return;try{const row=JSON.parse(text.slice(0,at));finish(row.op===reply?row:undefined);}catch{finish(undefined);}});
-  socket.on("close",()=>finish(undefined));
+  socket.on("close",dropped);
  });
+}
+
+/** 💓️ One exchange with the broker. A question that can be asked again without a second effect (`probe`, `recall`) is renewed when the connection drops after it was made (the broker restarted under a landing): asked again at most `renewAttempts` times in all, after `renewPauseMilliseconds`; a broker that is not there, or that does not answer in time, is no broker as before. `cached` reports an effect and is asked once.
+ * @see ../../../../🏗️build/💓️renewal/🟦️.ts */
+async function exchange(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom"|"queued"):Promise<Record<string,unknown>|undefined>{
+ if(!["probe","recall"].includes(String((message as {op?:string}).op)))return attempt(endpoint,message,reply).catch(()=>undefined);
+ return renewedLinkV1({name:"capacity broker",silenceMilliseconds:policy.timeoutMilliseconds,maximumAttempts:policy.renewAttempts,backoffInitialMilliseconds:policy.renewPauseMilliseconds,backoffMaximumMilliseconds:policy.renewPauseMilliseconds,deadlineMilliseconds:policy.timeoutMilliseconds*policy.renewAttempts+policy.renewPauseMilliseconds*policy.renewAttempts},run=>attempt(endpoint,message,reply,run.signal)).catch(()=>undefined);
 }
 
 /** 🔭️ Asks the broker for the measurements of a unit its scheduler just finished (the scheduler reports after the compiler exits, so the answer is awaited briefly). */
@@ -61,6 +71,15 @@ export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitF
   const waited=Date.now()-started;if(waited>=limit)return"timeout";
   await new Promise(done=>setTimeout(done,Math.min(pause,limit-waited)));
  }
+}
+
+/** 🙋️ Asks the build's admission broker whether a process of this compiler tree is a unit that still waits for admission (it asked, is estimated or is queued, and has not started): such a tree is idle by the broker's order, so the stall watchdog does not count it. `undefined` when no broker answers in time (the watchdog then judges by CPU alone). The wait itself is bounded by the broker (`bounds.queueMilliseconds`, then it refuses the unit).
+ * @see ../🧯️stall/🟦️.ts (`superviseStallV1`)
+ * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`QueueRequestV1`, `QueueV1`) */
+export async function awaitsAdmissionV1(environment:Environment,pids:readonly number[]):Promise<boolean|undefined>{
+ const broker=compilerBrokerOfV1(environment);if(!broker||pids.length===0)return undefined;
+ const row=await exchange(broker.endpoint,{v:1,op:"queue",pass:broker.pass,pids},"queued");
+ return typeof row?.waiting==="boolean"?row.waiting:undefined;
 }
 
 /** 🔭️ Asks the build's admission broker whether a unit with these facts would queue behind its memory budget right now, without joining the queue: `true` for wait, `false` for admit, `undefined` when no broker answers in time. */

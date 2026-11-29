@@ -426,6 +426,13 @@ async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
     let mut a = app().await;
     assert!(render(&mut a, "lowpoly.play.nope").await.contains("Unknown body"));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut a = app_with_registry().await;
+    let json = crate::context::render(&mut a, LOWPOLY_PLAY_BODY_ARTIFACT).await;
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
 //#endregion 🔖️CrossCutting
 
 //#region 🔖️MediaPorts
@@ -514,14 +521,14 @@ fn export_mesh_manifest_preserves_non_destructive_shell_policy() {
     let definition = create_lowpoly_app();
     for row in fixture["actions"].as_array().unwrap() {
         let id = row["id"].as_str().unwrap();
-        let actions: Vec<_> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).filter(|action| action.id == id).collect();
-        assert!(!actions.is_empty(), "the public manifest must declare {id}");
+        let declared: Vec<_> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).filter(|action| action.id == id).map(|action| (action.kind, &action.semantics)).chain(definition.commands.iter().filter(|command| command.id == id).map(|command| (command.kind, &command.semantics))).collect();
+        assert!(!declared.is_empty(), "the public manifest must declare {id}");
         let kind: semio_framework::ActionKind = serde_json::from_value(row["kind"].clone()).unwrap();
         let approval: semio_framework::ApprovalMode = serde_json::from_value(row["approval"].clone()).unwrap();
-        for action in actions {
-            assert_eq!(action.kind, kind, "{id} must remain a shell-only operation");
-            assert_eq!(action.semantics.effects.destructive, row["destructive"].as_bool().unwrap(), "{id} must preserve user content");
-            assert_eq!(action.semantics.policy.approval, approval, "{id} must not request destructive approval");
+        for (declared_kind, semantics) in declared {
+            assert_eq!(declared_kind, kind, "{id} must remain a shell-only operation");
+            assert_eq!(semantics.effects.destructive, row["destructive"].as_bool().unwrap(), "{id} must preserve user content");
+            assert_eq!(semantics.policy.approval, approval, "{id} must not request destructive approval");
         }
     }
 }

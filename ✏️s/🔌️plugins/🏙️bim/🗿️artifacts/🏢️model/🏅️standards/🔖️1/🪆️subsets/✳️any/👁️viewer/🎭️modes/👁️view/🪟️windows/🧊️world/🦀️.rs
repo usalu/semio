@@ -72,7 +72,7 @@ pub fn measures(snapshot: &ModelSnapshot, config: &config::BimViewerWorldWindowC
         })
         .collect();
     vec![
-        world3d_projection_measures(MEASURE_PREFIX, &config.projection, action),
+        world3d_projection_measures(MEASURE_PREFIX, &config.projection, labels.locale(), action),
         WindowMeasure::Group {
             id: format!("{MEASURE_PREFIX}-measure-storeys"),
             label: labels.storeys.into(),

@@ -156,7 +156,7 @@ impl DrawingDuplicateRewriteAuthority {
         Ok(RetainedCloneStep::Progress(progress))
     }
 
-    pub fn step(&mut self, root: &mut DrawingLayerNode, original: &DrawingLayerNode, document:&DrawingSnapshot, identities:&semio_framework_value_persistent::list::PagedList<semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment,{usize::MAX}>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
+    pub fn step(&mut self, root: &mut DrawingLayerNode, original: &DrawingLayerNode, document:&DrawingSnapshot, identities:&semio_framework_value_persistent::list::PagedList<semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment,{usize::MAX}>, name_suffix:&DrawingNativeText, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
         if self.terminal { return Ok(true); }
         if cx.should_yield() { return Ok(false); }
         let owners = (root as *const _ as usize, original as *const _ as usize);
@@ -212,9 +212,7 @@ impl DrawingDuplicateRewriteAuthority {
                 }
                 5 => { self.frames[self.depth].phase = 7;cx.consume_fuel(1); }
                 6 => {
-                    self.append_active = true;
-                    let step = Self::append_text(&mut self.append, " copy", &mut self.native_id, cx)?;
-                    if matches!(step, RetainedCloneStep::Complete(_)) { self.frames[self.depth].phase = 10; }
+                    if self.append_paged(name_suffix, cx)? { self.frames[self.depth].phase = 10; }
                 }
                 10 => { if matches!(Self::run_effect(cx, |effect| self.close_append(effect))?, RetainedCloneStep::Complete(_)) { self.frames[self.depth].phase = 11; } }
                 11 => {

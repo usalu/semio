@@ -1,0 +1,55 @@
+import {homedir,networkInterfaces,tmpdir} from "node:os";
+import {join} from "node:path";
+import {fleetGroupViewV1,fleetNetworkV1,publishFleetCacheFactsV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
+import {fleetBindHostV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
+import {serverNetworksV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts";
+import {createFleetPeerReadThroughV1,directPeerTransportV1,fleetPeerEndpointsV1,relayedPeerTransportV1,servePeerExchangeV1,FLEET_HOP_HEADER_V1,type FleetPeerTransportV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧭️peers/🟦️.ts";
+import {readLocalFleetCacheFactsV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {createSealedFetchV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/🟦️.ts";
+import {fleetInterfaceAddressV1,fleetPeerAllowedV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetMachineV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+import {cacheAreaHomeV1} from "./m46.ts";
+import {readRemoteCachePolicyV1} from "./m108.ts";
+import {startRemoteCacheServerV1} from "./m101.ts";
+import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📈️metrics/🟦️.ts";
+import {createActivityWakeV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧰️shared/🟦️.ts";
+import {readdirSync} from "node:fs";
+
+/** 🗄️ The cache server of the group (run on the group server only, supervised by the replica daemon): the current code of this worktree, its index in the declared ledger area `fleet-cache-index` (blobs in the host store), its own port (`ports.cache` of the topology row), bound to the fleet interface, trusting only the origins registered in the stores of the fleet (its own group, and read-only the peer groups of the topology), by signature and never by address (the network of the group is an access condition only when the topology says `access.enforceNetwork`). On a miss it reads through to the cache servers of the peer groups (direct or relayed as each link says) and keeps what it got; it answers the relayed requests of the peers. Its port, the hosts it advertises to other networks and its peers come from the topology row of the group. It is the only publisher of the fleet facts, and it publishes only because it holds the admin signing key of the group server origin, which exists on that machine's disk alone; a restart of the sidecar (new code) needs no owner action. */
+export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<void>{
+ const all=readRemoteCachePolicyV1(),policy=all.server,environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,machine=readFleetMachineV1(context.root);
+ if(machine===undefined||machine.storeRoot===undefined||machine.originId!==`${machine.group}-server`)throw Error("the cache sidecar runs on the group server only");
+ await syncFleetIdentityV1({root:context.root});
+ const admin=loadFleetSignerV1(context.root,"admin");
+ if(admin===undefined)throw Error("the admin signing key of the group server is missing");
+ const view=await fleetGroupViewV1(context.root,context.environment),network=await fleetNetworkV1(context.root,context.environment),previous=readLocalFleetCacheFactsV1(context.root)?.candidates.map(endpoint=>{try{return new URL(endpoint).hostname;}catch{return"";}})??[];
+ const bound=network===undefined?undefined:fleetInterfaceAddressV1(network,undefined,previous),declared:readonly string[]=bound!==undefined&&network!==undefined?[network]:serverNetworksV1({platform:"macos",protocol:"nfs"}),bindHost=bound===undefined?await fleetBindHostV1():bound;
+ if(bound===undefined&&network!==undefined)say("the declared fleet network matches no interface of this machine; serving on every interface");
+ const additionalHosts:string[]=bound===undefined?[bindHost]:Object.values(networkInterfaces()).flatMap(rows=>rows??[]).filter(row=>row.family==="IPv4"&&!row.internal&&row.address!==bound&&fleetPeerAllowedV1(row.address,[network!])).map(row=>row.address);
+ const port=Number(environment.SEMIO_REMOTE_CACHE_FLEET_PORT??view?.ports?.cache);
+ if(!Number.isInteger(port)||port<1||port>65535)throw Error("the cache port is a fact of the topology (ports.cache of the group row) or SEMIO_REMOTE_CACHE_FLEET_PORT");
+ const peerStores=view?.peerStores??{},inGroup=view?.inGroup??"sealed",transports:FleetPeerTransportV1[]=[];
+ const signedRead=fleetSignedFetchV1({root:context.root,audience:"cache",roleOf:()=>"cache-read",...(inGroup==="sealed"?{fetch:createSealedFetchV1({group:machine.group,serverKey:()=>readFleetOriginKeyV1([machine.storeRoot!],`${machine.group}-server`)})}:{})});
+ const sealedPeer=(peer:string,pinned:string|undefined)=>fleetSignedFetchV1({root:context.root,audience:"cache",roleOf:()=>"cache-read",fetch:createSealedFetchV1({group:peer,serverKey:async()=>pinned??await readFleetOriginKeyV1([peerStores[peer]!,machine.storeRoot!],`${peer}-server`),maximumBytes:policy.maximumEntryBytes})});
+ for(const peer of Object.keys(peerStores)){
+  const link=view?.links[peer];
+  transports.push(link?.transport==="relayed"?relayedPeerTransportV1({group:peer,ownGroup:machine.group,ownStore:machine.storeRoot,peerStore:peerStores[peer]!,maximumBytes:policy.maximumEntryBytes}):directPeerTransportV1({group:peer,endpoints:()=>fleetPeerEndpointsV1(peerStores[peer],link?.endpoints),fetch:sealedPeer(peer,link?.serverKey),maximumBytes:policy.maximumEntryBytes}));
+ }
+ const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!]));
+ const home=cacheAreaHomeV1(context.root,policy.fleetArea),directory=home.directory,maximumBytes=Math.min(policy.maximumBytes,home.budgetBytes??policy.maximumBytes),{createCasStoreV1,casRootV1}=await import("../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts");
+ const chosen=environment[policy.environment.toolchains]?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
+ const server=await startRemoteCacheServerV1({report:say,reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:casRootV1(environment),refuseOverCap:true}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:machine.storeRoot,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
+ const leaving=new AbortController(),exchange=servePeerExchangeV1({ownGroup:machine.group,ownStore:machine.storeRoot,peers:peerStores,pollMilliseconds:1000,signal:AbortSignal.any([context.signal,leaving.signal]),answer:async path=>{const response=await signedRead(server.url+path,{headers:{[FLEET_HOP_HEADER_V1]:"1"}});return response.status===200?{status:200,bytes:new Uint8Array(await response.arrayBuffer())}:(await response.body?.cancel(),{status:response.status});}});
+ const profile=await createStallProfilerV1(),lag=createLoopLagWatchV1({intervalMilliseconds:1000,thresholdMilliseconds:1500,attributeMilliseconds:400,...profile===undefined?{}:{profile},openFiles:()=>{try{return readdirSync(process.platform==="win32"?".":"/dev/fd").length;}catch{return undefined;}},report:say}),lagTimer=setInterval(()=>{lag.tick();},1000);lagTimer.unref();
+ say(`serving the cache on ${server.url}, index ${directory}`);
+ const stopMetrics=startFleetScopeMetricsV1(context,{source:"remote-cache",sources:cacheStatusMetricsSourcesV1({usage:()=>server.store.usage()})});
+ try{process.send?.({type:"listening"});}catch{}
+ settleSidecarSuccessorV1(process.env);
+ const publish=async():Promise<void>=>{
+  try{
+   const published=await publishFleetCacheFactsV1({admin,storeRoot:machine.storeRoot!,directory,group:machine.group,instance:all.defaults.instance,port:server.port,transport:inGroup});
+   if(published.changed)say(`fleet facts published: generation ${published.facts.generation}`);
+  }catch(error){say(`publishing the fleet facts failed: ${(error as Error).message}`);}
+ };
+ await publish();
+ try{while(!context.signal.aborted){await sleep(15_000,context.signal);if(!context.signal.aborted)await publish();}}finally{leaving.abort();stopMetrics();await server.stop().catch(()=>{});await exchange.catch(()=>{});}
+}

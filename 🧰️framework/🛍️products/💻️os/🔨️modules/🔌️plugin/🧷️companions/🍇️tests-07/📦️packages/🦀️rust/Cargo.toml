@@ -68,5 +68,7 @@ semio-framework-value-derive = { path = "../../../../../../../../🔨️modules/
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 
+semio-plugin-tool-run-turns = { path = "../../../../⏯️tool-run/🧵️instance/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+
 [features]
 artifact-app-testing = []

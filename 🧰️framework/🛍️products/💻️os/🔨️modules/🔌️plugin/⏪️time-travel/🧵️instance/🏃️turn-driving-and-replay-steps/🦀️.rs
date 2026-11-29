@@ -11,6 +11,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// session change prepares the history patch that rides the next unsolicited UI progress frame.
     pub(crate) async fn drive_time_travel_turn(&mut self, grant: RetainedCloneGrant, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if grant.maximum_items==0{return Ok(());}
+        if self.time_travel.patch_due
+            && self.time_travel.discard_cursor.is_some()
+            && self.time_travel.session.stage != TimeTravelStage::Editing
+            && !self.time_travel.closing
+        {
+            self.note_time_travel_changed(true, true);
+            self.prepare_time_travel_patch().await?;
+            self.flush_time_travel_ui_dirty();
+            return Ok(());
+        }
         if let TimeTravelStoreOutput::OriginalProgress(progress) = self.time_travel_run(TimeTravelStoreCommand::CloseOriginalSources { grant }, Some(cx)).await? {
             if progress != RetainedCloneProgress::default() {
                 assert!(self.time_travel.command_receipt.is_none());

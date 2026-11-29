@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "structure.structure.constructOneWayReinforcedConcreteSlabFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Construct One Way Reinforced Concrete Slab From 2 Points And Height",
+  "label": {
+    "native": { "en": "Construct One Way Reinforced Concrete Slab From 2 Points And Height", "de": "Einachsig gespannte Stahlbetonplatte aus 2 Punkten und Höhe konstruieren" },
+    "reuse": { "en": "Construct One Way Reinforced Concrete Slab From 2 Points And Height", "de": "Einachsig gespannte Stahlbetonplatte aus 2 Punkten und Höhe konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

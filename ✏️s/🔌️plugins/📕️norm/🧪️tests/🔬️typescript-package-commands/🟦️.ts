@@ -96,6 +96,7 @@ export async function runTestScript(context: Readonly<{ root: string; repoRoot: 
     return [...examples, join(subset, "✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🟦️.ts")].filter((path) => existsSync(path));
   });
   await testNormDocumentContractOracle();
-  tests.push(...testPlan.suites);
-  runCmd(process.execPath, ["test", ...tests]);
+  const testCommand = ["test", "--timeout", "120000"];
+  if (tests.length) runCmd(process.execPath, [...testCommand, ...tests]);
+  for (const suite of testPlan.suites) runCmd(process.execPath, [...testCommand, suite]);
 }

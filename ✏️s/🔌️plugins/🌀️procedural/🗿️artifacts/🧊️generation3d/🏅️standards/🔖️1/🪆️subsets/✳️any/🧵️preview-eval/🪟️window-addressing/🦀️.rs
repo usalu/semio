@@ -94,6 +94,12 @@ pub struct FlowEvalRelease {
     pub window_id: String,
     #[value(default)]
     pub window_kind_id: String,
+    #[value(default)]
+    pub brep_evaluation_parked: bool,
+    #[value(default)]
+    pub brep_tessellation_parked: bool,
+    #[value(default)]
+    pub math_parked: bool,
 }
 
 /// 🙏️ The request id every hop effect of the run carries; the hop's own payload is its address.
@@ -105,8 +111,15 @@ pub fn tick_effect(window_id: &str, window_kind_id: &str) -> Effect {
 }
 
 /// 🎉️ The kernel release hop, addressed to ONE preview window.
-pub fn release_effect(window_id: &str, window_kind_id: &str) -> Effect {
-    hop_effect("flowEvalRelease", window_id, window_kind_id)
+pub(crate) fn release_effect(window_id: &str, window_kind_id: &str, work: PreviewCancellationWork) -> Effect {
+    use semio_framework_value::DslValue;
+    let DslValue::Object(mut args) = window_args(window_id, window_kind_id) else { unreachable!() };
+    args.extend([
+        ("brepEvaluationParked".into(), DslValue::Bool(work.brep_evaluation)),
+        ("brepTessellationParked".into(), DslValue::Bool(work.brep_tessellation)),
+        ("mathParked".into(), DslValue::Bool(work.math)),
+    ]);
+    run_action_effect("flowEvalRelease", DslValue::Object(args))
 }
 
 fn hop_effect(action: &str, window_id: &str, window_kind_id: &str) -> Effect {

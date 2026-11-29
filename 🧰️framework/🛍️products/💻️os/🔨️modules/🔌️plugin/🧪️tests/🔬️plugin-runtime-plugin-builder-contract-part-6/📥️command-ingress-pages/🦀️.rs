@@ -59,7 +59,7 @@
     async fn a_command_page_set_reaches_its_terminal_status_in_one_turn_per_page() {
         let mut host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");let result=async{
 
-        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_022;
         let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-set".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
@@ -81,6 +81,7 @@
             assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(), 0, "a {declared}-page command must leave no retained ingress owner");
         }
         reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
+        assert!(semio_plugin_reactor_turn::command_ingress_terminal_is_empty(), "a closed instance leaves no unsettled ingress return");
     
         }.await;host.retire_host().expect("original ingress fixture paid native host retirement");result
     }
@@ -148,7 +149,7 @@
 
         let fixture: CommandIngressDisorderFixture =
             serde_json::from_str(include_str!("../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🧫️fixtures/📄️pages/🔣️.json")).expect("📥️command-ingress-pages fixture parses");
-        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_031;
         let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-order".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
@@ -173,7 +174,13 @@
                     break;
                 }
             }
-            assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(), 0, "row {} must leave no retained ingress owner behind", row.name);
+            for _ in 0..INGRESS_TURNS_PER_COMMAND {
+                if semio_plugin_reactor_turn::retained_command_ingress_occupancy() == 0 {
+                    break;
+                }
+                reactor_native_command_poll(&runtime, &mut None, &mut None, &mut host).await;
+            }
+            assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(), 0, "row {} must leave no retained ingress owner behind once its refused assembly retired on its own budget", row.name);
         }
         reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
     
@@ -202,7 +209,7 @@
     async fn an_abandoned_ingress_owner_never_answers_the_command_the_host_is_driving() {
         let mut host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");let result=async{
 
-        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_024;
         let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "abandoned-ingress-owner".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");

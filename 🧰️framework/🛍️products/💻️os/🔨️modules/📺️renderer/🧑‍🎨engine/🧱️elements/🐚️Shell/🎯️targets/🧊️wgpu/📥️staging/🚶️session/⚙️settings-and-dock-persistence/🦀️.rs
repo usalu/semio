@@ -74,6 +74,43 @@ impl<'ctx> SessionCtx<'ctx> {
         self.surfaces.world3d_status.retain(|host_id, _| self.surfaces.world3d_window_ids.contains_key(host_id));
     }
 
+    fn panel_verb(is_de: bool, action: &str, args: Option<DslValue>, icon: IconName, label_key: &'static str, disabled_because: Option<&'static str>) -> semio_ui_declaration::ui::UiTreeItemAction {
+        semio_ui_declaration::ui::UiTreeItemAction {
+            icon_id: icon,
+            label: Some(Label::data(shell_chrome_string(label_key, is_de))),
+            action: ActionDescriptor { controller_id: "framework".into(), action: action.into(), args },
+            placement: None,
+            disabled: disabled_because.is_some(),
+            reason: disabled_because.map(|reason_key| Label::data(shell_chrome_string(reason_key, is_de))),
+        }
+    }
+
+    fn extension_item(&self, entry: &ShellExtensionProjection) -> UiTreeItemNode {
+        let is_de = self.prefs.locale_id == "de";
+        let extension_id = entry.record.extension_id.clone();
+        let can_toggle = matches!(entry.load_status, ShellExtensionLoadStatus::Available | ShellExtensionLoadStatus::Loaded);
+        let target = semio_renderer_wgpu_host_base::action_args_json!({ "extensionId": extension_id.clone(), "enabled": !entry.enabled });
+        UiTreeItemNode {
+            id: format!("framework.marketplace.plugin.{}.extension.{extension_id}", entry.record.extends_host),
+            label: Label::data(format!("{} · {} · {}", entry.record.label, entry.record.version, shell_chrome_string(if entry.enabled { "plugins.extension.enabled" } else { "plugins.extension.disabled" }, is_de))),
+            actions: Some(vec![
+                Self::panel_verb(is_de, "setExtensionEnabled", target.clone(), if entry.enabled { IconName::EyeOff } else { IconName::Eye }, if entry.enabled { "plugins.extension.disable" } else { "plugins.extension.enable" }, (!can_toggle).then_some("plugins.reason.extensionUnavailable")),
+                Self::panel_verb(is_de, "uninstallExtension", target, IconName::Trash2, "plugins.action.uninstall", None),
+            ]),
+            ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
+        }
+    }
+
+    pub fn build_app_extensions_ui(&self) -> UiNode {
+        let items = self.docs.session.iter().flat_map(|session| self.plugins.extensions.iter()
+            .filter(move |entry| entry.record.extends_host == session.plugin_id))
+            .map(|entry| self.extension_item(entry)).collect();
+        display_panel_body(FRAMEWORK_EXTENSIONS_TAB_ID, vec![UiTreeSectionNode {
+            header_toolbar: None, id: "framework.extensions.list".into(), label: None, default_open: Some(true),
+            presence: UiPresence::default(), items, window: None,
+        }])
+    }
+
     /// 🛍️ The `framework.marketplace` leaf's body — the wgpu twin of React's `buildMarketplaceTree`: one section per plugin
     /// SOURCE, a `label · version · status` row per plugin, and this renderer's own install/reload/uninstall lane.
     ///
@@ -94,28 +131,6 @@ impl<'ctx> SessionCtx<'ctx> {
         let session_plugin = self.docs.session.as_ref().map(|session| session.plugin_id.clone());
         let ids = self.plugins.marketplace_roster();
         let installing = self.plugins.plugin_install.as_ref().map(|install| install.plugin_id.clone());
-        let verb = |action: &str, args: Option<DslValue>, icon: IconName, label_key: &'static str, disabled_because: Option<&'static str>| semio_ui_declaration::ui::UiTreeItemAction {
-            icon_id: icon,
-            label: Some(Label::data(shell_chrome_string(label_key, is_de))),
-            action: ActionDescriptor { controller_id: "framework".into(), action: action.into(), args },
-            placement: None,
-            disabled: disabled_because.is_some(),
-            reason: disabled_because.map(|reason_key| Label::data(shell_chrome_string(reason_key, is_de))),
-        };
-        let extension_item = |entry: &ShellExtensionProjection| {
-            let extension_id = entry.record.extension_id.clone();
-            let can_toggle = matches!(entry.load_status, ShellExtensionLoadStatus::Available | ShellExtensionLoadStatus::Loaded);
-            let target = semio_renderer_wgpu_host_base::action_args_json!({ "extensionId": extension_id.clone(), "enabled": !entry.enabled });
-            UiTreeItemNode {
-                id: format!("framework.marketplace.plugin.{}.extension.{extension_id}", entry.record.extends_host),
-                label: Label::data(format!("{} · {} · {}", entry.record.label, entry.record.version, shell_chrome_string(if entry.enabled { "plugins.extension.enabled" } else { "plugins.extension.disabled" }, is_de))),
-                actions: Some(vec![
-                    verb("setExtensionEnabled", target.clone(), if entry.enabled { IconName::EyeOff } else { IconName::Eye }, if entry.enabled { "plugins.extension.disable" } else { "plugins.extension.enable" }, (!can_toggle).then_some("plugins.reason.extensionUnavailable")),
-                    verb("uninstallExtension", target, IconName::Trash2, "plugins.action.uninstall", None),
-                ]),
-                ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
-            }
-        };
         let plugin_item = |plugin_id: &str| {
             let resident = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id);
             let in_flight = installing.as_deref() == Some(plugin_id);
@@ -133,11 +148,11 @@ impl<'ctx> SessionCtx<'ctx> {
             let installing_reason = in_flight.then_some("plugins.reason.installing");
             let uninstall_reason = installing_reason.or_else(|| (session_plugin.as_deref() == Some(plugin_id)).then_some("plugins.reason.inUse"));
             let actions = if resident.is_some() {
-                vec![verb("reloadPlugin", target.clone(), IconName::RotateCcw, "plugins.action.reload", installing_reason), verb("uninstallPlugin", target, IconName::Trash2, "plugins.action.uninstall", uninstall_reason)]
+                vec![Self::panel_verb(is_de, "reloadPlugin", target.clone(), IconName::RotateCcw, "plugins.action.reload", installing_reason), Self::panel_verb(is_de, "uninstallPlugin", target, IconName::Trash2, "plugins.action.uninstall", uninstall_reason)]
             } else {
-                vec![verb("installPlugin", target, IconName::Download, "plugins.action.install", installing_reason)]
+                vec![Self::panel_verb(is_de, "installPlugin", target, IconName::Download, "plugins.action.install", installing_reason)]
             };
-            let extensions: Vec<UiTreeItemNode> = self.plugins.extensions.iter().filter(|entry| entry.record.extends_host == plugin_id).map(&extension_item).collect();
+            let extensions: Vec<UiTreeItemNode> = self.plugins.extensions.iter().filter(|entry| entry.record.extends_host == plugin_id).map(|entry| self.extension_item(entry)).collect();
             UiTreeItemNode {
                 id: format!("framework.marketplace.plugin.{plugin_id}"),
                 label: Label::data(head),
@@ -213,7 +228,7 @@ impl<'ctx> SessionCtx<'ctx> {
             label: Some(Label::data(host.to_string())),
             default_open: Some(true),
             presence: UiPresence::default(),
-            items: self.plugins.extensions.iter().filter(|entry| entry.record.extends_host.as_str() == host).map(&extension_item).collect(),
+            items: self.plugins.extensions.iter().filter(|entry| entry.record.extends_host.as_str() == host).map(|entry| self.extension_item(entry)).collect(),
             window: None,
         }));
         display_panel_body("framework.marketplace.panel", sections)
@@ -234,7 +249,7 @@ impl<'ctx> SessionCtx<'ctx> {
     ///
     /// ⚙️ Bottom-right carries ONE Settings branch (the app's own Settings-group tabs first, then the
     /// five framework leaves — React's `integrateAppSettingsPanelTabsIntoFrameworkBranch`, which
-    /// re-orders the framework children past the app's), then the Marketplace leaf, then the
+    /// re-orders the framework children past the app's), then the app’s Extensions leaf when available, then the
     /// framework-owned History leaf — the guest's own `framework.body.history`, which React's dock
     /// partitions into the same leaf (`partitionFrameworkHistoryPanelTab`).
     pub fn default_dock(&self) -> ShellDock {
@@ -265,9 +280,11 @@ impl<'ctx> SessionCtx<'ctx> {
             settings_children.push(DockTabNode { order: offset + index as i32, ..child });
         }
         let mut bottom_right = vec![DockTabNode::branch(FRAMEWORK_SETTINGS_PANEL_ID, shell_chrome_string("panelToggle.settings", is_de), "settings", 0, settings_children)];
-        bottom_right.push(DockTabNode::leaf(FRAMEWORK_MARKETPLACE_TAB_ID, shell_chrome_string("marketplace.tab", is_de), "circle-dot", 1));
+        if self.docs.has_app_extensions(&self.plugins) {
+            bottom_right.push(DockTabNode::leaf(FRAMEWORK_EXTENSIONS_TAB_ID, shell_chrome_string("extensions.tab", is_de), "puzzle", 1));
+        }
         bottom_right.push(DockTabNode::leaf(FRAMEWORK_TASK_MANAGER_PANEL_ID, shell_chrome_string("panelToggle.taskManager", is_de), "cpu", 2));
-        let history_offset = bottom_right.len() as i32;
+        let history_offset = 3;
         bottom_right.extend(history.into_iter().enumerate().map(|(index, tab)| DockTabNode { order: history_offset + index as i32, ..tab }));
         *dock.tabs_mut(PanelAnchor::BottomRight) = bottom_right;
         let tool_tabs = self.docs.tool_panel_tabs(&self.prefs);

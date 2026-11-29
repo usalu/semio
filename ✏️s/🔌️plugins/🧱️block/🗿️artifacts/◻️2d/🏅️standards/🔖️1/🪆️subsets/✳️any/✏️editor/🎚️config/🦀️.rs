@@ -99,7 +99,7 @@ impl protocol::ColdMutationDiff<Block2dConfig> for Block2dConfigDiff {
 
 //#region 🔖️ConfigOperations
 /// 🧮️ An empty config has no mutation: the enum is uninhabited, so no diff can be raised against it.
-#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::CanonicalJsonTree)]
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub enum Block2dConfigMutation {}
 

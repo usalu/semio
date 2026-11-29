@@ -39,8 +39,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let mut result = Vec::new();
         self.tool_operations.each_id(|id| {
             let Some(operation) = self.tool_operations.get(id) else { return };
+            eprintln!("[DEBUG] progress verb={} progress={:?} terminal={} tool={} command={}", operation.verb, operation.progress, operation.terminal_seen, self.registry.get(&operation.verb).is_some(), self.registry.get_command(&operation.verb).is_some());
             let Some(completed_units) = operation.progress.filter(|_| !operation.terminal_seen) else { return };
-            let Some(definition) = self.registry.get(&operation.verb) else { return };
+            let Some(label) = self.registry.get(&operation.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&operation.verb).map(|definition| definition.label.clone())) else { return };
             result.push(ArtifactOperationProgress {
                 tool_id: operation.verb.clone(),
                 actor: operation.meta.actor.as_str().to_owned(),
@@ -48,7 +49,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 window_id: operation.meta.view_state.as_deref().and_then(|view| view.window_id.clone()),
                 operation_id: operation.operation.operation.0,
                 generation: operation.operation.generation.0,
-                label: definition.label.clone(),
+                label,
                 completed_units,
                 cancelling: operation.cancellation_lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
             });

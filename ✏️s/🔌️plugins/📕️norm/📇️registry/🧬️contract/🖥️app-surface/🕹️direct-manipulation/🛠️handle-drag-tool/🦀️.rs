@@ -140,7 +140,7 @@ impl HandleDragTool<'_> {
                 None => (S::Idle, DragEffect::None),
             },
             (S::Hover { handle, s: current }, E::Commit) => match self.find(&handle).and_then(|h| entry_field_text(h, current).map(|text| (h, text))) {
-                Some((h, text)) => self.typed(h, current, current, text),
+                Some((h, text)) => self.dragging(h, current, current, text),
                 None => (S::Hover { handle, s: current }, DragEffect::None),
             },
             (S::Hover { handle, s: current }, E::Entry(c)) if c.is_ascii_digit() || matches!(c, '-' | '.' | ',') => match self.find(&handle) {

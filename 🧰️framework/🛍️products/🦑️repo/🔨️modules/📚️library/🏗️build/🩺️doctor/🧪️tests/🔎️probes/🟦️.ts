@@ -1,11 +1,14 @@
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statfsSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir,uptime} from "node:os";
 import {join} from "node:path";
 import {leaseRegistryFolderV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🧭️order/🟦️.ts";
 import budget from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import hostCapacitySchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
+import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
+import {sidecarRestartPolicyV1} from "../../../🌐️remote-execution/🛰️sidecar/🟦️.ts";
 import {DOCTOR_POLICY_V1,validateDoctorV1,type DoctorFactsV1,type DoctorPolicyV1} from "../../🟦️.ts";
 import {analyzeDoctorV1} from "../../🧮️analysis/🟦️.ts";
 import {doctorPortsV1,type DoctorPortsV1} from "../../🔌️ports/🟦️.ts";
@@ -25,6 +28,7 @@ import {acquireResourceLease,requireMaterializedPathV1} from "../../../../../../
 import {appendNativeImageShardEventV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {toolsProbeV1} from "../../🔎️probes/🔧️tools/🟦️.ts";
 import {typecheckProbeV1} from "../../🔎️probes/🔬️typecheck/🟦️.ts";
+import {replicaProbeV1} from "../../🔎️probes/🌊️replica/🟦️.ts";
 
 const roots:string[]=[],children:{kill:()=>void}[]=[];
 const fresh=():string=>{const root=mkdtempSync(join(tmpdir(),"dr-"));roots.push(root);return root;};
@@ -270,6 +274,44 @@ test("caches: only publications of processes that do not exist and were quiet ar
  await expect(repair.run(ports(root,{signal:aborted.signal}),context(),false)).rejects.toBeDefined();
 });
 
+test("caches: the retention record of the remote cache server becomes a fact only while it is current, valid and has puts, and the analysis warns below the policy share with enough puts",async()=>{
+ const NOW=1_800_000_000_000,policy=readRemoteCachePolicyV1().server.retention;
+ const retained=(puts:number,presentShare:number|null,windowSeconds=86400)=>({windowSeconds,puts,putBytes:0,present:presentShare===null?0:Math.round(puts*presentShare),presentShare,drops:{dangling:0,stale:0,age:0,budget:0},medianAgeMilliseconds:null,minimumAgeSeconds:86400,bytesPerHour:0,targetHours:48,needBytes:0,boundBytes:null,fundedHours:null,fundedBelowMinimum:false});
+ const facts=async(record:unknown):Promise<DoctorFactsV1["caches"]>=>{
+  const root=fresh();if(record!==undefined)write(join(root,readRemoteCachePolicyV1().server.directory,".retention","status.json"),typeof record==="string"?record:JSON.stringify(record));
+  return (await read(cachesProbeV1,ports(root,{now:()=>NOW+60_000}),context()) as {caches:NonNullable<DoctorFactsV1["caches"]>}).caches;
+ };
+ const warned=(caches:NonNullable<DoctorFactsV1["caches"]>)=>analyzeDoctorV1({version:1,atMs:NOW,platform:"darwin",probes:[],caches}).findings.map(row=>row.id).includes("caches.remote-retention-low");
+ expect((await facts(undefined))?.remoteRetention,"no server, no record").toBeUndefined();
+ expect((await facts("{broken"))?.remoteRetention,"damaged").toBeUndefined();
+ expect((await facts({version:1,atMs:NOW,retained:{...retained(10,0.5),extra:1}}))?.remoteRetention,"drifted shape").toBeUndefined();
+ expect((await facts({version:1,atMs:NOW-2*86400_000,retained:retained(5000,0.2)}))?.remoteRetention,"older than its window").toBeUndefined();
+ expect((await facts({version:1,atMs:NOW,retained:retained(0,null)}))?.remoteRetention,"no puts, no share").toBeUndefined();
+ const low=(await facts({version:1,atMs:NOW,retained:retained(5000,0.314)}))!;
+ expect(low.remoteRetention).toEqual({puts:5000,retainedPercent:31.4,warnBelowPercent:policy.warnBelowPercent,warnMinimumPuts:policy.warnMinimumPuts});
+ expect(validateDoctorV1("CachesFacts",low)).toEqual([]);expect(warned(low)).toBe(true);
+ expect(warned((await facts({version:1,atMs:NOW,retained:retained(policy.warnMinimumPuts-1,0.01)}))!),"too few puts to judge").toBe(false);
+ expect(warned((await facts({version:1,atMs:NOW,retained:retained(5000,policy.warnBelowPercent/100)}))!),"exactly the policy share").toBe(false);
+ expect(warned((await facts({version:1,atMs:NOW,retained:retained(5000,0.99)}))!)).toBe(false);
+ const unfunded=(await facts({version:1,atMs:NOW,retained:{...retained(5000,0.99),fundedHours:14,fundedBelowMinimum:true}}))!;
+ expect(unfunded.remoteRetention).toMatchObject({fundedBelowMinimum:true,fundedHours:14,minimumHours:24});
+ expect(validateDoctorV1("CachesFacts",unfunded)).toEqual([]);
+ const ids=analyzeDoctorV1({version:1,atMs:NOW,platform:"darwin",probes:[],caches:unfunded}).findings.map(row=>row.id);
+ expect(ids).toEqual(["caches.remote-retention-unfunded"]);
+});
+
+test("caches: a sidecar role whose record says it runs old code for longer than the reload bound becomes a fact and a finding, a current role, a young difference and a record of a gone process do not",async()=>{
+ const NOW=1_800_000_000_000,bound=sidecarRestartPolicyV1.reloadWithinMilliseconds,root=fresh();
+ const record=(role:string,patch:Record<string,unknown>)=>write(join(root,".cache","f","sidecars",`code-${role}.json`),JSON.stringify({version:1,role,pid:1,startedMs:NOW-10*bound,atMs:NOW-30_000,running:"aaaaaaaaaaaa",disk:"bbbbbbbbbbbb",current:false,staleSinceMs:NOW-bound-5*60_000,...patch}));
+ record("cache",{});record("agent",{staleSinceMs:NOW-bound+60_000});record("graph",{current:true,disk:"aaaaaaaaaaaa",staleSinceMs:null});record("spool",{atMs:NOW-10*60_000});record("pool",{staleSinceMs:NOW-3*bound});
+ const caches=(await read(cachesProbeV1,ports(root,{now:()=>NOW}),context()) as {caches:NonNullable<DoctorFactsV1["caches"]>}).caches;
+ expect(caches.sidecarCode,"only roles that are stale beyond the bound and still write their record").toEqual([{role:"cache",staleMinutes:20},{role:"pool",staleMinutes:45}]);
+ expect(validateDoctorV1("CachesFacts",caches)).toEqual([]);
+ const found=analyzeDoctorV1({version:1,atMs:NOW,platform:"darwin",probes:[],caches}).findings.filter(row=>row.id==="caches.sidecar-code-stale").map(row=>[row.subject,row.severity]);
+ expect(found).toEqual([["cache","warn"],["pool","warn"]]);
+ expect((await read(cachesProbeV1,ports(fresh(),{now:()=>NOW}),context()) as {caches:NonNullable<DoctorFactsV1["caches"]>}).caches.sidecarCode,"no records, no fact").toBeUndefined();
+});
+
 test("graph and dependencies: a retirement, regrow or detach that holds the image exclusively is never read behind its lease, and a free image reads again",async()=>{
  const root=fresh(),library=fresh(),leaseDirectory=join(root,".cache","b","l","m","data");mkdirSync(leaseDirectory,{recursive:true});
  for(const[probe,id]of[[graphProbeV1,"graph"],[dependenciesProbeV1,"dependencies"]]as const){
@@ -332,6 +374,7 @@ test("capacity: grants, waiters and the host sample come from the machine-wide g
  mkdirSync(join(gate,"grants"),{recursive:true});mkdirSync(join(gate,"queue"),{recursive:true});
  write(join(gate,"sample.json"),JSON.stringify({host:{version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"warn",swapUsedMegabytes:5000,swapOutMegabytesPerSecond:0,load:3,openFiles:100,openFilesMaximum:1000,attachedImages:2},swappedOutMegabytes:0}));
  const bootAtMs=Math.round((now-uptime()*1000)/1000)*1000,grantId="grant-abcdefgh",waiterId="waiter-abcdefgh";
+ write(join(gate,"grants",grantId+".format"),JSON.stringify({format:hostCapacitySchema.definitions.Protocol.const.grantFormat}));
  write(join(gate,"grants",grantId+".json"),JSON.stringify({id:grantId,operation:"run",jobs:2,cpu:2,reservedMegabytes:4096,admittedAtMs:now-120000,observedMegabytes:512,pid:process.pid,bootAtMs}));
  const arrived=now-45000;
  write(join(gate,"queue",`${String(arrived).padStart(15,"0")}-${waiterId}.json`),JSON.stringify({request:{id:waiterId,operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:2,fixedMegabytes:3000,perJobMegabytes:500,cpuPerJob:1},arrivedAtMs:arrived,pid:process.pid}));
@@ -479,7 +522,7 @@ test("--fix end to end: a dry run changes nothing, the real run repairs, reads a
 test("every probe is declared once, in contract order, and every area but doctor and host has a probe",()=>{
  const areas=DOCTOR_PROBES_V1.map(probe=>probe.area);
  expect(new Set(areas).size).toBe(areas.length);
- expect(areas.sort()).toEqual(["tools","storage","leases","capacity","sessions","graph","dependencies","caches","processes","typecheck"].sort());
+ expect(areas.sort()).toEqual(["tools","storage","leases","capacity","sessions","graph","dependencies","caches","processes","typecheck","replica"].sort());
  expect(DOCTOR_PROBES_V1.find(probe=>probe.area==="processes")!.phase).toBe(2);
 });
 
@@ -516,12 +559,12 @@ test("storage-grow: the plan names the mounted images below the declared need an
  expect(ids.filter(id=>id.startsWith("storage.image-below-need"))).toEqual(["storage.image-below-need:dependencies"]);
 });
 
-test("storage-grow: other platforms have no image to grow and say so",async()=>{
- const repair=DOCTOR_REPAIRS_V1.get("storage-grow")!,root=fresh(),outcome=await repair.run(ports(root,{platform:"linux"}),context(),false);
- expect(outcome).toMatchObject({removed:0,status:"unavailable"});expect(outcome.reason).toContain("Nicht anwendbar");
+test("storage-grow: a platform with directory partitions that are all large enough or not born has nothing to grow",async()=>{
+ const repair=DOCTOR_REPAIRS_V1.get("storage-grow")!,root=fresh();
+ for(const platform of["linux","win32"] as const)expect(await repair.run(ports(root,{platform}),context(),false)).toEqual({removed:0,bytes:0,status:"nothing"});
 });
 
-test.skipIf(process.platform!=="darwin")("storage-grow: a mounted image below its need grows in place under its lease, keeps its mount point, rewrites its receipt and a held lease keeps it untouched",async()=>{
+test.skipIf(process.platform!=="darwin"||statfsSync(tmpdir()).bavail*statfsSync(tmpdir()).bsize<budget.partitions.dependencies.needBytes.darwin+10*1073741824)("storage-grow: a mounted image below its need grows in place under its lease, keeps its mount point, rewrites its receipt and a held lease keeps it untouched",async()=>{
  const root=fresh(),directory=partitionDirectory(root,"dependencies"),MiB=1048576;
  mkdirSync(join(directory,"m"),{recursive:true});
  const real=realpathSync(directory),image=join(real,"fixed.dmg"),mount=join(real,"m"),seed=join(fresh(),"seed");mkdirSync(seed);
@@ -576,7 +619,7 @@ test("storage: the shard images of the compiler partition grow between stages by
  const GiBv=1073741824,directory=join(fresh(),"r");mkdirSync(directory,{recursive:true});
  appendNativeImageShardEventV1(directory,{type:"born",id:"lane1",key:"lane1",root:0,path:"u/l/lane1",capacityBytes:16*GiBv,atMs:1});
  const rule={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GiBv}]} as never,log:string[]=[];
- const lifecycle={create:async()=>{},attach:async()=>{},detach:async()=>{},grow:async(_:unknown,bytes:number)=>{log.push("grow "+bytes/GiBv);},retire:async()=>{}} as never;
+ const lifecycle={create:async()=>{},resize:async(_:unknown,bytes:number)=>{log.push("grow "+bytes/GiBv);},retire:async()=>{}} as never;
  const measure=(()=>({id:"lane1",volume:"v",capacityBytes:16*GiBv,usedBytes:15*GiBv,allocatedBytes:0,hostFreeBytes:100*GiBv})) as never;
  const held=ports(fresh(),{platform:"darwin",command:async()=>"p4242\ncbun\n"});
  const rows=await growShardImagesV1(held,directory,rule,{lifecycle,measure});
@@ -587,4 +630,18 @@ test("storage: the shard images of the compiler partition grow between stages by
  const empty=join(fresh(),"r");mkdirSync(empty,{recursive:true});expect(await growShardImagesV1(quiet,empty,rule,{lifecycle,measure})).toEqual([]);
  const tight=await growShardImagesV1(quiet,directory,rule,{lifecycle,measure:(()=>({id:"lane1",volume:"v",capacityBytes:30*GiBv,usedBytes:29*GiBv,allocatedBytes:0,hostFreeBytes:4*GiBv})) as never});
  expect(tight[0]).toMatchObject({state:"skipped",kind:"unfit"});expect((tight[0] as {note:string}).note).toContain("must keep");expect((tight[0] as {note:string}).note).toContain("muss");
+});
+
+test("replica: reads the backlog facts of the group store through the two modules, says so when a module or the store is missing, and the facts satisfy the schema",async()=>{
+ const root=fresh(),facts={over:[{origin:"g1-m14",events:23503,bound:2000,source:"ticket-proof-overlay",share:61}],toolOutput:[{path:"t/run1.txt",bytes:3_000_000,rewrites:3,hours:24}]};
+ const seen:{store?:string;now?:number}[]=[],api={async readBacklogFactsV1(store:string,now:number){seen.push({store,now});return facts;}},fleet={fleetStoreRootV1:(checkout:string)=>checkout==="/none"?undefined:join(checkout,"store")};
+ const optional=(async(name:string)=>name==="replica-backlog"?api:name==="fleet-store"?fleet:undefined) as never;
+ const port=ports(root,{optional,now:()=>1234,environment:{SEMIO_LANGUAGE:"en"}});
+ expect(await read(replicaProbeV1,port)).toEqual({replica:facts});
+ expect(seen).toEqual([{store:join(root,"store"),now:1234}]);
+ await read(replicaProbeV1,ports(root,{optional,now:()=>1,environment:{SEMIO_FLEET_STORE_ROOT:"/elsewhere"}}));
+ expect(seen[1]!.store).toBe("/elsewhere");
+ expect(validateDoctorV1("Facts",{version:1,atMs:1,platform:"darwin",probes:[],replica:facts})).toEqual([]);
+ expect("unavailable" in await replicaProbeV1.read(ports(root,{optional:(async()=>undefined) as never}),context())).toBe(true);
+ expect("unavailable" in await replicaProbeV1.read(ports("/none",{optional,environment:{}}),context())).toBe(true);
 });

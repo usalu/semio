@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "🧵️stock-work/🦀️.rs"]
+mod stock_work;
+pub use stock_work::*;
+
 //#region 🧵️RetainedCommands
 /// 🧵️ Every UI-reachable command of this app, all on the retained bounded first-step lane. A command
 /// left off this list is unreachable at runtime, not merely untested: `validate_ui_dispatch_classification`
@@ -12,7 +16,6 @@ use super::*;
 pub const SOURCING_CURATION_BOUNDED_TOOL_IDS: &[&str] = &[
     "setActiveExample",
     "loadDocumentJson",
-    "stockFromCatalogue",
     "curationAdd",
     "curationSetCount",
     "curationRemove",
@@ -51,8 +54,21 @@ pub fn sourcing_curation_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, 64, 1, 16_384, 7_500)
 }
 
+/// ⏳️ The ONE resumable sourcing tool: Restock merges one installed module per step, so it checkpoints, reports progress and can be cancelled.
+pub const SOURCING_CURATION_STOCK_TOOL_IDS: &[&str] = STOCK_FROM_CATALOGUE_TOOL_IDS;
+pub const SOURCING_CURATION_STOCK_CONTRACT: ToolExecutionContract = stock_from_catalogue_contract();
+
 pub fn sourcing_curation_bounded_extent(command: &SourcingCurationCommand, _snapshot: &CurationSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
     SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&command.command_id()).then_some(1)
+}
+
+/// 🧵️ Admits one resumable Restock job: the framework lists it as visible progress, with its Cancel control, from its first checkpoint on.
+pub fn sourcing_curation_stock_build_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<SourcingCurationApp>>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+    let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+    if original.command.command_id() != original.tool_id {
+        return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "sourcing-curation-command-tool-mismatch").into());
+    }
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SourcingCurationCommand::command_id, SOURCING_CURATION_RETAINED_RAW_BYTES, STOCK_FROM_CATALOGUE_WORK_ITEMS, true, |_request| StockFromCatalogueWork::new())
 }
 
 #[expect(clippy::too_many_arguments, reason = "Implements the framework ArtifactCommandReducer callback signature.")]
@@ -114,13 +130,12 @@ impl ArtifactOwnedToolJobFactory for SourcingCurationBoundedCommandJobFactory {
     const TOOL_IDS: &'static [&'static str] = SOURCING_CURATION_BOUNDED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = SOURCING_CURATION_SCHEMA;
     /// 🛤️ The lane each tool publishes on. `HostOnly` is a whole-document replacement carried as an
-    /// `Effect::LoadDocument` rather than a store edit (`loadDocumentJson`/`stockFromCatalogue` share
+    /// `Effect::LoadDocument` rather than a store edit (`loadDocumentJson` shares
     /// `setActiveExample`'s `reset_document_effect` path); `Artifact` is the curated-selection
     /// vocabulary, admitted by `sourcing_curation_artifact_preparation_factory`; `Config` is view state.
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "loadDocumentJson", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "stockFromCatalogue", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "curationAdd", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "curationSetCount", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "curationRemove", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -134,6 +149,47 @@ impl ArtifactOwnedToolJobFactory for SourcingCurationBoundedCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "setContributions", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "setGridInstanceDisplay", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ];
+}
+
+pub struct SourcingCurationStockJobFactory {
+    keys: Vec<ToolFactoryKey>,
+}
+
+impl SourcingCurationStockJobFactory {
+    pub fn new(controller_id: &str) -> Self {
+        Self { keys: SOURCING_CURATION_STOCK_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for SourcingCurationStockJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<SourcingCurationApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<SourcingCurationApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        SOURCING_CURATION_RETAINED_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        SOURCING_CURATION_STOCK_CONTRACT
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: SOURCING_CURATION_RETAINED_RAW_BYTES, checkpoint_resume: true);
+}
+
+impl ArtifactOwnedToolJobFactory for SourcingCurationStockJobFactory {
+    type Owner = EditorApp<SourcingCurationApp>;
+    const TOOL_IDS: &'static [&'static str] = SOURCING_CURATION_STOCK_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = SOURCING_CURATION_SCHEMA;
+    /// 🛤️ Restock replaces the whole document through an `Effect::LoadDocument`, like `setActiveExample`.
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "stockFromCatalogue", lanes: &[ArtifactToolPublicationLane::HostOnly] }];
 }
 
 fn sourcing_grid_window_mutation(command: &SourcingCurationCommand, _config: &grid_config::GridWindowConfig) -> Option<GridWindowConfigMutation> {

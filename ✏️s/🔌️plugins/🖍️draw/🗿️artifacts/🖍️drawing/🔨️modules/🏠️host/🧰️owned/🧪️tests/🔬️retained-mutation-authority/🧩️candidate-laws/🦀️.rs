@@ -28,7 +28,7 @@ fn retained_drawing_mutation_candidate_covers_all_variants_and_returns_exact_own
         DrawingMutation::SetLayerBooleanOperation(SetLayerBooleanOperation { layer_id: boolean, boolean_operation: "difference".into() }),
         DrawingMutation::UpdateLayerTraceParams(UpdateLayerTraceParams { layer_id: trace, params: semio_s_artifact_draw_drawing_model::DrawingTraceParams { threshold: 0.4, simplify_epsilon: 1.2 } }),
         DrawingMutation::CreateLayer(CreateLayer { parent_id: Some(group.clone()), index: Some(1), layer: Box::new(semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Created")).to_string().into()).expect("nonempty authored identity"), "Created", vec![PathSegment::Move { to: [0.0, 0.0] }].into())) }),
-        DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&shape), layer_id: shape.clone() }),
+        DrawingMutation::DuplicateLayer(DuplicateLayer { identities: duplicate_assignments(&source,&shape), layer_id: shape.clone(), name_suffix: " copy".into() }),
         DrawingMutation::DeleteLayer(DeleteLayer { layer_id: shape.clone() }),
         DrawingMutation::ReorderLayer(ReorderLayer { layer_id: shape, parent_id: None, index: 0 }),
     ];

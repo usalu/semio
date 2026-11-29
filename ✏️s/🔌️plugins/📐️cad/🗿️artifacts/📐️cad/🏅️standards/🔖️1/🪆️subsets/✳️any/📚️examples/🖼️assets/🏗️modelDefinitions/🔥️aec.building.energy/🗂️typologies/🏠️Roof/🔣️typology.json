@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "energy.energy.roof",
   "version": "1.0.0",
-  "label": "Roof",
-  "description": "Highest external horizontal surface.",
+  "label": {
+    "native": { "en": "Roof", "de": "Dach" },
+    "reuse": { "en": "Roof", "de": "Dach" }
+  },
+  "description": {
+    "native": { "en": "Highest external horizontal surface.", "de": "Höchste horizontale Außenfläche." },
+    "reuse": { "en": "Highest external horizontal surface.", "de": "Höchste horizontale Außenfläche." }
+  },
   "actions": ["energy.energy.constructRoofFrom2PointsAndHeight", "energy.energy.constructRoofFromCurveAndHeight", "energy.energy.constructRoofFromSurface"],
   "interactions": ["energy.energy.constructRoof"],
   "primitiveKinds": ["surface"],

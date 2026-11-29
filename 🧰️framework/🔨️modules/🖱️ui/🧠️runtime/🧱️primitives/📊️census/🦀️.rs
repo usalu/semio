@@ -65,12 +65,19 @@ pub const SURFACE_RECONCILE_ALLOCATION_ITEMS_PER_CENSUS_ITEM: (usize, usize) = (
 /// 26/09/23 U5 — 138 Home rows faulted at `items 4098 > 4097`). Pinned against the real reconciler by
 /// `subtree_item_census_bounds_the_items_a_fresh_reconciliation_consumes`.
 pub fn surface_subtree_items(node: &TreeNode) -> Result<usize, SurfaceReconcileFault> {
+    Ok(surface_subtree_cost(node)?.1)
+}
+
+/// 🌲️ Prices all node records and reconciliation items in one bounded traversal.
+pub fn surface_subtree_cost(node: &TreeNode) -> Result<(usize, usize), SurfaceReconcileFault> {
+    let mut nodes = 0usize;
     let mut items = 0usize;
     let mut pending = [node; SURFACE_RECONCILE_FIXED_NODES];
     let mut len = 1usize;
     let mut census = SurfaceSemanticCensusCursor::default();
     for _ in 0..SURFACE_RECONCILE_FIXED_NODES {
         if len == 0 { break; }
+        nodes += 1;
         len -= 1;
         let next = pending[len];
         census.restart();
@@ -90,7 +97,7 @@ pub fn surface_subtree_items(node: &TreeNode) -> Result<usize, SurfaceReconcileF
         }
     }
     if len != 0 { return Err(SurfaceReconcileFault::CounterOverflow); }
-    Ok(items)
+    Ok((nodes, items))
 }
 
 impl SurfaceSemanticCensusCursor {

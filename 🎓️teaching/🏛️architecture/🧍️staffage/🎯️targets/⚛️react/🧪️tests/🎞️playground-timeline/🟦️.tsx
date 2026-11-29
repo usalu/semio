@@ -7,10 +7,9 @@ import { evaluate } from "@teaching/staffage";
 import type { Channel, ModelDocument } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { poseModel, validateModel } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { prepareModel } from "../../🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts";
-import { clipDurationS, readTrack, timelineLengthS, windowEndS, type TrackInput } from "../../🔨️modules/🧪️playground/🎞️timeline/🟦️.ts";
+import { clipDurationS, readTrack, restQuery, timelineLengthS, windowEndS, type TrackInput } from "../../🔨️modules/🧪️playground/🎞️timeline/🟦️.ts";
 import { retimeChannel, sampleChannel, type Window } from "../../🔨️modules/🧪️playground/🧊️model/🎞️retime/🟦️.ts";
 import { composePlayground, placeNode, placementOf, TIMELINE_ANIMATION } from "../../🔨️modules/🧪️playground/🧊️model/🧩️compose/🟦️.ts";
-import { modelQueryOf } from "../../🔨️modules/🧪️playground/🧊️model/🟦️.tsx";
 import { dragPosition, extentM, hitBox, stageGeometry } from "../../🔨️modules/🧪️playground/📐️geometry/🟦️.ts";
 import { linePosition } from "../../🔨️modules/🧪️playground/🧱️compose/🟦️.ts";
 import { INITIAL_STATE, reduce, sanitize, TRACK_DEFAULTS, STORAGE_VERSION, type Placement } from "../../🔨️modules/💾️persistence/🟦️.ts";
@@ -165,10 +164,10 @@ describe("🧊️ the 3D scene of the placements", () => {
   });
 
   it("builds the model query of a placement from its pick, never from a pose or clip the asset no longer has", () => {
-    expect(modelQueryOf(sampleFigure, null)).toEqual({ kind: "clip", clip: sampleFigure.presentation.defaultClip, timeS: 0 });
-    expect(modelQueryOf(sampleFigure, { kind: "pose", pose: "stand" })).toEqual({ kind: "pose", pose: "stand" });
-    expect(modelQueryOf(sampleFigure, { kind: "clip", clip: "gone" })).toEqual({ kind: "clip", clip: sampleFigure.presentation.defaultClip, timeS: 0 });
-    expect(modelQueryOf(sampleFigure, { kind: "pose", pose: "gone" }).kind).toBe("clip");
+    expect(restQuery(sampleFigure, null)).toEqual({ kind: "clip", clip: sampleFigure.presentation.defaultClip, timeS: 0 });
+    expect(restQuery(sampleFigure, { kind: "pose", pose: "stand" })).toEqual({ kind: "pose", pose: "stand" });
+    expect(restQuery(sampleFigure, { kind: "clip", clip: "gone" })).toEqual({ kind: "clip", clip: sampleFigure.presentation.defaultClip, timeS: 0 });
+    expect(restQuery(sampleFigure, { kind: "pose", pose: "gone" }).kind).toBe("clip");
   });
 });
 

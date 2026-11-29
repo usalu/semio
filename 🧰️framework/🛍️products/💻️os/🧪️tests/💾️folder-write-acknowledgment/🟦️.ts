@@ -6,7 +6,7 @@ import { encodeDocumentBackboneEnvelopeBatchExact } from "@semio-tech/framework-
 import { encodeBackboneMessage, encodeDocumentArchiveBytes, encodePackValue, type ArtifactActorConfig, type BackboneWorkerRequest, type BackboneWorkerResponse } from "../../🟦️.ts";
 import corpus from "../../🔨️modules/🏪️store/🧪️tests/🧫️fixtures/💾️folder-write-acknowledgment/🔣️.json" with { type: "json" };
 
-type Step = Readonly<{ admit?: string; archive?: string; folder?: "hold" | "accept" | "refuse"; release?: string; retry?: "accept"; expect?: Readonly<{ pending: number; persisted: boolean; puts: readonly string[] }> }>;
+type Step = Readonly<{ admit?: string; external?: string; poll?: boolean; archive?: string; folder?: "hold" | "accept" | "refuse"; release?: string; retry?: "accept"; expect?: Readonly<{ pending: number; persisted: boolean; puts: readonly string[] }> }>;
 
 export async function registerFolderWriteAcknowledgmentTests(
   vitest: NonNullable<ImportMeta["vitest"]>,
@@ -35,17 +35,19 @@ export async function registerFolderWriteAcknowledgmentTests(
         const puts: string[] = [];
         const held = new Map<string, () => void>();
         let mode: "hold" | "accept" | "refuse" = "accept";
+        let folderBytes: Uint8Array<ArrayBuffer> | null = null;
         let inFlight = 0;
         let overlapped = false;
         const originalFetch = globalThis.fetch;
         (globalThis as unknown as { fetch: unknown }).fetch = async (_url: string, init?: RequestInit) => {
-          if (init?.method !== "PUT") return new Response(null, { status: 204 });
+          if (init?.method !== "PUT") return new Response(folderBytes, { status: folderBytes === null ? 204 : 200 });
           const name = nameOf(init.body as Uint8Array);
           inFlight += 1;
           overlapped ||= inFlight > 1;
           try {
             if (mode === "hold") await new Promise<void>((resolve) => held.set(name, resolve));
             if (mode === "refuse") return new Response(null, { status: 500 });
+            folderBytes = new Uint8Array(init.body as Uint8Array);
             puts.push(name);
             return new Response(null, { status: 200 });
           } finally {
@@ -61,6 +63,8 @@ export async function registerFolderWriteAcknowledgmentTests(
           worker.handleTsRequest({ kind: "open", actorIdentityGrant: { maximumItems: 1024, maximumCopyBytes: 65536, maximumCapacityBytes: 65536, maximumReleaseBytes: 65536, maximumDepth: 64 }, clientInstanceId, documentId, schema: "demo/v1", bindings: [binding], watchExternal: false, actor } as ArtifactActorConfig & { readonly kind: "open"; readonly clientInstanceId: string });
           await settle(() => worker.artifactState(documentId) !== undefined);
           for (const step of scenario.steps) {
+            if (step.external !== undefined) folderBytes = new Uint8Array(archiveBytes(step.external));
+            if (step.poll) send({ kind: "externalChanged" });
             if (step.admit !== undefined) {
               edits += 1;
               const before = worker.artifactState(documentId)!.pendingMutations.length;

@@ -126,7 +126,7 @@ export function species(): Species {
     bark("leader-stem", "leader", "limb-bark", leaderTube(10, 8.4, true)),
     ...LIMBS.map((l) => bark(`limb-${l.i}-wood`, `limb-${l.i}`, "limb-bark", limbTube(l, 12, 8))),
     ...LIMBS.map((l) => bark(`branch-${l.i}-wood`, `branch-${l.i}`, "limb-bark", branchTube(l, 8))),
-    ...MASSES.map((m) => leaf(`needles-${m.id}`, m.bone, m.region, massMesh(m, 15, 22, 8, 0.13))),
+    ...MASSES.map((m) => leaf(`needles-${m.id}`, m.bone, m.region, massMesh(m, 15, 22, 10, 0.16))),
   ], env50);
   const parts200: Part[] = fitExtent([
     ...stemPieces(14, 0.04, 0.6),
@@ -156,7 +156,7 @@ export function species(): Species {
       ...pick(shadeEmit).map((b) => ({ emitter: "transpiration-shade", region: "needles-shade", bone: b, at: anchorOf(b), radii: [r, r * 0.6, r] as V3, material: "yew-needles-shade" })),
     ];
   };
-  const joints = (r: number) => [{ bone: "trunk", at: [0, 0.35, 0] as V3, r: r * 2 }, { bone: "leader", at: [0, 2.2, 0] as V3, r }, ...LIMBS.map((l) => ({ bone: `limb-${l.i}`, at: l.base, r }))];
+  const joints = (r: number) => [{ bone: "trunk", at: [0, 0.35, 0] as V3, r: r * 1.4 }, { bone: "leader", at: [0, 2.2, 0] as V3, r }, ...LIMBS.map((l) => ({ bone: `limb-${l.i}`, at: l.base, r }))];
   const masses = (r: number, bones: string[]) => bones.map((b) => { const bb = BONES.find((x) => x.id === b)!; return { bone: b, member: b, at: add(bb.o, [0, Math.min(bb.length / 2, 1.2), 0]) as V3, r, material: "yew-wood" }; });
 
   const commonDecisions = {

@@ -30,8 +30,10 @@ pub fn assert_case_edit_paths<F: NormFamily, C: CaseCatalogue>(document: F::Docu
 where
     F::Mutation: protocol::ColdMutation<F::Document>,
 {
-    let entry = C::entries().into_iter().find(|entry| design_case::declared::<C>(entry).iter().any(|spec| spec.kind == InputKind::Number && spec.example.is_some())).expect("a catalogue entry with a seeded number input");
-    let spec = *design_case::declared::<C>(&entry).iter().find(|spec| spec.kind == InputKind::Number && spec.example.is_some()).expect("seeded number input");
+    let (entry, spec) = C::entries().into_iter().filter_map(|entry| {
+        let spec = design_case::declared::<C>(&entry).into_iter().filter(|spec| spec.kind == InputKind::Number).min_by_key(|spec| spec.example.is_none())?;
+        Some((entry, *spec))
+    }).min_by_key(|(_, spec)| spec.example.is_none()).expect("a catalogue entry with a numeric input");
     let mut host = NormHost::<F>::live(document);
     let before = cases(host.document());
 
@@ -52,7 +54,7 @@ where
     matches_full(&host, "set number");
 
     let input = case_input_rows::<C>(&DesignCase::from(&row_of(&cases(host.document()), &added.id))).into_iter().find(|row| row.spec.key == spec.key && row.spec.is_number()).expect("input row");
-    let example = spec.example.unwrap_or(1.0);
+    let example = spec.example.unwrap_or(target);
     let text = if spec.unit == UnitId::One { format!("{example}") } else { format!("{example} {}", spec.unit.symbol()) };
     let typed = input_row_edit(&input, &text, spec.unit).expect("typed row edit");
     apply(&mut host, resolve, &typed, "typed row edit");

@@ -124,9 +124,13 @@ impl ArtifactEditor for Puzzle5dPlayApp {
     fn build_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
         match request.tool_id {
             board2d::utilities::brush::UTILITY_ID => crate::editor::puzzle5d::precompute::brush::build_run_job(request),
-            fill_tool::TOOL_ID => crate::editor::puzzle5d::precompute::fill::build_run_job(request),
             _ => Ok(None),
         }
+    }
+
+    /// 🎯️ The fill tool's run and revalidate jobs, retargeted in place across base and count changes.
+    fn build_retargetable_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config>>>, Fault> {
+        crate::editor::puzzle5d::precompute::fill::build_run_job(request)
     }
 
     /// 📜️ The retained command catalog's proofs plus the two host-configuration verbs' generic ones.

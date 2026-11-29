@@ -122,17 +122,17 @@ test("a machine that is over its own admission reports its worker as refusing wi
  const scheduler=new RemoteExecutionSchedulerV1({content:{} as never,unmatchedSeconds:30,lingerSeconds:0.05,leaseSeconds:10,maximumAttempts:3,defaultActionSeconds:60,maximumActionSeconds:600,maximumQueued:100,heartbeatSeconds:2,pollSeconds:5,loadExpireSeconds:15,refusalCooldownSeconds:2,cache:{url:"http://c",relative:false},language:"none",sweepMilliseconds:0,now:()=>now});
  const tight={...view,host:{...view.host,availableMegabytes:1000}} as RemoteExecutionHostViewV1;
  const report=buildRemoteExecutionLoadReportV1({origin:"a",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view:tight,worker:{state:"idle",concurrency:2,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:now});
- expect(report.headroom).toBe(false);expect(report.worker).toMatchObject({state:"refusing",why:{code:"no-headroom"}});expect(report.worker.why!.en).toMatch(/\((memory|pressure-warn|pressure-critical|load)\)/u);
+ expect(report.headroom).toBe(false);expect(report.worker).toMatchObject({state:"refusing",why:{code:"no-headroom"}});expect(report.worker.why!.en).toMatch(/\d+ MB are free above the floor of \d+ MB, the unit needs \d+ MB/u);
  scheduler.acceptLoad(report);
  scheduler.register({version:1,name:"a",host:"h",platform:"darwin-arm64",properties:[{name:"OSFamily",value:"macos"}],concurrency:2,sandbox:"isolated-root",runtime:"t",origin:"a",capacity:{cores:8,memoryMegabytes:16384},confinement:"none",network:"unenforced"});
  const row=(scheduler.fleetLoad() as {machines:{origin:string;worker:{state:string;why?:{code:string}}}[]}).machines[0]!.worker;
  expect(row).toMatchObject({state:"refusing",why:{code:"no-headroom"}});
 });
 
-test("a machine lends nothing while a request of its own waits, and lends again when nothing waits",()=>{
+test("a machine lends while a local request waits that can never fit it, and lends when nothing waits (the law of the lent backfill is covered by its own vectors)",()=>{
  const nowMs=Date.now(),local={request:{id:"localaaaa1",operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:65000,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:nowMs-1000,pid:1};
  expect(admitRemoteExecutionActionV1({view,running:0,concurrency:4,nowMs})).toEqual({admit:true});
- expect(admitRemoteExecutionActionV1({view:{...view,waiters:[local]} as never,running:0,concurrency:4,nowMs})).toEqual({admit:false,reason:"queue-order"});
+ expect(admitRemoteExecutionActionV1({view:{...view,waiters:[local]} as never,running:0,concurrency:4,nowMs}),"a local request above the memory of the host counts nothing").toEqual({admit:true});
  expect(admitRemoteExecutionActionV1({view:{...view,waiters:[]} as never,running:0,concurrency:4,nowMs})).toEqual({admit:true});
 });
 

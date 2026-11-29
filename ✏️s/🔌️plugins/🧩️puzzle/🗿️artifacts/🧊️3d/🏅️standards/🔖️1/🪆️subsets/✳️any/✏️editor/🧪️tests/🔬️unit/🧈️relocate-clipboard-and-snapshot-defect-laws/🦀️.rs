@@ -185,7 +185,7 @@ fn file_menu_import_row_opens_the_file_picker() {
     let definition = create_puzzle3d_app();
     let file: Vec<(&str, bool)> = dispatchable_actions(&definition)
         .into_iter()
-        .filter(|action| action.category.as_deref() == Some("file"))
+        .filter(|action| action.category.as_deref() == Some("transfer") && action.in_palette)
         .map(|action| (action.id.as_str(), action.in_palette))
         .collect();
     assert!(file.iter().any(|(id, _)| *id == "exportSnapshot"), "file menu keeps Export: {file:?}");
@@ -193,7 +193,7 @@ fn file_menu_import_row_opens_the_file_picker() {
     assert!(!file.iter().any(|(id, _)| *id == "importSnapshot"), "importSnapshot is the picker completion, not a menu row: {file:?}");
     let import = dispatchable_actions(&definition).into_iter().find(|action| action.id == "importSnapshot").expect("importSnapshot stays dispatchable");
     assert!(!import.in_palette);
-    assert_eq!(import.category.as_deref(), None);
+    assert_eq!(import.category.as_deref(), Some("transfer"));
 }
 
 /// 📥️ Wave W-AB: activating Import requests a file open; completing it with scene_snapshot JSON imports.

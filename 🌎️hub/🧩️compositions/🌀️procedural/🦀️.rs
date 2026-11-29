@@ -1,4 +1,7 @@
 //! 🔌️ Plugin root contract — typestate `Plugin::builder` registration for this owner.
+
+#![recursion_limit = "256"]
+
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 

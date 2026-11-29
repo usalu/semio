@@ -7,7 +7,7 @@ import {expect,test} from "bun:test";
 import type {UnitWaitV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
 import {createUnitWaitPublisherV1,readUnitWaitsV1,unitWaitLinesV1,writeUnitWaitsV1} from "../../⏳️unit-waits/🟦️.ts";
 
-const row:UnitWaitV1={unit:"syn",reason:"queue",predictedMegabytes:612,seconds:40,place:1,count:1,running:2,heldMegabytes:500,budgetMegabytes:700,grantMegabytes:614};
+const row:UnitWaitV1={unit:"syn",reason:"queue",predictedMegabytes:612,seconds:40,place:1,count:1,running:2,heldMegabytes:500,budgetMegabytes:700,grantMegabytes:614,foreignMegabytes:0};
 const scratch=()=>mkdtempSync(join(tmpdir(),"unit-waits-"));
 
 test("rows are written atomically, read while fresh and alive, and removed when empty",()=>{

@@ -5,11 +5,13 @@ use super::kit::*;
 use super::layout::{Layout, EPS};
 use super::scene::*;
 use super::{masonry as m, profile, SceneInput};
+use std::collections::HashMap;
 
 const HALF: f64 = 0.012;
 const OFFSET: f64 = 0.01;
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let mut patterns = HashMap::new();
     for wall in &input.document.walls {
         if !out.wants(&wall.id) {
             continue;
@@ -21,7 +23,8 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         let Some(lat) = profile::lateral(input.document, wall) else { continue };
         let width = lat.l_ef.min(l);
-        let pattern = m::numerical_models::yield_line_pattern(lat.edges, width, h, lat.m1, lat.m2);
+        let key = (lat.edges, [width, h, lat.m1, lat.m2].map(f64::to_bits));
+        let pattern = patterns.entry(key).or_insert_with(|| m::numerical_models::yield_line_pattern(lat.edges, width, h, lat.m1, lat.m2));
         if !pattern.pressure.is_finite() {
             continue;
         }

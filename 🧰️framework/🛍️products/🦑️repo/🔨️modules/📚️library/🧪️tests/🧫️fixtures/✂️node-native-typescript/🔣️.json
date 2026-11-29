@@ -4,6 +4,23 @@
     "vite",
     "vitest/config"
   ],
+  "sourceRoots": [
+    ".storybook",
+    "♻️mit-bestand",
+    "✏️s",
+    "🌎️hub",
+    "🎓️teaching",
+    "🏢️semio-tech",
+    "🧪️tests",
+    "🧰️framework"
+  ],
+  "skippedDirectories": [
+    ".git",
+    "node_modules",
+    "target",
+    ".cache",
+    "dist"
+  ],
   "nativeEntries": [
     "🧰️framework/📦️packages/🟦️typescript/⏳️async/🟦️.ts",
     "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts",

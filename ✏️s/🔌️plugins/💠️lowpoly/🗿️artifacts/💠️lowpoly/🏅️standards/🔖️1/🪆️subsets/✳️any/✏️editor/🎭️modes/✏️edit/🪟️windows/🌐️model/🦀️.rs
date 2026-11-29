@@ -19,39 +19,8 @@ const LOWPOLY_PLAY_SURFACE_MAIN: &str = "lowpoly.play.main";
 /// 🧰️ The transform gumball utility a Model window falls back to when the host hasn't set an active utility.
 pub const LOWPOLY_TRANSFORM_UTILITY_DEFAULT: &str = "move";
 
-/// 📇️ Every action this window scopes — mesh-editing/transform/UV-unwrap operations plus the paint
-/// operations it shares with the UV window.
-pub const LOWPOLY_MAIN_ACTIONS: &[&str] = &[
-    "addPrimitive",
-    "patchObject",
-    "extrude",
-    "inset",
-    "bevel",
-    "loopCut",
-    "subdivide",
-    "triangulate",
-    "mirror",
-    "decimate",
-    "flipFaces",
-    "merge",
-    "dissolve",
-    "snap",
-    "toggleSmooth",
-    "unwrapActive",
-    "markUvSeam",
-    "clearSeam",
-    "translateSelection",
-    "rotateSelection",
-    "scaleSelection",
-    "addPaintLayer",
-    "paintFill",
-    "fillBucket",
-    "exportMesh",
-    "loadMeshRequest",
-    "importMeshFile",
-    "deleteSelection",
-    "duplicateObject",
-];
+/// 📇️ Every action this window scopes — the canvas paint gestures it shares with the UV window; the whole-artifact verbs are commands.
+pub const LOWPOLY_MAIN_ACTIONS: &[&str] = &["paintFill", "fillBucket"];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition

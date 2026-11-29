@@ -49,17 +49,17 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 PanelGroup::Details,
                 TRINITY_REWRITING_PLAY_BODY_INSPECTION,
             )
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("addRuleClause", LocalizedLabel::native("Add Rule Clause", "Regelklausel hinzufügen"), ActionKind::Mutation).with_category("create"))
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("resetRule", LocalizedLabel::native("Reset Rule", "Regel zurücksetzen"), ActionKind::Mutation).with_category("history"))
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left").with_category("mode"))
+            .mutation_command("addRuleClause", LocalizedLabel::native("Add Rule Clause", "Regelklausel hinzufügen"), "document")
+            .mutation_command("resetRule", LocalizedLabel::native("Reset Rule", "Regel zurücksetzen"), "document")
+            .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
             .action_destructive("setActiveExample")
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("setParameter", LocalizedLabel::native("Set Parameter", "Parameter festlegen"), ActionKind::Mutation).with_category("settings"))
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("patchNodes", LocalizedLabel::native("Patch Nodes", "Knoten aktualisieren"), ActionKind::Mutation).with_category("transform"))
+            .mutation_command("setParameter", LocalizedLabel::native("Set Parameter", "Parameter festlegen"), "document")
+            .mutation_command("patchNodes", LocalizedLabel::native("Patch Nodes", "Knoten aktualisieren"), "document")
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"), ActionKind::Mutation).with_category("transform") })
-            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("setLhsJson", LocalizedLabel::native("Set LHS Json", "LHS-JSON festlegen"), ActionKind::Mutation).with_category("tools") })
-            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("setRhsJson", LocalizedLabel::native("Set RHS Json", "RHS-JSON festlegen"), ActionKind::Mutation).with_category("tools") })
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setLhsJson", LocalizedLabel::native("Set LHS Json", "LHS-JSON festlegen"), "document", ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setRhsJson", LocalizedLabel::native("Set RHS Json", "RHS-JSON festlegen"), "document", ActionKind::Mutation).with_in_palette(false))
             .action_with(semio_plugin::ActionDefinition::bounded_catalog("nodeGraphViewport", LocalizedLabel::native("Set Graph Viewport", "Graph-Ansicht festlegen"), ActionKind::View).with_category("view"))
-            .action_with(semio_plugin::ActionDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), ActionKind::Mutation, "rotate-cw").with_category("transform"))
+            .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
             .action_with(semio_plugin::ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers").with_category("mode"))
             .action_interactive_job("nodeGraphViewport", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("setLodMode", semio_plugin::InteractiveJobClassification::Migrated)
@@ -87,12 +87,12 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new("graph")])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new("graph")])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new("graph")])
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label()),
                 ]).required(),
             ])
-            .action_args("addRuleClause", vec![
+            .command_args("addRuleClause", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Clause", "Klausel"), vec![
                     ActionArgOption::new("where", LocalizedLabel::native("Where", "Wo")),
                     ActionArgOption::new("create", LocalizedLabel::native("Create", "Erstellen")),
@@ -102,7 +102,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                     ActionArgOption::new("parameter", LocalizedLabel::native("Parameter", "Parameter")),
                 ]).required(),
             ])
-            .action_args("patchNodes", vec![
+            .command_args("patchNodes", vec![
                 ActionArgDef::entity_ids("nodeIds", LocalizedLabel::native("Nodes (empty: selection)", "Knoten (leer: Auswahl)"), "graph", "node"),
                 ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![
                     ActionArgOption::new("name", LocalizedLabel::native("Name", "Name")),
@@ -110,7 +110,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 ]).required(),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required(),
             ])
-            .action_args("setParameter", vec![
+            .command_args("setParameter", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Parameter", "Parameter")).required(),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required(),
             ])
@@ -120,8 +120,8 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
             ])
-            .action_args("setLhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("LHS JSON", "LHS-JSON")).required()])
-            .action_args("setRhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("RHS JSON", "RHS-JSON")).required()])
+            .command_args("setLhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("LHS JSON", "LHS-JSON")).required()])
+            .command_args("setRhsJson", vec![ActionArgDef::text("value", LocalizedLabel::native("RHS JSON", "RHS-JSON")).required()])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .keybinding("mod+alt+s", "commitCheckpoint")

@@ -25,7 +25,6 @@ use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_comb
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_kind;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_load_owner;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot;
-use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_ANALYSIS;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_LOAD;
@@ -382,7 +381,7 @@ fn add_term_row(doc: &Fem2dSnapshot, combination: &FemCombination, labels: &Fem2
 //#endregion 🔖️Sections
 
 //#region 🔖️Render
-/// 🧮️ The analysis settings as read-only rows — shown in the summary and when the tree's Analysis row is selected.
+/// 🧮️ The analysis settings as read-only rows — shown in the summary of an empty selection.
 fn analysis_rows(doc: &Fem2dSnapshot, labels: &Fem2dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut analysis = UiFixedList::default();
     push(&mut analysis, read_only_row("summary.modal-count", labels.modal_count.as_str(), doc.analysis.modal_count))?;
@@ -441,7 +440,7 @@ fn selection_row(id: &str, labels: &Fem2dLabels) -> UiAssemblyResult<BuiltNode> 
     let label = match segments.as_slice() {
         ["load", case, raw] => format!("{}: {case} / {raw}", labels.load.as_str()),
         [kind, raw] => {
-            let kind = match *kind { FEM2D_GRANULARITY_NODE => &labels.node, FEM2D_GRANULARITY_ELEMENT => &labels.element, FEM2D_GRANULARITY_REGION => &labels.region, FEM2D_GRANULARITY_SUPPORT => &labels.support, FEM2D_GRANULARITY_MATERIAL => &labels.material, FEM2D_GRANULARITY_SECTION => &labels.section, FEM2D_GRANULARITY_LOAD_CASE => &labels.load_case, FEM2D_GRANULARITY_COMBINATION => &labels.combination, FEM2D_GRANULARITY_ANALYSIS => &labels.analysis, _ => return Err(ui_error("ui.document.identity")) };
+            let kind = match *kind { FEM2D_GRANULARITY_NODE => &labels.node, FEM2D_GRANULARITY_ELEMENT => &labels.element, FEM2D_GRANULARITY_REGION => &labels.region, FEM2D_GRANULARITY_SUPPORT => &labels.support, FEM2D_GRANULARITY_MATERIAL => &labels.material, FEM2D_GRANULARITY_SECTION => &labels.section, FEM2D_GRANULARITY_LOAD_CASE => &labels.load_case, FEM2D_GRANULARITY_COMBINATION => &labels.combination, _ => return Err(ui_error("ui.document.identity")) };
             format!("{}: {raw}", kind.as_str())
         }
         _ => return Err(ui_error("ui.document.identity")),
@@ -503,7 +502,6 @@ pub fn render(doc: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, label
                 .section(format!("{ROOT}.combination"), Some(ui_label(labels.combination.as_str())?), true, combination_rows(doc, combination, labels)?)?
                 .window_section(windows, &format!("{ROOT}.combination.terms"), Some(ui_label(labels.terms.as_str())?), true, &combination.terms, |term| term_row(doc, combination, term))?
         }
-        FEM2D_GRANULARITY_ANALYSIS => return builder.section(format!("{ROOT}.analysis"), Some(ui_label(labels.analysis.as_str())?), true, analysis_rows(doc, labels)?)?.build(),
         _ => return summary(doc, labels),
     };
     builder.section(format!("{ROOT}.actions"), Some(ui_label(labels.actions.as_str())?), true, action_rows(target, kind, labels)?)?.build()

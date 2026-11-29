@@ -3,6 +3,7 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+import {createCasSlicerV1,type CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {processIdentityForPidV1,requireProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const HOLDER=new RegExp(schema.definitions.PinFile.properties.holder.pattern,"u"),DIGEST=new RegExp(schema.definitions.Digest.pattern,"u");
@@ -10,12 +11,19 @@ const HOLDER=new RegExp(schema.definitions.PinFile.properties.holder.pattern,"u"
 /** 📌️ Directory of the pin files of the store; one file per holder, rewritten atomically. */
 export const casPinDirectoryV1=(root:string):string=>join(root,"v1","p");
 
-/** 📌️ Pins `digests` for `holder` until `nowMs + ttlMs` (capped by the policy's lease maximum); a pin or lease protects objects from eviction, and a holder that died loses it at once. Re-pinning with the same holder replaces its earlier set (renewal). */
-export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">,holder:string,digests:readonly string[],ttlMs:number,nowMs:number,pid:number=process.pid):Promise<void>{
+/** 📌️ Pins `digests` for `holder` until `nowMs + ttlMs` (capped by the policy's lease maximum); a pin or lease protects objects from eviction, and a holder that died loses it at once. Re-pinning with the same holder replaces its earlier set (renewal). The set may hold a few hundred thousand digests: it is validated, deduplicated and ordered in slices of `slicer` (bucketed by the first two hex digits, so the order is the plain sorted one) and written as one piece, so the event loop of a server that pins its whole index is never held for seconds. */
+export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">,holder:string,digests:readonly string[],ttlMs:number,nowMs:number,pid:number=process.pid,slicer?:CasSlicerV1):Promise<void>{
  if(!HOLDER.test(holder))throw Error("Valid pin holder required / Gültiger Pin-Halter erforderlich");
- for(const digest of digests)if(!DIGEST.test(digest))throw Error("Valid digest required / Gültiger Digest erforderlich");
+ const turn=slicer??createCasSlicerV1(8),buckets=new Map<string,Set<string>>();
+ for(const digest of digests){
+  if(!DIGEST.test(digest))throw Error("Valid digest required / Gültiger Digest erforderlich");
+  const prefix=digest.slice(0,2);let bucket=buckets.get(prefix);if(bucket===undefined)buckets.set(prefix,bucket=new Set());bucket.add(digest);
+  await turn.turn();
+ }
+ const pieces:string[]=[];
+ for(const prefix of [...buckets.keys()].sort()){const sorted=[...buckets.get(prefix)!].sort();pieces.push(JSON.stringify(sorted).slice(1,-1));await turn.turn();}
  const directory=casPinDirectoryV1(root);await mkdir(directory,{recursive:true});
- const identity=processIdentityForPidV1(pid),body=JSON.stringify({version:1,holder,pid:identity.pid,startMs:identity.startMs,expiresAtMs:nowMs+Math.min(Math.max(ttlMs,0),policy.leaseMaxMs),digests:[...new Set(digests)].sort()}),temporary=join(directory,`.${holder}.${process.pid}.${Math.random().toString(36).slice(2)}`);
+ const identity=processIdentityForPidV1(pid),head=JSON.stringify({version:1,holder,pid:identity.pid,startMs:identity.startMs,expiresAtMs:nowMs+Math.min(Math.max(ttlMs,0),policy.leaseMaxMs)}).slice(0,-1),body=`${head},"digests":[${pieces.filter(piece=>piece!=="").join(",")}]}`,temporary=join(directory,`.${holder}.${process.pid}.${Math.random().toString(36).slice(2)}`);
  await writeFile(temporary,body);await rename(temporary,join(directory,holder+".json"));
 }
 

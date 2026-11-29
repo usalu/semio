@@ -86,7 +86,8 @@
         "requeuePollMilliseconds": 2000,
         "requeueCalmMaximumSeconds": 300,
         "claimMaximumMilliseconds": 600000,
-        "claimsDirectory": "claims"
+        "claimsDirectory": "claims",
+        "suspensionsDirectory": "suspensions"
       }
     },
     "Kinds": {
@@ -398,6 +399,40 @@
       "additionalProperties": false,
       "required": ["pid", "start"],
       "properties": {"pid": {"type": "integer", "minimum": 1}, "start": {"type": "string"}}
+    },
+    "Member": {
+      "description": "One process the warden stopped: its pid and the start text that tells a reused pid from it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "start"],
+      "properties": {"pid": {"type": "integer", "minimum": 1}, "start": {"type": "string"}}
+    },
+    "Suspension": {
+      "description": "One subject the warden suspended with every process it stopped, written before the first SIGSTOP.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pid", "start", "kind", "sinceMs", "members"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "pid": {"type": "integer", "minimum": 1},
+        "start": {"type": "string"},
+        "kind": {"type": "string", "minLength": 1},
+        "sinceMs": {"type": "integer", "minimum": 0},
+        "members": {"type": "array", "items": {"$ref": "#/definitions/Member"}}
+      }
+    },
+    "Journal": {
+      "description": "The durable ownership record of one warden (suspensions/<pid>.json): the suspended subjects with every stopped process, written before any SIGSTOP and rewritten after every resume, removed when nothing is suspended. Any process that finds the file of a dead warden resumes the members and removes it, whatever the schema of the state file was. It is independent of the state file, so a state that fails validation or a successor with another schema never loses a suspension.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "pid", "start", "atMs", "entries"],
+      "properties": {
+        "version": {"const": 1},
+        "pid": {"type": "integer", "minimum": 1},
+        "start": {"type": "string"},
+        "atMs": {"type": "integer", "minimum": 0},
+        "entries": {"type": "array", "items": {"$ref": "#/definitions/Suspension"}}
+      }
     },
     "Protect": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "Suspended": {

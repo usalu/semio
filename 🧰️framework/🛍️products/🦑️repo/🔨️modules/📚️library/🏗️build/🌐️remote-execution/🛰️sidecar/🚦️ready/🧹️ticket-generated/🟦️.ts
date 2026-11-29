@@ -64,7 +64,7 @@ export async function ticketGeneratedIdleV1(folder:string,activeAfterMs:number,o
  return result(false,true);
 }
 
-/** 🧹️ The local output worker for ticket output: judges every `🗑️generated` folder of every ticket and removes only what the policy of the local outputs allows (the closed ticket, no live process naming the ticket or holding a file below the folder, idle for the limit that fits). An open ticket and a ticket without a readable manifest are never touched, whatever the age. The folder is judged by its newest entry, a folder too big for the entry budget or the deadline is kept as `unknown`, a failing removal never stops the next, the signal cancels between folders and `dryRun` only reports. Every decision is appended to the audit log of the machine and each removal is reported in both languages. `.gitignore` and the boundary policy keep these folders out of the shared worktree, so removing one deletes nothing on any other machine.
+/** 🧹️ The local output worker for ticket output: judges every `🗑️generated` folder of every ticket and removes only what the policy of the local outputs allows (the closed ticket, no live process naming the ticket or holding a file below the folder, idle for the limit that fits). A ticket without a readable manifest is never touched, an open ticket only while the volume is short and the folder is big and long idle (`open-pressure`), whatever else. The folder is judged by its newest entry, a folder too big for the entry budget or the deadline is kept as `unknown`, a failing removal never stops the next, the signal cancels between folders and `dryRun` only reports. Every decision is appended to the audit log of the machine and each removal is reported in both languages. `.gitignore` and the boundary policy keep these folders out of the shared worktree, so removing one deletes nothing on any other machine.
  * @see ./🧪️tests/🟦️.ts */
 export async function sweepTicketGeneratedV1(root:string,options:Readonly<{now?:()=>number;volume?:()=>TicketGeneratedVolumeV1|null;dryRun?:boolean;signal?:AbortSignal;entryBudget?:number;yieldEvery?:number;deadlineMilliseconds?:number;language?:"en"|"de"|"both";report?(line:string):void;remove?(path:string):Promise<void>;status?(ticketFolder:string):LocalOutputStatusV1;holders?(ticketFolder:string,folder:string,signal?:AbortSignal):Promise<readonly number[]|null>;audit?(row:LocalOutputAuditRowV1):void}>={}):Promise<readonly TicketGeneratedFindingV1[]>{
  const now=options.now??Date.now,volume=options.volume?.()??null,pressure=ticketGeneratedPressureV1(volume),started=now(),deadline=options.deadlineMilliseconds??P.sweepDeadlineMilliseconds;
@@ -72,11 +72,11 @@ export async function sweepTicketGeneratedV1(root:string,options:Readonly<{now?:
  const statusOf=options.status??((ticketFolder:string)=>{try{return localOutputTicketStatusV1(readFileSync(join(ticketFolder,"🎫️ticket.json"),"utf8"));}catch{return"unknown"as const;}});
  const holdersOf=options.holders??((ticketFolder:string,folder:string,signal?:AbortSignal)=>localOutputHoldersV1(ticketFolder,folder,{signal}));
  const audit=options.audit??((row:LocalOutputAuditRowV1)=>{auditLocalOutputV1(root,row);});
- const why=(reason:string,lang:"en"|"de")=>handleTextV1(TICKET_GENERATED_TEXTS_V1,reason==="pressure"?"sweep.pressure":"sweep.age",lang,{free});
+ const why=(reason:string,lang:"en"|"de")=>handleTextV1(TICKET_GENERATED_TEXTS_V1,reason==="pressure"||reason==="open-pressure"?"sweep.pressure":"sweep.age",lang,{free});
  const say=(lang:"en"|"de",key:string,values:Record<string,string|number>,reason?:string)=>handleTextV1(TICKET_GENERATED_TEXTS_V1,key,lang,{...values,...reason===undefined?{}:{why:why(reason,lang)}});
  const text=(key:string,values:Record<string,string|number>,reason?:string)=>language==="both"?say("en",key,values,reason)+" / "+say("de",key,values,reason):say(language,key,values,reason);
  let budget=options.entryBudget??P.entryBudget;
- const findings:TicketGeneratedFindingV1[]=[],folders=await ticketGeneratedFoldersV1(root),shortest=pressure?LOCAL_OUTPUT_POLICY_V1.pressureIdleMilliseconds:LOCAL_OUTPUT_POLICY_V1.bigIdleMilliseconds;
+ const findings:TicketGeneratedFindingV1[]=[],folders=await ticketGeneratedFoldersV1(root),shortest=pressure?LOCAL_OUTPUT_POLICY_V1.pressureIdleMilliseconds:LOCAL_OUTPUT_POLICY_V1.bigIdleMilliseconds,openLimit=LOCAL_OUTPUT_POLICY_V1.openPressureIdleMilliseconds;
  const record=(row:TicketGeneratedFindingV1,outcome:LocalOutputAuditRowV1["outcome"],reason:LocalOutputReasonV1|"not-allowed",pids?:readonly number[])=>{
   const verdict=(lang:"en"|"de")=>outcome==="failed"?say(lang,"sweep.failed",{path:row.path,message:row.message??""}):localOutputVerdictTextV1(row.path,{allow:outcome!=="refused",reason:reason as LocalOutputReasonV1},pids??null,lang);
   audit({version:1,at:new Date(now()).toISOString(),actor:LOCAL_OUTPUT_POLICY_V1.owner,path:row.path,outcome,reason,dryRun:options.dryRun===true,text:{en:verdict("en"),de:verdict("de")},...pids===undefined?{}:{pids}});
@@ -90,11 +90,11 @@ export async function sweepTicketGeneratedV1(root:string,options:Readonly<{now?:
    break;
   }
   const ticketFolder=dirname(folder),status=statusOf(ticketFolder);
-  if(status!=="closed"){
+  if(status==="unknown"||status==="open"&&!pressure){
    const reason=status==="open"?"open-ticket"as const:"unknown-ticket"as const,row={path,files:0,bytes:0,idleHours:0,state:"kept"as const,reason};
    findings.push(row);record(row,"refused",reason);continue;
   }
-  const at=now(),measured=await ticketGeneratedIdleV1(folder,at-shortest,{budget,signal:options.signal,...options.yieldEvery===undefined?{}:{yieldEvery:options.yieldEvery}});
+  const at=now(),measured=await ticketGeneratedIdleV1(folder,at-(status==="open"?openLimit:shortest),{budget,signal:options.signal,...options.yieldEvery===undefined?{}:{yieldEvery:options.yieldEvery}});
   budget=Math.max(0,budget-measured.files);
   const idleMs=Math.max(0,at-measured.newestMs),idleHours=Math.floor(idleMs/3600000),row={path,files:measured.files,bytes:measured.bytes,idleHours};
   if(measured.active){const kept={...row,state:"kept"as const,reason:"recent"as const};findings.push(kept);record(kept,"refused","recent");continue;}

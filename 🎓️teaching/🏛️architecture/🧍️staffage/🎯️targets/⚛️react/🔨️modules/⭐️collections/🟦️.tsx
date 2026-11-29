@@ -8,25 +8,25 @@
  */
 import { CatalogProblem } from "../🖼️previews/🟦️.tsx";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
-import type { CategoryId, Slug, Text } from "@teaching/staffage";
+import type { Slug, Text } from "@teaching/staffage";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { AssetCard } from "../🗃️browse/🟦️.tsx";
 import { Bar, Button, CardGrid, CardGridCell, ButtonGroup, ButtonLink, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SectionHeading, SelectField, TextField } from "../🪟️chrome/🟦️.tsx";
 import type { PaneView } from "../🥞️levels/🟦️.tsx";
 import { useAssetLoading } from "../📚️catalog/🟦️.ts";
 import { formatAddress, navigate, useAddress } from "../🗺️routing/🟦️.ts";
+import type { Row } from "../🔎️search/🟦️.ts";
 import type { SavedCollection } from "../💾️persistence/🟦️.ts";
 import { compareFirstFour, placeAllEvents, savedCollection, withAsset } from "./🧮️actions/🟦️.ts";
 
 /** ⭐️ The edges a collection paints when a grid of cards closes it: the cards own the bottom line. */
 const GRID_BELOW = ["top", "right", "left"] as const;
 
-function Grid(props: { readonly slugs: readonly Slug[]; readonly footer?: (slug: Slug) => ReactNode }): ReactElement {
-  const { rows } = useRows();
+function Grid(props: { readonly rowsById: ReadonlyMap<Slug, Row>; readonly slugs: readonly Slug[]; readonly footer?: (slug: Slug) => ReactNode }): ReactElement {
   return (
     <CardGrid as="ul" minColumn="16rem" className="m-0 list-none">
       {props.slugs.map((slug) => {
-        const row = rows.find((candidate) => candidate.entry.id === slug);
+        const row = props.rowsById.get(slug);
         return (
           <CardGridCell as="li" key={slug} className="h-72">
             {row === undefined ? <Notice kind="unavailable" compact plain title={slug} /> : <AssetCard row={row} {...(props.footer === undefined ? {} : { footer: props.footer(slug) })} />}
@@ -37,14 +37,15 @@ function Grid(props: { readonly slugs: readonly Slug[]; readonly footer?: (slug:
   );
 }
 
-function SavedEditor(props: { readonly collection: SavedCollection }): ReactElement {
+function SavedEditor(props: { readonly rowsById: ReadonlyMap<Slug, Row>; readonly collection: SavedCollection }): ReactElement {
   const { collection } = props;
   const { t, store, language } = useArchive();
   const { rows } = useRows();
   const [name, setName] = useState(collection.name);
   const [confirm, setConfirm] = useState(false);
   const [adding, setAdding] = useState("");
-  const addable = rows.filter((row) => !collection.assets.includes(row.entry.id));
+  const members = new Set(collection.assets);
+  const addable = rows.filter((row) => !members.has(row.entry.id));
   const save = (next: SavedCollection): void => store.dispatch({ type: "collection-saved", collection: next });
   return (
     <Column as="section" aria-labelledby={`saved-${collection.id}`} data-saved-collection={collection.id} {...(collection.assets.length === 0 ? {} : { edges: GRID_BELOW })}>
@@ -66,7 +67,7 @@ function SavedEditor(props: { readonly collection: SavedCollection }): ReactElem
         <SelectField label={t("collections.addAsset")} value={adding} onChange={setAdding} options={[{ value: "", label: t("collections.choose") }, ...addable.map((row) => ({ value: row.entry.id, label: row.entry.title[language] }))]} />
         <Button grouped icon="plus" disabled={adding === ""} onClick={() => { save(withAsset(collection, adding, true)); setAdding(""); }}>{t("collections.add")}</Button>
       </Bar>
-      {collection.assets.length === 0 ? <Note>{t("collections.savedEmpty")}</Note> : <Grid slugs={collection.assets} footer={(slug) => <Button variant="quiet" icon="x" onClick={() => save(withAsset(collection, slug, false))}>{t("collections.removeFrom")}</Button>} />}
+      {collection.assets.length === 0 ? <Note>{t("collections.savedEmpty")}</Note> : <Grid rowsById={props.rowsById} slugs={collection.assets} footer={(slug) => <Button variant="quiet" icon="x" onClick={() => save(withAsset(collection, slug, false))}>{t("collections.removeFrom")}</Button>} />}
     </Column>
   );
 }
@@ -76,6 +77,7 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
   const { view } = props;
   const { t, language, store, catalog } = useArchive();
   const { rows, manifest } = useRows();
+  const rowsById = useMemo(() => new Map(rows.map(row => [row.entry.id, row])), [rows]);
   const { favorites, collections } = useLocal();
   const address = useAddress();
   const focus = view.opened && address.route.page === "collections" ? address.route.collection : null;
@@ -84,9 +86,9 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
   const focusedCurated = curated.find((collection) => collection.id === focus);
   const focusedSaved = collections.find((collection) => collection.id === focus);
   const shownSlugs = useMemo(() => (focus === null ? [...favorites, ...curated.flatMap((collection) => collection.assets), ...collections.flatMap((collection) => collection.assets)] : focusedCurated?.assets ?? focusedSaved?.assets ?? []), [focus, favorites, curated, collections, focusedCurated, focusedSaved]);
-  const categories = useMemo(() => [...new Set(shownSlugs.flatMap((slug) => rows.filter((row) => row.entry.id === slug).map((row) => row.entry.category)))] as CategoryId[], [shownSlugs.join(), rows.length]);
+  const categories = useMemo(() => [...new Set(shownSlugs.flatMap((slug) => rowsById.get(slug)?.entry.category ?? []))], [shownSlugs, rowsById]);
   const loading = useAssetLoading(catalog, view.opened || view.revealed, categories, categories.join());
-  const assetOf = (slug: Slug) => rows.find((row) => row.entry.id === slug)?.asset;
+  const assetOf = (slug: Slug) => rowsById.get(slug)?.asset;
   const place = (slugs: readonly Slug[]): void => {
     const assets = slugs.flatMap((slug) => assetOf(slug) ?? []);
     for (const event of placeAllEvents(assets, store.getSnapshot().playground)) store.dispatch(event);
@@ -113,23 +115,30 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
     setName("");
   };
   const header = loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null;
-  if (focus !== null)
+  if (focus !== null) {
+    const title = focusedCurated?.title[language] ?? focusedSaved?.name ?? t("collections.unknown");
     return (
-      <PageFrame page="collections" wide eyebrow={t("collections.title")} title={focusedCurated?.title[language] ?? focusedSaved?.name ?? t("collections.unknown")} lede={focusedCurated?.description[language]} actions={<ButtonLink grouped href={formatAddress({ page: "collections", collection: null })} icon="arrow-left">{t("collections.all")}</ButtonLink>}>
-        {header}
+      <PageFrame
+        key={focus}
+        page="collections"
+        wide
+        eyebrow={t("collections.title")}
+        title={title}
+        resultsLabel={title}
+        tools={<>{header}{focusedCurated || focusedSaved ? actions(shownSlugs, title) : null}</>}
+        lede={focusedCurated?.description[language]}
+        actions={<ButtonLink grouped href={formatAddress({ page: "collections", collection: null })} icon="arrow-left">{t("collections.all")}</ButtonLink>}
+      >
         {focusedCurated === undefined && focusedSaved === undefined ? (
           <Notice kind="empty" title={t("collections.unknown")}>{t("collections.unknownBody", { id: focus })}</Notice>
         ) : (
-          <>
-            {actions(shownSlugs, focusedCurated?.title ?? focusedSaved!.name)}
-            <Grid slugs={shownSlugs} />
-          </>
+          <Grid rowsById={rowsById} slugs={shownSlugs} />
         )}
       </PageFrame>
     );
+  }
   return (
-    <PageFrame page="collections" wide eyebrow={t("collections.eyebrow")} title={t("collections.title")} lede={t("collections.lede")}>
-      {header}
+    <PageFrame page="collections" resultsLabel={t("collections.title")} tools={header} wide eyebrow={t("collections.eyebrow")} title={t("collections.title")} lede={t("collections.lede")}>
       <SectionHeading id="collections-favorites" aside={t("collections.favoritesCount", { count: favorites.length })}>{t("collections.favorites")}</SectionHeading>
       {favorites.length === 0 ? (
         <Notice kind="empty" title={t("collections.noFavorites")} actions={<ButtonLink href={formatAddress({ page: "all" })} icon="search">{t("collections.browse")}</ButtonLink>}>{t("collections.favoritesLocal")}</Notice>
@@ -139,11 +148,11 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
             <TextField label={t("collections.newName")} value={name} onChange={setName} />
             <Button grouped type="submit" icon="plus" disabled={name.trim() === ""}>{t("collections.saveFavorites")}</Button>
           </Bar>
-          <Grid slugs={favorites} />
+          <Grid rowsById={rowsById} slugs={favorites} />
         </>
       )}
       <SectionHeading id="collections-saved" aside={t("collections.count", { count: collections.length })}>{t("collections.saved")}</SectionHeading>
-      {collections.length === 0 ? <Notice kind="empty" title={t("collections.savedNone")}>{t("collections.savedNoneBody")}</Notice> : collections.map((collection) => <SavedEditor key={collection.id} collection={collection} />)}
+      {collections.length === 0 ? <Notice kind="empty" title={t("collections.savedNone")}>{t("collections.savedNoneBody")}</Notice> : collections.map((collection) => <SavedEditor rowsById={rowsById} key={collection.id} collection={collection} />)}
       <SectionHeading id="collections-curated" aside={t("collections.count", { count: curated.length })}>{t("collections.curated")}</SectionHeading>
       {manifest === null ? <CatalogProblem><Notice kind="loading" title={t("state.loading.title")} /></CatalogProblem> : curated.map((collection) => (
         <Column as="section" key={collection.id} aria-labelledby={`curated-${collection.id}`} data-curated-collection={collection.id} edges={GRID_BELOW}>
@@ -152,7 +161,7 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
             <p className="m-0 max-w-[70ch] text-xs text-muted-foreground">{collection.description[language]}</p>
           </Cell>
           {actions(collection.assets, collection.title)}
-          <Grid slugs={collection.assets} />
+          <Grid rowsById={rowsById} slugs={collection.assets} />
         </Column>
       ))}
       

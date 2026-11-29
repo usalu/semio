@@ -11,7 +11,7 @@ use crate::cursor::process3d_cursor_moves;
 use semio_s_artifact_process_process3d_mutations::{insert_step_mutations, remove_step_mutations};
 use semio_s_artifact_process_process3d_model::{next_step_id, next_step_id_among, process3d_cursor_after_insert, process3d_cursor_after_remove, PROCESS3D_CLIPBOARD_SCHEMA};
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
-use semio_s_artifact_process_process3d_model::{snapshot::MeasureKind, snapshot::Process3dSnapshot, snapshot::ProcessStep, snapshot::StepOrigin};
+use semio_s_artifact_process_process3d_model::{snapshot::MeasureKind, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::StepOrigin};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -231,6 +231,21 @@ pub mod clipboard {
     use semio_s_artifact_process_process3d_mut_steps::create_step::CreateStep;
     use semio_s_artifact_process_process3d_mut_steps::delete_step::DeleteStep;
 
+    /// 📏️ The distance in metres a pasted step moves along x per occupied copy so it never lands coincident with an identical step, which the preview engine cannot evaluate.
+    pub const PASTE_OFFSET: f64 = 0.02;
+
+    fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+        match measure {
+            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
+        }
+    }
+
+    fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+        match measure {
+            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
+        }
+    }
+
     /// 🎨️ The clipboard media type of process-step fragments.
     pub fn media_type() -> semio_plugin::MediaType {
         semio_plugin::MediaType { class: semio_plugin::MediaClass::Computation, form: semio_plugin::MediaForm::Procedure }
@@ -246,7 +261,7 @@ pub mod clipboard {
     }
 
     /// 📌️ Inserts the copied steps after the replay cursor (the end when unset) under fresh ids, as one batch, and moves the cursor past them.
-    pub fn paste_emit(snapshot: &Process3dSnapshot, config: &Process3dConfig, fragment: &ClipboardFragment) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, ClipboardError> {
+    pub fn paste_emit(snapshot: &Process3dSnapshot, config: &Process3dConfig, fragment: &ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, ClipboardError> {
         if fragment.schema != PROCESS3D_CLIPBOARD_SCHEMA {
             return Err(ClipboardError::IncompatibleMediaType(fragment.media_type));
         }
@@ -257,9 +272,28 @@ pub mod clipboard {
         let mut ids: Vec<String> = snapshot.step_payloads.iter().map(|step| step.id.clone()).collect();
         let start = config.resolved_up_to.map_or(snapshot.step_payloads.len(), |cursor| cursor.min(snapshot.step_payloads.len()));
         let count = copied.len();
+        let anchor = copied.first().map(|step| pose_of(&step.measure).position);
+        let mut taken: Vec<ProcessMeasure> = snapshot.step_payloads.iter().map(|step| step.measure.clone()).collect();
         let mutations = copied.into_iter().enumerate().map(|(offset, mut step)| {
             step.id = next_step_id_among(&ids.iter().map(String::as_str).collect::<Vec<_>>());
             ids.push(step.id.clone());
+            let origin = step.measure.clone();
+            let shift = |k: usize| match (placement.position, anchor) {
+                (Some(target), Some(anchor)) => [target[0] - anchor[0], target[1] - anchor[1], target[2] - anchor[2]],
+                _ => [PASTE_OFFSET * k as f64, 0.0, 0.0],
+            };
+            let mut k = usize::from(placement.position.is_none());
+            loop {
+                step.measure = origin.clone();
+                let delta = shift(k);
+                let pose = pose_of_mut(&mut step.measure);
+                pose.position = [pose.position[0] + delta[0], pose.position[1] + delta[1], pose.position[2] + delta[2]];
+                if placement.position.is_some() || !taken.contains(&step.measure) {
+                    break;
+                }
+                k += 1;
+            }
+            taken.push(step.measure.clone());
             Process3dMutation::CreateStep(CreateStep { index: start + offset, step })
         }).collect();
         let config_mutations = config.resolved_up_to.map(|_| start + count).filter(|next| Some(*next) != config.resolved_up_to).map(|next| Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(next) })).into_iter().collect();

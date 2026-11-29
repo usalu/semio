@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "id": "ready", "model": true, "active": true, "match": true, "files": ["🌉️bridge.js", "🟨️.js", "fixture.core.wasm"] },
+    { "id": "stale", "active": false, "match": true, "files": ["🌉️bridge.js", "🟨️.js", "fixture.core.wasm"] },
+    { "id": "missing-binary", "model": false, "active": true, "match": true, "files": ["🌉️bridge.js", "🟨️.js", "fixture.core.wasm"] },
+    { "id": "different", "active": true, "match": false, "files": ["🌉️bridge.js", "🟨️.js", "fixture.core.wasm"] },
+    { "id": "no-bridge", "active": true, "match": true, "files": ["🟨️.js", "fixture.core.wasm"] },
+    { "id": "no-wrapper", "active": true, "match": true, "files": ["🌉️bridge.js", "fixture.core.wasm"] },
+    { "id": "no-core", "active": true, "match": true, "files": ["🌉️bridge.js", "🟨️.js"] }
+  ],
+  "expected": ["ready"]
+}

@@ -355,10 +355,6 @@ pub fn snapshot_details_window_definition() -> WindowKindDefinition {
     definition.body_key = SNAPSHOT_DETAILS_BODY_KEY.into();
     definition.label = LocalizedLabel::native("Details", "Details");
     definition.icon_id = "list-tree".into();
-    definition.actions = snapshot_edit_actions();
-    for action in &mut definition.actions {
-        action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
-    }
     definition
 }
 

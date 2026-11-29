@@ -72,7 +72,7 @@ fn set_cell_requires_its_full_address_and_accepts_an_empty_value() {
 #[semio_framework_async_macros::async_test]
 async fn the_editor_declares_the_example_pickers_verb() {
     let definition = create_csv_editor();
-    let action = definition.actions.iter().find(|action| action.id == semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID).expect("declared example verb");
+    let action = definition.commands.iter().find(|action| action.id == semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID).expect("declared example verb");
     assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     assert!(action.semantics.effects.destructive);
     assert!(action.args.iter().any(|arg| arg.id == "exampleId"));

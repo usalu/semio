@@ -1,4 +1,4 @@
-/** 🧊️ The catalog-wide silhouette guard: every one of the 152 assets, in `presentation.defaultPose` at every authored scale, has a body whose bounding box is within one smallest feature of `dimensions` on every axis, whose Hausdorff distance to the drawing is at most two features and whose projection agrees with each depicted view with an IoU of at least 0.92. One physical body: the side elevation, the front elevation, the plan and the volume are projections of the same body.
+/** 🧊️ The catalog-wide silhouette guard: every one of the 152 assets, in `presentation.defaultPose` at every authored scale, has a body whose bounding box is within one smallest feature of `dimensions` on every axis, whose Hausdorff distance to the drawing is at most two features and whose projection agrees with each depicted view with an IoU of at least 0.92. One physical body: the side elevation, the front elevation, the plan and the volume are projections of the same body. An asset that draws a `body` shape (a part drawn from its body solids) is held to the same distance and the same IoU in every pose that is no key pose, at every authored scale: `everyPose` of the fixture lists those assets, and an asset is listed exactly when it draws such a shape.
  *
  * The drawing side is what `evaluate` draws: filled shapes as areas, open strokes and unfilled outlines at the true width of the member they draw (taken from the volume), a declared section against the volume cut by its plane (the drawing must show every cut face and may show whatever remains visible beyond, thin outlines of the rest).
  *
@@ -24,6 +24,7 @@ import { exactIou, sharpIou } from "./🔍️oracles/🟦️.ts";
 type Vectors = {
   gate: { bbox: number; iou: number; scale: number; oracle: number };
   exemptions: Record<string, { check: string; reason: string }[]>;
+  everyPose: string[];
   exact: string[];
   cuts: { id: string; solid: Record<string, unknown>; axis: 0 | 1 | 2; plane: number; area: number; tolerance: number }[];
   members: { id: string; cell: number; bodies: number[][]; drawn: number[][]; stroke: [number, number][]; pen: number; cap: number; width: number; shift: number; tolerance: number }[];
@@ -83,6 +84,7 @@ describe("🧊️ every asset of the catalog is one body in its three views and 
     expect(entries.length).toBeGreaterThanOrEqual(152);
     expect(Object.keys(vectors.exemptions)).toEqual([]);
     expect({ bbox: GATE.bbox, iou: GATE.iou, scale: GATE.scale }).toEqual({ bbox: vectors.gate.bbox, iou: vectors.gate.iou, scale: vectors.gate.scale });
+    expect(vectors.everyPose.filter((id) => !entries.some((e) => e.folder === id))).toEqual([]);
   });
 
   describe.each(entries.map((e) => [e.folder, e] as const))("%s", (_id, entry) => {
@@ -91,6 +93,11 @@ describe("🧊️ every asset of the catalog is one body in its three views and 
       const dims = [asset.dimensions.widthM, asset.dimensions.heightM, asset.dimensions.depthM];
       const scales = SCALE_DENOMINATORS.filter((d) => (asset.volumes as Record<string, { status: string }>)[String(d)]?.status === "authored");
       expect(scales.length, `${asset.id} has no authored volume`).toBeGreaterThan(0);
+      const drawsBody = scales.some((scale) => {
+        const rep = asset.representations[`${scale}`];
+        return rep.status === "authored" && VIEWPOINTS.some((view) => rep.geometry[view].some((shape) => shape.kind === "body"));
+      });
+      expect(vectors.everyPose.includes(asset.id), `${asset.id} draws ${drawsBody ? "a" : "no"} body shape: it is ${drawsBody ? "" : "not "}held to the gate in every pose`).toBe(drawsBody);
       for (const scale of scales) {
         const feature = featureOf(scale);
         const m = asset.representations[`${scale}`].status === "authored" ? measureAsset(asset, scale, undefined, undefined, feature) : undefined;
@@ -108,6 +115,23 @@ describe("🧊️ every asset of the catalog is one body in its three views and 
           if (vectors.exact.includes(asset.id)) {
             const exact = exactIou(measured);
             expect(Math.abs(exact - measured.iou), `${asset.id} 1:${scale} ${view}: polygon-clipping ${exact} against owned ${measured.iou}`).toBeLessThanOrEqual(vectors.gate.oracle);
+          }
+        }
+      }
+    });
+
+    it.runIf(vectors.everyPose.includes(entry.folder))("agrees with the body of every authored scale in every pose that is no key pose, as it does in its presentation pose", { timeout: 3_600_000 }, async () => {
+      const { asset } = (await readStreamedAsset(entry)) as { asset: Asset };
+      const poses = asset.poses.filter((pose) => pose.key !== true && pose.id !== asset.presentation.defaultPose);
+      expect(poses.length, `${asset.id} has no other pose`).toBeGreaterThan(0);
+      for (const scale of SCALE_DENOMINATORS) {
+        if ((asset.volumes as Record<string, { status: string }>)[String(scale)]?.status !== "authored" || asset.representations[`${scale}`].status !== "authored") continue;
+        const feature = featureOf(scale);
+        for (const pose of poses) {
+          const m = measureAsset(asset, scale, pose.id, undefined, feature);
+          for (const view of VIEWPOINTS) {
+            expect(m.views[view].iou, `${asset.id} 1:${scale} ${pose.id} ${view}`).toBeGreaterThanOrEqual(vectors.gate.iou);
+            expect(m.views[view].hausdorffM, `${asset.id} 1:${scale} ${pose.id} ${view} Hausdorff`).toBeLessThanOrEqual(2 * feature);
           }
         }
       }

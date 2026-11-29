@@ -62,7 +62,9 @@ describe("tabs painted boundary discovery", () => {
     const panel = getByRole("tabpanel");
     expect(root.getAttribute("data-shared-border-edges")).toBe("top right bottom left");
     expect(root.contains(list)).toBe(true);
-    expect(list.className.split(" ")).toContain("absolute");
+    expect(root.classList.contains("grid")).toBe(true);
+    expect(list.classList.contains("[grid-area:1/1]")).toBe(true);
+    expect(panel.classList.contains("[grid-area:1/1]")).toBe(true);
     expect(list.hasAttribute("data-tabs-chip")).toBe(true);
     expect(list.getAttribute("data-glass-chip")).toBe("");
     expect(list.className.split(" ")).toContain("ui-glass");

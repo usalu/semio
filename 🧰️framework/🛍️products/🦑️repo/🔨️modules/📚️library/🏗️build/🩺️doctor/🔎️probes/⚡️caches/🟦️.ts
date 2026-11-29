@@ -3,8 +3,11 @@ import {join,sep} from "node:path";
 import budget from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {CACHE_ROOT_IDS_V1,cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {undeclaredEntriesV1} from "../../../🧹️cache-gc/🏃️runner/🟦️.ts";
-import type {DoctorPolicyV1} from "../../🟦️.ts";
-import type {DoctorPortsV1} from "../../🔌️ports/🟦️.ts";
+import {readRemoteCachePolicyV1,requireRemoteCacheShapeV1} from "../../../🌐️remote-cache/🟦️.ts";
+import {readSidecarCodeRecordV1} from "../../../🌐️remote-execution/🛰️sidecar/📇️code-record/🟦️.ts";
+import {sidecarRestartPolicyV1} from "../../../🌐️remote-execution/🛰️sidecar/🟦️.ts";
+import type {DoctorPolicyV1,RemoteRetentionFactsV1,SidecarCodeStaleFactsV1} from "../../🟦️.ts";
+import {readJsonFileV1,type DoctorPortsV1} from "../../🔌️ports/🟦️.ts";
 import type {DoctorProbeV1,DoctorRepairRunV1} from "../📋️contract/🟦️.ts";
 
 type Declaration=DoctorPolicyV1["caches"]["deadPublications"][number];
@@ -58,6 +61,30 @@ export function allocatedBytesV1(path:string,limit:number):Readonly<{bytes:numbe
  return {bytes,partial:false,entries:seen};
 }
 
+/** 🌐️ The retained share of the puts of the last 24 h that the remote cache server of this machine recorded after its last collection (`.retention/status.json`), judged against the thresholds of the remote cache policy; nothing when no server left a record, the record is damaged, older than its window or has no puts. */
+export async function remoteRetentionFactsV1(ports:DoctorPortsV1):Promise<RemoteRetentionFactsV1|undefined>{
+ const policy=readRemoteCachePolicyV1().server.retention,{remoteCacheDirectoryV1}=await import("../../../🌐️remote-cache/⌨️command/🟦️.ts");
+ const value=readJsonFileV1(join(await remoteCacheDirectoryV1(ports.root),".retention","status.json"),65536);
+ if(value===undefined)return undefined;
+ try{requireRemoteCacheShapeV1("RetentionRecord",value,"Closed remote cache retention record required");}catch{return undefined;}
+ const record=value as Readonly<{atMs:number;retained:Readonly<{puts:number;presentShare:number|null;windowSeconds:number;fundedBelowMinimum:boolean;fundedHours:number|null;minimumAgeSeconds:number}>}>;
+ if(record.retained.presentShare===null||ports.now()-record.atMs>record.retained.windowSeconds*1000)return undefined;
+ return {puts:record.retained.puts,retainedPercent:Math.round(record.retained.presentShare*1000)/10,warnBelowPercent:policy.warnBelowPercent,warnMinimumPuts:policy.warnMinimumPuts,...record.retained.fundedBelowMinimum&&record.retained.fundedHours!==null?{fundedBelowMinimum:true as const,fundedHours:record.retained.fundedHours,minimumHours:Math.round(record.retained.minimumAgeSeconds/3600)}:{}};
+}
+
+/** 🕰️ The build sidecar roles of this machine that run older code than the tree has for longer than the reload bound of the restart schema: every role writes `code-<role>.json` (its running closure against the closure on disk) at least once a minute; a record that stopped being written (its process is gone) says nothing. */
+export function sidecarCodeFactsV1(ports:DoctorPortsV1):readonly SidecarCodeStaleFactsV1[]{
+ const bound=sidecarRestartPolicyV1.reloadWithinMilliseconds,now=ports.now(),rows:SidecarCodeStaleFactsV1[]=[];
+ let names:string[]=[];try{names=readdirSync(join(ports.root,".cache","f","sidecars"));}catch{}
+ for(const name of names.sort()){
+  const role=/^code-([a-z]+)\.json$/u.exec(name)?.[1];if(role===undefined)continue;
+  const row=readSidecarCodeRecordV1(ports.root,role);
+  if(row===undefined||row.current||row.staleSinceMs===null||now-row.atMs>=120_000||now-row.staleSinceMs<=bound)continue;
+  rows.push({role,staleMinutes:Math.floor((now-row.staleSinceMs)/60000)});
+ }
+ return rows;
+}
+
 /** 🧹️ Removes the dead publications; each target is re-derived and re-checked right before it goes, links are never followed and nothing outside its partition is touched. */
 async function repair(ports:DoctorPortsV1,context:Parameters<DoctorProbeV1["read"]>[1],dryRun:boolean):Promise<DoctorRepairRunV1>{
  let removed=0,bytes=0,budgetLeft=context.policy.caches.walkEntries;
@@ -72,7 +99,7 @@ async function repair(ports:DoctorPortsV1,context:Parameters<DoctorProbeV1["read
  return removed===0?{removed:0,bytes:0,status:"nothing"}:{removed,bytes};
 }
 
-/** ⚡️ The cache facts that need no tree walk: dead per-process publications with their size, retired roots that still exist and entries nobody declared. */
+/** ⚡️ The cache facts that need no tree walk: dead per-process publications with their size, retired roots that still exist, entries nobody declared and the retained share of the remote cache. */
 export const cachesProbeV1:DoctorProbeV1=Object.freeze({
  area:"caches",phase:1,
  repairs:[Object.freeze({id:"caches-dead-publications",area:"caches" as const,run:repair})],
@@ -88,6 +115,7 @@ export const cachesProbeV1:DoctorProbeV1=Object.freeze({
    ports.signal.throwIfAborted();
    for(const name of await undeclaredEntriesV1(ports.root,ledger,root))undeclared.push(root+":"+name);
   }
-  return {sections:{caches:{deadPublications:dead.length,deadPublicationBytes:bytes,deadPublicationPartial:partial,retired,undeclared}}};
+  const remoteRetention=await remoteRetentionFactsV1(ports),sidecarCode=sidecarCodeFactsV1(ports);
+  return {sections:{caches:{deadPublications:dead.length,deadPublicationBytes:bytes,deadPublicationPartial:partial,retired,undeclared,...remoteRetention===undefined?{}:{remoteRetention},...sidecarCode.length===0?{}:{sidecarCode}}}};
  },
 });

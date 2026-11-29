@@ -7,6 +7,9 @@ const read = (relative: string) => readFileSync(resolve(import.meta.dirname, rel
 
 describe("round 2 static border findings", () => {
   const css = read("../../🎨️styling/🖌️ui/🎨️.css");
+  it("keeps fixed gutters out of horizontal, vertical and wrapped shared-border rows", () => {
+    expect(css).toMatch(/\[data-shared-border-cells\] \{\s*gap: 0;/u);
+  });
   it("keeps the intro-demo callout chips on one shared hairline", () => {
     expect(css).toMatch(/\.introduction-demo-callout-chips \{[^}]*gap: 0;/);
     expect(css).not.toMatch(/\.introduction-demo-callout-chip \{[^}]*margin-block-start/);

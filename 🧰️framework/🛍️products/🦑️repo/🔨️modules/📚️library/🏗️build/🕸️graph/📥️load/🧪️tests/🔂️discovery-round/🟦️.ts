@@ -6,7 +6,7 @@ import ts from "typescript";
 import * as observation from "../../../../👁️observation/🟨️.mjs";
 import {observeOwnerFactsMemoizedV1} from "../../🟦️.ts";
 
-const probing=(counts:{files:number})=>{const base=ts.sys;return observation.observedTypeScriptHost({...base,fileExists:(path:string)=>{counts.files++;return base.fileExists(path);}} as never);};
+const probing=(counts:{files:number})=>{const base=ts.sys;return observation.observedTypeScriptHost({...base,fileExists:(path:string)=>{counts.files++;return base.fileExists(path);}});};
 const ask=(key:string,hostCounts:{files:number},rounds:boolean)=>observeOwnerFactsMemoizedV1({key,hold:async()=>false,observation:rounds?(observation as never):{captureObservedSourceInputsV1:observation.captureObservedSourceInputsV1,retainObservedRowsV1:observation.retainObservedRowsV1} as never,observe:async()=>{
  const host=probing(hostCounts);let answers=0;
  for(let at=0;at<200;at++)if(host.fileExists(import.meta.path))answers++;

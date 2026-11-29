@@ -70,7 +70,8 @@ fn stroke(points: &[(u32, u32)], color: Option<u32>, phase: Option<&str>) -> Bit
 /// tool yields — the tool's verb (`paint-input-stroke` through the brush's `paint-stroke`).
 #[test]
 fn every_mutation_kind_is_reachable_from_a_window() {
-    let declared: Vec<String> = create_bitmap_editor().window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).collect();
+    let definition = create_bitmap_editor();
+    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone())).collect();
     for kind in crate::mutations::KINDS {
         let verb = match *kind { "paint-input-stroke" => "paint-stroke", "restore-pins" | "pin-solution" => "pin-preview", _ => kind };
         assert!(declared.iter().any(|action| action == verb), "mutation '{kind}' is not reachable from any window action");
@@ -208,6 +209,7 @@ fn the_retained_tool_roster_agrees_with_itself_and_with_the_manifest() {
         .iter()
         .flat_map(|window| semio_framework::window_kind_actions(&definition, window))
         .map(|action| action.id.clone())
+        .chain(definition.commands.iter().map(|command| command.id.clone()))
         .collect();
     for action in BITMAP_TOOL_IDS {
         assert!(declared.contains(*action), "retained tool '{action}' is not declared by any window kind");
@@ -219,16 +221,14 @@ fn the_retained_tool_roster_agrees_with_itself_and_with_the_manifest() {
 #[test]
 fn the_example_picker_verb_is_declared_with_both_examples() {
     let definition = create_bitmap_editor();
+    let command = definition.commands.iter().find(|command| command.id == "setActiveExample").expect("the app declares the setActiveExample command");
+    assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+    let arg = command.args.first().expect("setActiveExample offers an example argument");
+    assert_eq!(arg.id, "exampleId");
+    assert!(arg.required);
+    assert_eq!(arg.default.as_ref().and_then(semio_framework_value::DslValue::as_str), Some(set_active_example::BITMAP_EXAMPLE_BOOT_ID));
     for window in &definition.window_kinds {
-        let action = semio_framework::window_kind_actions(&definition, window)
-            .into_iter()
-            .find(|action| action.id == "setActiveExample")
-            .unwrap_or_else(|| panic!("window '{}' does not declare setActiveExample", window.id));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
-        let arg = action.args.first().unwrap_or_else(|| panic!("window '{}' offers setActiveExample no example argument", window.id));
-        assert_eq!(arg.id, "exampleId");
-        assert!(arg.required);
-        assert_eq!(arg.default.as_ref().and_then(semio_framework_value::DslValue::as_str), Some(set_active_example::BITMAP_EXAMPLE_BOOT_ID));
+        assert!(!window.actions.iter().any(|action| action.id == "setActiveExample"), "window '{}' never declares setActiveExample", window.id);
     }
 }
 //#endregion 🚚️LiveDispatch
@@ -358,4 +358,17 @@ fn retire_run(run: semio_plugin::ToolRunView) {
             drop(original.take_value());
         }
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    use semio_plugin::PluginApp as _;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry::<semio_plugin::EditorApp<crate::editor::bitmap::BitmapEditor>>(|| semio_plugin::App { definition: crate::editor::bitmap::create_bitmap_editor(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "wfc.bitmap.artifact", &view, scope.cx()).await.expect("the artifact body renders");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }

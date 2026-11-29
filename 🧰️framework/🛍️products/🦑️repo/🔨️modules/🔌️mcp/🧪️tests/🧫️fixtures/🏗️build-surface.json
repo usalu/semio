@@ -21,6 +21,7 @@
     "dependencies_sync",
     "doctor",
     "exec",
+    "fleet_collect",
     "fleet_status",
     "graph",
     "incremental_discard",
@@ -288,6 +289,39 @@
       ],
       "environment": {},
       "agent": ""
+    },
+    {
+      "id": "fleet-collect-dry-run",
+      "tool": "fleet_collect",
+      "arguments": {
+        "worker": "g1-m07",
+        "what": [
+          "leaked-images"
+        ],
+        "dry_run": true
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "collect",
+        "g1-m07",
+        "--json",
+        "--dry-run",
+        "--what=leaked-images"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "fleet-collect-unknown-class",
+      "tool": "fleet_collect",
+      "arguments": {
+        "worker": "g1-m07",
+        "what": [
+          "everything"
+        ]
+      },
+      "valid": false
     },
     {
       "id": "cache-status",
@@ -906,6 +940,26 @@
         "--",
         "a.ts",
         "b.mjs"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "typecheck-local",
+      "tool": "typecheck",
+      "arguments": {
+        "files": [
+          "a.ts"
+        ],
+        "local": true
+      },
+      "valid": true,
+      "argv": [
+        "typecheck",
+        "--json",
+        "--local",
+        "--",
+        "a.ts"
       ],
       "environment": {},
       "agent": ""

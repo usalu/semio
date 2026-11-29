@@ -7,7 +7,7 @@
 import { checkScriptInvocation, readIssuedScriptProcessEnvelopeV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withAcceptanceRecord, publishAcceptanceCheckResult, acceptanceCheckResult } from "../../../../../🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🟦️.ts";
-import { timeTravelServeRequestV1, type TimeTravelPlaygroundV1 } from "./🚀️boot/🟦️.ts";
+import { adoptTimeTravelCatalogV1, timeTravelServeRequestV1, type TimeTravelPlaygroundV1 } from "./🚀️boot/🟦️.ts";
 import {readBuildMode} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {loadFrameworkOsPlaygroundCatalog} from "../../../../../🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
 import { ensureDevServe, devServePortV1 } from "../../🚀️local-hub/🏃️execution/🟦️.ts";
@@ -56,7 +56,7 @@ export async function runTimeTravelCli(invocation: ScriptInvocation, repoRoot: s
     async () => {
       let variant: string | null = null;
       const startServe = async () => {
-        const request = timeTravelServeRequestV1({ universal: universalRoute !== null, url: routeUrl(), renderer, explicit: flagValue(segments, "--variant"), scenarioVariant: scenarioDefinition?.variant, profile, port: devServePortV1(serveUrl), logPath: join(OUT, `${base}-serve.log`) }, loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>());
+        const request = timeTravelServeRequestV1({ activated: segments.includes("--activated"), universal: universalRoute !== null, url: routeUrl(), renderer, explicit: flagValue(segments, "--variant"), scenarioVariant: scenarioDefinition?.variant, profile, port: devServePortV1(serveUrl), logPath: join(OUT, `${base}-serve.log`) }, loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(adoptTimeTravelCatalogV1(repoRoot)));
         variant = request.variant;
         if (universalRoute !== null) {
           const route = new URL(universalRoute);
@@ -64,7 +64,7 @@ export async function runTimeTravelCli(invocation: ScriptInvocation, repoRoot: s
           setUniversalRoute(route.href);
         }
         await (await import("../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts")).prepareRepositoryBrowserV1(repoRoot,invocation);
-        return ensureDevServe({ ...request, hubUrl: request.hubUrl ?? undefined, repoRoot, signal: invocation.control.signal, beforeSpawn: async () => (await import("../../♻️activation/🚀️launch/🟦️.ts")).activatePlaygroundRuntime(invocation, request.variant, request.profile, request.renderer), onProgress: (_status, line) => console.log(line) });
+        return ensureDevServe({ ...request, hubUrl: request.hubUrl ?? undefined, repoRoot, signal: invocation.control.signal, onProgress: (_status, line) => console.log(line) });
       };
       const serve = await startServe().catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
       if (serve instanceof Error) {

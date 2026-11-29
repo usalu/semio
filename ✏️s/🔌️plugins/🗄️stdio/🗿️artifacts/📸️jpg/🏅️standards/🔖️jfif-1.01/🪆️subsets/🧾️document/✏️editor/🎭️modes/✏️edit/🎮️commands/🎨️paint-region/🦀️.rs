@@ -1,6 +1,6 @@
 //! 🎨️ Checked JPEG region painting with retained progress and cancellation.
 
-pub use crate::editor::paint_region_declaration::{action, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
+pub use crate::editor::paint_region_declaration::{command, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
 
 use super::{JpgAnyEditCommand, JpgAnyEditor};
 use semio_framework_job::InteractiveJobCloseStep;

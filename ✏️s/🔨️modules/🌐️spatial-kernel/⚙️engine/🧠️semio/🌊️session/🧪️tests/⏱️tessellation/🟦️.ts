@@ -1,7 +1,8 @@
+import {ConvexGeometry} from "three/addons/geometries/ConvexGeometry.js";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
-import {BoxGeometry} from "three";
+import {BoxGeometry,Vector3} from "three";
 import {applyPatch} from "fast-json-patch";
 import law from "../🧫️fixtures/⏱️tessellation/🎟️owners.json";
 import schema from "../../🧬️schema/⏱️tessellation/🎟️owners.json";
@@ -38,4 +39,22 @@ test("original admitted geometry failure agrees with independent missing-source 
   const result=applyPatch(original,[{op:"replace",path:"/work/consumedUnits",value:law.failure.admittedConsumedUnits}],true).newDocument;
   expect(result).toBe(original);expect(result.primary).toEqual({kind:"invariantViolated",message:"original tessellation source handle is not live"});expect(result.work).toEqual({retained:{items:0,copy:0,capacity:0,release:0},consumedUnits:1});
   expect(law.failure.boundedTextScalarsPerEvent).toBe(1);expect(law.failure.cancelEventsPerTurn).toBe(1);db.close();
+});
+
+test("the funded planar output fixture agrees with independent convex hull geometry",()=>{
+  expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);
+  const example=law.fundedOutput;
+  const hull=new ConvexGeometry(example.vertices.map(([x,y,z])=>new Vector3(x,y,z)));
+  const positions=hull.getAttribute("position");
+  expect((example.vertices.flat().length*2+example.indices.length+example.triangles)*Float32Array.BYTES_PER_ELEMENT).toBe(example.bufferBytes);
+  expect(Buffer.byteLength(example.faceLabel,"utf8")).toBe(example.faceLabelBytes);
+  const vertex=(index:number)=>new Vector3().fromBufferAttribute(positions,index);
+  let volume=0;
+  for(let index=0;index<positions.count;index+=3) volume+=vertex(index).dot(vertex(index+1).cross(vertex(index+2)))/6;
+  hull.computeBoundingBox();
+  expect(positions.count/3).toBe(example.triangles);
+  expect(hull.boundingBox?.min.toArray()).toEqual(example.low);
+  expect(hull.boundingBox?.max.toArray()).toEqual(example.high);
+  expect(Math.abs(volume)).toBe(example.volume);
+  hull.dispose();
 });

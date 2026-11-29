@@ -184,6 +184,12 @@ export function analyzeDoctorV1(facts:DoctorFactsV1,options:DoctorAnalysisOption
   if(typecheck.ageSeconds>=policy.typecheck.staleSeconds)add("typecheck.stale","info","library",{ageSeconds:typecheck.ageSeconds});
  }
 
+ const replica=facts.replica;
+ if(replica){
+  for(const row of replica.over)add("replica.backlog","warn",row.origin,{origin:row.origin,events:row.events,bound:row.bound,source:row.source,share:row.share});
+  for(const row of replica.toolOutput)add("replica.tool-output","info",row.path,{path:row.path,megabytes:(row.bytes/1048576).toFixed(1),rewrites:row.rewrites,hours:row.hours,folder:"🗑️generated"});
+ }
+
  const graph=facts.graph;
  if(graph){
   const slowGraph=(leases?.waiters??[]).some(row=>row.owner==="graph"&&row.waitedSeconds>=policy.leases.waitWarnSeconds);
@@ -214,6 +220,10 @@ export function analyzeDoctorV1(facts:DoctorFactsV1,options:DoctorAnalysisOption
   const shown=(names:readonly string[]):string=>names.slice(0,policy.caches.retiredNamesShown).join(", ")+(names.length>policy.caches.retiredNamesShown?", …":"");
   if(caches.retired.length>0)add("caches.retired-roots","info","cache",{count:caches.retired.length,names:shown(caches.retired)});
   if(caches.undeclared.length>0)add("caches.undeclared","info","cache",{count:caches.undeclared.length,names:shown(caches.undeclared)});
+  const kept=caches.remoteRetention;
+  if(kept!==undefined&&kept.puts>=kept.warnMinimumPuts&&kept.retainedPercent<kept.warnBelowPercent)add("caches.remote-retention-low","warn","cache",{percent:kept.retainedPercent,puts:kept.puts,threshold:kept.warnBelowPercent});
+  if(kept?.fundedBelowMinimum===true)add("caches.remote-retention-unfunded","warn","cache",{fundedHours:kept.fundedHours!,minimumHours:kept.minimumHours!});
+  for(const row of caches.sidecarCode??[])add("caches.sidecar-code-stale","warn",row.role,{role:row.role,minutes:row.staleMinutes});
  }
 
  const processes=analyzeProcesses(facts,policy,commandOf,add,waiting);

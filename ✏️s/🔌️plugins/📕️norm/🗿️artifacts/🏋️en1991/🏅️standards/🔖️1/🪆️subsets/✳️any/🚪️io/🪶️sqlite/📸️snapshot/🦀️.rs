@@ -1,4 +1,6 @@
 //! 🏋️ Handwritten EN1991 site, load assumptions and nested accidental-case identities.
+const TABLE_COUNT: usize = 40;
+const MAX_TABLE_COLUMNS: usize = 192;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::En1991Snapshot;
 use crate::{CaseNumber, CaseRow, CaseText, AccidentalCase, AccidentalExplosion, AccidentalImpact, FireLoadBasis, FireMode, FloorArea, RoofArea, SelfWeightElement, StructureKind, WindFace, BridgeLane, ConstructionStage, RoofSurface, Placement, SpecialVehicle, WindBridge, DynamicElement, ImpactAction, InternalExplosion, ThermalSection, HelicopterLanding, TieRun, ConstructionLoad, FallingLoad, ExecutionImperfection, DerailmentCase, CraneHoist, Footbridge, RailDynamic, LoadDispersal, BulkSolid, RotatingMachine, FireOccupancy, FatigueModel, SupportCollision, LocalFire, SnowGuard, RailDerailment, RailLoadGroup, DustExplosion};
@@ -141,7 +143,7 @@ impl En1991Snapshot {
         for (position, row) in self.placements.iter().enumerate() { out.insert_float( "en1991_placement", &[Cell::Integer(1), ordinal(position)?, Cell::Text(&row.id), Cell::Real(row.x), Cell::Real(row.y), Cell::Real(row.z), Cell::Real(row.yaw)], PLACEMENT_FLOATS)?; }
         Ok(())
     }
-    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1991Snapshot::SQLITE_SCHEMA,27,192,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
+    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1991Snapshot::SQLITE_SCHEMA,TABLE_COUNT,MAX_TABLE_COLUMNS,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
 }
 impl ArtifactSqliteSnapshotHost for En1991Snapshot {
  fn decode_sqlite_snapshot_native(payload:&store::io::IoPayload,control:&mut SqliteSnapshotControl<'_>,native_control: &mut semio_os_kernel::NativeSnapshotDecodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<Self>>)->store::os_store::serialization::SnapshotReceivingOutcome {let limits=control.limits();store::decode_sqlite_snapshot_record_native(payload,<Self as pack::snapshot::ArtifactDsl>::envelope_id(),Self::__dsl_spec_producer(), &mut |record,snapshot_output,native| { let constructed: Result<_, ValueError> = (|| {admission::admit(record,native,limits)?;Self::__dsl_from_record_controlled(record,native)})(); *snapshot_output = Some(constructed?); Ok(()) },control,native_control,output)}

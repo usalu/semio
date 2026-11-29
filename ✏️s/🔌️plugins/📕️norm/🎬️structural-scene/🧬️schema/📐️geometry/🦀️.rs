@@ -174,6 +174,10 @@ impl Vec2 {
 }
 
 impl Vec3 {
+    pub(super) fn is_finite(&self) -> bool {
+        self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
+    }
+
     pub const ZERO: Self = Self { x: 0.0, y: 0.0, z: 0.0 };
     pub const X: Self = Self { x: 1.0, y: 0.0, z: 0.0 };
     pub const Y: Self = Self { x: 0.0, y: 1.0, z: 0.0 };
@@ -278,7 +282,7 @@ impl Validate for Vec2 {
 
 impl Validate for Vec3 {
     fn check(&self, path: &str, out: &mut Vec<Violation>) {
-        finite(out, path, &[self.x, self.y, self.z]);
+        expect(out, path, self.is_finite(), "finite");
     }
 }
 

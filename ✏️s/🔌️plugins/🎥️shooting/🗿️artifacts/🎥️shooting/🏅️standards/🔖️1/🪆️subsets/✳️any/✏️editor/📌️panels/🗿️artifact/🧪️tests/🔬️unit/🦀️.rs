@@ -88,15 +88,27 @@ fn host_window_materialises_exactly_its_slice() {
     assert!(!json.contains("shooting-shot:shot-60\""), "the row after the window stays out: {json}");
 }
 
-/// 🪟️ Law (d) for an UNBOUND tree: shooting mixes shot and asset ids in one tree under two namespaces,
-/// so it binds no interaction domain (see the panel's own note) — every row keeps its own action instead.
+/// 🪟️ Law (d): the tree binds the `assets` domain ONCE; asset rows are raw-id pick targets of it and shot rows,
+/// which the domain does not cover, only name their entity and select through one `setShotSelection` activation.
 #[test]
-fn unbound_tree_keeps_per_row_actions_and_declares_no_domain() {
+fn asset_rows_are_domain_picks_and_shot_rows_only_name_their_selection_verb() {
     let snapshot = oversized_snapshot(2, 2);
     let json = window_body(&snapshot, Vec::new());
-    assert!(!json.contains("interactionDomain"), "shooting's mixed-namespace tree binds no domain: {json}");
-    assert!(json.contains("setShotSelection"), "shot rows keep their own action: {json}");
-    assert!(json.contains("interactionSelect"), "asset rows keep their hand-built domain dispatch: {json}");
-    assert!(!json.contains("\"granularity\":"), "an unbound tree stamps no pick granularity — the asset row's own `targets` payload spells its granularity ESCAPED, inside an argument string, which is not a stamped prop: {json}");
+    assert!(json.contains("\"interactionDomain\":\"assets\""), "the tree binds the assets domain: {json}");
+    assert_eq!(json.matches("interactionSelect").count(), 1, "exactly one tree-level interactionSelect binding: {json}");
+    assert!(json.contains("\"granularity\":\"asset\""), "asset rows are pick targets: {json}");
+    assert!(json.contains("\"asset-0\""), "asset rows are keyed by their raw id: {json}");
+    assert!(!json.contains("shooting-asset:"), "no namespaced asset id survives: {json}");
+    assert!(!json.contains("\"targets\""), "no per-row target argument map survives: {json}");
+    assert!(json.contains("setShotSelection"), "shot rows activate the selection verb: {json}");
+}
+
+/// 🌳️ Law (e): the artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.
+#[test]
+fn the_artifact_panel_source_holds_no_command_or_control_constructors() {
+    let source = include_str!("../../🦀️.rs");
+    for forbidden in ["tree_item_with_action", "tree_item_with_icon", "activation_target(", "button(", "toggle(", "checkbox(", "shooting_action("] {
+        assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
+    }
 }
 //#endregion 🪟️WindowLaws

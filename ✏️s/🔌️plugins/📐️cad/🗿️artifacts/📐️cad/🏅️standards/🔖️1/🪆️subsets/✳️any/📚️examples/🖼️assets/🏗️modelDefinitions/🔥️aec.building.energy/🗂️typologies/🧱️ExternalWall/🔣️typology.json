@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "energy.energy.externalwall",
   "version": "1.0.0",
-  "label": "External Wall",
-  "description": "Joined touching external surfaces of the same material with openings cut out.",
+  "label": {
+    "native": { "en": "External Wall", "de": "Außenwand" },
+    "reuse": { "en": "External Wall", "de": "Außenwand" }
+  },
+  "description": {
+    "native": { "en": "Joined touching external surfaces of the same material with openings cut out.", "de": "Zusammengefügte, sich berührende Außenflächen desselben Materials mit ausgeschnittenen Öffnungen." },
+    "reuse": { "en": "Joined touching external surfaces of the same material with openings cut out.", "de": "Zusammengefügte, sich berührende Außenflächen desselben Materials mit ausgeschnittenen Öffnungen." }
+  },
   "actions": ["energy.energy.constructExternalWallFrom2PointsAndHeight", "energy.energy.constructExternalWallFromCurveAndHeight", "energy.energy.constructExternalWallFromSurface"],
   "interactions": ["energy.energy.constructExternalWall"],
   "primitiveKinds": ["surface"],

@@ -19,6 +19,11 @@ pub struct EditSelection {
 }
 
 pub fn plan(document: &DrawingSnapshot, ids: &[String], operation: &str,admission:&semio_plugin::AppOperationContext,control:&mut semio_framework_value::NativeEncodeControl<'_>) -> Result<Vec<DrawingMutation>, Fault> {
+    plan_named(document, ids, operation, admission, control, "Group", " copy")
+}
+
+/// 🗣️ [`plan`] naming a new group `group_name` and every copy with `copy_suffix`, both labels of the dispatching locale.
+pub fn plan_named(document: &DrawingSnapshot, ids: &[String], operation: &str,admission:&semio_plugin::AppOperationContext,control:&mut semio_framework_value::NativeEncodeControl<'_>,group_name:&str,copy_suffix:&str) -> Result<Vec<DrawingMutation>, Fault> {
     if operation=="ungroup" {return ungroup::plan(document,ids).map(|(mutations,_)|mutations);}
     let selected = selected_drawing_layers(document, ids);
     if selected.is_empty() { return Err(Fault::from("Select at least one layer")); }
@@ -57,7 +62,7 @@ pub fn plan(document: &DrawingSnapshot, ids: &[String], operation: &str,admissio
                     if !collision {break identities;}
                     ordinal=ordinal.checked_add(1).ok_or_else(||Fault::from("Drawing duplicate ordinal overflow"))?;
                 };
-                let mutation=semio_s_artifact_draw_drawing_structure::duplicate_layer::mutation::duplicate_layer(layer_base(layer).id.clone(),identities);
+                let mutation=semio_s_artifact_draw_drawing_structure::duplicate_layer::mutation::duplicate_layer(layer_base(layer).id.clone(),identities,copy_suffix.into());
                 operations.push(mutation);
             }
         }
@@ -70,7 +75,7 @@ pub fn plan(document: &DrawingSnapshot, ids: &[String], operation: &str,admissio
             for layer in &selected{facts.push(control.copy_text(&layer_base(layer).id.to_string_owner()).map_err(|error|Fault::from(error.to_string()))?);}
             let mut parts=control.allocate_vec(facts.len()).map_err(|error|Fault::from(error.to_string()))?;parts.extend(facts.iter().map(|fact|fact.as_bytes()));
             let identity=semio_s_artifact_draw_drawing_io::text::identity::publication::admit_identity(semio_s_artifact_draw_drawing_model::identity::DrawingIdentityKind::Group,&parts,control).map_err(|error|Fault::from(error.to_string()))?;
-            let group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity,"Group");
+            let group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(identity,group_name);
             let group_id = layer_base(&group).id.clone();
             if find_drawing_layer(document, &group_id).is_some() { return Err(Fault::from("This group already exists")); }
             operations.push(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(parent, Some(locations[0].index), group));
@@ -136,7 +141,9 @@ pub fn handle(payload: &EditSelection, doc: &ArtifactView<'_, DrawingSnapshot>, 
         return Ok(emit);
     }
     let admission=doc.operation()?;
-    let mutations=session.with_identity_control(|control|plan(doc.snapshot,&ids,&payload.operation,admission,control))?;
+    let group_name=session.labels.kind_group.as_str();
+    let copy_suffix=session.labels.copy_suffix.as_str();
+    let mutations=session.with_identity_control(|control|plan_named(doc.snapshot,&ids,&payload.operation,admission,control,group_name,copy_suffix))?;
     Ok(if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) })
 }
 

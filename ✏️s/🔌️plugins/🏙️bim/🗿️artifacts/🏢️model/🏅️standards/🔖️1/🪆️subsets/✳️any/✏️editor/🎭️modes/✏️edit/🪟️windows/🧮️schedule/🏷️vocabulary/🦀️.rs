@@ -131,6 +131,9 @@ pub fn cell_text(labels: &BimLabels, key: &ScheduleKey, cell: &ScheduleCell) -> 
         (ScheduleField::Swing, "right") => labels.sv_right.as_str().to_string(),
         (ScheduleField::Leaves, "single") => labels.sv_single.as_str().to_string(),
         (ScheduleField::Leaves, "double") => labels.sv_double.as_str().to_string(),
+        (ScheduleField::Surface, "floor") => labels.sv_floor.as_str().to_string(),
+        (ScheduleField::Surface, "ceiling") => labels.sv_ceiling.as_str().to_string(),
+        (ScheduleField::Surface, "wall") => labels.sv_wall.as_str().to_string(),
         _ => value.clone(),
     }
 }

@@ -17,7 +17,7 @@ async fn cad_imported_geometry_members_install_exact_typed_publication_authority
             let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 64, maximum_capacity_bytes: 1048576, maximum_release_bytes: 1048576, maximum_depth: 64 };
             let (mutations,_) = MemberStoreOwnedBatch::try_new(original,grant).unwrap_or_else(|_| panic!("exact original imported mutation owner"));
             let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope("stdio.semio","neutral-member",<$snapshot>::default(),None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
-            let mut store = ArtifactStore::<$snapshot,$mutation>::new(envelope,protocol::ActorId("fixture-member".into())).await.unwrap();
+            let mut store = ArtifactStore::<$snapshot,$mutation>::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope,protocol::ActorId("fixture-member".into())).await.unwrap();
             store::install_funded_member_store_owners(&mut store, &semio_s_artifact_stdio_semio_base::SemioMemberStoreProducer::<$snapshot,$mutation>::new()).expect("funded member catalog");
             let (generation,revision) = store.one_item_publication_identity();
             let mut request = MemberStoreOwnedBatchRequest { operation: semio_framework_job::OperationId(9131),expected_generation:generation,expected_revision:revision,actor:"fixture-member".into(),group_id:Some("neutral-imported-group".into()),transaction:None,mutations };
@@ -25,16 +25,17 @@ async fn cad_imported_geometry_members_install_exact_typed_publication_authority
             assert_eq!(request.mutations.mutations::<$mutation>().unwrap().as_ptr(),pointer);
             for _ in 0..100000 {
                 if request.mutations.terminal_is_empty() { break; }
-                let (birth,release) = request.mutations.next_demands().unwrap();
-                let step = request.mutations.close_granted(RetainedCloneGrant { maximum_capacity_bytes:birth,maximum_release_bytes:release,..grant }).unwrap();
-                assert!(step.progress().fits(RetainedCloneGrant { maximum_capacity_bytes:birth,maximum_release_bytes:release,..grant }));
+                let demand = request.mutations.next_demands(grant.maximum_copy_bytes).unwrap();
+                let step_grant = RetainedCloneGrant { maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,..grant };
+                let step = semio_plugin::artifact_app_laws::run_fixture_effect(step_grant,|effect| request.mutations.close_granted(effect)).expect("funded fixture effect").unwrap();
+                assert!(step.progress().fits(step_grant));
             }
             assert!(request.mutations.terminal_is_empty());
             for _ in 0..100000 {
                 if store.close_owned_terminal_is_empty() { break; }
-                let demand = store.close_owned_byte_demand();
-                assert!(demand <= 1048576);
-                store.close_owned_step(1,demand).unwrap();
+                let demand = store.close_owned_demands(grant.maximum_copy_bytes).unwrap();
+                assert!(demand.release_bytes <= 1048576);
+                store.close_owned_step_cold(RetainedCloneGrant { maximum_items:1,maximum_copy_bytes:demand.copy_bytes.max(grant.maximum_copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1) }).unwrap();
             }
             assert!(store.close_owned_terminal_is_empty());
             assert!(admission.is_ok(), "actual installed {} member requires its exact typed preparation authority: {admission:?}",expected["subset"]);

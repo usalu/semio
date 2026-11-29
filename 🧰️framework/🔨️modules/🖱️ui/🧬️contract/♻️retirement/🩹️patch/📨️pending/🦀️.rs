@@ -65,6 +65,13 @@ impl std::fmt::Debug for UiPendingPatchOp {
 
 impl UiTypedRetire for PendingOperation {
     const DEPTH: usize = 1 + <UiPatchOp as UiTypedRetire>::DEPTH;
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> {
+        let (phase, child_path) = path.split_first().ok_or("pending patch retirement exceeds schema depth")?;
+        match self.operation.as_ref() {
+            Some(operation) if *phase != 1 => operation.original_release_demand(child_path, value),
+            _ => Ok(0),
+        }
+    }
     fn retire_typed(&mut self, path: &mut [u8], value: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         let (phase, child_path) = path.split_first_mut().ok_or("pending patch retirement exceeds schema depth")?;
         let Some(operation) = self.operation.as_mut() else { return Ok(UiValueRetirementStep { complete: true, progressed: true, ..UiValueRetirementStep::default() }) };

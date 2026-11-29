@@ -10,7 +10,7 @@ import psutil
 ticket = Path(__file__).resolve().parent
 generated = ticket / "🗑️generated"
 target = generated / "native-target" / "lane-0"
-destination = generated / "registered-link"
+destination = generated / ("transport-link" if sys.argv[1:] == ["--transport"] else "registered-link")
 destination.mkdir(exist_ok=True)
 until = time.monotonic() + 3600
 while time.monotonic() < until:

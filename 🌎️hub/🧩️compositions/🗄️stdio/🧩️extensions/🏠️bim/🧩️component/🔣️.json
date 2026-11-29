@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-bim",
-    "label": "Stdio BIM",
+    "label": {
+      "native": { "en": "Stdio BIM", "de": "Stdio BIM" },
+      "reuse": { "en": "Stdio BIM", "de": "Stdio BIM" }
+    },
     "version": "0.1.0",
     "apps": [
       {

@@ -171,7 +171,7 @@ mod tests {
     fn the_distribution_and_classification_diagrams_show_both_rules_and_the_limit() {
         let doc = two_walls([1.0e5, 1.0e5]);
         let report = norm::CheckReport::default();
-        let set = diagrams(&doc, &report, None);
+        let set: Vec<_> = diagrams(&doc, &report, None).into_iter().filter(|d| d.id.starts_with("diaphragm:") || d.id.starts_with("diaphragm-ratio:")).collect();
         assert_eq!(set.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["diaphragm:x", "diaphragm-ratio:x"]);
         let ratio = &set[1];
         assert!(ratio.series.iter().any(|s| matches!(s, Series::Limit { value, .. } if (*value - m::RIGID_RATIO).abs() < 1e-12)));

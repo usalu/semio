@@ -220,3 +220,18 @@ test("the cold inode need of the dependencies stage is derived from the lockfile
   expect(readyDiskNeedV1("dependencies",measured,undefined,undefined,count).inodes).toBe(40_000);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("an image born too small for a stage parks the worker with a typed refusal that names image, size, need and host free space once, the stage does not start, and it starts after the image was born again",async()=>{
+ const volume={freeMegabytes:50_000},again={born:false};
+ const w=world(volume,[],{stage:"tools",stopAfterSleeps:25,external:round=>{if(round===3)again.born=true;}});
+ let healed=0;
+ const ports:ReadyPortsV1={...w.ports,heal:async request=>{if(request.stage!=="tools")return{grown:0,unfit:null,small:null};healed++;request.report("image t is below its need / Image t liegt unter seinem Bedarf");return again.born?{grown:0,unfit:null,small:null}:{grown:0,unfit:null,small:{image:"tools",partition:"t",path:"/ws/.cache/b/t",sizeMegabytes:1417,neededMegabytes:6144,freeMegabytes:30_100}};}};
+ await runReadyV1(ports,w.controller.signal);
+ const refusals=w.updates.map(update=>update.refusal).filter(refusal=>refusal?.code==="image-small");
+ expect(refusals.length).toBeGreaterThanOrEqual(2);
+ for(const text of[refusals[0]!.en,refusals[0]!.de])for(const part of["tools","1417","6144","30100"])expect(text).toContain(part);
+ expect(w.said.filter(line=>line.includes("1417")&&line.includes(" / "))).toHaveLength(1);
+ expect(healed).toBe(2);
+ const order=w.calls;expect(order.indexOf("tools")).toBeGreaterThan(-1);
+ expect(w.updates.findIndex(update=>update.refusal?.code==="image-small")).toBeLessThan(w.updates.length-1);
+});

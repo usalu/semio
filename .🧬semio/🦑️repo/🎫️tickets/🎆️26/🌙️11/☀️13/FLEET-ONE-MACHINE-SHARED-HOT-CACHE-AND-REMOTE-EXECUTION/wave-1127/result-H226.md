@@ -1,0 +1,49 @@
+READY: SP/H226/stage (hung-kill test fixed by H235; touched test file 13 pass 0 fail on fleet worker g1-m12 and on the coordinator at load 31; typecheck by the train's gate, the previous typecheck of the unchanged sources passed on g1-m03)
+
+land order: alone, no dependency; gate check pending (train).
+
+# H226: compiler stall watchdog turns machine load into a failed build
+
+Stage: `SP/H226/stage` (SP = /private/tmp/claude-501/-Users-ueli--claude-spares-spare-fuDDx3/098f233d-9be4-4a1a-b4a8-48924f807f61/scratchpad), no overlap with a staged change in W/landing-queue.md (H154 on unit-cache keys is retired). Lands alone.
+
+## Cause (evidence)
+
+Watchdog: `unit-cache/🧯️stall/🟦️.ts` (policy `Policy.const.stall` in `unit-cache/🧬️schema/🔣️.json`), started per compiler call in `unit-cache/📜️script.ts` `runOnce`.
+
+(a) What was measured. Every 5 s one `ps -A -o pid,ppid,stat,time` table; the tree of the spawned inner command (the scheduler `semio-build-scheduler`, which later spawns rustc) is summed by CPU seconds. "Progress" = the pid set changed, or the summed CPU grew by 50 ms since the last progress. Not stalled while a tree process has state `T` (only the tree, ancestors are not looked at), or while the admission broker answers `QueueRequestV1` with `waiting:true` for a tree pid. 300 s without progress: kill the tree, fail with exit 124, never retry. Not measured at all: host load, memory pressure, swap, a starved or paged-out process (it is simply "S, no CPU"), a broker that does not answer in 5 s (the old policy text says "leaves the judgement to CPU alone"). Never watched: waits before the spawn (compile slot, fleet claim, headroom probe, `awaitCompileAdmissionV1`) and offloaded units (the offload answer returns before `compile()`, no local compiler exists), so those cannot be the kills.
+
+(b) What the killed units really were (logs of H221, `W/🗑️generated/H221/consumer*.log`, lane logs `.cache/b/r/m/u/x/p872b75.jsonl` and `pc0ec94.jsonl`, warden `~/Library/Caches/semio/host-capacity/warden/{alarms.jsonl,warden.log,mode}`):
+- Every kill shows a tree of ONE process in state `S` (`29053:S`, `81411:S`, ...), i.e. the scheduler (or a rustc exec'd from it) with no child and no CPU: all 10 kills (run 1: 06:34:42 x2, 06:34:53 x3 within seconds, 06:36:32; run 2: 07:04:26, 07:04:36, 07:05:01 and one more) are exactly 300 s + 8..18 s after the unit's `remote-claim` event.
+- They come in cohorts, not alone: run 1 units started 06:29:34 and 06:29:45 (5 units) all died 308 s later; run 2 started 06:59:08, 06:59:17, 06:59:42 and died 07:04:26, 07:04:36, 07:05:01. 60 and 252 other units of the same runs compiled normally; `semio_framework_value_call` itself compiled in 3.6 s at 06:29:14 in the same run. A common cause at a moment, not per-crate hangs.
+- The same build log shows the broker holding exactly these units: `unit ... is held back: the host warden is at level danger (7216 MB available...)`, `waited 320 s` for `native_outcome` (the kill of its pid 31135 came at 320 s), `waiting for grant growth was cancelled after 117 s / 223 s` for `job_worker_authority` / `job_publication`, and `(? MB available`, i.e. the warden state itself was unreadable (stale) at 06:36. So the scheduler process was waiting for the broker, the exact case the queue exemption was written for, and the exemption did not carry: the broker that answers `queue` runs inside the door process, whose compressed memory was above the danger line (warden alarms: 06:31:40 pid 54384 danger, 06:34:09 pid 19478 danger swap-out 19 MB/s, 06:41:51 swap-out 368 MB/s, 07:00:15 pids 63361/62546/54384 danger; swap in use now 10.1 of 11.3 GB, load 22-28). A broker whose event loop is starved misses the 5 s answer window, `awaitsAdmissionV1` returns `undefined`, and the judgement falls to CPU: a waiting scheduler has none.
+- Warden pause ladder: NOT the cause. `mode` is `observe`; every alarm is `observed:true` (it logs what it would suspend and sends no SIGSTOP), `counters.suspended` is 0, and the sampled states are `S`, never `T`. Capacity gate / lease waits happen before the spawn (not watched). Offload: never watched.
+- Not proven: whether a hung compiler also occurred. The data (S, zero CPU, cohorts, broker waits of the same units, host in a memory crisis) fits "waiting or starved on an overloaded host"; a true deadlock cannot be excluded from logs and is handled below as the second case.
+
+(c) The defect: one blunt rule "300 s without 50 ms of CPU = dead", with the queue exemption depending on a single 5 s answer of a broker that is itself starved on exactly the hosts where it matters, and failing the build on the first strike. Under load that turns slowness into red builds and costs a whole retry of the cargo graph.
+
+## What changed (all staged, nothing live touched)
+
+Schema first (`unit-cache/🧬️schema/🔣️.json`): `Policy.stall` gains `starvedFactor` 4, `overload.{loadPerCoreBasisPoints 15000, swapOutMegabytesPerSecond 50}`, `retries` 1, `retryThreads` 1, `causes`; description rewritten; event kind `stall-retry`; messages `compilerStalled` (now names `{cause}` and `{attempts}`), `compilerRetry`, `stallCauseHung`, `stallCauseStarved`, each en and de.
+
+`🧯️stall/🟦️.ts`:
+- `decideStallV1(facts, limits)`: the one pure decision. States `progress`, `suspended` (a tree process is stopped by the warden), `queued`, `idle` (silent, inside the window), `starved` (silent, host overloaded, inside window x `starvedFactor`), `hung` (silent beyond the window, extended on an overloaded host). Only `hung` is killed.
+- `hostOverloadedV1`: warden level above calm, or swap-out >= 50 MB/s, or load per core >= 1.5. `readHostSampleV1` reads the live warden state and `os.loadavg()/cpus()`; unreadable = not overloaded. `stallCauseV1` types the kill `hung` (calm host) or `starved` (overloaded host).
+- `StallWatchV1.observe` is now async and asks the broker and the host only for a tree that neither progressed nor is stopped (no extra cost on a working compiler); `superviseStallV1` passes the cause to `onStall`, new `host` port.
+
+`📜️script.ts` `run`: a `hung` compiler is killed and its unit is compiled again (bounded by `retries`, 1) with `-Z threads=1` appended (same mechanism as the constrained-threads verdict: outside the unit key, outputs identical for any thread count). A bilingual progress line `compilerRetry` and a `stall-retry` event say it; only after the retry also hung does the build fail: exit 124, line `compilerStalled` with the cause, attempts, tree and ancestor states, `stall` event with `cause:states`. No duplicates: a killed attempt published nothing to the cache (publish needs status 0), the retry has the same args apart from the thread flag so it writes the same output names, its stdout/stderr are its own (the partial stderr of the killed attempt was already forwarded; a stall happens before output in practice). Window effect on the two runs: on this host (load per core 2-3, warden above calm) the window is 1200 s instead of 300 s, the broker waits seen (117-320 s) are no stall at all, and a real hang costs one retry instead of a red build.
+
+Not done: offering the unit to the fleet instead of the local retry (the offload path has its own admission gate and runs before `compile()`; adding a stall-driven offload is a larger change). A killed queued scheduler that is retried queues again at the back.
+
+Tests (`unit-cache/🧪️tests/🧯️stall/`): `🔣️.json` now holds a `decisions` table (10 rows) and 7 `sequences` (3 old ones converted, 4 new: starved then hung, calm host, warden-stopped then resumed, CPU growth under overload) and `🐍️.py` is an independent Python oracle for both; `🟦️.ts` (12 tests): policy numbers, table parsing, the clock with an injected `now` and fake world, host asked lazily, overload table, oracle equality for decisions and sequences, supervisor with injected table/kill/clock/queue/host (queued, stopped, calm hung, unanswered broker, throwing ports, overloaded starved then killed with cause `starved`), the real wrapper twice (hang twice: 2 starts, second `-Z threads=1`, both dead, bilingual retry and final lines; hang once then success: status 0, no failure line), real-broker queue test adapted to the retry.
+
+## Proof
+
+- Stage-restricted land typecheck (`make-typecheck-proof.py` + the real `landTypecheckV1` in the overlay of live + stage) on fleet worker `g1-m03`: passed (1 test pass). The first run on `g1-m07` found one real error (test line 136, `StallStateV1[]` vs `string[]`), fixed with a cast and re-run clean. The budget-table was restored byte-identical (`cmp`) and still ascending; mutex and slot freed.
+- Test file `🧪️tests/🧯️stall/🟦️.ts` through the production test-file remote port on fleet worker `g1-m07` (twice, the second after the type fix; first on `g1-m15`): status passed, 12 pass, 0 fail, 29.6 s.
+- Python oracle also run directly on the coordinator (a 1 ms script, no build): decisions and 7 sequences equal the fixture's expected values.
+- Never ran: `repo land check` (forbidden), the other unit-cache test files that import `📜️script.ts` (fake compilers with the default window; `run` differs only when a stall happens), Windows, a real loaded cargo build, a retry on a real rustc.
+- Proof folders deleted; stage bases re-verified against the live files (unchanged).
+
+## What only a real loaded build will show
+
+Whether the starved window (1200 s) and the single `-Z threads=1` retry are enough on the coordinator at load 20-40 with swap full: look for `[unit-cache] ... attempt 2 of 2` lines and `stall-retry` events in the lane log, and the `cause` in a final `stalled:` line. If a final line says `starved`, the host is the problem and the fix is capacity (broker in a starved door), not the watchdog. The root weakness remains that the `queue` answer is a single socket exchange to a starved broker; that is now survivable instead of fatal.

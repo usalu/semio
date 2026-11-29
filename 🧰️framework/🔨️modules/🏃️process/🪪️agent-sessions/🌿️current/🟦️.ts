@@ -15,12 +15,15 @@ const cache=new Map<string,AgentSessionV1>();
 /** 🧼️ Forgets the sessions this process resolved, for tests. */
 export function resetAgentSessionsV1():void{cache.clear();}
 
-/** 🔭️ Finds the worktree that contains a directory: the nearest ancestor with a repository marker, else undefined. */
-export function findAgentSessionWorktreeV1(start:string=process.cwd()):string|undefined{
- let directory=resolve(start);
+/** 🔭️ Finds the worktree that contains a directory: the outermost ancestor that carries both the `.🧬semio` marker and a `.git` (a workspace nested inside the repository, such as a scratch or sandbox project with a marker of its own, belongs to the worktree around it, so one agent never opens a second session row with a split budget there, while a stray marker in a home directory without a repository never swallows it), else the nearest ancestor with a `.git`, else the nearest with the marker, else undefined. */
+export function findAgentSessionWorktreeV1(start:string=process.cwd(),exists:(path:string)=>boolean=existsSync):string|undefined{
+ let directory=resolve(start),both:string|undefined,git:string|undefined,marker:string|undefined;
  for(;;){
-  if(existsSync(join(directory,".🧬semio"))||existsSync(join(directory,".git")))return directory;
-  const parent=dirname(directory);if(parent===directory)return undefined;directory=parent;
+  const hasMarker=exists(join(directory,".🧬semio")),hasGit=exists(join(directory,".git"));
+  if(hasMarker&&hasGit)both=directory;
+  if(hasGit&&git===undefined)git=directory;
+  if(hasMarker&&marker===undefined)marker=directory;
+  const parent=dirname(directory);if(parent===directory)return both??git??marker;directory=parent;
  }
 }
 

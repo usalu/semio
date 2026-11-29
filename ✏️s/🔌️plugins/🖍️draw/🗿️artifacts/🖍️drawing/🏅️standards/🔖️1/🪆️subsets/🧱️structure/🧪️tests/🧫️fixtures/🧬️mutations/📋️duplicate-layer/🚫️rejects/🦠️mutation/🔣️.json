@@ -1,6 +1,7 @@
 {
   "mutation": "duplicateLayer",
   "layerId": "shape-missing",
+  "nameSuffix": " Kopie",
   "identities": [
     {
       "source": "shape-missing",

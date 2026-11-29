@@ -1,0 +1,373 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "the published record of a worker with a full disk (g1-m02, trimmed to four partitions)",
+   "nowMs": 1795940042012,
+   "record": {
+    "atMs": 1795939802012,
+    "partitions": [
+     {
+      "name": "p",
+      "files": 9447,
+      "directories": 310,
+      "bytes": 37754014170,
+      "allocatedBytes": 37775818752,
+      "capacityBytes": 33285996544,
+      "partial": false,
+      "top": [
+       {
+        "path": "fixed.dmg",
+        "files": 1,
+        "bytes": 33284988928,
+        "allocatedBytes": 33284988928
+       },
+       {
+        "path": "m/browser/prototype/instances/ddd7a9f3e74c669c/generation3d/modules",
+        "files": 175,
+        "bytes": 670884052,
+        "allocatedBytes": 671404032
+       },
+       {
+        "path": "m/browser/prototype/modules/🌊️flow",
+        "files": 9,
+        "bytes": 307162366,
+        "allocatedBytes": 307183616
+       }
+      ]
+     },
+     {
+      "name": "r",
+      "files": 75867,
+      "directories": 9447,
+      "bytes": 111051343108,
+      "allocatedBytes": 111278587904,
+      "capacityBytes": 103080263680,
+      "partial": true,
+      "top": [
+       {
+        "path": "fixed.dmg",
+        "files": 1,
+        "bytes": 103079256064,
+        "allocatedBytes": 103079256064
+       },
+       {
+        "path": "m/b/p/preparation",
+        "files": 215,
+        "bytes": 970765583,
+        "allocatedBytes": 971431936
+       },
+       {
+        "path": "m/nx/artifacts/terminalOutputs",
+        "files": 793,
+        "bytes": 945706459,
+        "allocatedBytes": 947339264
+       }
+      ]
+     },
+     {
+      "name": "t",
+      "files": 84962,
+      "directories": 11259,
+      "bytes": 11711327227,
+      "allocatedBytes": 11956285440,
+      "capacityBytes": 8589934592,
+      "partial": false,
+      "top": [
+       {
+        "path": "fixed.dmg",
+        "files": 1,
+        "bytes": 8588926976,
+        "allocatedBytes": 8588926976
+       },
+       {
+        "path": "m/r/9171f2f44c79a380/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib",
+        "files": 3846,
+        "bytes": 590620482,
+        "allocatedBytes": 600199168
+       },
+       {
+        "path": "m/native/cmake/4.4.4/darwin-arm64-4b7b73704b1db9b3/CMake.app/Contents",
+        "files": 8852,
+        "bytes": 252707197,
+        "allocatedBytes": 278327296
+       }
+      ]
+     },
+     {
+      "name": "root/.🧬semio",
+      "files": 140827,
+      "directories": 37783,
+      "bytes": 30329130540,
+      "allocatedBytes": 30671376384,
+      "partial": true,
+      "top": [
+       {
+        "path": "🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/🗑️generated",
+        "files": 53048,
+        "bytes": 27477783860,
+        "allocatedBytes": 27609800704
+       },
+       {
+        "path": "🦑️repo/⚡️cache/tools/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app",
+        "files": 345,
+        "bytes": 382780589,
+        "allocatedBytes": 383901696
+       },
+       {
+        "path": "🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️02/STAFFAGE-MULTIVIEW-TOP-FRONT-SIDE-COVERAGE/🖨️sheets",
+        "files": 45,
+        "bytes": 342995830,
+        "allocatedBytes": 343097344
+       }
+      ]
+     }
+    ],
+    "volume": {
+     "freeBytes": 3719569408,
+     "totalBytes": 245107195904,
+     "freeInodes": 36323920,
+     "totalInodes": 37965941
+    }
+   },
+   "disk": {
+    "ageSeconds": 240,
+    "freeBytes": 3719569408,
+    "totalBytes": 245107195904,
+    "imagesBytes": 144953171968,
+    "ticketOutputBytes": 27609800704,
+    "largest": {
+     "name": "r",
+     "bytes": 111278587904
+    }
+   },
+   "level": "critical"
+  },
+  {
+   "name": "no record",
+   "nowMs": 1795939400000,
+   "record": null,
+   "disk": null,
+   "level": "unknown"
+  },
+  {
+   "name": "record without volume",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": []
+   },
+   "disk": null,
+   "level": "unknown"
+  },
+  {
+   "name": "free exactly at the low limit is fine",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 25769803776,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 0,
+    "freeBytes": 25769803776,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "ok"
+  },
+  {
+   "name": "one byte below the low limit",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 25769803775,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 0,
+    "freeBytes": 25769803775,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "low"
+  },
+  {
+   "name": "free exactly at the critical limit is only low",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 8589934592,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 0,
+    "freeBytes": 8589934592,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "low"
+  },
+  {
+   "name": "one byte below the critical limit",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 8589934591,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 0,
+    "freeBytes": 8589934591,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "critical"
+  },
+  {
+   "name": "a reading exactly at the stale age is judged",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795937600000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 1073741824,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 1800,
+    "freeBytes": 1073741824,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "critical"
+  },
+  {
+   "name": "a reading one second older than the stale age is not judged",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795937599000,
+    "partitions": [],
+    "volume": {
+     "freeBytes": 1073741824,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 1801,
+    "freeBytes": 1073741824,
+    "totalBytes": 244813135872,
+    "imagesBytes": 0,
+    "ticketOutputBytes": 0,
+    "largest": null
+   },
+   "level": "stale"
+  },
+  {
+   "name": "images and ticket output are counted, other generated folders and garbage rows are not",
+   "nowMs": 1795939400000,
+   "record": {
+    "atMs": 1795939400000,
+    "partitions": [
+     {
+      "name": "r",
+      "allocatedBytes": 103079215104,
+      "top": [
+       {
+        "path": "fixed.dmg",
+        "allocatedBytes": 103079215104
+       },
+       {
+        "path": "m/x",
+        "allocatedBytes": 5
+       }
+      ]
+     },
+     {
+      "name": "p",
+      "allocatedBytes": 33285996544,
+      "top": [
+       {
+        "path": "fixed.dir",
+        "allocatedBytes": 33285996544
+       }
+      ]
+     },
+     {
+      "name": "root/.🧬semio",
+      "allocatedBytes": 3221225472,
+      "top": [
+       {
+        "path": "🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/T/🗑️generated",
+        "allocatedBytes": 2147483648
+       },
+       {
+        "path": "🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/U/🗑generated",
+        "allocatedBytes": 536870912
+       },
+       {
+        "path": "🦑️repo/notes",
+        "allocatedBytes": 99
+       }
+      ]
+     },
+     {
+      "name": "cache/scratch",
+      "allocatedBytes": 1073741824,
+      "top": [
+       {
+        "path": "a/🗑️generated",
+        "allocatedBytes": 1073741824
+       }
+      ]
+     },
+     "garbage",
+     {
+      "name": "q",
+      "allocatedBytes": -5,
+      "top": "nothing"
+     }
+    ],
+    "volume": {
+     "freeBytes": 10737418240,
+     "totalBytes": 244813135872
+    }
+   },
+   "disk": {
+    "ageSeconds": 0,
+    "freeBytes": 10737418240,
+    "totalBytes": 244813135872,
+    "imagesBytes": 136365211648,
+    "ticketOutputBytes": 2684354560,
+    "largest": {
+     "name": "r",
+     "bytes": 103079215104
+    }
+   },
+   "level": "low"
+  }
+ ]
+}

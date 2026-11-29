@@ -73,6 +73,7 @@
         30,
         40
       ],
+      "appearanceColor": "1 0.9 0.2 rg",
       "colorOut": [
         1,
         0.9,
@@ -101,6 +102,7 @@
         30,
         40
       ],
+      "appearanceColor": "0 0 0 rg",
       "colorOut": [
         0,
         0,
@@ -140,6 +142,7 @@
         110,
         20
       ],
+      "appearanceColor": "1 1 0 rg",
       "colorOut": [
         1,
         1,
@@ -178,6 +181,7 @@
         110,
         20
       ],
+      "appearanceColor": "0 0 1 RG",
       "colorOut": [
         0,
         0,
@@ -216,6 +220,7 @@
         60,
         20
       ],
+      "appearanceColor": "1 0 0 RG",
       "colorOut": [
         1,
         0,
@@ -258,6 +263,7 @@
           50
         ]
       ],
+      "appearanceColor": "0 0 0 RG",
       "colorOut": [
         0,
         0,

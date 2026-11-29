@@ -56,7 +56,7 @@ pub mod add_object {
         let typology = payload.typology.clone().unwrap_or_else(|| "spatial.shape.primitive.box".to_string());
         let models = cad_pane_models(doc.snapshot, &doc.children);
         let Some(model) = models.model(pane) else {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.object.pane-uncomposed"), format!("addObject cannot land in the {} pane: it composes no model child", pane.model_definition_id())));
+            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.object.pane-uncomposed"), format!("addObject cannot land in the {} pane: it composes no model child", pane.model_definition_id())).with_param("pane", pane.model_definition_id()));
         };
         let object = make_object_for_typology(&typology, model.elements.len(), pane);
         Ok(cad_transform_tool_emit(doc, "addObject", vec![create_object_entry(pane, &object)]))

@@ -23,6 +23,15 @@ pub struct CreateView {
     pub name: String,
 }
 
+/// 🔭️ The kinds of view `createView` offers as its choice besides the plan of a storey, each with the label that names it.
+pub const VIEW_KINDS: [(&str, fn(&BimLabels) -> semio_ui_locale::LabelText); 5] = [
+    ("ceiling-plan", |labels| labels.name_ceiling_plan),
+    ("section", |labels| labels.name_section),
+    ("elevation", |labels| labels.name_elevation),
+    ("elevations", |labels| labels.name_elevations),
+    ("perspective", |labels| labels.name_camera),
+];
+
 /// 🌍️ The distance in metres between a plane outside the building and the building, and the margin around it.
 pub const MARGIN: f64 = 2.0;
 

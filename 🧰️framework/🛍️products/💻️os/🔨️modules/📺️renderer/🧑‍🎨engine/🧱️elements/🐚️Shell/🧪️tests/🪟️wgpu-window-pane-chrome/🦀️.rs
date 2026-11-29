@@ -538,10 +538,12 @@ fn an_unfolded_pane_utility_rail_paints_inside_its_own_pane() {
     assert_eq!(painted.len(), 2, "🧰️ the unfolded rail paints the app's own two utilities: {painted:?}");
     let chip = ChromeGroupItem { control_id: "", icon_id: Some(WindowPaneChip::Utilities.icon_id()), label: Some(shell_chrome_string(WindowPaneChip::Utilities.label_key(), false)), active: true, disabled: false, kind: HitKind::Toggle };
     let chip_rect = window_pane_chip_rect(&theme, body, PanelAnchor::BottomLeft, retained_chrome_group_item_width(&mut atlas, &theme, &chip).expect("the Utilities chip fits"));
+    let mut previous_right = chip_rect.x + chip_rect.w;
     for (id, rect) in &painted {
-        assert!(rect.x >= chip_rect.x + chip_rect.w, "🧰️ {id} opens to the right of the Utilities chip");
+        assert!((rect.x - previous_right).abs() < 0.01, "🧰️ {id} shares the edge of the adjacent rail control");
         assert!(rect.x + rect.w <= body.x + body.w, "🧰️ {id} stays inside its own pane");
         assert!((rect.y + rect.h - (body.y + body.h - theme.panel_inset)).abs() < 0.01, "🧰️ {id} rides the pane's bottom row");
+        previous_right = rect.x + rect.w;
     }
 }
 

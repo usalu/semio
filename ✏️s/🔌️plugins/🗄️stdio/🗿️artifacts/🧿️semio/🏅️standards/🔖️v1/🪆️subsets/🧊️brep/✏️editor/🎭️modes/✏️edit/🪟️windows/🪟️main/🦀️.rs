@@ -18,11 +18,11 @@ const SEMIO_BREP_EDIT_DEFAULT_CAMERA_FOV: f64 = 45.0;
 
 //#region 🔖️Definition
 /// 🧱️ Stitched into the editor manifest by the surface root's `create_*_editor`. The EDITABLE
-/// variant — `MeshWindowKit::editable_window_kind()` — carries the frozen `set-vertex` action.
+/// variant — `MeshWindowKit::editable_window_kind()` — drops the kit's frozen `set-vertex` action: the editor declares `set-vertex` as an app command.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn definition() -> WindowKindDefinition {
     let mut definition = MeshWindowKit::editable_window_kind();
-    definition.actions = vec![crate::editor::set_vertex_action()];
+    definition.actions.clear();
     definition
 }
 //#endregion 🔖️Definition

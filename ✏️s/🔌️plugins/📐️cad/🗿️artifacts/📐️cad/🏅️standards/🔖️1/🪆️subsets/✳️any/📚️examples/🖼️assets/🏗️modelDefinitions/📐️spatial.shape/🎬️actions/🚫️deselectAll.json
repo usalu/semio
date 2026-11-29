@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.deselectAll",
   "version": "1.0.0",
-  "label": "DeselectAll",
+  "label": {
+    "native": { "en": "Deselect All", "de": "Auswahl aufheben" },
+    "reuse": { "en": "Deselect All", "de": "Auswahl aufheben" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

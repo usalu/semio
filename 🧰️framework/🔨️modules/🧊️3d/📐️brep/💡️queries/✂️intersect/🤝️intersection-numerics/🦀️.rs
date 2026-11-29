@@ -15,7 +15,7 @@ use semio_framework_3d_brep_curve::{Curve2, Curve3, NurbsCurve3};
 use semio_framework_3d_brep_representation::error::IntersectError;
 use semio_framework_3d_brep_surface::surface_ops::closest_uv;
 use semio_framework_3d_brep_surface::Surface;
-use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec3};
+use semio_framework_3d_brep_vector::{Pnt2, Pnt3, Vec2, Vec3};
 
 // #region 🔖️LinearAlgebra
 
@@ -49,6 +49,104 @@ pub(super) fn gauss_elim(a: &[Vec<f64>], rhs: &[f64]) -> Vec<f64> {
     let mut x = vec![0.0; n];
     for row in (0..n).rev() {
         let sum: f64 = (row + 1..n).map(|k| m[row][k] * x[k]).sum();
+        x[row] = if m[row][row].abs() > 1e-300 { (b[row] - sum) / m[row][row] } else { 0.0 };
+    }
+    x
+}
+
+/// 🧮 Solves the B-spline collocation system `A x = rhs` for every right-hand side at once: `A` has at most `degree + 1` non-zeros per row inside a band of half-width `degree` and is totally positive (Schoenberg-Whitney), so banded elimination without pivoting costs `O(n·degree²)` instead of the dense `O(n³)`; an entry outside the band or a vanishing pivot falls back to the dense pivoting solver.
+pub(super) fn collocation_solve(basis_rows: &[(usize, Vec<f64>)], degree: usize, rhs: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = basis_rows.len();
+    let w = degree;
+    let width = 2 * w + 1;
+    let mut band = vec![0.0; n * width];
+    let mut singular = false;
+    for (row, (span, basis)) in basis_rows.iter().enumerate() {
+        for (j, &b) in basis.iter().enumerate() {
+            let col = span - degree + j;
+            if col + w >= row && col <= row + w {
+                band[row * width + (col + w - row)] = b;
+            } else if b != 0.0 {
+                singular = true;
+            }
+        }
+    }
+    let mut cols: Vec<Vec<f64>> = rhs.to_vec();
+    if !singular {
+        'eliminate: for k in 0..n {
+            let pivot = band[k * width + w];
+            if pivot.is_nan() || pivot.abs() <= 1e-12 {
+                singular = true;
+                break;
+            }
+            for i in k + 1..(k + w + 1).min(n) {
+                let factor = band[i * width + (k + w - i)] / pivot;
+                if factor == 0.0 {
+                    continue;
+                }
+                for j in k..(k + w + 1).min(n) {
+                    band[i * width + (j + w - i)] -= factor * band[k * width + (j + w - k)];
+                }
+                for column in &mut cols {
+                    column[i] -= factor * column[k];
+                }
+                if !band[i * width + w].is_finite() {
+                    singular = true;
+                    break 'eliminate;
+                }
+            }
+        }
+    }
+    if singular {
+        let mut dense = vec![vec![0.0; n]; n];
+        for (row, (span, basis)) in basis_rows.iter().enumerate() {
+            for (j, &b) in basis.iter().enumerate() {
+                dense[row][span - degree + j] = b;
+            }
+        }
+        return rhs.iter().map(|column| gauss_elim(&dense, column)).collect();
+    }
+    cols.iter()
+        .map(|column| {
+            let mut x = vec![0.0; n];
+            for row in (0..n).rev() {
+                let sum: f64 = (row + 1..(row + w + 1).min(n)).map(|c| band[row * width + (c + w - row)] * x[c]).sum();
+                x[row] = (column[row] - sum) / band[row * width + w];
+            }
+            x
+        })
+        .collect()
+}
+
+/// 🧮 Fixed-size 4×4 Gaussian elimination with partial pivoting for the allocation-free Gauss-Newton and corrector steps of the marching tracer; a vanishing pivot leaves its unknown at zero like [`gauss_elim`].
+pub(super) fn solve4(mut m: [[f64; 4]; 4], mut b: [f64; 4]) -> [f64; 4] {
+    for col in 0..4 {
+        let mut pivot = col;
+        for i in col + 1..4 {
+            if m[i][col].abs() > m[pivot][col].abs() {
+                pivot = i;
+            }
+        }
+        m.swap(col, pivot);
+        b.swap(col, pivot);
+        let diag = m[col][col];
+        if diag.abs() <= 1e-300 {
+            continue;
+        }
+        for row in col + 1..4 {
+            let factor = m[row][col] / diag;
+            if factor == 0.0 {
+                continue;
+            }
+            for k in col..4 {
+                m[row][k] -= factor * m[col][k];
+            }
+            b[row] -= factor * b[col];
+        }
+    }
+    let mut x = [0.0; 4];
+    for row in (0..4).rev() {
+        let sum: f64 = (row + 1..4).map(|k| m[row][k] * x[k]).sum();
         x[row] = if m[row][row].abs() > 1e-300 { (b[row] - sum) / m[row][row] } else { 0.0 };
     }
     x
@@ -94,17 +192,59 @@ pub(super) fn interpolate_params_3d(points: &[Pnt3], params: &[f64]) -> Option<N
     }
     let (kv, basis_rows) = fit_basis(params, n)?;
     let degree = kv.degree;
-    let mut a = vec![vec![0.0; n]; n];
-    for (row, (span, basis)) in basis_rows.iter().enumerate() {
-        for (j, &b) in basis.iter().enumerate() {
-            a[row][span - degree + j] = b;
-        }
-    }
-    let xs = gauss_elim(&a, &points.iter().map(|p| p.x).collect::<Vec<_>>());
-    let ys = gauss_elim(&a, &points.iter().map(|p| p.y).collect::<Vec<_>>());
-    let zs = gauss_elim(&a, &points.iter().map(|p| p.z).collect::<Vec<_>>());
+    let solved = collocation_solve(&basis_rows, degree, &[points.iter().map(|p| p.x).collect(), points.iter().map(|p| p.y).collect(), points.iter().map(|p| p.z).collect()]);
+    let (xs, ys, zs) = (&solved[0], &solved[1], &solved[2]);
     let controls = (0..n).map(|i| Pnt3::new(xs[i], ys[i], zs[i])).collect();
     Some(NurbsCurve3 { knots: kv, controls, weights: vec![1.0; n] })
+}
+
+/// 🧮 Knot vector of a C¹ piecewise-cubic Hermite spline through samples at `params`: every interior knot has multiplicity three (the control polygon is collinear through each junction, so the curve is geometrically C¹ while every span stays an exact Bézier).
+fn hermite_knots(params: &[f64]) -> Option<KnotVector> {
+    let n = params.len();
+    let mut knots = vec![params[0]; 4];
+    for &u in &params[1..n - 1] {
+        knots.extend([u, u, u]);
+    }
+    knots.extend([params[n - 1]; 4]);
+    KnotVector::new(knots, 3, 3 * (n - 1) + 1)
+}
+
+/// 🧮 The Bézier-chain control polygon of a Hermite spline through `values` with derivatives `slopes` (with respect to `params`), with `combine(value, slope, k)` stepping `k` along a slope.
+fn hermite_controls<P: Copy, D: Copy>(values: &[P], slopes: &[D], params: &[f64], combine: impl Fn(P, D, f64) -> P) -> Vec<P> {
+    let n = values.len();
+    let mut controls = Vec::with_capacity(3 * (n - 1) + 1);
+    controls.push(values[0]);
+    for i in 0..n - 1 {
+        let h = params[i + 1] - params[i];
+        controls.push(combine(values[i], slopes[i], h / 3.0));
+        controls.push(combine(values[i + 1], slopes[i + 1], -h / 3.0));
+        controls.push(values[i + 1]);
+    }
+    controls
+}
+
+/// 🧮 C¹ cubic Hermite interpolation of 3D `points` whose derivatives with respect to `params` are `slopes`: unlike a global interpolation through chord-length parameters it keeps its `O(h⁴)` accuracy however unevenly the samples are spaced, which is what lets a traced curve stay within the edge tolerance of both supports.
+pub(super) fn hermite_params_3d(points: &[Pnt3], slopes: &[Vec3], params: &[f64]) -> Option<NurbsCurve3> {
+    let n = points.len();
+    if n < 2 || slopes.len() != n || params.len() != n || params.windows(2).any(|w| w[1] <= w[0]) {
+        return None;
+    }
+    let knots = hermite_knots(params)?;
+    let controls = hermite_controls(points, slopes, params, |p, d, k| p + d * k);
+    let weights = vec![1.0; controls.len()];
+    Some(NurbsCurve3 { knots, controls, weights })
+}
+
+/// 🧮 The 2D twin of [`hermite_params_3d`] for p-curves.
+pub(super) fn hermite_params_2d(points: &[Pnt2], slopes: &[Vec2], params: &[f64]) -> Option<Curve2> {
+    let n = points.len();
+    if n < 2 || slopes.len() != n || params.len() != n || params.windows(2).any(|w| w[1] <= w[0]) {
+        return None;
+    }
+    let knots = hermite_knots(params)?;
+    let controls = hermite_controls(points, slopes, params, |p, d, k| Pnt2::new(p.x + d.x * k, p.y + d.y * k));
+    let weights = vec![1.0; controls.len()];
+    Some(Curve2::Nurbs { knots, controls, weights })
 }
 
 /// 🧮 The 2D twin of [`interpolate_params_3d`]: same knot placement rule, explicit `params`,
@@ -116,14 +256,8 @@ pub(super) fn interpolate_params_2d(points: &[Pnt2], params: &[f64]) -> Option<C
     }
     let (kv, basis_rows) = fit_basis(params, n)?;
     let degree = kv.degree;
-    let mut a = vec![vec![0.0; n]; n];
-    for (row, (span, basis)) in basis_rows.iter().enumerate() {
-        for (j, &b) in basis.iter().enumerate() {
-            a[row][span - degree + j] = b;
-        }
-    }
-    let xs = gauss_elim(&a, &points.iter().map(|p| p.x).collect::<Vec<_>>());
-    let ys = gauss_elim(&a, &points.iter().map(|p| p.y).collect::<Vec<_>>());
+    let solved = collocation_solve(&basis_rows, degree, &[points.iter().map(|p| p.x).collect(), points.iter().map(|p| p.y).collect()]);
+    let (xs, ys) = (&solved[0], &solved[1]);
     let controls = (0..n).map(|i| Pnt2::new(xs[i], ys[i])).collect();
     Some(Curve2::Nurbs { knots: kv, controls, weights: vec![1.0; n] })
 }

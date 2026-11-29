@@ -108,6 +108,29 @@ async fn document_lists_nodes() {
     assert!(json.contains("Concrete Forest Left"));
 }
 
+/// 🎯️ LAW: a node row names its entity and selects through one `setNodeSelection` activation carrying its id — no bound action.
+#[semio_framework_async_macros::async_test]
+async fn a_node_row_names_its_selection_verb_over_one_target() {
+    let scene = forest_play_scene();
+    let node = scene.nodes.first().expect("a forest node").clone();
+    let row = node_tree_item(&node).expect("the node row is admitted");
+    let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
+    let target = props.target.as_ref().expect("the node row carries one target");
+    assert_eq!(target.activation.as_ref().map(|activation| activation.as_str()), Some("setNodeSelection"));
+    assert!(props.row_actions.iter().next().is_none(), "a node row holds no row action");
+    assert!(row.bindings.iter().next().is_none(), "a node row binds no action of its own");
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(row)).expect("the node row retires");
+}
+
+/// 🌳️ LAW: the artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.
+#[test]
+fn the_artifact_panel_source_holds_no_action_bound_constructors() {
+    let source = include_str!("../../🦀️.rs");
+    for forbidden in ["tree_item_with_action", "activation_target(", "cad_tree_item(", "cad_action(", "button(", "toggle(", "checkbox("] {
+        assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
+    }
+}
+
 /// 🪆️ Every pane's objects come from its composed child's local owner, row ids are the raw object
 /// ids the `"cad"` domain (which the tree is bound to) marks selection by, and each pane section
 /// stamps the pane's FULL object count as its `window.total` — the host's scrollbar spans the whole

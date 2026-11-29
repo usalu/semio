@@ -1,11 +1,11 @@
-//! 📡️ schema `🧬️schema/🔣️selection-time-travel/🔣️.json`), driven through the store's time-travel reads: every recorded
-//! ⏪️ The language-agnostic time-travel corpus of the selection leaves (`🧫️fixtures/🧫️selection-time-travel/🔣️.json`,
+//! ⏪️ The language-agnostic time-travel corpus of the selection leaves (`🧫️fixtures/🧫️selection-time-travel/🔣️.json`),
+//! driven through the store's time-travel reads: every recorded
 //! gesture is ONE edit carrying its `TransactionRef`; editing one gesture's inputs — its offset, angle, factors or
 //! targets — previews as the state right before it plus the draft with nothing downstream applied, its Report replay
 //! re-applies the whole downstream suffix with the committed per-mutation outcomes, a cancelled replay leaves zero
 //! trace, and an overwrite folds to exactly the corpus' fresh fold of the edited log while the tool transactions stay.
 //! The same corpus is folded by the independent Python oracle and validated with `jsonschema`
-//! (`🧪️w3-t-puzzle-oracle-selfcheck.py` in ticket `26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING`).
+//! (`🧪️tests/🧪️selection-time-travel/🐍️.py` of the subset).
 
 use semio_s_artifact_puzzle_3d_mutations_selection::{drag_selection::mutation::drag_selection,rotate_selection::mutation::rotate_selection};
 use super::*;

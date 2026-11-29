@@ -120,32 +120,9 @@ describe("🎫️ the shell says what it holds", () => {
     expect(kept.ids, "an ordinary pick is untouched").toEqual(["height"]);
   });
 
-  it("an open chrome-hosted dock lays its fold control BESIDE the tab strip, never under it", async () => {
-    const { chromeHostedPanelCapRowStyle } = await import("@semio-tech/ui-react");
-    /** 📐️ The measured 6018 geometry (`🐍️remaining-reds-recon.mjs` → `🗑️generated/react-reds/recon/recon.json`):
-     * a 300 px dock body, a 238 px tab strip, a 64 px `Collapse` control and a 92 px navbar trailing-end
-     * reserve — 394 px of content for 300 px of body. */
-    const body = 300,
-      strip = 238,
-      controls = 64,
-      reserve = 92;
-    const style = chromeHostedPanelCapRowStyle("top-right", reserve);
-    expect(style.paddingInlineStart, "the navbar's trailing end is still cleared").toBe(`${reserve}px`);
-    expect(style.width, "the cap row sizes to its content").toBe("max-content");
-    expect(style.minWidth, "and never shrinks below the body it caps").toBe("100%");
-
-    /** 📐️ One inline axis, laid out right-to-left from the dock's own right edge, the way the panel root's
-     * `dir="rtl"` lays a right-anchored cap out. Before the fix the row was pinned to `body`, so the strip
-     * was allotted `body - controls - reserve` and painted its full width anyway — over the controls. */
-    const rowWidth = Math.max(body, reserve + strip + controls);
-    const stripBox = { start: rowWidth - reserve - strip, end: rowWidth - reserve };
-    const controlsBox = { start: rowWidth - reserve - strip - controls, end: rowWidth - reserve - strip };
-    expect(controlsBox.end, "the fold control ends exactly where the strip begins").toBe(stripBox.start);
-    expect(Math.max(stripBox.start, controlsBox.start) < Math.min(stripBox.end, controlsBox.end), "no overlap").toBe(false);
-
-    const pinnedStripBox = { start: body - reserve - strip, end: body - reserve };
-    const pinnedControlsBox = { start: 0, end: controls };
-    expect(Math.max(pinnedStripBox.start, pinnedControlsBox.start) < Math.min(pinnedStripBox.end, pinnedControlsBox.end), "fails-before: pinned to the body, the strip painted over the fold control").toBe(true);
+  it("keeps the entire open dock clear of trailing navbar controls", async () => {
+    const { chromeHostedPanelTrailingClearStyle } = await import("@semio-tech/ui-react");
+    expect(chromeHostedPanelTrailingClearStyle("top-right", 92)).toEqual({ right: 92, maxWidth: "calc(100% - 92px)" });
   });
 
   it("the shared World3d lighting fixture builds React's actual light and standard-material values", async () => {

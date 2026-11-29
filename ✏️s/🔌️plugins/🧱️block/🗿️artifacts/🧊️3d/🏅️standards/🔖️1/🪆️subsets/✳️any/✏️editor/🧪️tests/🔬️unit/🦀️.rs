@@ -84,14 +84,14 @@ pub(crate) mod context {
     /// drives the publication itself, turn by turn, to count the lanes each hover/leave/place reaches.
     pub async fn dispatch_in_window(app: &mut Block3dAppFixture, command: Block3dCommand, window_id: &str) -> InvocationResult {
         let view_state = world_view_state(window_id);
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &ActionMeta { view_state: Some(view_state), ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch")
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &ActionMeta { view_state: Some(view_state.into()), ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch")
     }
     
     /// 🕰️ Admits one framework-RESERVED history verb (`undo`/`redo`/checkpoints) and settles it —
     /// `handle_action` only admits such a verb; the ledger moves on the following turns.
     pub async fn settle_history_verb(app: &mut Block3dAppFixture, verb: &str) {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|error| panic!("{verb}: {error:?}"));
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
     }
     
     /// 🫧️ Drives the admitted typed operation to its publication, exactly as the host's reactor turn does.
@@ -102,7 +102,7 @@ pub(crate) mod context {
     pub fn world_view_state(window_id: &str) -> ViewModel {
         ViewModel {
             active_window_kind_id: Some(world::BLOCK3D_WINDOW_WORLD.into()),
-            active_utility_id: Some(BLOCK3D_UTILITY_SURFACE_BRUSH.into()),
+            active_utility_id: Some(semio_s_artifact_block_3d_editor_modes::BLOCK3D_UTILITY_SURFACE_BRUSH.into()),
             window_id: Some(window_id.into()),
             window_instances: vec![semio_plugin::ViewWindowInstance { id: window_id.into(), window_kind_id: world::BLOCK3D_WINDOW_WORLD.into() }],
             ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
@@ -142,7 +142,7 @@ pub(crate) mod context {
 
 use crate::*;
 use semio_plugin::PluginApp;
-use crate::unit_tests::context::{Block3dApp, new_app};
+use crate::unit_tests::context::{Block3dApp, Block3dAppFixture, new_app};
 
 fn block_on_preview_law<F: std::future::Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
@@ -263,8 +263,8 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     let world_window = definition.window_kinds.iter().find(|window| window.id == world::BLOCK3D_WINDOW_WORLD).expect("world window declared");
     let world_actions = semio_framework::window_kind_actions(&definition, world_window);
     for tool_id in BLOCK3D_RETAINED_TOOL_IDS {
-        let action = world_actions.iter().find(|action| action.id == *tool_id).unwrap_or_else(|| panic!("action {tool_id} is dispatchable from the world window"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "action {tool_id} must be UI-dispatchable");
+        let interactive_job = world_actions.iter().find(|action| action.id == *tool_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.semantics.execution.interactive_job)).unwrap_or_else(|| panic!("verb {tool_id} is dispatchable from the world window or as a command"));
+        assert_eq!(interactive_job, InteractiveJobClassification::Migrated, "verb {tool_id} must be UI-dispatchable");
     }
 }
 
@@ -378,7 +378,7 @@ fn brush_preview_publications_are_partitioned_by_trusted_window_context() {
 #[semio_framework_async_macros::async_test]
 async fn command_from_action_covers_every_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block3dPlayApp>>(crate::unit_tests::context::block3d_app_manifest_for_tests).await;
-    assert!(<Block3dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", None, None).is_err());
+    assert!(<Block3dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", &mut None, &mut None).is_err());
 }
 //#endregion 🔖️CommandSurface
 
@@ -605,7 +605,7 @@ async fn a_surface_click_is_one_tool_transaction_of_its_mutations() {
 #[semio_framework_async_macros::async_test]
 async fn command_from_action_bridges_set_active_example() {
     assert!(
-        matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "capsule" }))).clone()), None), Ok(Block3dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "capsule")
+        matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setActiveExample", &mut Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "capsule" }))).clone()), &mut None), Ok(Block3dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "capsule")
     );
 }
 //#endregion 🔖️Behavior

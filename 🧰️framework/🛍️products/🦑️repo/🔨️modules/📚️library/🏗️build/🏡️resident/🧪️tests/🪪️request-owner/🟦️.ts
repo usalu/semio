@@ -40,7 +40,7 @@ test("the launchd job carries no lease owner and no invocation ownership of its 
 for(const row of rows.environments)test("worker environment: "+row.id,()=>{
  const environment=sliceWorkerEnvironmentV1(row.base,row.request);
  expect(environment[OWNER]??null).toBe(row.owner);
- for(const [name,value] of Object.entries(row.base))if(name!==OWNER)expect(environment[name]).toBe(value);
+ for(const [name,value] of Object.entries(row.base as Record<string,string>))if(name!==OWNER)expect(environment[name]).toBe(value);
 });
 
 for(const row of rows.frames)test("frame: "+row.id,()=>{
@@ -53,7 +53,7 @@ test("loads of different owners never share a worker and each worker carries its
  const seen:{name:string;owner:string|null}[]=[],finish:(()=>void)[]=[];
  try{
   const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:rows.pool.workers,heartbeatMilliseconds:20,graceMilliseconds:50,hostMegabytes:16384,reaper:{reap:async()=>0,killNow:()=>undefined},reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
-   createWorker:(_url:URL,data:any,environment:Record<string,string>)=>{const listeners:Record<string,(value:unknown)=>void>={};seen.push({name:data.name,owner:environment[OWNER]??null});finish.push(()=>listeners.message?.({type:"done",graph:{by:data.name}}));return{pid:undefined,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
+   createWorker:(_url:URL,data:any,environment:Readonly<Record<string,string|undefined>>)=>{const listeners:Record<string,(value:unknown)=>void>={};seen.push({name:data.name,owner:environment[OWNER]??null});finish.push(()=>listeners.message?.({type:"done",graph:{by:data.name}}));return{pid:undefined,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
   const answers=rows.pool.requests.map((request:{name:string;owner?:string})=>pool.run({root:"/fixture",arguments:["run","a:test"],...request}));
   expect(await waitFor(()=>seen.length===rows.pool.workers,10000,20)).toBe(true);
   for(const done of finish)done();

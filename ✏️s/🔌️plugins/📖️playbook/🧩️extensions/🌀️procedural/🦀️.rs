@@ -544,10 +544,10 @@ async fn create_module_app() -> Result<App, PluginAssemblyError> {
             .view_action(ACTION_EVALUATE_FLOW, LocalizedLabel::native("Run Flow", "Flow ausführen")).await
             .action_args(ACTION_EVALUATE_FLOW, vec![ActionArgDef::text_list("payloadJsonChunks", LocalizedLabel::native("Question Input", "Frageeingabe")), ActionArgDef::text("bodyKey", LocalizedLabel::native("Preview", "Vorschau"))]).await
             .action_interactive_job(ACTION_EVALUATE_FLOW, InteractiveJobClassification::Migrated).await
-            .mutation(ACTION_EXPORT_SOLID, LocalizedLabel::native("Export Solid", "Volumenkörper exportieren")).await
-            .mutation(ACTION_IMPORT_SOLID, LocalizedLabel::native("Import Solid", "Volumenkörper importieren")).await
-            .action_args(ACTION_EXPORT_SOLID, vec![solid_format_arg()]).await
-            .action_args(ACTION_IMPORT_SOLID, vec![solid_format_arg()]).await
+            .mutation_command(ACTION_EXPORT_SOLID, LocalizedLabel::native("Export Solid", "Volumenkörper exportieren"), "transfer").await
+            .mutation_command(ACTION_IMPORT_SOLID, LocalizedLabel::native("Import Solid", "Volumenkörper importieren"), "transfer").await
+            .command_args(ACTION_EXPORT_SOLID, vec![solid_format_arg()]).await
+            .command_args(ACTION_IMPORT_SOLID, vec![solid_format_arg()]).await
             .action_describe("exportSolidGeometry", LocalizedLabel::native("Exports the block's preview geometry as STEP, OBJ, STL or GLB and stores the result in the block's parameters for the shell to read back; nothing is written to disk.", "Exportiert die Vorschaugeometrie des Bausteins als STEP, OBJ, STL oder GLB und legt das Ergebnis in den Parametern des Bausteins ab, damit die Shell es ausliest; auf die Festplatte wird nichts geschrieben.")).await
             .action_describe("importSolidGeometry", LocalizedLabel::native("Imports solid geometry in the given format (STEP or OBJ text, STL or GLB as base64) into the block and stores the replayable geometry source in its parameters.", "Importiert Volumengeometrie im angegebenen Format (STEP- oder OBJ-Text, STL oder GLB als Base64) in den Baustein und legt die wiederherstellbare Geometriequelle in seinen Parametern ab.")).await
             .action_interactive_job(ACTION_EXPORT_SOLID, InteractiveJobClassification::Migrated).await

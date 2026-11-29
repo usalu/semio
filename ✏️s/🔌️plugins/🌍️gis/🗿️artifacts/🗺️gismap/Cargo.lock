@@ -6602,6 +6602,8 @@ dependencies = [
  "semio-plugin-guest-contract",
  "semio-plugin-host",
  "semio-plugin-host-poll",
+ "semio-plugin-host-poll-events",
+ "semio-plugin-host-poll-session",
 ]
 
 [[package]]
@@ -9241,10 +9243,39 @@ name = "semio-plugin-host-poll"
 version = "0.1.0"
 dependencies = [
  "semio-framework-actor",
- "semio-framework-async",
  "semio-framework-job",
  "semio-framework-job-native-decode",
  "semio-framework-job-return-escrow-publication",
+ "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host-actor-failure",
+ "semio-plugin-host-guest-runtime",
+ "semio-plugin-host-post-turn-relay",
+ "semio-plugin-host-wake",
+]
+
+[[package]]
+name = "semio-plugin-host-poll-events"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-kernel",
+ "semio-framework-kernel-identity",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-plugin-host-poll-session"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack-json",
@@ -9254,6 +9285,8 @@ dependencies = [
  "semio-plugin-guest-contract",
  "semio-plugin-host-actor-failure",
  "semio-plugin-host-guest-runtime",
+ "semio-plugin-host-poll",
+ "semio-plugin-host-poll-events",
  "semio-plugin-host-post-turn-relay",
  "semio-plugin-host-wake",
 ]
@@ -12579,6 +12612,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-stdio-contract-assembly",
  "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-artifact-tree-view",
  "semio-s-artifact-stdio-contract-editing-details",
  "semio-s-artifact-stdio-contract-editing-patch",
  "semio-s-artifact-stdio-contract-list-delta",
@@ -12620,6 +12654,19 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract-window-kit",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-contract-editing-artifact-tree-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-details",
+ "semio-ui-contract",
  "semio-ui-locale",
 ]
 
@@ -14128,6 +14175,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-os-identity",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-binary",

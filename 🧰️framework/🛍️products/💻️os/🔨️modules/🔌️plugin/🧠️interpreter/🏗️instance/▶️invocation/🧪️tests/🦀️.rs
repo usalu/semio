@@ -43,18 +43,19 @@ fn returned_frame_quotes_the_exact_next_physical_release() {
     let exact = RetirementDemand { copy_bytes: copy, release_bytes: release, depth: 1, ..Default::default() };
     let limited = RetainedCloneGrant { maximum_release_bytes: release - 1, ..stock };
     let mut trace = [0; 6];
+    let mut filled = false;
     for _ in 0..32 {
+        if stack_state(&owner).depths[1] > 1 && !filled {
+            let pool = &mut owner.core.as_mut().unwrap().pool;
+            pool.locals.iter_mut().for_each(|stack| stack.resize_with(POOL_LIMIT, Vec::new));
+            pool.controls.iter_mut().for_each(|stack| stack.resize_with(POOL_LIMIT, Vec::new));
+            filled = true;
+        }
         let turn = if stack_state(&owner).depths[1] > 1 { limited } else { stock };
         scalar(&mut caller, &mut owner, &module, &mut epoch, turn, &mut trace);
         if owner.returning_frame { break; }
     }
     assert!(owner.returning_frame);
-    {
-        let pool = &mut owner.core.as_mut().unwrap().pool;
-        pool.locals.iter_mut().for_each(|slot| *slot = Vec::with_capacity(1));
-        pool.controls.iter_mut().for_each(|slot| *slot = Vec::with_capacity(1));
-        pool.types.iter_mut().for_each(|slot| *slot = Vec::with_capacity(1));
-    }
     let before = stack_state(&owner);
     for denied in [
         RetainedCloneGrant { maximum_release_bytes: release - law["releaseBytesBelowExact"].as_u64().unwrap() as usize, ..stock },
@@ -211,14 +212,12 @@ fn original_core_stack_growth_preserves_paid_receipts_and_guest_semantics() {
             if closed { break; }
         }
         let pool = &owner.core.as_ref().unwrap().pool;
-        let pooled = pool.locals.iter().map(|slot| slot.capacity() * size_of::<Value>()).sum::<usize>()
-            + pool.controls.iter().map(|slot| slot.capacity() * size_of::<ControlFrame>()).sum::<usize>()
-            + pool.types.iter().map(|slot| slot.capacity() * size_of::<ValueType>()).sum::<usize>();
-        assert!(pooled > 0);
-        assert!(pool.locals.iter().all(Vec::is_empty) && pool.controls.iter().all(Vec::is_empty) && pool.types.iter().all(Vec::is_empty));
+        let pooled = pooled_bytes(&pool.locals) + pooled_bytes(&pool.controls) + pooled_bytes(&pool.types);
+        assert!(pooled > 0 || cancel_at_peak);
+        assert!(pool.locals.iter().flatten().all(Vec::is_empty) && pool.controls.iter().flatten().all(Vec::is_empty) && pool.types.iter().flatten().all(Vec::is_empty));
         assert_eq!(live, pooled);
         assert!(owner.core.as_ref().unwrap().machine.is_none());
-        for _ in 0..100 {
+        for _ in 0..2000 {
             if owner.terminal_is_empty() { break; }
             epoch += 1;
             caller.turn(stock, |cx| { cx.bind_original_source_epoch(epoch)?; owner.close_step(&module, cx) }).unwrap();
@@ -226,6 +225,11 @@ fn original_core_stack_growth_preserves_paid_receipts_and_guest_semantics() {
         assert!(owner.terminal_is_empty());
         caller.retire(stock);
     }
+}
+
+/// 🏊️ The retained bytes of a pool kind: each class stack's backing plus every empty vector it holds.
+pub(crate) fn pooled_bytes<T>(stacks: &[Vec<Vec<T>>]) -> usize {
+    stacks.iter().map(|stack| stack.capacity() * size_of::<Vec<T>>() + stack.iter().map(|vector| vector.capacity() * size_of::<T>()).sum::<usize>()).sum()
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -368,3 +372,6 @@ fn scalar_window_posts_exactly_the_fuel_of_the_admitted_instructions() {
 fn scalar_window_stays_within_its_declared_bound() {
     assert!(SCALAR_WINDOW >= 1 && SCALAR_WINDOW <= 4096);
 }
+
+#[path="🚀️burst/🦀️.rs"]
+mod burst;

@@ -15,7 +15,7 @@ const layout=UNIT_CACHE_POLICY_V1.layout,staleness=UNIT_CACHE_POLICY_V1.gc.stale
 export type UnitRetirementStepV1="before-remove"|"after-remove"|"after-directory";
 
 /** 📊️ What one retirement pass saw and did (or, outside enforce mode, would do): entries scanned, entries that declared what they were built from, live ones, ones within the grace, stale ones by reason, unreached ones, entries removed (keys and files) and the objects reclaimed from the host store. */
-export type UnitRetirementV1=Readonly<{mode:StalenessModeV1;scanned:number;declared:number;live:number;grace:number;stale:Readonly<Record<string,number>>;unreached:number;removedKeys:number;removedFiles:number;removedKeysList:readonly string[];wouldRemoveKeys:number;examples:readonly string[];reclaimed:CasReclaimV1}>;
+export type UnitRetirementV1=Readonly<{mode:StalenessModeV1;scanned:number;declared:number;live:number;grace:number;stale:Readonly<Record<string,number>>;unreached:number;removedKeys:number;removedFiles:number;aged:number;surplus:number;removedKeysList:readonly string[];wouldRemoveKeys:number;examples:readonly string[];reclaimed:CasReclaimV1}>;
 
 type Row={key:string;storedAt:number;accessed:number;directory:string;newest:string;files:string[];refs:string[];declaration:DeclarationV1|undefined};
 
@@ -52,13 +52,13 @@ export async function scanUnitDeclarationsV1(root:string,signal?:AbortSignal):Pr
 }
 
 /** 🥀️ Judges every entry of a unit cache against the synchronized tree of this machine (the workspace, itself the replica of the coordinator's tree) and, in enforce mode, drops the keys that are stale (a recorded source differs, is gone, or a unit they consumed is stale) or unreached (a registry or standard library unit no live unit consumes) beyond the grace, so a worker's cache holds the builds of the current tree and not its history. The objects only they referenced go back to the host store, which keeps whatever a live pin, a recent access or a workspace link protects. A key is re-read right before it goes (a store since the scan keeps it), the variant files go first and the directory last (a crash leaves a readable cache); outside enforce mode a pass only reports. */
-export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace:string;mode?:StalenessModeV1;nowMs?:number;graceMilliseconds?:number;toolchains?:ReadonlySet<string>;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">;signal?:AbortSignal;onStep?:(point:UnitRetirementStepV1)=>void}>):Promise<UnitRetirementV1>{
+export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace:string;mode?:StalenessModeV1;nowMs?:number;graceMilliseconds?:number;toolchains?:ReadonlySet<string>;maximumKeys?:number;maximumAgeMilliseconds?:number;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">;signal?:AbortSignal;onStep?:(point:UnitRetirementStepV1)=>void}>):Promise<UnitRetirementV1>{
  const mode=options.mode??staleness.mode as StalenessModeV1,nowMs=options.nowMs??Date.now(),grace=options.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;
- if(mode==="off")return Object.freeze({mode,scanned:0,declared:0,live:0,grace:0,stale:{},unreached:0,removedKeys:0,removedFiles:0,removedKeysList:[],wouldRemoveKeys:0,examples:[],reclaimed:none});
+ if(mode==="off")return Object.freeze({mode,scanned:0,declared:0,live:0,grace:0,stale:{},unreached:0,removedKeys:0,removedFiles:0,aged:0,surplus:0,removedKeysList:[],wouldRemoveKeys:0,examples:[],reclaimed:none});
  const rows=await scanUnitDeclarationsV1(root,options.signal),tree=await openTreeDigestsV1(options.workspace,join(root,"retention-digests.jsonl"));
  const verdicts=await judgeStalenessV1(rows.map(row=>({key:row.key,storedAt:row.storedAt,refs:row.refs,declaration:row.declaration})),{now:nowMs,graceMilliseconds:grace,digest:tree.digest,toolchains:options.toolchains,signal:options.signal});
  await tree.flush().catch(()=>undefined);
- const report=stalenessReportV1({mode,now:nowMs,verdicts,retired:0,refused:{},examples:staleness.examples}),doomed=rows.filter(row=>{const state=(verdicts.get(row.key) as StalenessVerdictV1).state;return state==="stale"||state==="unreached";});
+ const report=stalenessReportV1({mode,now:nowMs,verdicts,retired:0,refused:{},examples:staleness.examples}),dead=rows.filter(row=>{const state=(verdicts.get(row.key) as StalenessVerdictV1).state;return state==="stale"||state==="unreached";}),{aged,surplus}=boundedUnitsV1(rows.filter(row=>(verdicts.get(row.key) as StalenessVerdictV1).state==="live"),nowMs,options.maximumKeys??staleness.maximumKeys,options.maximumAgeMilliseconds??staleness.maximumAgeMilliseconds),doomed=[...dead,...aged,...surplus];
  const removed:Row[]=[];let removedFiles=0;
  for(const row of doomed){
   options.signal?.throwIfAborted();
@@ -80,8 +80,20 @@ export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace
   resetCasHeldCacheV1();
   reclaimed=await reclaimCasObjectsV1(options.host,candidates,{...options.signal?{signal:options.signal}:{}});
  }
- try{appendFileSync(join(root,"retention.jsonl"),JSON.stringify({...report,retired:removed.length})+"\n");}catch{}
- return Object.freeze({mode,scanned:rows.length,declared:report.declared,live:report.live,grace:report.grace,stale:report.stale,unreached:report.unreached,removedKeys:removed.length,removedFiles,removedKeysList:Object.freeze(removed.map(row=>row.key)),wouldRemoveKeys:doomed.length,examples:Object.freeze(report.examples),reclaimed});
+ try{appendFileSync(join(root,"retention.jsonl"),JSON.stringify({...report,retired:removed.length,aged:aged.length,surplus:surplus.length})+"\n");}catch{}
+ return Object.freeze({mode,scanned:rows.length,declared:report.declared,live:report.live,grace:report.grace,stale:report.stale,unreached:report.unreached,removedKeys:removed.length,removedFiles,aged:aged.length,surplus:surplus.length,removedKeysList:Object.freeze(removed.map(row=>row.key)),wouldRemoveKeys:doomed.length,examples:Object.freeze(report.examples),reclaimed});
+}
+
+/** 📏️ The bound of live entries: those unused for longer than `maximumAgeMilliseconds` go first, then the least recently used beyond `maximumKeys`; the entries the judge calls live are the only candidates, so an entry in grace, undeclared or in use is never counted. Pure: the same rows give the same two lists. */
+export function boundedUnitsV1<R extends Readonly<{key:string;accessed:number}>>(live:readonly R[],nowMs:number,maximumKeys:number,maximumAgeMilliseconds:number):Readonly<{aged:R[];surplus:R[]}>{
+ const byUse=[...live].sort((a,b)=>a.accessed-b.accessed||(a.key<b.key?-1:1)),aged=byUse.filter(row=>nowMs-row.accessed>maximumAgeMilliseconds),kept=byUse.slice(aged.length);
+ return {aged,surplus:kept.slice(0,Math.max(0,kept.length-maximumKeys))};
+}
+
+/** 🗣️ The one line a retirement pass prints, in the language asked (no language is assumed): counts, the entries unused for over the age bound, the entries beyond the newest `keep` and the bytes returned to the host store. */
+export function unitRetirementLineV1(result:UnitRetirementV1,language:"en"|"de",at:string,keep=staleness.maximumKeys):string{
+ const values:Record<string,string|number>={at,removed:result.removedKeys,scanned:result.scanned,stale:Object.values(result.stale).reduce((sum,n)=>sum+n,0),unreached:result.unreached,aged:result.aged,days:Math.round(staleness.maximumAgeMilliseconds/86_400_000),surplus:result.surplus,keep,bytes:result.reclaimed.bytes};
+ return staleness.line[language].replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]));
 }
 
 /** ⏱️ The minimum time between two retirement passes of one cache root: a pass reads every entry, the watching collector wakes far more often. */

@@ -9,6 +9,14 @@ use semio_framework_job::{Generation, InteractiveJobCloseStep, OperationId, Orig
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
 use semio_framework_value::{ErasedSnapshotRetirement, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetirementDemand};
 
+type App = semio_plugin::EditorApp<semio_s_artifact_draw_drawing_editor::DrawingPlayApp>;
+
+fn begin_close<W: ArtifactCommandWork<App>>(work: &mut W) { work.begin_close() }
+
+fn terminal_is_empty<W: ArtifactCommandWork<App>>(work: &W) -> bool { work.terminal_is_empty() }
+
+fn close_step<W: ArtifactCommandWork<App>>(work: &mut W, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> { work.close_step(cx) }
+
 type Store = store::ArtifactStore<DrawingSnapshot, semio_s_artifact_draw_drawing_mutations::DrawingMutation>;
 
 fn grant(demand: RetirementDemand) -> RetainedCloneGrant {
@@ -51,6 +59,7 @@ fn pump_returns(issuer: &mut Store, active: &mut Option<Box<dyn ErasedSnapshotRe
         *active = owner;
         receipt
     }));
+    { static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if turn < 8 || turn % 20_000 == 0 { eprintln!("[returned-pump:work] turn={turn} active={} count={} demand={demand:?} grant={selected:?} receipt={receipt:?}", active.is_some(), issuer.returned_snapshot_read_count()); } }
     assert!(receipt.fits(selected));
     assert!(!physical.overflowed);
     assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
@@ -116,14 +125,15 @@ async fn original_export_read_returns_under_exact_physical_grants() {
         assert_eq!(request.options.as_object().unwrap().len(), 3);
         Ok(())
     }).unwrap();
-    work.begin_close();
+    begin_close(&mut work);
     let mut returned = None;
 
-    for _ in 0..100_000 {
+    for iteration in 0..100_000usize {
         pump_returns(&mut issuer, &mut returned);
-        if work.terminal_is_empty() { break; }
+        if terminal_is_empty(&work) { break; }
         if let Some(read) = testkit::state(&work).read { assert_eq!(read.get() as *const DrawingSnapshot, original); }
-        let selected = grant(work.close_demands(4096).unwrap());
+        let close_quote = work.close_demands(4096).unwrap();
+        let selected = grant(close_quote);
         for axis in law["denied"].as_array().unwrap() {
             let mut denied = selected;
             let budget = match axis.as_str().unwrap() {
@@ -137,7 +147,7 @@ async fn original_export_read_returns_under_exact_physical_grants() {
             if *budget == 0 { continue; }
             *budget -= 1;
             caller.turn(selected, |cx| cx.with_original_retirement(|cx| {
-                let (result, physical) = observe(|| cx.with_retained_loan(denied, |cx| work.close_step(cx)));
+                let (result, physical) = observe(|| cx.with_retained_loan(denied, |cx| close_step(&mut work, cx)));
                 assert!(!physical.overflowed);
                 assert_eq!((physical.requested_bytes, physical.released_bytes), (0, 0));
                 match result {
@@ -149,20 +159,28 @@ async fn original_export_read_returns_under_exact_physical_grants() {
             if let Some(read) = testkit::state(&work).read { assert_eq!(read.get() as *const DrawingSnapshot, original); }
         }
         caller.turn(selected, |cx| cx.with_original_retirement(|cx| {
-            let (result, physical) = observe(|| work.close_step(cx));
+            let (result, physical) = observe(|| close_step(&mut work, cx));
             let step = result?;
             assert!(matches!(step, InteractiveJobCloseStep::Pending { .. } | InteractiveJobCloseStep::Complete { .. }));
             let receipt = step.progress();
+            if iteration < 6 || iteration > 99_990 { let state = testkit::state(&work); eprintln!("[work-close] iteration={iteration} stage={} read={} job={} request={} quote={close_quote:?} grant={selected:?} receipt={receipt:?}", state.stage, state.read.is_some(), state.job.is_some(), state.request.is_some()); }
             assert!(receipt.fits(selected));
             assert!(!physical.overflowed);
             assert_eq!((physical.requested_bytes, physical.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
             Ok(())
         })).unwrap();
     }
-    assert!(work.terminal_is_empty());
+    assert!(terminal_is_empty(&work));
     for _ in 0..100_000 {
         if returned.is_none() && issuer.returned_snapshot_read_count() == 0 { break; }
         pump_returns(&mut issuer, &mut returned);
+    }
+    if !(returned.is_none() && issuer.returned_snapshot_read_count() == 0) {
+        let quote = match returned.as_ref() {
+            Some(owner) => store::os_store::snapshot_read::artifact_retirement_box_demands(owner, 0),
+            None => issuer.returned_snapshot_read_retirement_demand(),
+        };
+        eprintln!("[returned-pump] active={} count={} quote={quote:?} terminal_is_empty_work={}", returned.is_some(), issuer.returned_snapshot_read_count(), terminal_is_empty(&work));
     }
     assert!(returned.is_none() && issuer.returned_snapshot_read_count() == 0);
     let (_, physical) = observe(|| drop(work));
@@ -251,13 +269,13 @@ fn export_terminal_handoffs_charge_the_original_turn() {
         assert_eq!(caller.receipt(), receipt);
         let job = testkit::state(&work).job.unwrap();
         assert!(job.output().is_none() && job.fault().is_none());
-        work.begin_close();
+        begin_close(&mut work);
         for _ in 0..100 {
-            if work.terminal_is_empty() { break; }
+            if terminal_is_empty(&work) { break; }
             let selected = grant(work.close_demands(4096).unwrap());
-            caller.turn(selected, |cx| cx.with_original_retirement(|cx| work.close_step(cx))).unwrap();
+            caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut work, cx))).unwrap();
         }
-        assert!(work.terminal_is_empty());
+        assert!(terminal_is_empty(&work));
     }
     caller.retire_exact();
 }
@@ -333,20 +351,20 @@ fn export_retires_the_original_segmented_transport() {
                 assert_eq!(staged.len(), 1);
                 assert!(testkit::state(&work).pending_page.is_some());
             }
-            work.begin_close();
+            begin_close(&mut work);
             for _ in 0..100_000 {
-                if work.terminal_is_empty() { break; }
+                if terminal_is_empty(&work) { break; }
                 let selected = grant(work.close_demands(4096).unwrap());
                 caller.turn(selected, |cx| cx.with_original_retirement(|cx| {
                     let before = cx.retained_progress();
-                    let (result, heap) = observe(|| work.close_step(cx));
+                    let (result, heap) = observe(|| close_step(&mut work, cx));
                     result?;
                     let after = cx.retained_progress();
                     assert_eq!((heap.requested_bytes, heap.released_bytes), (after.retained_capacity_bytes - before.retained_capacity_bytes, after.released_bytes - before.released_bytes));
                     Ok(())
                 })).unwrap();
             }
-            assert!(work.terminal_is_empty());
+            assert!(terminal_is_empty(&work));
         }
     }
     caller.retire_exact();

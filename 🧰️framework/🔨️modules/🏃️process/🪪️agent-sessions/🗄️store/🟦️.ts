@@ -149,21 +149,24 @@ export function listAgentSessionsV1(store:AgentSessionStoreV1,ports:AgentSession
 /** 🥧️ What one session holds of the machine's admission gate. */
 export type AgentSessionCapacityRowV1=Readonly<{address:string;agent:string;grants:number;reservedMegabytes:number;waiters:number;weight:number;shareBasisPoints:number}>;
 
-/** 👥️ Groups the grants and waiters of the admission gate by the session that owns them and adds each session's agent, weight and share of the live budget; rows without a readable session keep their address as the agent. */
+/** 👥️ Groups the grants and waiters of the admission gate by the session that owns them and adds each session's agent, weight and share of the budget. The budget is divided between agents, never between worktree copies of one agent: every live session of the registry and every session holding or awaiting capacity counts for its agent (a session that waits or holds is in use however long ago it was last seen, and one agent met in two worktrees counts once, by its largest weight), the agent's share is split between its rows by weight, so a row with grants or waiters never shows 0 %; rows without a readable session count as an agent of their own, named by their address. */
 export function agentSessionCapacityRowsV1(input:Readonly<{grants:readonly Readonly<{session?:string;reservedMegabytes:number;lentSinceMs?:number}>[];waiters:readonly Readonly<{session?:string;weight?:number}>[]}>,registry:string,ports:AgentSessionPortsV1={}):readonly AgentSessionCapacityRowV1[]{
  const rows=new Map<string,{grants:number;reservedMegabytes:number;waiters:number;weight?:number}>(),row=(address:string)=>{let found=rows.get(address);if(found===undefined){found={grants:0,reservedMegabytes:0,waiters:0};rows.set(address,found);}return found;};
  for(const grant of input.grants)if(grant.session!==undefined){const found=row(grant.session);found.grants++;if(grant.lentSinceMs===undefined)found.reservedMegabytes+=grant.reservedMegabytes;}
  for(const waiter of input.waiters)if(waiter.session!==undefined){const found=row(waiter.session);found.waiters++;if(waiter.weight!==undefined)found.weight=waiter.weight;}
- const lists=new Map<string,readonly AgentSessionRowV1[]>(),result:AgentSessionCapacityRowV1[]=[];
+ const lists=new Map<string,readonly AgentSessionRowV1[]>(),listOf=(worktree:string)=>{if(!lists.has(worktree))lists.set(worktree,listAgentSessionsV1(agentSessionStoreV1(registry,worktree),ports));return lists.get(worktree)!;};
+ let worktrees:string[];try{worktrees=readdirSync(registry).filter(name=>new RegExp(`^[0-9a-f]{${policy.store.worktreeCharacters}}$`,"u").test(name));}catch{worktrees=[];}
+ const agents=new Map<string,number>(),raise=(agent:string,weight:number)=>agents.set(agent,Math.max(agents.get(agent)??0,weight));
+ for(const worktree of worktrees)for(const candidate of listOf(worktree))if(candidate.state==="live")raise(candidate.session.agent.id,candidate.session.budget.weight);
+ const entries:{address:string;agent:string;weight:number;counts:{grants:number;reservedMegabytes:number;waiters:number}}[]=[];
  for(const [address,counts] of [...rows].sort(([left],[right])=>left<right?-1:left>right?1:0)){
-  const parsed=parseAgentSessionAddressV1(address);let known:AgentSessionRowV1|undefined;
-  if(parsed!==undefined){
-   if(!lists.has(parsed.worktree))lists.set(parsed.worktree,listAgentSessionsV1(agentSessionStoreV1(registry,parsed.worktree),ports));
-   known=lists.get(parsed.worktree)!.find(candidate=>candidate.session.id===parsed.id);
-  }
-  result.push(Object.freeze({address,agent:known?.session.agent.id??address,grants:counts.grants,reservedMegabytes:counts.reservedMegabytes,waiters:counts.waiters,weight:known?.session.budget.weight??counts.weight??1,shareBasisPoints:known?.shareBasisPoints??0}));
+  const parsed=parseAgentSessionAddressV1(address),known=parsed===undefined?undefined:listOf(parsed.worktree).find(candidate=>candidate.session.id===parsed.id);
+  const agent=known?.session.agent.id??address,weight=known?.session.budget.weight??counts.weight??1;
+  raise(agent,weight);entries.push({address,agent,weight,counts});
  }
- return result;
+ const byAgent=agentSessionSharesV1([...agents].map(([id,weight])=>({id,weight}))),split=new Map<string,Readonly<Record<string,number>>>();
+ for(const agent of agents.keys()){const own=entries.filter(entry=>entry.agent===agent);if(own.length>0)split.set(agent,agentSessionSharesV1(own.map(entry=>({id:entry.address,weight:entry.weight})),byAgent[agent]??0));}
+ return entries.map(entry=>Object.freeze({address:entry.address,agent:entry.agent,grants:entry.counts.grants,reservedMegabytes:entry.counts.reservedMegabytes,waiters:entry.counts.waiters,weight:entry.weight,shareBasisPoints:split.get(entry.agent)?.[entry.address]??0}));
 }
 
 /** 🔏️ Stores the capability token of a session in a private file; the record never carries it. */

@@ -3,7 +3,7 @@
 use crate::editor::gis3d::commands::{contours, edit_elevation, elevation_source, example, exaggeration, grade_region, view};
 use crate::editor::gis3d::modes::view as view_mode;
 use crate::editor::gis3d::modes::view::windows::terrain;
-use crate::editor::gis3d::terrain_data;
+use crate::editor::gis3d::{artifact_panel, terrain_data};
 use crate::standards::v1::subsets::any::schema::mutations::GisTerrainMutation;
 use crate::standards::v1::subsets::any::io::text::snapshot::default_terrain_document;
 use crate::{GisTerrainSnapshot, GIS_3D_TERRAIN_SCHEMA};
@@ -645,6 +645,7 @@ impl ArtifactEditor for Gis3dPlayApp {
     fn render(body_key: &str, doc: &ArtifactView<'_, GisTerrainSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             terrain::GIS3D_PLAY_BODY_COMPOSITE => terrain::render(doc.snapshot, terrain::config::current(cfg), view_state).map(semio_plugin::built_to_component_tree),
+            artifact_panel::BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             terrain_data::BODY => terrain_data::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Body: {body_key}")).resolve(view_state.terminology, view_state.locale))),
         }
@@ -654,7 +655,7 @@ impl ArtifactEditor for Gis3dPlayApp {
 
 //#region 🔖️Manifest
 pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
-    use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, CapabilityAudience, UtilityDefinition};
+    use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, CapabilityAudience, CommandDefinition, UtilityDefinition};
     use InteractiveJobClassification::Migrated;
     let label = LocalizedLabel::native;
     let mut editor = Editor::builder(crate::GISTERRAIN_DIALECT)
@@ -673,6 +674,7 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         editor = editor.utility(utility);
     }
     editor = editor.window_kind_utilities(terrain::GIS3D_PLAY_WINDOW_MAIN, terrain::UTILITIES.iter().map(|utility| utility.0.into()).collect())
+        .panel_tab_def(artifact_panel::definition())
         .panel_tab_def(terrain_data::definition())
         .default_layout(view_mode::layout())
         .interaction(InteractionDefinition {
@@ -693,35 +695,35 @@ pub fn create_gis3d_app() -> semio_plugin::AppDefinition {
         .action_with(ActionDefinition::new("setCamera", label("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
         .action_with(ActionDefinition::new("configureTerrainBrush", label("Configure Terrain Brush", "Geländepinsel einstellen"), ActionKind::View, "configure-terrain-brush"))
         .action_args("configureTerrainBrush", configure_terrain_brush::action_arguments())
-        .mutation("setExaggeration", label("Set Exaggeration", "Überhöhung festlegen"))
-        .mutation("clearElevationSource", label("Clear Elevation Source", "Höhenquelle entfernen"))
-        .mutation("createElevationGrid", label("Create Flat Grid", "Flaches Höhenraster erstellen"))
-        .action_args("createElevationGrid", create_elevation_grid::action_arguments())
-        .mutation("gradeTerrainRegion", label("Grade Region", "Region nivellieren"))
-        .action_args("gradeTerrainRegion", grade_region::action_arguments())
-        .mutation("generateTerrainContours", label("Generate Terrain Contours", "Geländehöhenlinien erzeugen"))
-        .action_args("generateTerrainContours", contours::action_arguments())
-        .mutation("addOverlayPosition", label("Add Position", "Position hinzufügen"))
-        .mutation("removeOverlayFeature", label("Remove Map Feature", "Kartenobjekt entfernen"))
-        .mutation("clearOverlays", label("Clear Map Features", "Kartenobjekte entfernen"))
-        .mutation("editOverlayShape", label("Edit Route or Region", "Route oder Fläche bearbeiten"))
-        .mutation("moveOverlayPosition", label("Move Position", "Position verschieben"))
-        .mutation("editElevation", label("Edit Elevation", "Höhe bearbeiten"))
-        .shell_action(import_elevation::REQUEST_ACTION, label("Import Elevation Grid…", "Höhenraster importieren…"))
-        .shell_action(export_elevation_grid::ACTION, label("Export Elevation Grid…", "Höhenraster exportieren…"))
-        .shell_action(geojson::REQUEST_ACTION, label("Import GeoJSON Overlays…", "GeoJSON-Overlays importieren…"))
-        .shell_action(export_geojson::ACTION, label("Export GeoJSON Overlays…", "GeoJSON-Overlays exportieren…"))
-        .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(geojson::FILE_ACTION, label("Load GeoJSON Overlays", "GeoJSON-Overlays laden"), ActionKind::Mutation) })
-        .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(import_elevation::FILE_ACTION, label("Load Elevation Grid", "Höhenraster laden"), ActionKind::Mutation) })
-        .action_args("editElevation", edit_elevation::action_arguments())
-        .action_with(ActionDefinition::new("setActiveExample", label("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+        .app_command("setExaggeration", label("Set Exaggeration", "Überhöhung festlegen"), "document", ActionKind::Mutation)
+        .app_command("clearElevationSource", label("Clear Elevation Source", "Höhenquelle entfernen"), "document", ActionKind::Mutation)
+        .app_command("createElevationGrid", label("Create Flat Grid", "Flaches Höhenraster erstellen"), "document", ActionKind::Mutation)
+        .command_args("createElevationGrid", create_elevation_grid::action_arguments())
+        .app_command("gradeTerrainRegion", label("Grade Region", "Region nivellieren"), "document", ActionKind::Mutation)
+        .command_args("gradeTerrainRegion", grade_region::action_arguments())
+        .app_command("generateTerrainContours", label("Generate Terrain Contours", "Geländehöhenlinien erzeugen"), "document", ActionKind::Mutation)
+        .command_args("generateTerrainContours", contours::action_arguments())
+        .app_command("addOverlayPosition", label("Add Position", "Position hinzufügen"), "document", ActionKind::Mutation)
+        .app_command("removeOverlayFeature", label("Remove Map Feature", "Kartenobjekt entfernen"), "document", ActionKind::Mutation)
+        .app_command("clearOverlays", label("Clear Map Features", "Kartenobjekte entfernen"), "document", ActionKind::Mutation)
+        .app_command("editOverlayShape", label("Edit Route or Region", "Route oder Fläche bearbeiten"), "document", ActionKind::Mutation)
+        .app_command("moveOverlayPosition", label("Move Position", "Position verschieben"), "document", ActionKind::Mutation)
+        .app_command("editElevation", label("Edit Elevation", "Höhe bearbeiten"), "document", ActionKind::Mutation)
+        .app_command(import_elevation::REQUEST_ACTION, label("Import Elevation Grid…", "Höhenraster importieren…"), "transfer", ActionKind::Shell)
+        .app_command(export_elevation_grid::ACTION, label("Export Elevation Grid…", "Höhenraster exportieren…"), "transfer", ActionKind::Shell)
+        .app_command(geojson::REQUEST_ACTION, label("Import GeoJSON Overlays…", "GeoJSON-Overlays importieren…"), "transfer", ActionKind::Shell)
+        .app_command(export_geojson::ACTION, label("Export GeoJSON Overlays…", "GeoJSON-Overlays exportieren…"), "transfer", ActionKind::Shell)
+        .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(geojson::FILE_ACTION, label("Load GeoJSON Overlays", "GeoJSON-Overlays laden"), "transfer", ActionKind::Mutation) })
+        .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(import_elevation::FILE_ACTION, label("Load Elevation Grid", "Höhenraster laden"), "transfer", ActionKind::Mutation) })
+        .command_args("editElevation", edit_elevation::action_arguments())
+        .command(CommandDefinition::new("setActiveExample", label("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
-        .action_args("setActiveExample", vec![ActionArgDef::select("exampleId", label("Example", "Beispiel"), example::example_arg_options()).default_value(&example::DEFAULT_EXAMPLE_ID)])
-        .action_args("setExaggeration", vec![ActionArgDef::slider("value", label("Exaggeration", "Überhöhung"), GIS3D_EXAGGERATION_MINIMUM, GIS3D_EXAGGERATION_MAXIMUM).default_value(&GIS3D_EXAGGERATION_STAGED_DEFAULT)])
-        .action_args("addOverlayPosition", overlays::add_args())
-        .action_args("removeOverlayFeature", vec![overlays::id_arg()])
-        .action_args("editOverlayShape", overlays::shape_args())
-        .action_args("moveOverlayPosition", overlays::move_args());
+        .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", label("Example", "Beispiel"), example::example_arg_options()).default_value(&example::DEFAULT_EXAMPLE_ID)])
+        .command_args("setExaggeration", vec![ActionArgDef::slider("value", label("Exaggeration", "Überhöhung"), GIS3D_EXAGGERATION_MINIMUM, GIS3D_EXAGGERATION_MAXIMUM).default_value(&GIS3D_EXAGGERATION_STAGED_DEFAULT)])
+        .command_args("addOverlayPosition", overlays::add_args())
+        .command_args("removeOverlayFeature", vec![overlays::id_arg()])
+        .command_args("editOverlayShape", overlays::shape_args())
+        .command_args("moveOverlayPosition", overlays::move_args());
     for action_id in [
         "setCamera", "configureTerrainBrush", "setExaggeration", "setActiveExample", "clearElevationSource",
         "createElevationGrid", "gradeTerrainRegion", "generateTerrainContours", "addOverlayPosition",

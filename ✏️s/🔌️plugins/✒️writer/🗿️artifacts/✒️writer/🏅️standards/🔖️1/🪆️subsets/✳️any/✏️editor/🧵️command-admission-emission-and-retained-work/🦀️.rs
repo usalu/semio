@@ -9,6 +9,11 @@ pub(super) fn writer_hidden_operation(id: &str, label: LocalizedLabel, icon_id: 
     ActionDefinition { in_palette: false, ..ActionDefinition::new(id, label, ActionKind::Mutation, icon_id) }
 }
 
+/// 🎛️ An internal whole-document command kept out of the palette — document replacement and load verbs dispatched by the shell, the panels and agents.
+pub(super) fn writer_hidden_command(id: &str, label: LocalizedLabel, category: &str, icon_id: &str) -> CommandDefinition {
+    CommandDefinition { in_palette: false, ..CommandDefinition::new(id, label, category, icon_id, ActionKind::Mutation) }
+}
+
 /// 🙈️ An internal View action kept out of the palette — ephemeral editor/selection/hover/setting events
 /// that mutate only runtime scratch and emit no document operations.
 pub(super) fn writer_hidden_view(id: &str, label: LocalizedLabel, icon_id: &str) -> ActionDefinition {
@@ -242,12 +247,12 @@ fn writer_command_emit(
             }
         }
         WriterCommand::SetActiveExample(payload) => {
-            emit.effects.push(reset_document_effect_now(&set_active_example::document_for_example_id(&payload.example_id)));
+            emit.effects.push(reset_document_effect(&set_active_example::document_for_example_id(&payload.example_id)));
         }
         WriterCommand::OpenDocument(payload) => emit = open_document::emit(payload),
         WriterCommand::LoadDocumentJson(payload) => {
             if let Ok(document) = semio_framework_pack_json::from_json_str::<WriterSnapshot>(&payload.json, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-                emit.effects.push(reset_document_effect_now(&document));
+                emit.effects.push(reset_document_effect(&document));
             }
         }
         WriterCommand::FormatDocument(_) => {
@@ -474,6 +479,10 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFacto
         }
         admit_writer_artifact_mutation(mutation)?;
         self.inner.preflight(mutation, lane)
+    }
+
+    fn begin_copy_byte_demand(&self, mutation: &WriterMutation, lane: store::os_store::store_schema::HistoryLane) -> Result<usize, semio_framework_value::ValueError> {
+        self.inner.begin_copy_byte_demand(mutation, lane)
     }
 
     fn begin_demand(&self, mutation: &WriterMutation, lane: store::os_store::store_schema::HistoryLane) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {

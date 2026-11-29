@@ -12,6 +12,8 @@ const de = locale === "de";
 const num = (text: string) => de ? text.replace(".", ",") : text;
 const {decodeDocumentArchiveBytes} = await import(join(root, "🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts"));
 const {value, sheetLabels, openSheet, setCell, stagedAction, editDetails, partIndex} = workbook(s);
+const mod = process.platform === "darwin" ? "Meta" : "Control";
+const press = async (chord: string) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined)); await page.keyboard.press(chord); };
 
 function judge(tag: string, file: string, expect: {sheets: string[]; summary: boolean}) {
   const o = oracle(file), d = o.sheets.Data?.cells ?? {};
@@ -55,9 +57,9 @@ try {
   await setCell("Data", "D2", num("1.5"));
   await setCell("Data", "A6", "'007");
   await setCell("Data", "E5", "temporary");
-  await s.clickAction("undo");
+  await press(`${mod}+z`);
   const undone = await waitFor(20_000, async () => (await value("Data", "E5")) === "");
-  await s.clickAction("redo");
+  await press(`${mod}+Shift+z`);
   const redone = await waitFor(20_000, async () => (await value("Data", "E5")) === "temporary");
   record("undo-redo", !!undone && !!redone, `after undo E5 empty=${!!undone}, after redo E5=${JSON.stringify(await value("Data", "E5"))}`);
   await setCell("Data", "E5", "", "");
@@ -107,7 +109,7 @@ try {
     await shot(`04-${phase}`);
     if (phase === "reload-reopen") {
       const resaved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "resaved.xlsx"));
-      record("reload-reopen:save", resaved.ok, resaved.ok ? resaved.name : "no download");
+      record("reload-reopen:save", resaved.ok, resaved.ok ? resaved.name : `no download notes=${JSON.stringify(resaved.notes)}`);
       if (resaved.ok) judge("resaved", resaved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
       const archive = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive.bin"));
       record("export-document", archive.ok && archive.notes.every(n => !n.includes("export-failed")) && archive.notes.some(n => n.startsWith("shell.documentTransfer.exported|")), `${archive.ok ? archive.name : "no download"} notes=${JSON.stringify(archive.notes.slice(0, 2))}`);
@@ -118,6 +120,7 @@ try {
         record("export-document:archive-content", /^xlsx-\d{8}T\d{6}Z\.semio-archive$/.test(archive.name) && bytes.length > 1_000 && bytes[0] === 1 && decoded !== null && decoded.parent_pack.length > 0 && decoded.parent_spr.length > 0 && found.length > 0, `name=${archive.name} bytes=${bytes.length} version=${bytes[0]} ${decoded === null ? `undecodable: ${pack}` : `parent_pack=${decoded.parent_pack.length} parent_spr=${decoded.parent_spr.length} members=${decoded.members.length}`} plaintext markers=${JSON.stringify(found)}`);
       }
       if (again) await s.closeWindows(again);
+      await page.waitForTimeout(10_000);
       const exportClosed = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive-after-close.bin"));
       record("export-after-close", !exportClosed.ok && exportClosed.notes.some(n => n.startsWith("shell.documentTransfer.no-document|")) && exportClosed.notes.every(n => !n.startsWith("shell.documentTransfer.exported|") && !n.includes("export-failed")), `download=${exportClosed.ok} notes=${JSON.stringify(exportClosed.notes.slice(0, 2))} (expected: no download and the no-document notice, since the Home has no document to export)`);
     } else if (again) await s.closeWindows(again);

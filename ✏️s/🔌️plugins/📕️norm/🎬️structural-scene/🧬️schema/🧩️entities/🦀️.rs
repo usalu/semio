@@ -482,7 +482,9 @@ impl Validate for SolidShape {
                 positive(out, &at(path, "height"), *height);
             }
             Self::Mesh { vertices, triangles } => {
-                each(vertices, path, "vertices", out);
+                for (index, vertex) in vertices.iter().enumerate().filter(|(_, vertex)| !vertex.is_finite()) {
+                    vertex.check(&nth(path, "vertices", index), out);
+                }
                 expect(out, &at(path, "triangles"), !triangles.is_empty(), "non-empty");
                 let n = vertices.len() as u32;
                 expect(out, &at(path, "triangles"), triangles.iter().all(|t| t.a < n && t.b < n && t.c < n && t.a != t.b && t.b != t.c && t.a != t.c), "valid-vertex-indices");

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# usage: regen-descriptors.sh [metal wood robotic concrete demonstrator]   (default: all)
+# usage: regen-descriptors.sh [metal wood robotic concrete demonstrator process]   (default: all)
 # Emit via SEMIO_DESCRIBE_EMIT_DIR, copy the pair, rerun descriptor_is_fresh without the env var. Run under: repo capacity run --memory=4096 --cpu=2 -- <this>
 R=/Users/ueli/Documents/semio
 T="$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END"
@@ -16,6 +16,7 @@ for c in "$@"; do
     wood)   W="$EXT/🪵️wood";   C="$W/🧩️component"; K=semio-s-plugin-process-wood-component; ID=process-extension-wood;;
     robotic) W="$EXT/🤖️robotic"; C="$W/🧩️component"; K=semio-s-plugin-process-robotic-component; ID=process-extension-robotic;;
     concrete) W="$EXT/🧱️concrete"; C="$W/🧩️component"; K=semio-s-plugin-process-concrete-component; ID=process-extension-concrete;;
+    process) W="$R/🌎️hub/🧩️compositions/🏭️process/🧩️component/📦️packages/🦀️rust"; C="$R/🌎️hub/🧩️compositions/🏭️process/🧩️component"; K=semio-hub-process-component; ID=;;
     demonstrator) W="$R/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component/📦️packages/🦀️rust"; C="$R/🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component"; K=semio-hub-demonstrator-component; ID=;;
     *) echo "unknown $c"; rc=2; continue;;
   esac

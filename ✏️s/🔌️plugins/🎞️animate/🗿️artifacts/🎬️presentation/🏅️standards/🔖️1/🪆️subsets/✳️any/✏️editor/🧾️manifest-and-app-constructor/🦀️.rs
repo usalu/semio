@@ -30,34 +30,34 @@ pub fn create_animate_presentation_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(artifact::definition())
             .panel_tab_def(catalogue::definition())
             .panel_tab_def(inspection::definition())
-            .mutation("seedGrid", LocalizedLabel::native("Seed Grid", "Raster erzeugen"))
-            .mutation("addTile", LocalizedLabel::native("Add Tile", "Kachel hinzufügen"))
-            .mutation("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"))
+            .mutation_command("seedGrid", LocalizedLabel::native("Seed Grid", "Raster erzeugen"), "document")
+            .mutation_command("addTile", LocalizedLabel::native("Add Tile", "Kachel hinzufügen"), "document")
+            .mutation_command("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document")
             .action_destructive("deleteTile")
-            .mutation("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"))
+            .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
             .action_destructive("deleteSelection")
-            .mutation("renameTiles", LocalizedLabel::native("Rename Tiles", "Kacheln umbenennen"))
-            .mutation("patchTileCrops", LocalizedLabel::native("Patch Tile Crops", "Kachelzuschnitte aktualisieren"))
-            .mutation("setSource", LocalizedLabel::native("Set Source", "Quelle festlegen"))
-            .mutation("setFrame", LocalizedLabel::native("Set Frame", "Rahmen festlegen"))
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .mutation_command("renameTiles", LocalizedLabel::native("Rename Tiles", "Kacheln umbenennen"), "document")
+            .mutation_command("patchTileCrops", LocalizedLabel::native("Patch Tile Crops", "Kachelzuschnitte aktualisieren"), "document")
+            .mutation_command("setSource", LocalizedLabel::native("Set Source", "Quelle festlegen"), "document")
+            .mutation_command("setFrame", LocalizedLabel::native("Set Frame", "Rahmen festlegen"), "document")
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .mutation("clearTiles", LocalizedLabel::native("Clear Tiles", "Kacheln leeren"))
+            .mutation_command("clearTiles", LocalizedLabel::native("Clear Tiles", "Kacheln leeren"), "document")
             .action_destructive("clearTiles")
             .mutation("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"))
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
-            .action_with(semio_plugin::ActionDefinition::new("copyPrompt", LocalizedLabel::native("Copy Prompt", "Prompt kopieren"), ActionKind::Shell, "copy"))
-            .action_with(semio_plugin::ActionDefinition::new("exportVideoFromDeck", LocalizedLabel::native("Export Video From Deck", "Video aus Deck exportieren"), ActionKind::Shell, "download"))
+            .command(semio_plugin::CommandDefinition::new("copyPrompt", LocalizedLabel::native("Copy Prompt", "Prompt kopieren"), "document", "copy", ActionKind::Shell))
+            .command(semio_plugin::CommandDefinition::new("exportVideoFromDeck", LocalizedLabel::native("Export Video From Deck", "Video aus Deck exportieren"), "transfer", "download", ActionKind::Shell))
             .action_with(semio_plugin::ActionDefinition::new("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), ActionKind::View, "hand"))
             .action_audience("engagementInput", semio_plugin::CapabilityAudience::Input)
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), ActionKind::View, "mouse-pointer"))
             .action_audience("canvasPointerDown", semio_plugin::CapabilityAudience::Input)
             .view_action("noMutation", LocalizedLabel::native("No Operation", "Keine Aktion"))
-            .action_args("seedGrid", vec![
+            .command_args("seedGrid", vec![
                 ActionArgDef::number("rows", LocalizedLabel::native("Rows", "Zeilen")).required().default_value(&2),
                 ActionArgDef::number("columns", LocalizedLabel::native("Columns", "Spalten")).required().default_value(&2),
             ])
-            .action_args("setSource", vec![
+            .command_args("setSource", vec![
                 ActionArgDef::object(
                     "source",
                     LocalizedLabel::native("Source", "Quelle"),
@@ -69,11 +69,11 @@ pub fn create_animate_presentation_app() -> semio_plugin::AppDefinition {
                 )
                 .required(),
             ])
-            .action_args("setFrame", vec![
+            .command_args("setFrame", vec![
                 ActionArgDef::object("frame", LocalizedLabel::native("Frame", "Rahmen"), figure_tile_frame_arg_fields()).required(),
             ])
-            .action_args("exportVideoFromDeck", vec![ActionArgDef::text("scene", LocalizedLabel::native("Presentation Scene (JSON)", "Präsentationsszene (JSON)"))])
-            .action_args("setActiveExample", vec![
+            .command_args("exportVideoFromDeck", vec![ActionArgDef::text("scene", LocalizedLabel::native("Presentation Scene (JSON)", "Präsentationsszene (JSON)"))])
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new("demo", LocalizedLabel::native("Demo", "Demo"))])
                     .required()
                     .default_value(&"demo"),

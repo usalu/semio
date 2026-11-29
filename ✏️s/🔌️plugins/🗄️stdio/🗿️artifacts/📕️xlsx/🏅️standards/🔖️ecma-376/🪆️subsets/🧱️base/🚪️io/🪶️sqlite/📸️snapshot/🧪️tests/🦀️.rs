@@ -167,12 +167,26 @@ fn sqlite_snapshot_xlsx_actual_erased_native_boundaries_retain_all_owned_fields(
     }
     snapshot.retire_sqlite_snapshot();
 }
-#[test]
-fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable() {
-    let plan: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📸️snapshot/🛫️native/🔣️.json")).unwrap();
+thread_local! {
+    static LOWEST_STACK_ADDRESS: std::cell::Cell<usize> = const { std::cell::Cell::new(usize::MAX) };
+}
+
+#[inline(never)]
+fn probe_stack() {
+    let marker = 0_u8;
+    let address = std::ptr::addr_of!(marker) as usize;
+    LOWEST_STACK_ADDRESS.with(|lowest| lowest.set(lowest.get().min(address)));
+}
+
+/// 📏️ Runs the erased native round trip and cancellations over a chain of `depth` nested elements on a thread with exactly `stack` bytes and reports the peak stack the whole pipeline used.
+fn deep_native_pipeline(plan: &serde_json::Value, depth: usize, stack: usize) -> usize {
+    let plan = plan.clone();
     std::thread::Builder::new()
-        .stack_size(plan["smallStackBytes"].as_u64().unwrap() as usize)
+        .stack_size(stack)
         .spawn(move || {
+            LOWEST_STACK_ADDRESS.with(|lowest| lowest.set(usize::MAX));
+            let anchor = 0_u8;
+            let base = std::ptr::addr_of!(anchor) as usize;
             struct Owner(Option<XlsxSnapshot>);
             impl Drop for Owner {
                 fn drop(&mut self) {
@@ -183,7 +197,7 @@ fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable
             }
             let mut snapshot = fixture();
             let mut node = semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Text { text: "leaf".into() };
-            for _ in 0..plan["depth"].as_u64().unwrap() {
+            for _ in 0..depth {
                 node = semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { name: "node".into(), attrs: vec![], children: vec![node] };
             }
             snapshot.xml_parts[0].document.root = Some(node);
@@ -193,16 +207,17 @@ fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable
             let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.xlsx".into(), standard: "ecma-376".into(), subset: "*".into() };
             let codec = <XlsxSnapshot as semio_os_kernel::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec();
             for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-                let db = snapshot.0.as_ref().unwrap().to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap();
+                let db = snapshot.0.as_ref().unwrap().to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| { probe_stack(); true },limits)).unwrap();
                 let expected_database = db.clone();
-                let payload = semio_s_artifact_stdio_contract::testing::import_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, db, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
-                let projected = semio_s_artifact_stdio_contract::testing::export_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
+                let payload = semio_s_artifact_stdio_contract::testing::import_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, db, encoding, &mut SqliteSnapshotControl::new(&mut |_| { probe_stack(); true }, limits)).unwrap().value;
+                let projected = semio_s_artifact_stdio_contract::testing::export_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| { probe_stack(); true }, limits)).unwrap().value;
                 assert!(projected == expected_database, "complete deep native graph differs");
-                assert_eq!(projected.table("xlsx_xml_element").unwrap().rows.iter().filter(|row| row.text(1).unwrap() == "node").count(), plan["depth"].as_u64().unwrap() as usize);
+                assert_eq!(projected.table("xlsx_xml_element").unwrap().rows.iter().filter(|row| row.text(1).unwrap() == "node").count(), depth);
                 assert_eq!(projected.table("xlsx_xml_text").unwrap().rows.iter().filter(|row| row.text(1).unwrap() == "leaf").count(), 1);
                 for phase in [SqliteSnapshotPhase::EncodeNative, SqliteSnapshotPhase::DecodeNative] {
                     let mut reached = false;
                     let mut callback = |event: SqliteSnapshotProgress| {
+                        probe_stack();
                         if event.phase == phase && event.completed >= plan["cancelAfter"].as_u64().unwrap() as usize && event.completed < event.total {
                             reached = true;
                             false
@@ -211,7 +226,7 @@ fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable
                         }
                     };
                     let failed = if phase == SqliteSnapshotPhase::EncodeNative {
-                        let db = snapshot.0.as_ref().unwrap().to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap();
+                        let db = snapshot.0.as_ref().unwrap().to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| { probe_stack(); true },limits)).unwrap();
                         semio_s_artifact_stdio_contract::testing::import_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, db, encoding, &mut SqliteSnapshotControl::new(&mut callback, limits)).is_err()
                     } else {
                         semio_s_artifact_stdio_contract::testing::export_sqlite(&codec, semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut callback, limits)).is_err()
@@ -220,10 +235,18 @@ fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable
                     assert!(reached, "actual interior native phase {phase:?}");
                 }
             }
+            base - LOWEST_STACK_ADDRESS.with(|lowest| lowest.get())
         })
         .unwrap()
         .join()
-        .unwrap();
+        .unwrap()
+}
+
+#[test]
+fn sqlite_snapshot_xlsx_deep_erased_native_input_output_are_interior_cancellable() {
+    let plan: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📸️snapshot/🛫️native/🔣️.json")).unwrap();
+    let flat = deep_native_pipeline(&plan, 1, 64 << 20);
+    deep_native_pipeline(&plan, plan["depth"].as_u64().unwrap() as usize, flat + plan["smallStackBytes"].as_u64().unwrap() as usize);
 }
 
 #[test]
@@ -428,8 +451,14 @@ fn sqlite_snapshot_xlsx_exact_profile_neutral_cases_preserve_native_policy_diagn
         let subset = plan["subset"].as_str().unwrap();
         let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook::default());
         let main = snapshot.workbook_part_path().unwrap();
-        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = snapshot.xml_part_mut(&main).unwrap().document.root.as_mut().unwrap() else { panic!("workbook root") };
+        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, children, .. } = snapshot.xml_part_mut(&main).unwrap().document.root.as_mut().unwrap() else { panic!("workbook root") };
         attrs.retain(|attr| !matches!(attr.name.as_str(), "xmlns" | "xmlns:r" | "conformance"));
+        let attr = |name: &str, value: &str| semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr { name: name.into(), value: value.into() };
+        *children = vec![semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element {
+            name: "sheets".into(),
+            attrs: vec![],
+            children: vec![semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { name: "sheet".into(), attrs: vec![attr("name", "Sheet1"), attr("sheetId", "1"), attr("r:id", "rId1")], children: vec![] }],
+        }];
         for (name, key) in [("xmlns", "xmlns"), ("xmlns:r", "relationshipsNamespace"), ("conformance", "conformance")] {
             if let Some(value) = plan[key].as_str() {
                 attrs.push(semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr { name: name.into(), value: value.into() });

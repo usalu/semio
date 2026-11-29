@@ -15,11 +15,12 @@
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
 use crate::terminology::LayoutLabels;
-use semio_s_artifact_layout_layout_editor_commands::{layout_action, ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
+use semio_s_artifact_layout_layout_editor_commands::{ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
 use semio_s_artifact_layout_layout_model::{Frame, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::tree_item_desc;
-use semio_plugin::tree_item_with_action;
+use semio_plugin::row_target;
+use semio_plugin::RowTarget;
 use semio_plugin::InteractionTarget;
 use semio_ui_locale::Label;
 use semio_ui_locale::LocalizedLabel;
@@ -100,22 +101,19 @@ fn style_row_id(style_id: &str) -> String {
 //#endregion 🔖️RowIds
 
 //#region 🔖️Render
-/// 🌳️ Layout's row shape (id/label/description/icon/optional-action) over the SDK's
-/// `tree_item_desc`/`tree_item_with_action` — the icon assignment is the only bit the SDK helpers
-/// don't cover, since not every plugin's rows carry one.
+/// 🌳️ Layout's row shape (id/label/description/icon/optional-entity-target) over the SDK's
+/// `tree_item_desc` — the icon assignment is the only bit the SDK helper doesn't cover. The target
+/// names the ENTITY and only selects or navigates; it never mutates the artifact.
 fn layout_tree_item(
     id: impl AsRef<str>,
     label: impl Into<Label>,
     description: Option<String>,
     icon_id: Option<String>,
-    action: Option<(semio_plugin::ActionId, Option<UiValue>)>,
+    target: Option<RowTarget>,
     granularity: Option<&str>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let label = label.into();
-    let mut item = match action {
-        Some(action) => tree_item_with_action(id, label.as_str(), description.clone(), action)?,
-        None => tree_item_desc(id, label.as_str(), description.clone())?,
-    };
+    let mut item = tree_item_desc(id, label.as_str(), description.clone())?;
     if let semio_plugin::Component::TreeItem(props) = &mut item.component {
         if props.description.is_none() {
             props.description = match description {
@@ -123,6 +121,7 @@ fn layout_tree_item(
                 None => None,
             };
         }
+        props.target = target;
         props.icon = match icon_id {
             Some(value) => Some(UiText::try_from_string(value).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "layout row icon admission failed"))?),
             None => None,
@@ -190,14 +189,14 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[1], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.spreads.as_str())?), false, &doc.spreads, |spread| {
             layout_tree_item(spread_row_id(&spread.id), Label::data(spread.name.clone()), Some(spread.page_ids.join(", ")), Some("layout".into()), None, None)
         })?
-        .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[2], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, &doc.pages, |page| {
-            let action = ui_value_map([("pageId", ui_value_text(&page.id)?)])?;
+        .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[2], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.pages.as_str())?), true, &doc.pages, |page| {
+            let target = row_target(LAYOUT_PLAY_APP_ID, Some(ui_value_map([("pageId", ui_value_text(&page.id)?)])?), Some("setActivePage"))?;
             layout_tree_item(
                 page_row_id(&page.id),
                 Label::data(page.name.clone()),
                 page.parent_page_id.as_ref().map(|parent_id| format!("{}: {parent_id}", labels.parent.as_str())),
                 Some("file".into()),
-                Some(layout_action("setActivePage", Some(action))?),
+                Some(target),
                 None,
             )
         })?
@@ -236,12 +235,12 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
                     }
                 }
             }
-            let action = if referencing_ids.is_empty() { None } else { Some(layout_action(INTERACTION_SELECT_ACTION_ID, Some(selection_args(referencing_ids, "replace")?))?) };
+            let target = if referencing_ids.is_empty() { None } else { Some(row_target(LAYOUT_PLAY_APP_ID, Some(selection_args(referencing_ids, "replace")?), Some(INTERACTION_SELECT_ACTION_ID))?) };
             let title = if link.artifact_kind.is_empty() { link.path.clone() } else { format!("{} {}", link.artifact_kind, link.artifact_ref) };
             let key = crate::link_presentation_key("layout-document", &link.id, position)?;
             let title = UiText::clipped(&title);
             let state = UiText::clipped(link.state.as_deref().unwrap_or("ok"));
-            layout_tree_item(key.as_str(), Label::data(title.as_str()), Some(state.as_str().into()), Some("link".into()), action, None)
+            layout_tree_item(key.as_str(), Label::data(title.as_str()), Some(state.as_str().into()), Some("link".into()), target, None)
         })?
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[8], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.styles.as_str())?), false, &styles, |style| {
             layout_tree_item(style_row_id(&style.id), Label::data(style.name.clone()), Some(style.description.clone()), Some("type".into()), None, None)

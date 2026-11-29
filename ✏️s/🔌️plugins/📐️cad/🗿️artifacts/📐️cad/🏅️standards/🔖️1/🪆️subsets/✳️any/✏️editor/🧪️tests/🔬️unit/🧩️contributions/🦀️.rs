@@ -97,7 +97,7 @@ async fn the_shipped_cad_computer_pack_is_admitted_by_the_retained_config_envelo
 
     let mutation = CadConfigMutation::SetContributions(SetContributionsEdit { json: contributions.clone() });
     assert!(admit_cad_config_mutation(&mutation).is_ok(), "the retained config store must admit the real host pack");
-    assert!(prepare_cad_config(&CadConfig::default(), mutation).is_ok(), "the whole preparation must admit the real host pack");
+    assert!(prepare_cad_config(&CadConfig::default(), &mutation).is_ok(), "the whole preparation must admit the real host pack");
     let app = CadPlayApp::default();
     let scene = forest_play_scene();
     let emit = drive(&app, &scene, "setContributions", Some(json!({ "json": contributions.clone() })));
@@ -171,7 +171,7 @@ async fn the_real_demonstrator_pack_is_admitted_by_the_registered_contributions_
     assert!(pack.len() <= CAD_CONFIG_STORE_MAXIMUM_BYTES, "the real pack ({} B) must fit the retained config lane", pack.len());
     let mutation = CadConfigMutation::SetContributions(SetContributionsEdit { json: pack.clone() });
     assert!(admit_cad_config_mutation(&mutation).is_ok());
-    assert!(prepare_cad_config(&CadConfig::default(), mutation).is_ok());
+    assert!(prepare_cad_config(&CadConfig::default(), &mutation).is_ok());
     let accepted = semio_s_artifact_cad_cad_inferences::validate_cad_computer_contributions(&pack);
     assert_eq!(accepted.len(), 4, "only the four cad.computer modules install; the foreign topics are ignored, never refused");
 }

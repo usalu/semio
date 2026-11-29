@@ -2,7 +2,7 @@
  *
  * The opened page reads and writes its state in the address (`#/compare?p=walking-commuter~thermal~clip.walk-cycle&scale=50&t=1.2`); the page behind the glass shows a cheap default built from real ready assets and does not touch the address.
  * All panes follow one `StaffageClock`: seeking, stepping or changing the rate moves every figure on the same frame.
- * A pane in the thermal view shows the air flow of its asset in the asset's own environment, with every layer and the default conditions; its tracers move with the same clock, and the shared frame of the panes leaves the room the flow needs.
+ * A pane in the thermal view shows the air flow of its asset, and has the air controls of the viewer of its own (layers, reference environment, temperatures, humidity, the wind dial, turbulence and mark detail; see {@link ../🎛️viewer/🌬️air/🟦️.tsx}), kept in its address token: two panes of one asset can show it in two airs. Its tracers move with the same clock, and the shared frame of the panes leaves the room the flow needs.
  *
  * @see ./🧮️panes/🟦️.ts — the pure rules
  * @see ../⏯️transport/🟦️.tsx — the transport
@@ -17,7 +17,9 @@ import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
 import { Bar, Button, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, SelectField, Segmented, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, RowPreview, UnavailableNotice, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
-import { SHOWN_FLOW_LAYERS, flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
+import { flowFrameOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
+import { DEFAULT_AIR, figureAir, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
+import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
 import { depictionOptions, evaluateState, sceneExtent, sceneOf, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import { VIEW_NAMES, valueText } from "../🗣️labels/🟦️.ts";
@@ -54,6 +56,15 @@ function ComparePaneCard(props: PaneProps): ReactElement {
   const query = useMemo(() => (asset === undefined ? undefined : paneQuery(asset, pane.selection)), [asset, pane.selection]);
   const previewPose = useMemo(() => asset === undefined ? undefined : { kind: "pose", pose: asset.presentation.defaultPose } as const, [asset]);
   const resolution = useMemo(() => (asset === undefined ? undefined : resolveViewpoint(asset, pane.viewpoint, scale, language)), [asset, pane.viewpoint, scale, language]);
+  const air = pane.air ?? DEFAULT_AIR;
+  const airKey = JSON.stringify(air);
+  const figure = useMemo(() => (asset === undefined ? undefined : figureAir(asset, air)), [asset, airKey]);
+  const flowable = asset !== undefined && flowsIn(asset, pane.view);
+  const setAir = (patch: Partial<AirView>): void => {
+    const next = { ...air, ...patch };
+    const { air: _dropped, ...rest } = pane;
+    onChange(isDefaultAir(next) ? rest : { ...rest, air: next });
+  };
   return (
     <Column as="section" aria-labelledby={`compare-pane-${index}`} data-compare-pane={index} className="min-w-0 flex-1">
       <Bar>
@@ -77,7 +88,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
           <RowPreview row={row!} viewpoint={pane.viewpoint} view={pane.view} scale={scale} {...(previewPose === undefined ? {} : { query: previewPose })} compact />
         ) : (
           <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" compact plain title={title}>{message}</Notice>}>
-            <StaffageFigure asset={asset} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" flow={SHOWN_FLOW_LAYERS} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
+            <StaffageFigure asset={asset} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" {...figure} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
           </FigureBoundary>
         )}
       </div>
@@ -94,7 +105,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
       )}
       {editable ? (
         <>
-          <Bar><SelectField label={t("compare.asset")} value={pane.asset} onChange={(next) => onChange({ asset: next, view: pane.view, viewpoint: pane.viewpoint, selection: null })} options={options.map((candidate) => ({ value: candidate.entry.id, label: candidate.entry.title[language] }))} /></Bar>
+          <Bar><SelectField label={t("compare.asset")} value={pane.asset} onChange={(next) => onChange({ ...pane, asset: next, selection: null })} options={options.map((candidate) => ({ value: candidate.entry.id, label: candidate.entry.title[language] }))} /></Bar>
           <Bar><SelectField label={t("compare.view")} value={pane.view} onChange={(next: View) => onChange({ ...pane, view: next })} options={VIEWS.map((candidate) => ({ value: candidate, label: VIEW_NAMES[candidate][language] }))} /></Bar>
           <Bar><SelectField label={viewpointWord("viewpoints.label", language)} value={pane.viewpoint} onChange={(next: PlanarViewpoint) => onChange({ ...pane, viewpoint: next })} options={PLANAR_VIEWPOINTS.map((candidate) => ({ value: candidate, label: VIEWPOINT_NAMES[candidate][language] }))} /></Bar>
           <Bar>
@@ -105,6 +116,12 @@ function ComparePaneCard(props: PaneProps): ReactElement {
               options={[{ value: "default", label: t("compare.pickDefault") }, ...(asset === undefined ? [] : namedPoses(asset)).map((pose) => ({ value: `pose:${pose.id}`, label: `${t("compare.pose")}: ${pose.title[language]}` })), ...(asset?.clips ?? []).map((clip) => ({ value: `clip:${clip.id}`, label: `${t("compare.clip")}: ${clip.title[language]}` }))]}
             />
           </Bar>
+          {pane.view === "thermal" && asset !== undefined ? (
+            <details data-compare-air={index} data-shared-border-cell="">
+              <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("compare.air", { index: index + 1 })}</summary>
+              <FlowControls asset={asset} air={air} onChange={setAir} t={t} language={language} thermal flowable={flowable} dial={{ view: pane.viewpoint, name: VIEWPOINT_NAMES[pane.viewpoint][language] }} open={{ environment: false, wind: true }} />
+            </details>
+          ) : null}
         </>
       ) : null}
     </Column>

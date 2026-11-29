@@ -6,6 +6,7 @@ import { type CSSProperties, useMemo } from "../../../⚛️react-port/🟦️.t
 import { type AppDefinition, type LocalizedLabel } from "@semio-tech/framework";
 import { spawnedGuestWindowInstancesV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { childElementId, ChromeAwareWindowScrollSurface, type ModeWindowDescriptor, WindowBodySkeleton } from "@semio-tech/ui-react";
+import { surfaceContentLayout } from "../../../🗣️Interpreter/🖼️surface-views/content-layout";
 import { InterpretedUiNode } from "../../../🗣️Interpreter/🟦️.tsx";
 import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/🔗️owner-scope/🟦️.tsx";
@@ -34,7 +35,9 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
     const cameraSync = allowsWorld3dCameraSync(session.app);
     const primaryMediaHandle = loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
     const primaryMediaOwner = (windowId: string): MediaTransportOwnerV1 | null => primaryMediaHandle ? { instanceId: session.instanceId, controllerId: session.app.controllerId, windowId, port: primaryMediaHandle, apply: (action, args) => onActionStable({ controllerId: session.app.controllerId, action, args }) } : null;
-    const actionPaneSlice: ActionPaneSlice = { expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: actionPaneStagedArgsByKey, activeUtilityByWindowId };
+    const actionPaneSlice: ActionPaneSlice = {
+      expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: actionPaneStagedArgsByKey, activeUtilityByWindowId,
+    };
     const actionsFoldedFor = (windowId: string, windowKindId: string = windowId) =>
       introductionTargetsWindow(windowId, windowKindId, null, introductionActionWindowSegment) ? false : (actionPaneFoldedByWindowId[windowId] ?? true);
     const utilityBarFoldedFor = (windowId: string, windowKindId: string = windowId): boolean | undefined =>
@@ -86,7 +89,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           status: (actorState?.root == null ? undefined : actorState.nodes.get(actorState.root)?.activity) ?? spawnedWindowActivityByWindowId[windowId],
           skeleton: <WindowBodySkeleton />,
           children: (
-            <ChromeAwareWindowScrollSurface {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, onActionStable)}>
+            <ChromeAwareWindowScrollSurface data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, onActionStable)}>
               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
                 <WindowInstanceIdContext.Provider value={windowId}>
@@ -125,7 +128,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
         status: browserActorStore?.getState().root === null ? windowUiByWindowId[kind.id]?.activity : browserActorStore?.getState().nodes.get(browserActorStore.getState().root!)?.activity ?? windowUiByWindowId[kind.id]?.activity,
         skeleton: <WindowBodySkeleton />,
         children: (
-          <ChromeAwareWindowScrollSurface {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, onActionStable)}>
+          <ChromeAwareWindowScrollSurface data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, onActionStable)}>
             <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
               <World3dCameraSyncContext.Provider value={cameraSync}>
               <WindowInstanceIdContext.Provider value={kind.id}>
@@ -168,6 +171,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           skeleton: <WindowBodySkeleton />,
           children: (
             <ChromeAwareWindowScrollSurface
+              data-window-content-layout={surfaceContentLayout(kind.surfaceKind)}
               {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: instance.id, kind: kind.id, document: primaryScope })}
               id={childElementId("framework.window", instance.id)}
               data-element-alias={childElementId("framework.window", kind.id)}

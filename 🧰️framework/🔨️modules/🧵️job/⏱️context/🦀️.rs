@@ -28,7 +28,7 @@ use std::time::Instant;
 use semio_framework_trace::TraceEvent;
 #[cfg(test)] use semio_framework_trace::{record_operation_started};
 
-pub use semio_framework_async::{CancelToken,CancelTokenRetirement,CancelTokenRetirementError,OriginalCancelRootAdmission,OriginalCancelRootIdentity};
+pub use semio_framework_async::{CancelToken,CancelTokenAlias,CancelTokenRetirement,CancelTokenRetirementError,OriginalCancelRootAdmission,OriginalCancelRootIdentity};
 pub use semio_framework_async::{Lane, ProcessKind, WorkerPool, WorkerPoolConfig};
 pub use semio_framework_trace::{Generation, InteractiveStage, OperationId, allocate_operation_id, allocate_operation_id_in_slot, interactive_step_contract_violated, runtime_diagnostics_enabled, set_runtime_diagnostics, INTERACTIVE_STEP_CEILING_US, RUNTIME_DIAGNOSTICS_ENV, SUSTAINED_OVERRUN_QUARANTINE_STEPS};
 
@@ -224,6 +224,11 @@ impl<'a> StepContext<'a> {
     pub fn with_native_receiving_quoted(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
         self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
         let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)))
+    }
+    /// 🎯️ Like [`Self::with_native_receiving_quoted`], but the quote is the caller's whole indivisible need on every axis, work included: a held scope credit that cannot cover all of it is topped up from fresh stock (or the call waits) instead of serving a shrunken grant whose first action nobody can fund.
+    pub fn with_native_receiving_exact(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
+        self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
+        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)),true)
     }
     /// 🎯️ Like [`Self::with_native_receiving_quoted`], and the callback receives the scope body fuel so its effect stays inside that fuel.
     pub fn with_native_receiving_quoted_work(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
@@ -588,14 +593,6 @@ impl<'a> StepContext<'a> {
     pub fn reserved_return_progress(&self)->RetainedCloneProgress{self.reserved_return_progress}
     /// 🏠️ Marks this Source's return budget as served by a host that never hands published headers back, so settled return rows are acknowledged locally.
     pub fn acknowledge_return_rows_locally(&mut self){if let Some(budget)=self.return_budget.as_mut(){budget.get_mut().local_acknowledgement=true}}
-    /// 🔬️ Temporary: the escrow table summary of this Source's return budget.
-    pub fn last_return_summary(&mut self)->String{let current=self.original_return_origin_current().ok();match self.return_budget.as_ref(){Some(budget)=>{let budget=budget.get();format!("origin_current={current:?} {} table[{}]",budget.debug_summary(),budget.table().map_or_else(||"absent".to_string(),|table|table.debug_summary()))},None=>"no budget".to_string()}}
-    /// 🔬️ Temporary: why the last sized return claim answered false.
-    pub fn last_claim_reason(&self)->&'static str{crate::original_job_continuation::source::claim_reason()}
-    /// 🔬️ Temporary: records where a funded admission turn silently made no progress.
-    pub fn zero_why(reason:&'static str){crate::original_job_continuation::source::zero_why(reason)}
-    /// 🔬️ Temporary: the last recorded silent no-progress site, cleared on read.
-    pub fn take_zero_reason()->String{crate::original_job_continuation::source::take_zero_reason()}
     /// 🏁️ The aggregate physical progress of the context when this call's external recipient was bound, before any birth or refresh paid for the call.
     pub fn original_call_start_progress(&self)->Option<RetainedCloneProgress>{self.original_physical_recipient.as_ref().map(|(_,start)|*start)}
     pub fn reserved_return_work(&self)->u64{self.reserved_return_work}

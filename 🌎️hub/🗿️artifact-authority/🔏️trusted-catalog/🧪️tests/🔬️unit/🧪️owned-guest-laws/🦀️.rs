@@ -196,7 +196,8 @@ async fn guest_codec_tables_answer_like_the_linked_native_codecs() {
                         assert_eq!(hash, codec.pack_schema_hash, "{}: pack-schema hash", codec.schema);
                         let pair = semio_plugin::plugin_runtime::plugin_artifact_genesis(&runtime, &codec.schema, &document_id).await.unwrap_or_else(|fault| panic!("{}: genesis {fault:?}", codec.schema));
                         let guest = semio_plugin::plugin_runtime::plugin_artifact_print_mirror(&runtime, &codec.schema, &pair.pack, &pair.spr).await.unwrap_or_else(|fault| panic!("{}: guest mirror {fault:?}", codec.schema));
-                        let native = (codec.print_mirror)(&pair.pack, &pair.spr).await.unwrap_or_else(|error| panic!("{}: native mirror {error:?}", codec.schema));
+                        let reference = codec.reference().expect("linked reference codec");
+                        let native = (reference.print_mirror)(&pair.pack, &pair.spr).await.unwrap_or_else(|error| panic!("{}: native mirror {error:?}", codec.schema));
                         assert_eq!(guest.ops, native.ops, "{}: op-log mirror", codec.schema);
                         assert!(!guest.dsl.is_empty() && !native.dsl.is_empty(), "{}: both render the document", codec.schema);
                         owned.push(codec.schema.clone());

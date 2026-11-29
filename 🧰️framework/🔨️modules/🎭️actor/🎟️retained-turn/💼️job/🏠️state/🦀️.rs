@@ -23,6 +23,7 @@ impl OriginalActorJobState{
  pub fn output(&self)->Option<&OriginalJobStep>{self.output.as_ref()}
  pub fn retained_chunk(&self)->Option<&[u8]>{self.chunk.as_ref().map(Vec::as_slice)}
  pub fn output_identity(&self)->Option<(u64,u64,u64)>{self.identity}
+ pub fn output_chunk_is_borrowed(&self)->bool{self.job_output_chunk_borrowed}
  pub fn has_source(&self)->bool{self.source.is_some()||self.source_retirement.is_some()}
  /// 🔑️ Identifies the retained source that can resume an in-progress job start.
  pub fn pending_start_job(&self)->Option<u64>{self.source.as_ref().map(|source|source.job)}

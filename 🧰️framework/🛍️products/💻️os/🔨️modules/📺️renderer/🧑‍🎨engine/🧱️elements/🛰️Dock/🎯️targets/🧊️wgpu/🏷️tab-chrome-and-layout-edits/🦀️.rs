@@ -103,6 +103,15 @@ pub(super) fn dock_tab_label<'a>(tab: &'a DockStackTab, window_labels: &'a HashM
     window_labels.get(&tab.window_id).or_else(|| window_labels.get(&tab.window_kind_id)).map(String::as_str).unwrap_or(tab.window_id.as_str())
 }
 
+/// 📐️ The visible part of a corner strip, shared by painting, picking and dragging.
+pub(super) fn corner_strip(bounds: Rect, corner: WindowStackCorner, width: f32, height: f32) -> Rect {
+    let w = width.min(bounds.w);
+    let h = height.min(bounds.h);
+    let x = match corner { WindowStackCorner::TopLeft | WindowStackCorner::BottomLeft => bounds.x, _ => bounds.x + bounds.w - w };
+    let y = match corner { WindowStackCorner::TopLeft | WindowStackCorner::TopRight => bounds.y, _ => bounds.y + bounds.h - h };
+    Rect::new(x, y, w, h)
+}
+
 /// 📥️ An empty corner still offers a drop pad: React renders `mode-dock-corner-drop-pad` at
 /// `min-h-medium min-w-medium` while a drag is live (`🧱️elements/🎨️Canvas/🟦️.tsx:1114`), and
 /// `--size-medium` is `7 × --ui-spacing` — the same token `theme.control_height` carries.
@@ -121,12 +130,7 @@ pub(super) fn collect_corner_tab_bars_for_stack(
     for (corner, tabs) in tabs_by_corner(windows) {
         let widths: Vec<f32> = tabs.iter().map(|tab| dock_tab_chip_width(atlas, theme, dock_tab_label(tab, window_labels), action_count)).collect();
         let width = widths.iter().sum::<f32>().max(pad);
-        let rect = match corner {
-            WindowStackCorner::TopLeft => Rect::new(bounds.x, bounds.y, width, tab_h),
-            WindowStackCorner::TopRight => Rect::new(bounds.x + bounds.w - width, bounds.y, width, tab_h),
-            WindowStackCorner::BottomLeft => Rect::new(bounds.x, bounds.y + bounds.h - tab_h, width, tab_h),
-            WindowStackCorner::BottomRight => Rect::new(bounds.x + bounds.w - width, bounds.y + bounds.h - tab_h, width, tab_h),
-        };
+        let rect = corner_strip(bounds, corner, width, tab_h);
         out.push((path.to_vec(), corner, rect, widths));
     }
 }

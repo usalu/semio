@@ -43,7 +43,7 @@ use std::collections::VecDeque;
 //#region 🔖️Constants
 /// 🪞️ The bit that turns a planner trace key into the key of its board twin. Planner keys never carry it: fill
 /// candidates count up from zero, revalidation keys set bit 63 and brush candidates are candidate indices.
-pub const PUZZLE5D_PLANNER_TRACE_TWIN_BIT: u64 = 1 << 62;
+pub const PUZZLE5D_PLANNER_TRACE_TWIN_BIT: u64 = semio_plugin::ToolRunTraceKeys::DERIVED_KEY_BIT;
 /// ⭕️ The board shape index every trace twin draws: planner parts are circles.
 pub const PUZZLE5D_PLANNER_TRACE_SHAPE_CIRCLE: u32 = 0;
 /// 🧲️ Cell edge and reach (world units) of the grip grid a trace twin finds its host grip in.
@@ -457,7 +457,7 @@ struct Puzzle5dPlannerOwners {
 /// onto the 5d document before it leaves the job — one job payload page per step, so a translated tick larger
 /// than a page leaves as consecutive ticks over the following steps, before the planner steps again.
 pub struct Puzzle5dPlannerToolRunJob {
-    inner: ToolRunJob,
+    inner: Puzzle5dPlanner,
     board: Option<Puzzle5dPlannerBoard>,
     pending: VecDeque<Vec<u8>>,
     close_owners: crate::puzzle_job::WorkClosing<Puzzle5dPlannerOwners>,
@@ -465,9 +465,38 @@ pub struct Puzzle5dPlannerToolRunJob {
     closing: bool,
 }
 
+/// 🎯️ The planner job a [`Puzzle5dPlannerToolRunJob`] steps: plain, or retargetable in place across base and count changes.
+enum Puzzle5dPlanner {
+    Plain(ToolRunJob),
+    Retargetable(Box<dyn semio_plugin::ToolRunRetargetableJob<Puzzle3dConfig>>),
+}
+
+impl std::ops::Deref for Puzzle5dPlanner {
+    type Target = dyn InteractiveJob + Send;
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Plain(job) => job.as_ref(),
+            Self::Retargetable(job) => &**job,
+        }
+    }
+}
+
+impl std::ops::DerefMut for Puzzle5dPlanner {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        match self {
+            Self::Plain(job) => job.as_mut(),
+            Self::Retargetable(job) => &mut **job,
+        }
+    }
+}
+
 impl Puzzle5dPlannerToolRunJob {
     pub fn new(inner: ToolRunJob, board: Puzzle5dPlannerBoard) -> Self {
-        Self { inner, board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
+        Self { inner: Puzzle5dPlanner::Plain(inner), board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
+    }
+
+    pub fn retargetable(inner: Box<dyn semio_plugin::ToolRunRetargetableJob<Puzzle3dConfig>>, board: Puzzle5dPlannerBoard) -> Self {
+        Self { inner: Puzzle5dPlanner::Retargetable(inner), board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
     }
 
     fn payload_bytes(payload: &RetainedJobPayload) -> Result<Vec<u8>, Fault> {
@@ -594,6 +623,21 @@ impl Puzzle5dPlannerToolRunJob {
     }
 }
 
+impl semio_plugin::ToolRunRetargetableJob<Puzzle5dConfig> for Puzzle5dPlannerToolRunJob {
+    fn rebind(&mut self, identity: ToolRunIdentity) {
+        if let Puzzle5dPlanner::Retargetable(job) = &mut self.inner {
+            job.rebind(identity);
+        }
+    }
+
+    fn reconfigure(&mut self, identity: ToolRunIdentity, config: std::sync::Arc<Puzzle5dConfig>) -> bool {
+        match &mut self.inner {
+            Puzzle5dPlanner::Retargetable(job) => job.reconfigure(identity, std::sync::Arc::new(puzzle3d_config(&config))),
+            Puzzle5dPlanner::Plain(_) => false,
+        }
+    }
+}
+
 impl InteractiveJob for Puzzle5dPlannerToolRunJob {
     fn checkpoint_follows_preview(&self) -> bool {
         self.pending.is_empty() && self.inner.checkpoint_follows_preview()
@@ -611,6 +655,9 @@ impl InteractiveJob for Puzzle5dPlannerToolRunJob {
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        thread_local!{static DBG:std::cell::Cell<(u64,usize)>=const{std::cell::Cell::new((0,0))};}
+        if !self.inner.terminal_is_empty(){DBG.with(|d|{let (n,c)=d.get();d.set((n+1,if n==0{cx.retained_grant().maximum_copy_bytes}else{c}));});}
+        else if self.board.is_some(){DBG.with(|d|{let (n,c)=d.get();if n>0{eprintln!("[DEBUG] l5d4 inner close steps={n} copy_start={c} copy_now={} demand={:?}",cx.retained_grant().maximum_copy_bytes,self.close_demands());d.set((0,0));}});}
         semio_framework_job::close_original_nested_step(cx,|cx,grant|{
             self.begin_close();
             if !self.outbox.terminal_is_empty() {

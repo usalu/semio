@@ -31,14 +31,16 @@ export function repositoryRelayoutPlanV1(rule:NativeImageShardRuleV1,children:(p
  return Object.freeze(steps);
 }
 /** ⚠️ A move that stopped because the host volume would fall below the reserve; the files already moved stay moved and a repeat resumes. */
-export class RepositoryRelayoutSpaceErrorV1 extends Error{constructor(readonly freeBytes:number,readonly needBytes:number){super("Host volume free "+freeBytes+" bytes, move needs "+needBytes);}}
+export class RepositoryRelayoutSpaceErrorV1 extends Error{readonly freeBytes:number;readonly needBytes:number;constructor(freeBytes:number,needBytes:number){super("Host volume free "+freeBytes+" bytes, move needs "+needBytes);this.freeBytes=freeBytes;this.needBytes=needBytes;}}
 function moveTreeV1(source:string,target:string,ports:Readonly<{check:()=>void;free:()=>number;reserveBytes:number}>):number{
  let moved=0;mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source)){
   ports.check();const from=join(source,entry),to=join(target,entry),row=lstatSync(from);
   if(row.isDirectory())moved+=moveTreeV1(from,to,ports);
   else if(row.isSymbolicLink()){const link=readlinkSync(from);try{unlinkSync(to);}catch{}symlinkSync(link,to);unlinkSync(from);}
-  else{const free=ports.free();if(free<row.size+ports.reserveBytes)throw new RepositoryRelayoutSpaceErrorV1(free,row.size+ports.reserveBytes);copyFileSync(from,to);unlinkSync(from);moved+=row.size;}
+  else if(row.isFIFO()||row.isSocket())unlinkSync(from);
+  else if(row.isFile()){const free=ports.free();if(free<row.size+ports.reserveBytes)throw new RepositoryRelayoutSpaceErrorV1(free,row.size+ports.reserveBytes);copyFileSync(from,to);unlinkSync(from);moved+=row.size;}
+  else throw Error("Unsupported cache relayout entry: "+from);
  }
  rmdirSync(source);return moved;
 }

@@ -32,6 +32,8 @@ const commands: Record<string, string[]> = {
 
   render: [join(root, "🎬️clip", "🖌️render", "🐍️.py"), ...args],
 
+  speech: [join(root, "🔊️speech", "🎙️synthesize", "🐍️.py"), ...args],
+
   posters: [join(root, "🎬️clip", "🪟️presentation", "🖼️posters", "🖌️capture", "🐍️.py"), ...args],
 
   morph: [join(workspace, "🎓️teaching", "🏛️architecture", "🔀️morph", "✏️authoring", "🐍️.py"), ...args],
@@ -126,6 +128,8 @@ const commands: Record<string, string[]> = {
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📏️running-example.🧪️tests.🐍️",
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🧪️tests.🐍️",
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🗺️roadmap.🧪️tests.🐍️",
+    "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🖥️system.🧪️tests.🐍️",
+    "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🎙️synthesize.🧪️tests.🐍️",
     "🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏭️primary-energy.🧪️tests.🐍️chain",
     "🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏭️primary-energy.🧪️tests.🐍️scale",
     "🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🔁️recap.🧪️tests.🧮️balance.🐍️",
@@ -141,6 +145,7 @@ const commands: Record<string, string[]> = {
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🧪️tests.🐍️section_consumers",
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🧍️staffage.🧪️tests.🐍️",
     "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🧍️staffage.🧪️tests.🐍️lod",
+    "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🧍️staffage.🧪️tests.🐍️lamellae",
     "🎓️teaching.🏛️architecture.🦗️grasshopper.🎬️clip.💊️capsule.🧪️tests.🐍️",
     "🎓️teaching.🏛️architecture.🦗️grasshopper.🎬️clip.💊️capsule.🧪️tests.👻️ghost",
     "🎓️teaching.🏛️architecture.🦗️grasshopper.🎬️clip.💊️capsule.🧪️tests.🎚️ui",
@@ -151,7 +156,7 @@ const commands: Record<string, string[]> = {
 
 };
 
-if (!commands[command]) throw new Error("Expected render, morph or test");
+if (!commands[command]) throw new Error("Expected render, speech, morph or test");
 
 if (command === "test") {
 

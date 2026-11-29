@@ -287,7 +287,7 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
         }
         Data::Enum(data) if container.grouped => {
             let groups = grouped_variants(data)?;
-            let selector = grouped_selector(data, quote! { &value }, &value_crate)?;
+            let selector = grouped_selector(data, quote! { &value }, container.tag.as_deref(), &value_crate)?;
             let arms = groups.iter().enumerate().map(|(index, (variant, ty))| quote! { #index => Ok(Self::#variant(<#ty as #value_crate::FromValue>::from_value(value)?)) });
             quote! {
                 let __group = #selector;
@@ -539,7 +539,7 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
     let controlled_body = if container.grouped {
         let Data::Enum(data) = &input.data else { return Err(syn::Error::new_spanned(input, "#[value(grouped)] requires an enum")) };
         let groups = grouped_variants(data)?;
-        let selector = grouped_selector(data, quote! { value }, &value_crate)?;
+        let selector = grouped_selector(data, quote! { value }, container.tag.as_deref(), &value_crate)?;
         let arms = groups.iter().enumerate().map(|(index, (variant, ty))| quote! { #index => Ok(Self::#variant(<#ty as #value_crate::FromValue>::from_value_controlled(value, control)?)) });
         quote! {
             let __group = #selector;

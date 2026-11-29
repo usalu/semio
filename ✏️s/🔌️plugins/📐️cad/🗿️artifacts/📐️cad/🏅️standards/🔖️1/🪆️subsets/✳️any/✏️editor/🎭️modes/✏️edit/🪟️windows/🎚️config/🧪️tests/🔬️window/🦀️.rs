@@ -35,7 +35,7 @@ fn cad_document_contract_world_window_config_matches_neutral_fixture_and_codecs(
     next.camera.zoom = fixture["patchedZoom"].as_f64().expect("patched zoom");
     let mutation = CadWorldWindowConfigMutation::Set(CadWorldWindowConfigSet { config: Box::new(next.clone()) });
     let expected = serde_json::json!({ "Set": { "config": serde_json::Value::from(&semio_framework_value::ToValue::to_value(&next)) } });
-    assert_eq!(serde_json::Value::from(&semio_framework_value::ToValue::to_value(&mutation)), expected, "set-mutation wire stays the externally tagged `{Set:{config}}` form");
+    assert_eq!(serde_json::Value::from(&semio_framework_value::ToValue::to_value(&mutation)), expected, "set-mutation wire stays the externally tagged `{{Set:{{config}}}}` form");
     assert_eq!(<CadWorldWindowConfigMutation as semio_framework_value::FromValue>::from_value(expected.into()).expect("neutral wire decodes"), mutation);
     let after = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).expect("window config diff");
     assert_eq!(after, next);
@@ -82,7 +82,7 @@ fn cad_document_contract_world_window_runtime_isolates_commands_and_restores_exa
                 }
 
                 async fn dispatch(app: &mut VcsArtifactApp<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>, view: &ViewModel, command: CadCommand, cx: &mut semio_plugin::StepContext<'_>) -> Result<(), String> {
-                    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &ActionMeta { instance_id: INSTANCE, view_state: Some(view.clone()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
+                    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &ActionMeta { instance_id: INSTANCE, view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                     if drain(app, cx).await? != 1 {
                         return Err("CAD command did not publish exactly one exact-window config result".into());
                     }
@@ -198,8 +198,8 @@ fn cad_document_contract_world_window_runtime_isolates_commands_and_restores_exa
                         value_num: expected["projectionFov"].as_f64(),
                         param: Some("fov".into()),
                     }), scope.cx()).await?;
-                    dispatch(&mut app, &left, CadCommand::ToggleSun(toggle_sun::ToggleSun {}), scope.cx()).await?;
-                    dispatch(&mut app, &left, CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: expected["sunAzimuth"].as_f64().expect("sun azimuth") }), scope.cx()).await?;
+                    dispatch(&mut app, &left, CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: None }), scope.cx()).await?;
+                    dispatch(&mut app, &left, CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: None, value: expected["sunAzimuth"].as_f64().expect("sun azimuth") }), scope.cx()).await?;
                     dispatch(&mut app, &left, CadCommand::SetDislocateOption(set_dislocate_option::SetDislocateOption {
                         pane: Some("building".into()),
                         option: "rotate".into(),
@@ -232,7 +232,7 @@ fn cad_document_contract_world_window_runtime_isolates_commands_and_restores_exa
                     reopened.bind_instance_id(REOPENED_INSTANCE).await;
                     let mut loaded: Result<(), String> = Ok(());
                     for pack in packs {
-                        if let Err(error) = reopened.load_window_config_pack(pack).await {
+                        if let Err(error) = semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await {
                             loaded = Err(format!("CAD reopened window config pack load refused: {error:?}"));
                             break;
                         }
@@ -342,15 +342,15 @@ fn cad_reloaded_window_config_app_reaches_its_exact_terminal_close_witness() {
                 artifact_app_laws::close_registered_fixture_app(&mut *source, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
                 drop(source);
 
-                let expected: Vec<(String, String, Vec<u8>, Vec<u8>)> = packs.iter().map(|pack| (pack.window_id.clone(), pack.window_kind_id.clone(), pack.files.pack.clone(), pack.files.spr.clone())).collect();
+                let expected: Vec<(String, String, Vec<u8>, Vec<u8>)> = packs.iter().map(|pack| (pack.window_id.clone(), pack.window_kind_id.clone(), pack.source.pair().expect("pair pack source").0.to_vec(), pack.source.pair().expect("pair pack source").1.to_vec())).collect();
                 let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
                 let mut reopened = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 reopened.bind_instance_id(96).await;
                 for pack in packs {
-                    reopened.load_window_config_pack(pack).await.expect("reload the exact CAD window config pack");
+                    semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.expect("reload the exact CAD window config pack");
                 }
                 let reloaded: Vec<(String, String, Vec<u8>, Vec<u8>)> =
-                    reopened.window_config_packs().await.expect("reopened CAD window config packs").into_iter().map(|pack| (pack.window_id, pack.window_kind_id, pack.files.pack, pack.files.spr)).collect();
+                    reopened.window_config_packs().await.expect("reopened CAD window config packs").into_iter().map(|pack| { let (pack_bytes, spr_bytes) = pack.source.pair().expect("pair pack source"); (pack.window_id.clone(), pack.window_kind_id.clone(), pack_bytes.to_vec(), spr_bytes.to_vec()) }).collect();
                 artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
                 assert_eq!(reloaded, expected, "a reopened CAD window config partition must be byte-exact with the one it was printed from");
             })

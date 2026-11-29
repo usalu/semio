@@ -7,7 +7,7 @@ use semio_s_artifact_stdio_contract::editing::raster::{RasterRegion, RasterRegio
 use semio_framework_job::InteractiveJobCloseStep;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedWorkCapacity};
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::ArgSchema;
 use semio_plugin::EditorApp;
@@ -113,8 +113,8 @@ fn integer_arg(id: &'static str, en: &'static str, de: &'static str, minimum: f6
     argument
 }
 
-pub fn action() -> ActionDefinition {
-    ActionDefinition::bounded_catalog(ACTION_ID, LocalizedLabel::native("Paint Pixel Region", "Pixelbereich malen"), ActionKind::Mutation).with_args(args())
+pub fn command() -> CommandDefinition {
+    CommandDefinition::bounded_catalog(ACTION_ID, LocalizedLabel::native("Paint Pixel Region", "Pixelbereich malen"), "document", ActionKind::Mutation).with_args(args())
 }
 
 pub fn args() -> Vec<ActionArgDef> {

@@ -42,7 +42,8 @@ async fn retained_roster_is_exact_and_exhaustive() {
     assert_eq!(roster, <EnergyModelCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter().map(|contract| contract.tool_id).collect::<BTreeSet<_>>());
     assert_eq!(roster, <EnergyModelEditor as ArtifactEditor>::bounded_first_step_tool_proofs().iter().map(|proof| proof.tool_id()).collect::<BTreeSet<_>>());
     let def = definition();
-    let migrated = def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)).filter(|action| action.semantics.execution.interactive_job == InteractiveJobClassification::Migrated).map(|action| action.id.as_str()).collect::<BTreeSet<_>>();
+    let migrated = def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)).filter(|action| action.semantics.execution.interactive_job == InteractiveJobClassification::Migrated).map(|action| action.id.clone()).chain(def.commands.iter().filter(|command| command.semantics.execution.interactive_job == InteractiveJobClassification::Migrated).map(|command| command.id.clone())).collect::<BTreeSet<_>>();
+    let migrated = migrated.iter().map(String::as_str).collect::<BTreeSet<_>>();
     assert!(roster.is_subset(&migrated), "unclassified retained tools: {:?}", roster.difference(&migrated).collect::<Vec<_>>());
 }
 
@@ -51,6 +52,9 @@ async fn every_declared_action_is_classified_and_resolves_to_a_command() {
     let def = definition();
     for action in def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)) {
         assert_ne!(action.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "action {} is unclassified", action.id);
+    }
+    for command in &def.commands {
+        assert_ne!(command.semantics.execution.interactive_job, InteractiveJobClassification::Unclassified, "command {} is unclassified", command.id);
     }
     for tool_id in ENERGY_MODEL_RETAINED_TOOL_IDS {
         let command = <EnergyModelEditor as ArtifactEditor>::command_from_action(tool_id, &mut None, &mut None).unwrap_or_else(|error| panic!("action {tool_id} has no command: {error:?}"));
@@ -88,7 +92,7 @@ async fn examples_are_registered_for_the_shell_picker() {
     let options = example_options().into_iter().map(|option| option.value).collect::<Vec<_>>();
     assert_eq!(options, sources.iter().map(|source| source.id().to_string()).collect::<Vec<_>>(), "the picker's option list must be the example list");
     let definition = create_energy_model_editor();
-    let picker = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == SET_ACTIVE_EXAMPLE_ACTION_ID).expect("the shell dispatches setActiveExample, so the app must declare it on a window");
+    let picker = definition.commands.iter().find(|command| command.id == SET_ACTIVE_EXAMPLE_ACTION_ID).expect("the shell dispatches setActiveExample, so the app must declare it as a command");
     assert_eq!(picker.args.len(), 1);
     assert_eq!(picker.args[0].id, "exampleId");
 }

@@ -8,7 +8,7 @@
  * @see ../🖌️overlay/🟦️.ts — the renderer
  */
 import { CAMERAS, axonometricCamera, evaluate, formatNumber, moveFlow, project } from "@teaching/staffage";
-import type { Asset, DisplayRange, DrawingScene, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, Language, Viewpoint } from "@teaching/staffage";
+import type { Asset, DisplayRange, DrawingScene, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, Language, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator } from "../../🌐️i18n/🟦️.ts";
 import type { SceneFrame } from "../../🧮️pipeline/🟦️.ts";
@@ -91,6 +91,35 @@ export function paperProjection(host: { readonly clientWidth: number; readonly c
       const q = project(viewpoint, at, camera);
       out[0] = left + (origin.xMm + q.x * k - view.x) * pxPerMm;
       out[1] = top + (origin.yMm - q.y * k - view.y) * pxPerMm;
+      return true;
+    },
+  };
+}
+
+/** 📍️ Where one placed figure stands on a stage and how it is drawn there: `xPx`, `groundPx` its ground point in stage pixels, `rootM` how far the rig root of the shown instant travelled ahead (the drawing is shifted back by it), `mmPerMetre` the drawing scale, `pxPerMm` the pixels of a paper millimetre, `yawDeg` the turn about the ground point (the plan only) and `mirrored` the lateral flip. */
+export type Placing = { readonly xPx: number; readonly groundPx: number; readonly rootM: number; readonly mmPerMetre: number; readonly pxPerMm: number; readonly yawDeg: number; readonly mirrored: boolean };
+
+/** 🗺️ How the world of one placed figure lands on the stage it stands on: the drawing of the figure as `PlacedFigure` lays it out (ground point at (`xPx`, `groundPx`), shifted back by the travel of the root, flipped across the forward axis in the plan or left to right in an elevation, turned by the yaw in the plan), seen from the eye of the viewpoint turned the same way. The marks keep their paper size. */
+export function placedProjection(placing: Placing, viewpoint: PlanarViewpoint): FlowProjection {
+  const { xPx, groundPx, rootM, mmPerMetre, pxPerMm, yawDeg, mirrored } = placing;
+  const k = mmPerMetre * pxPerMm;
+  const plan = viewpoint === "plan";
+  const flip = mirrored && viewpoint === "elevation" ? -1 : 1;
+  const side = mirrored && plan ? -1 : 1;
+  const turn = plan ? (-yawDeg * Math.PI) / 180 : 0;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const shift = -rootM * k;
+  const looking = CAMERAS[viewpoint].looking;
+  return {
+    pxPerMm,
+    eye: { toward: { x: -looking.x, y: -looking.y, z: -looking.z * flip } },
+    project: (at, out) => {
+      const q = project(viewpoint, at);
+      const dx = flip === 1 ? shift + q.x * k : shift - q.x * k;
+      const dy = -q.y * k * side;
+      out[0] = xPx + dx * cos - dy * sin;
+      out[1] = groundPx + dx * sin + dy * cos;
       return true;
     },
   };

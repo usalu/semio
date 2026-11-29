@@ -17,22 +17,23 @@ export type TemporariesHolderV1=Readonly<{startedMs:number|null}>;
 export type TemporariesFileV1=Readonly<{path:string;bytes:number;mtimeMs:number}>;
 /** 🧵️ One lane with its running holders and its temporary files. */
 export type TemporariesLaneV1=Readonly<{id:string;holders:readonly TemporariesHolderV1[];files:readonly TemporariesFileV1[]}>;
-/** 📋️ The measured state the pure planner decides on. */
-export type TemporariesInputV1=Readonly<{nowMs:number;lanes:readonly TemporariesLaneV1[]}>;
+/** 📋️ The measured state the pure planner decides on; `pressure` (default true) says whether the idle and holder rules apply besides the stale age. */
+export type TemporariesInputV1=Readonly<{nowMs:number;pressure?:boolean;lanes:readonly TemporariesLaneV1[]}>;
 /** 🗑️ One planned removal. */
 export type TemporariesRemovalV1=Readonly<{lane:string;path:string;bytes:number}>;
 
-/** 🕰️ The modification time below which a file of a lane is garbage: for a lane without holders everything older than the idle grace before `nowMs` (a compile that holds no marker keeps its fresh files), nothing when a holder is unknown, else the start of the oldest holder minus the grace. Pure. */
-export function temporariesCutoffV1(holders:readonly TemporariesHolderV1[],nowMs:number,override:Partial<typeof policy>={}):number{
- if(holders.length===0)return nowMs-{...policy,...override}.idleMilliseconds;
- const starts=holders.map(row=>row.startedMs);if(starts.includes(null))return -Infinity;
- return Math.min(...starts as number[])-{...policy,...override}.graceMilliseconds;
+/** 🕰️ The modification time below which a file of a lane is garbage. A holder of unknown start keeps everything. Otherwise a file untouched for the stale age is garbage whatever runs (a live compiler rewrites its files within minutes, so a file of a killed compile that a long-lived holder outlives goes too); under `pressure` the idle grace before `nowMs` of a lane without holders and the start of its oldest holder minus the grace of a live lane go beyond that. Pure. */
+export function temporariesCutoffV1(holders:readonly TemporariesHolderV1[],nowMs:number,override:Partial<typeof policy>={},pressure=true):number{
+ const rule={...policy,...override},starts=holders.map(row=>row.startedMs);
+ if(starts.includes(null))return -Infinity;
+ const stale=nowMs-rule.staleMilliseconds;
+ return pressure?Math.max(stale,starts.length===0?nowMs-rule.idleMilliseconds:Math.min(...starts as number[])-rule.graceMilliseconds):stale;
 }
 
-/** 🧮️ Plans which temporary files go: the files of an idle lane older than the idle grace, only the files older than the oldest running holder minus the grace of a live lane, nothing of a lane with an unknown holder. Pure and deterministic. */
+/** 🧮️ Plans which temporary files go: the files older than the cutoff of their lane, nothing of a lane with an unknown holder. Pure and deterministic. */
 export function planTemporariesV1(input:TemporariesInputV1,override:Partial<typeof policy>={}):TemporariesRemovalV1[]{
  const byText=(left:string,right:string)=>left<right?-1:left>right?1:0;
- return[...input.lanes].sort((left,right)=>byText(left.id,right.id)).flatMap(lane=>{const cutoff=temporariesCutoffV1(lane.holders,input.nowMs,override);return[...lane.files].filter(file=>file.mtimeMs<cutoff).sort((left,right)=>byText(left.path,right.path)).map(file=>({lane:lane.id,path:file.path,bytes:file.bytes}));});
+ return[...input.lanes].sort((left,right)=>byText(left.id,right.id)).flatMap(lane=>{const cutoff=temporariesCutoffV1(lane.holders,input.nowMs,override,input.pressure??true);return[...lane.files].filter(file=>file.mtimeMs<cutoff).sort((left,right)=>byText(left.path,right.path)).map(file=>({lane:lane.id,path:file.path,bytes:file.bytes}));});
 }
 
 /** 🫀️ The running holders of a lane, read without changing anything: a marker of a dead process is no holder, an unreadable directory or marker is a holder of unknown start, a vanished marker was released. */
@@ -83,12 +84,12 @@ const gib=(bytes:number)=>bytes>=1073741824?(bytes/1073741824).toFixed(1)+" GiB"
 /** 🗣️ Where and in which language the collection reports; absent, it reports nothing. */
 export type TemporariesReportV1=Readonly<{language:"en"|"de";write:(line:string)=>void}>;
 
-/** 🧹️ Measures, plans and (unless `dryRun`) removes the compiler temporaries of every lane of the cache root `root`. Liveness is read again before every batch and every file is checked against it right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Removal stops as soon as `satisfied()` says the image has freed what was needed (while `needBytes()` is above zero). Progress and cancellation are served between batches. */
-export async function collectTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes?:()=>number;satisfied?:()=>boolean;alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean;report?:TemporariesReportV1;batchFiles?:number;now?:()=>number}>):Promise<TemporariesResultV1>{
+/** 🧹️ Measures, plans and (unless `dryRun`) removes the compiler temporaries of every lane of the cache root `root`. Liveness is read again before every batch and every file is checked against it right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Without `pressure` only the files older than the stale age go (the routine pass of every collection); with it the idle and holder rules apply too. Removal stops as soon as `satisfied()` says the image has freed what was needed (while `needBytes()` is above zero). Progress and cancellation are served between batches. */
+export async function collectTemporariesV1(root:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes?:()=>number;satisfied?:()=>boolean;alive?:(holder:Readonly<{pid:number;startMs:number}>)=>boolean;report?:TemporariesReportV1;batchFiles?:number;now?:()=>number;pressure?:boolean}>):Promise<TemporariesResultV1>{
  const report=options.report,say=(key:keyof typeof messages,variables:Readonly<Record<string,string|number>>={}):void=>{if(report)report.write(temporariesTextV1(key,report.language,variables));};
  const now=options.now??Date.now;
  say("scan",{root});
- const lanes=await measureTemporariesV1(root,options),plan=planTemporariesV1({nowMs:now(),lanes}),batch=options.batchFiles??policy.batchFiles,total=lanes.reduce((sum,lane)=>sum+lane.files.length,0),liveLanes=lanes.filter(lane=>lane.holders.length>0).length;
+ const lanes=await measureTemporariesV1(root,options),pressure=options.pressure??true,plan=planTemporariesV1({nowMs:now(),pressure,lanes}),batch=options.batchFiles??policy.batchFiles,total=lanes.reduce((sum,lane)=>sum+lane.files.length,0),liveLanes=lanes.filter(lane=>lane.holders.length>0).length;
  const byLane=new Map<string,TemporariesRemovalV1[]>();for(const row of plan)byLane.set(row.lane,[...byLane.get(row.lane)??[],row]);
  let removedFiles=0,freedBytes=0,done=0;
  for(const lane of lanes){
@@ -98,7 +99,7 @@ export async function collectTemporariesV1(root:string,options:CargoGcControlV1&
   for(let from=0;from<rows.length&&!stopped;from+=batch){
    options.signal?.throwIfAborted();
    if(done>0&&(options.needBytes?.()??0)>0&&options.satisfied?.()){stopped=true;break;}
-   const cutoff=temporariesCutoffV1(temporariesHoldersV1(live,options.alive),now());
+   const cutoff=temporariesCutoffV1(temporariesHoldersV1(live,options.alive),now(),{},pressure);
    for(const row of rows.slice(from,from+batch)){
     try{if(lstatSync(row.path).mtimeMs>=cutoff)continue;}catch{continue;}
     try{rmSync(row.path,{force:true});laneFiles++;laneBytes+=row.bytes;}catch{}

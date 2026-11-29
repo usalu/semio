@@ -618,7 +618,12 @@ async fn context_menu_stays_within_budget_and_keeps_clear_selection_destructive_
 //#endregion 🔖️ContextMenu
 
 //#region 🎬️StageableActionVocabulary
-/// 🔎️ One declared action of the gis2d manifest, wherever its window kind declares it.
+/// 🔎️ One declared command of the gis2d manifest.
+fn declared_command(definition: &semio_plugin::AppDefinition, id: &str) -> semio_plugin::CommandDefinition {
+    definition.commands.iter().find(|command| command.id == id).unwrap_or_else(|| panic!("{id} is declared as a command")).clone()
+}
+
+/// 🔎️ One declared window action of the gis2d manifest, wherever its window kind declares it.
 fn declared_action(definition: &semio_plugin::AppDefinition, id: &str) -> ActionDefinition {
     definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == id).unwrap_or_else(|| panic!("{id} is declared")).clone()
 }
@@ -630,7 +635,7 @@ fn declared_action(definition: &semio_plugin::AppDefinition, id: &str) -> Action
 async fn every_feature_editing_verb_is_a_fully_defaulted_stageable_mutation() {
     let definition = create_gis2d_app();
     for id in ["addFeature", "moveFeature", "renameFeature", "deleteFeature"] {
-        let action = declared_action(&definition, id);
+        let action = declared_command(&definition, id);
         assert_eq!(action.kind, ActionKind::Mutation, "{id} writes the document");
         assert!(action.in_palette, "{id} is reachable from the command palette");
         assert!(!action.args.is_empty(), "{id} declares staged arguments");

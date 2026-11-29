@@ -22,13 +22,14 @@ export function localOutputTicketStatusV1(text:string|null):LocalOutputStatusV1{
  try{const status=(JSON.parse(text) as{status?:unknown}|null)?.status;return status==="closed"?"closed":typeof status==="string"?"open":"unknown";}catch{return"unknown";}
 }
 
-/** ⚖️ The whole decision table, pure: an output of an open or unknown ticket is never removed, a folder with a live process or with processes that cannot be determined is never removed, and a closed ticket's folder goes only after the idle limit that fits (pressure, big, age).
+/** ⚖️ The whole decision table, pure: an output of an unknown ticket is never removed, one of an open ticket only under pressure when it is big (`openPressureMinimumBytes`) and idle for `openPressureIdleMilliseconds`, a folder with a live process or with processes that cannot be determined is never removed, and a closed ticket's folder goes only after the idle limit that fits (pressure, big, age).
  * @see ./🧪️tests/🟦️.ts */
 export function decideLocalOutputRemovalV1(input:LocalOutputDecisionInputV1,policy:typeof LOCAL_OUTPUT_POLICY_V1=LOCAL_OUTPUT_POLICY_V1):LocalOutputDecisionV1{
- if(input.status==="open")return{allow:false,reason:"open-ticket"};
  if(input.status==="unknown")return{allow:false,reason:"unknown-ticket"};
+ if(input.status==="open"&&!(input.pressure&&input.bytes>=policy.openPressureMinimumBytes&&input.idleMs>=policy.openPressureIdleMilliseconds))return{allow:false,reason:"open-ticket"};
  if(input.holders===null)return{allow:false,reason:"holders-unknown"};
  if(input.holders.length>0)return{allow:false,reason:"held"};
+ if(input.status==="open")return{allow:true,reason:"open-pressure"};
  const[limit,reason]=input.pressure?[policy.pressureIdleMilliseconds,"pressure"as const]:input.bytes>=policy.bigBytes?[policy.bigIdleMilliseconds,"big"as const]:[policy.idleMilliseconds,"age"as const];
  return input.idleMs>=limit?{allow:true,reason}:{allow:false,reason:"recent"};
 }
@@ -72,18 +73,22 @@ export function refuseForeignLocalOutputRemovalV1(root:string,absolute:string,ac
 const asciiMask=(text:string):string=>Buffer.from(text,"utf8").toString("latin1").replace(/[^\u0020-\u007e]/gu,"?");
 const withoutSelf=(pids:readonly number[]):number[]=>pids.filter(pid=>pid!==process.pid&&pid!==process.ppid);
 
+/** 🧾️ The pids of a `ps -axww -o pid=,command=` table whose command line names the ticket folder, whatever the normalization or locale of the names; this process and its parent never count. Pure: the process table is the only input. */
+export function ticketProcessesInTableV1(table:string,ticketFolder:string):number[]{
+ const needles=[ticketFolder,ticketFolder.normalize("NFC"),ticketFolder.normalize("NFD")].map(asciiMask),found:number[]=[];
+ for(const line of table.split("\n")){
+  const match=/^\s*(\d+)\s(.*)$/u.exec(line);
+  if(match!==null&&needles.some(needle=>asciiMask(match[2]!).includes(needle)))found.push(Number(match[1]));
+ }
+ return withoutSelf(found);
+}
+
 /** 🔎️ The live processes that work on a ticket: every process whose command line names the ticket folder (a lane script, its waiter, a runner) found through the process table, asynchronously so that a worker keeps its heartbeat. `null` when the table cannot be read within the time limit or the platform has no reader (the caller then refuses). */
 export function ticketProcessesV1(ticketFolder:string,options:Readonly<{timeoutMs?:number;signal?:AbortSignal}>={}):Promise<number[]|null>{
  if(process.platform==="win32")return Promise.resolve(null);
  return new Promise(done=>{
   execFile("ps",["-axww","-o","pid=,command="],{timeout:options.timeoutMs??LOCAL_OUTPUT_POLICY_V1.holderTimeoutMilliseconds,signal:options.signal,maxBuffer:64*2**20,env:{...process.env,LC_ALL:process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"}},(error,stdout)=>{
-   if(error!==null)return done(null);
-   const needles=[ticketFolder,ticketFolder.normalize("NFC"),ticketFolder.normalize("NFD")].map(asciiMask),found:number[]=[];
-   for(const line of String(stdout).split("\n")){
-    const match=/^\s*(\d+)\s(.*)$/u.exec(line);
-    if(match!==null&&needles.some(needle=>asciiMask(match[2]!).includes(needle)))found.push(Number(match[1]));
-   }
-   done(withoutSelf(found));
+   done(error!==null?null:ticketProcessesInTableV1(String(stdout),ticketFolder));
   });
  });
 }

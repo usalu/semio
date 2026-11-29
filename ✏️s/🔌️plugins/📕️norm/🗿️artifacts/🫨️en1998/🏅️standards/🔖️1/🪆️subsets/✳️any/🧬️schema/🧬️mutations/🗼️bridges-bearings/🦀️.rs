@@ -22,3 +22,22 @@ pub mod change_bearing_stiffness_n_per_m;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_en1998_mut_bridges_bearings_more::{change_bearing_d_rd_m, change_bearing_seat_length_m, change_bearing_min_support_m, insert_bearing, remove_bearing};
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the bridges bearings mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum BridgesBearingsMutation {
+    ChangeBearingBridgeId(change_bearing_bridge_id::ChangeBearingBridgeId),
+    ChangeBearingPierId(change_bearing_pier_id::ChangeBearingPierId),
+    ChangeBearingDevice(change_bearing_device::ChangeBearingDevice),
+    ChangeBearingXM(change_bearing_x_m::ChangeBearingXM),
+    ChangeBearingStiffnessNPerM(change_bearing_stiffness_n_per_m::ChangeBearingStiffnessNPerM),
+}

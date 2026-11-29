@@ -475,6 +475,24 @@ function manualLaneReceiver<Sample, Extra>() {
 }
 
 describe("gesture sample lane", () => {
+  it("runs a discrete task (a double-click) only after every owed press and release, never beside the one in flight", async () => {
+    const events: string[] = [];
+    const releases: Array<() => void> = [];
+    const lane = createGestureSampleLaneV1<number, void>({
+      send: item => { events.push(`send:${item.phase}`); return new Promise<void>(resolve => { releases.push(resolve); }); },
+    });
+    lane.begin(1, 10, undefined);
+    lane.end(10, undefined);
+    lane.after(() => { events.push("task"); });
+    expect(events).toEqual(["send:begin"]);
+    releases.shift()!();
+    await Promise.resolve(); await Promise.resolve();
+    expect(events).toEqual(["send:begin", "send:end"]);
+    releases.shift()!();
+    await Promise.resolve(); await Promise.resolve();
+    expect(events).toEqual(["send:begin", "send:end", "task"]);
+  });
+
   it("merges every offer made while a send is in flight into exactly one live send, samples in order", async () => {
     const receiver = manualLaneReceiver<number, void>();
     const lane = createGestureSampleLaneV1<number, void>({ send: receiver.send.bind(receiver) });

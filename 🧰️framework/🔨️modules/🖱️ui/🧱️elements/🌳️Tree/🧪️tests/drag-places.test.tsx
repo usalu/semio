@@ -40,6 +40,17 @@ describe("🫳️ a dragged tree row", () => {
   const transfer = () => ({ setData: vi.fn(), setDragImage: vi.fn(), types: [] as string[], effectAllowed: "", dropEffect: "" });
   const rowOf = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[id="${id}"]`)!;
 
+  it("delivers the authored drag payload once to the target row", () => {
+    const onDropData = vi.fn();
+    const handleDrop = vi.fn();
+    const target = { id: "target", label: "Target", onDropData };
+    const { container } = render(<Tree sections={[{ ...sections[0]!, items: [target] }]} dragAndDropController={{ handleDrop }} />);
+    const data: Record<string, string> = { page: "2", "application/vnd.code.tree.item": '["source"]' };
+    fireEvent.drop(rowOf(container, target.id), { dataTransfer: { types: Object.keys(data), getData: (key: string) => data[key] } });
+    expect(onDropData.mock.calls).toEqual([[{ page: "2" }]]);
+    expect(handleDrop).not.toHaveBeenCalled();
+  });
+
   it("leaves its place hidden, travels as glass and shows every other row as a place; the end of the drag takes it all back", () => {
     const { container } = render(<Tree sections={sections} dragAndDropController={{ handleDrop: vi.fn() }} />);
     const dataTransfer = transfer();

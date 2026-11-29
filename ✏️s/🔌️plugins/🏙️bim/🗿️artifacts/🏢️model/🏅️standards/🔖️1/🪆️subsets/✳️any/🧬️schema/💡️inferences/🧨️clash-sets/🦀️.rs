@@ -1,7 +1,7 @@
 //! 🧨️ `clash-sets`: the 3D clashes between the solids of the elements two selectors pick, per authored clash set, grouped. Everything here is derived from the element solids, nothing is stored.
 //!
 //! Definitions. Lengths in metres, building-datum world coordinates (a solid is placed by the building origin, rotation and the datum of its storey).
-//! * a clash set tests every element picked by side A against every element picked by side B (never an element against itself; a pair picked from both sides is tested once and reported in id order, any other pair with its side A element first; `tested` counts every pair that is neither an element against itself nor a host with its hosted element, the pairs the boxes already separate included);
+//! * a clash set tests every element picked by side A against every element picked by side B (never an element against itself; a pair picked from both sides is tested once and reported in id order, any other pair with its side A element first; `tested` counts every pair that is neither an element against itself nor a host with its hosted element, the pairs the boxes already separate included, none when the run is cancelled);
 //! * two solids clash hard when their surfaces interpenetrate (or one lies inside the other) by more than the tolerance of the set, the penetration being the smallest extent of the intersection set (see
 //!   `semio_framework_geometry::collision`), and softly when they do not touch but stay closer than the clearance; touching or sharing a face is no clash;
 //! * a pair never clashes with its own host: an opening and its wall, a wall sweep and its wall, a railing and the stair, ramp or slab it stands on;
@@ -206,10 +206,12 @@ pub fn clashes_of(set: &ClashSet, a: &[(&str, &SolidProbe)], b: &[(&str, &SolidP
         .map(|(element, host)| if element <= host { (element.as_str(), host.as_str()) } else { (host.as_str(), element.as_str()) })
         .collect();
     let tested = (a.len() * b.len()).saturating_sub(both + both * both.saturating_sub(1) / 2).saturating_sub(hosted_pairs.len());
-    let mut result = ClashSetResult { elements_a: a.len() as u32, elements_b: b.len() as u32, tested: tested as u32, ..ClashSetResult::default() };
+    let mut result = ClashSetResult { elements_a: a.len() as u32, elements_b: b.len() as u32, ..ClashSetResult::default() };
     let mut seen: std::collections::BTreeSet<(&str, &str)> = std::collections::BTreeSet::new();
+    let mut cancelled = false;
     for (i, j) in candidate_pairs(a, b, set.clearance.max(0.0)) {
         if cancel() {
+            cancelled = true;
             break;
         }
         let ((first_id, first), (second_id, second)) = (a[i], b[j]);
@@ -234,6 +236,7 @@ pub fn clashes_of(set: &ClashSet, a: &[(&str, &SolidProbe)], b: &[(&str, &SolidP
             storey: storey_of(first_reported),
         });
     }
+    result.tested = if cancelled || cancel() { 0 } else { tested as u32 };
     result.clashes.sort_by(|x, y| (&x.first, &x.second).cmp(&(&y.first, &y.second)));
     result.groups = grouped(&result.clashes);
     result

@@ -11,7 +11,7 @@ fn the_domain_declares_every_entity_kind_once() {
     let definition = fem3d_interaction_definition();
     assert_eq!(definition.id, FEM3D_INTERACTION_DOMAIN);
     let ids: Vec<&str> = definition.granularities.iter().map(|granularity| granularity.id.as_str()).collect();
-    assert_eq!(ids, vec![FEM3D_GRANULARITY_ELEMENT, FEM3D_GRANULARITY_NODE, FEM3D_GRANULARITY_SOLID, FEM3D_GRANULARITY_SUPPORT, FEM3D_GRANULARITY_LOAD, FEM3D_GRANULARITY_MATERIAL, FEM3D_GRANULARITY_SECTION, FEM3D_GRANULARITY_LOAD_CASE, FEM3D_GRANULARITY_COMBINATION, FEM3D_GRANULARITY_ANALYSIS]);
+    assert_eq!(ids, vec![FEM3D_GRANULARITY_ELEMENT, FEM3D_GRANULARITY_NODE, FEM3D_GRANULARITY_SOLID, FEM3D_GRANULARITY_SUPPORT, FEM3D_GRANULARITY_LOAD, FEM3D_GRANULARITY_MATERIAL, FEM3D_GRANULARITY_SECTION, FEM3D_GRANULARITY_LOAD_CASE, FEM3D_GRANULARITY_COMBINATION]);
     assert!(definition.selection.methods.contains(&SelectionMethod::Rectangle), "the host marquee needs the rectangle method");
 }
 
@@ -27,8 +27,7 @@ fn entity_kinds_resolve_every_id_of_the_demo() {
     assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target("section", "hea200").unwrap()), Some(FEM3D_GRANULARITY_SECTION));
     assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target("loadCase", "dead").unwrap()), Some(FEM3D_GRANULARITY_LOAD_CASE));
     assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target("combination", "uls").unwrap()), Some(FEM3D_GRANULARITY_COMBINATION));
-    assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target(FEM3D_GRANULARITY_ANALYSIS, FEM3D_ANALYSIS_ID).unwrap()), Some(FEM3D_GRANULARITY_ANALYSIS));
-    assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target(FEM3D_GRANULARITY_ANALYSIS, "other").unwrap()), None);
+    assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target("analysis", "settings").unwrap()), None, "analysis settings are no entity");
     assert_eq!(fem3d_entity_kind(&doc, &fem3d_entity_target("node", "ghost").unwrap()), None);
     assert_eq!(fem3d_load_owner(&doc, &fem3d_load_target("live", "l3").unwrap()).map(|(case, _)| case), Some("live"));
 }
@@ -90,7 +89,7 @@ fn select_all_topology_lists_every_selectable_entity_3d() {
     assert_eq!(count(FEM3D_GRANULARITY_LOAD), doc.load_cases.iter().map(|case| case.loads.len()).sum::<usize>());
     assert_eq!(count(FEM3D_GRANULARITY_LOAD_CASE), doc.load_cases.len());
     assert_eq!(count(FEM3D_GRANULARITY_COMBINATION), doc.combinations.len());
-    assert_eq!(count(FEM3D_GRANULARITY_ANALYSIS), 1);
+    assert!(ordered.iter().all(|node| node.granularity != "analysis"), "analysis settings are no selectable entity");
     assert!(!ordered.is_empty() && ordered[0].granularity == FEM3D_GRANULARITY_ELEMENT, "elements lead the topology");
     assert!(ordered.iter().all(|node| fem3d_entity_kind(&doc, &node.id) == Some(node.granularity.as_str())), "every listed id resolves to its own granularity");
     let unique: std::collections::BTreeSet<&str> = ordered.iter().map(|node| node.id.as_str()).collect();

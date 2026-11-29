@@ -33,6 +33,19 @@ export function farmJobExpectedMillisecondsV1(payload, policy = P) {
   return q.inferMilliseconds + q.perMegabyteMilliseconds * known;
 }
 
+/** 🪜️ The declared footprint classes of one worker below the alone cap: the percentages of the base cap (`capClassPercents`), rounded to whole megabytes; the first is the base cap itself. A job that outgrows a class is retried in the next one beside the other workers, only a job above the last runs alone.
+ * @see ./🧪️tests/🧯️cap */
+export function farmCapClassesV1(capMegabytes, aloneCapMegabytes, policy = P) {
+  return [...new Set(policy.capClassPercents.map(percent => Math.round(capMegabytes * percent / 100)).filter(cap => cap < aloneCapMegabytes))].sort((a, b) => a - b);
+}
+
+/** 🧮️ The first class that holds `megabytes` plus the headroom (`capHeadroomPercent`), or undefined when none does: a measured or recorded peak names the class of the next attempt, so an overrun by a few percent costs one retry in the next class instead of a drained farm.
+ * @see ./🧪️tests/🧯️cap */
+export function farmCapClassOfV1(megabytes, classes, policy = P) {
+  const need = Math.ceil((Math.ceil(megabytes) * (100 + policy.capHeadroomPercent)) / 100);
+  return classes.find(cap => cap >= need);
+}
+
 /** 🥇 The queued jobs in the order the farm serves them: the shortest expected job first, every millisecond a job has waited counting `agingPerMille` thousandths of a millisecond against its expected cost, so no long owner waits longer than about its own cost; a job that was sent back (`front`: lost, or capped to run alone) stays in front. Equal scores keep their arrival order.
  * @see ./🧪️tests/⏱️queue-order */
 export function farmQueueOrderV1(jobs, now, policy = P) {
@@ -181,7 +194,7 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
   let priorityReported = false;
   const retiring = new Set(), judging = new Set();
   const slots = Array.from({ length: workers }, (_, index) => ({ index, generation: 0, child: undefined, state: "empty", job: undefined, timer: undefined })), queue = [];
-  const stats = { workers, jobs: 0, replies: 0, failures: 0, lost: 0, recycled: 0, capped: 0, overruns: 0, started: 0, peakRssMegabytes: 0, peakFootprintMegabytes: 0, queuedMilliseconds: 0, workedMilliseconds: 0, bootMilliseconds: 0 };
+  const stats = { workers, jobs: 0, replies: 0, failures: 0, lost: 0, recycled: 0, capped: 0, escalated: 0, overruns: 0, started: 0, peakRssMegabytes: 0, peakFootprintMegabytes: 0, queuedMilliseconds: 0, workedMilliseconds: 0, bootMilliseconds: 0 };
   let nextId = 0, watcher, closed = false, disabled, restarts = 0, sessionDirectory, sessionFile, readyAccept, closeWork, referenced = true, lastLoss, accepted = 0;
   const holdChild = child => { try { if (referenced) { child.ref?.(); child.channel?.ref?.(); } else { child.unref?.(); child.channel?.unref?.(); } } catch {} };
   const ready = new Promise(done => { readyAccept = done; });
@@ -248,9 +261,11 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
     for (const slot of slots) { const job = slot.job; slot.job = undefined; retire(slot, true); if (job) settle(job, { lost: "disabled: " + why }); }
     for (const job of queue.splice(0)) settle(job, { lost: "disabled: " + why });
   };
-  const capOf = job => job.alone === true ? aloneCapMegabytes : capMegabytes;
+  const classes = farmCapClassesV1(capMegabytes, aloneCapMegabytes, policy);
   const learned = new Map();
-  const knownOf = job => { const value = job?.payload?.knownMegabytes, declared = Number.isFinite(value) && value > 0 ? value : 0; return Math.max(declared, learned.get(job?.payload?.name) ?? 0); };
+  const recorded = job => { const value = job?.payload?.knownMegabytes; return Number.isFinite(value) && value > 0 ? value : 0; };
+  const capOf = job => job.alone === true ? aloneCapMegabytes : job.capMegabytes ??= recorded(job) > 0 ? farmCapClassOfV1(recorded(job), classes, policy) ?? classes.at(-1) : classes[0];
+  const knownOf = job => Math.max(recorded(job), learned.get(job?.payload?.name) ?? 0, job?.capMegabytes > classes[0] ? job.capMegabytes : 0);
   const runningKnown = () => slots.reduce((sum, slot) => sum + (slot.state === "busy" ? knownOf(slot.job) : 0), 0);
   const crowded = busy => busy > 0 && queue.length > 0 && runningKnown() + knownOf(queue[0]) > limitMegabytes;
   const overrun = (slot, megabytes) => {
@@ -260,10 +275,11 @@ export function createFarmV1({ entry, service, session, workers, megabytes, envi
     slot.job = undefined;
     clearTimeout(job.timer);
     stats.capped++;
-    report("capped", { worker: slot.index, project, megabytes: Math.round(megabytes), cap: Math.round(cap), alone });
+    const next = alone ? undefined : farmCapClassOfV1(megabytes, classes, policy), exclusive = !alone && next === undefined;
+    report("capped", { worker: slot.index, project, megabytes: Math.round(megabytes), cap: Math.round(cap), alone, next: Math.round(next ?? aloneCapMegabytes), exclusive });
     retire(slot, "terminate");
     if (alone) { stats.overruns++; settle(job, { overrun: { project, megabytes: Math.round(megabytes), capMegabytes: Math.round(cap) } }); }
-    else { job.alone = true; job.front = true; job.attempts--; queue.unshift(job); }
+    else { if (exclusive) job.alone = true; else { job.capMegabytes = next; stats.escalated++; } job.front = true; job.attempts--; queue.unshift(job); }
     pump();
   };
   const armJob = (slot, job) => {

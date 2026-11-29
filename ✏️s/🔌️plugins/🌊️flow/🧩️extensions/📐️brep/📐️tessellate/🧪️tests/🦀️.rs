@@ -21,6 +21,38 @@ fn turn(resources: &TessellationResources, session: &SessionCapture, bytes: &[u8
 }
 
 #[test]
+fn a_one_fuel_lifecycle_turn_can_release_the_original_request() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️interleaved-tessellation.json")).unwrap();
+    let release = &fixture["release"];
+    let request = &fixture["requests"][0];
+    let source = serde_json::to_vec(&serde_json::json!({
+        "handle": "line-1", "tolerance": fixture["tolerance"], "nodeHash": request["nodeHash"],
+        "windowId": request["windowId"], "windowKindId": request["windowKindId"]
+    })).unwrap();
+    let session = Session::new();
+    let mut capture = session.capture();
+    let mut resources = TessellationResources::new();
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(8720), Generation(1), stock(), || Some(1000), 1500, 1_000_000);
+    let grant = RetainedCloneGrant { maximum_items: release["itemsPerTurn"].as_u64().unwrap() as usize, ..stock() };
+    let turns = release["turnLimit"].as_u64().unwrap();
+    for _ in 0..turns {
+        turn(&resources, &capture, &source, &mut caller, grant, false);
+        if resources.cursor.lock().unwrap().as_ref().is_some_and(|c| c.request.is_some()) { break; }
+    }
+    assert!(resources.cursor.lock().unwrap().as_ref().is_some_and(|c| c.request.is_some()));
+    caller.renew_each_turn(release["fuelPerTurn"].as_u64().unwrap(), 1_000_000);
+    resources.begin_close();
+    for _ in 0..turns {
+        if resources.terminal_is_empty() { break; }
+        caller.retirement_turn(grant, |cx| resources.close_step(cx)).unwrap();
+    }
+    assert!(resources.terminal_is_empty());
+    capture.retire_cold();
+    session.close();
+    caller.retire(stock());
+}
+
+#[test]
 fn original_tessellation_waiter_retries_without_spending_or_stealing_owner() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️interleaved-tessellation.json")).unwrap();
     let requests = fixture["requests"].as_array().unwrap();
@@ -30,7 +62,7 @@ fn original_tessellation_waiter_retries_without_spending_or_stealing_owner() {
             let [start, end]: [[f64;3];2] = serde_json::from_value(request["line"].clone()).unwrap();
             kernel.line_curve_sync(start, end).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))
         }).collect::<Result<Vec<_>, _>>()).unwrap();
-        let capture = session.capture();
+        let mut capture = session.capture();
         let inputs: Vec<Vec<u8>> = requests.iter().zip(&handles).map(|(request, handle)| {
             serde_json::to_vec(&serde_json::json!({
                 "handle": handle.as_str(), "tolerance": fixture["tolerance"],
@@ -84,11 +116,17 @@ fn original_tessellation_waiter_retries_without_spending_or_stealing_owner() {
             }
             if done == [true;2] { break; }
         }
-        assert_eq!(done, [true;2]);
+        if done != [true;2] {
+            let state = resources.cursor.lock().unwrap();
+            let c = state.as_ref().unwrap();
+            panic!("unfinished calls {done:?}, cancel {cancelled:?}, decode {}, query {}, query_complete {}, closing {}, demand {:?}, wire {:?}", c.decoded, c.query_active, c.query_complete, c.closing, c.retirement_demands(grant.maximum_copy_bytes), c.wire.as_ref().map(|wire|wire.phase()));
+        }
         assert!(resumed[0]);
         assert_eq!(resumed[1], cancelled != Some(1));
         assert_eq!(cancelled_active, cancelled == Some(0));
         assert!(resources.terminal_is_empty());
+        capture.retire_cold();
+        session.close();
         for caller in callers { caller.retire(stock()); }
     }
 }
@@ -98,15 +136,36 @@ fn original_browser_stock_tessellates_a_fillet_through_answer_retirement() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️curved-mesh.json")).unwrap();
     let session = Session::new();
     let sizes: [f64; 3] = serde_json::from_value(fixture["box"].clone()).unwrap();
-    let handle = session.with_kernel(|kernel| {
-        let result = kernel.box_prim_sync(sizes[0], sizes[1], sizes[2]).and_then(|shape| kernel.fillet_sync(&shape, fixture["radius"].as_f64().unwrap()));
-        result.map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))
-    }).unwrap();
-    let input = serde_json::to_vec(&serde_json::json!({"handle":handle.as_str(),"tolerance":fixture["tolerance"],"nodeHash":7,"windowId":"preview","windowKindId":"preview"})).unwrap();
-    let capture = session.capture();
-    let resources = TessellationResources::new();
+    use semio_s_spatial_kernel_semio_session::{BoxFinish, SolidPrimitive, SolidPublication};
     let grant = RetainedCloneGrant { maximum_depth: fixture["maximumDepth"].as_u64().unwrap() as usize, ..stock() };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(8720), Generation(1), grant, || Some(1000), 1500, 50_000_000);
+    let mut publish = |mut plan: SolidPublication| {
+        let handle = plan.handle().to_owned();
+        let (mut key, mut claim, mut staged) = (handle.clone(), handle.clone(), false);
+        for _ in 0..65536 {
+            let complete = caller.refreshed_turn(grant, |cx| {
+                let (result, work) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
+                    if plan.topology_ready() {
+                        session.step_solid_primitive(&mut plan, &mut key, &mut claim, &mut staged, effect)
+                    } else {
+                        session.step_solid_primitive_topology(&mut plan, effect).map(|receipt| (false, receipt))
+                    }
+                })?.unwrap();
+                let (complete, receipt) = result?;
+                cx.consume_work(work);
+                cx.consume_retained(receipt)?;
+                Ok(complete)
+            }).unwrap();
+            if complete { return handle; }
+        }
+        panic!("solid publication did not finish")
+    };
+    let cube = publish(session.plan_solid_primitive(SolidPrimitive::axis_box(sizes[0], sizes[1], sizes[2])).unwrap());
+    let radius = fixture["radius"].as_f64().unwrap();
+    let handle = publish(session.plan_box_finish(&cube, &[], BoxFinish::FilletAll(radius)).unwrap());
+    let input = serde_json::to_vec(&serde_json::json!({"handle":handle,"tolerance":fixture["tolerance"],"nodeHash":7,"windowId":"preview","windowKindId":"preview"})).unwrap();
+    let mut capture = session.capture();
+    let resources = TessellationResources::new();
     let mut idle = 0;
     let mut batched = false;
     for _ in 0..5_000_000 {
@@ -130,6 +189,8 @@ fn original_browser_stock_tessellates_a_fillet_through_answer_retirement() {
             assert!(indices.len() / 3 >= fixture["minimumTriangles"].as_u64().unwrap() as usize);
             assert!(indices.iter().all(|index| index.as_u64().unwrap() < (positions.len() / 3) as u64));
             assert!(resources.terminal_is_empty());
+            capture.retire_cold();
+            session.close();
             caller.retire(grant);
             return;
         }

@@ -1,0 +1,101 @@
+{
+  "lofts": {
+    "100": [
+      "forearm-l",
+      "forearm-r",
+      "jacket",
+      "shank-l",
+      "shank-r",
+      "shoe-l",
+      "shoe-r",
+      "sleeve-l",
+      "sleeve-r",
+      "wrist-r"
+    ],
+    "50": [
+      "trousers-seat",
+      "shank-l",
+      "shank-r"
+    ]
+  },
+  "capsules": {
+    "100": [
+      [
+        "pointer",
+        "pointer-rod"
+      ],
+      [
+        "pointer-grip",
+        "pointer-grip",
+        "pointer"
+      ]
+    ]
+  },
+  "bodies": {
+    "100": [
+      [
+        "hand-r",
+        "hand-r"
+      ],
+      [
+        "hand-r-index",
+        "hand-r-index",
+        "hand-r"
+      ],
+      [
+        "hand-r-fist",
+        "hand-r-fist",
+        "hand-r"
+      ],
+      [
+        "hand-r-thumb",
+        "hand-r-thumb",
+        "hand-r"
+      ],
+      [
+        "hand-l",
+        "hand-l"
+      ],
+      [
+        "hand-l-fingers",
+        "hand-l-fingers",
+        "hand-l"
+      ],
+      [
+        "hand-l-thumb",
+        "hand-l-thumb",
+        "hand-l"
+      ]
+    ],
+    "50": [
+      [
+        "shoe-l",
+        "shoe-l"
+      ],
+      [
+        "shoe-sole-l",
+        "shoe-sole-l",
+        "shoe-l"
+      ],
+      [
+        "shoe-lacing-l",
+        "shoe-lacing-l",
+        "shoe-l"
+      ],
+      [
+        "shoe-r",
+        "shoe-r"
+      ],
+      [
+        "shoe-sole-r",
+        "shoe-sole-r",
+        "shoe-r"
+      ],
+      [
+        "shoe-lacing-r",
+        "shoe-lacing-r",
+        "shoe-r"
+      ]
+    ]
+  }
+}

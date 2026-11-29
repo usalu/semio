@@ -165,6 +165,7 @@ export {
   orbitCameraViewRigApplyToken,
   OrbitCameraViewSeed,
   type OrbitCameraViewTemplateDescriptor,
+  type OrbitCameraViewLanguage,
   resolveOrbitCameraViewFromTemplateId,
   shouldApplyOrbitCameraViewRigSeed,
   stabilizeOrbitViewDirection,

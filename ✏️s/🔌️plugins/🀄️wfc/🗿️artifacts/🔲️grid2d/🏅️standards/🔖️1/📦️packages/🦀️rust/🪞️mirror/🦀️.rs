@@ -133,6 +133,11 @@ pub mod editor {
         mod component;
         pub use component::*;
         #[path = "."]
+        pub mod panels {
+            #[path = "../../../🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+        }
+        #[path = "."]
         pub mod window {
             pub use semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner::editor::grid2d::window::*;
             #[cfg(test)]

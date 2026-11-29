@@ -14,6 +14,7 @@
 
 
 use semio_framework_value_derive::{FromValue, ToValue};
+use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -142,9 +143,9 @@ pub struct TypologyStyleSpec {
 pub struct TypologySpec {
     pub id: String,
     pub version: String,
-    pub label: String,
+    pub label: LocalizedLabel,
     #[value(default)]
-    pub description: Option<String>,
+    pub description: Option<LocalizedLabel>,
     #[value(default)]
     pub primitive_kinds: Vec<String>,
     #[value(default)]
@@ -168,9 +169,9 @@ pub struct ModelDefinitionManifest {
     pub id: String,
     pub version: String,
     #[value(default)]
-    pub label: Option<String>,
+    pub label: Option<LocalizedLabel>,
     #[value(default)]
-    pub description: Option<String>,
+    pub description: Option<LocalizedLabel>,
     #[value(default)]
     pub default: bool,
     #[value(default)]
@@ -196,7 +197,7 @@ pub struct AttributeDefinitionSpec {
     pub id: String,
     pub version: String,
     #[value(default)]
-    pub label: Option<String>,
+    pub label: Option<LocalizedLabel>,
     #[value(default)]
     pub field: Option<String>,
     #[value(default)]
@@ -456,26 +457,31 @@ pub fn js_number(v: f64) -> String {
 //#endregion 🔖️Style
 
 //#region 🔖️Labels
-/// 🏷️ PascalCase object name from a typology label (`External Wall` → `ExternalWall`).
+/// 🏷️ PascalCase name from a label (`External Wall` → `ExternalWall`, `Äußere Wand` → `ÄußereWand`); letters of any script are kept.
 pub fn typology_object_pascal_from_label(label: &str) -> String {
     label
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { ' ' })
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
         .collect::<String>()
         .split_whitespace()
         .map(|word| {
             let mut chars = word.chars();
             match chars.next() {
-                Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+                Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
                 None => String::new(),
             }
         })
         .collect()
 }
 
-/// 🏷️ Short typology label for play chrome (`Base Plate` → `BasePlate`).
-pub fn spatial_typology_toggle_label(typology_id: &str, label: Option<&str>) -> String {
-    if let Some(label) = label.filter(|text| !text.trim().is_empty()) {
+/// 🪪️ The language-independent asset name of a typology: the native English wording, from which construct asset ids are derived. Never rendered.
+pub fn typology_asset_name(label: &LocalizedLabel) -> &str {
+    label.resolve(Terminology::Native, Locale::En)
+}
+
+/// 🏷️ Short typology label for play chrome in the viewer's language (`Base Plate` → `BasePlate`, `Bodenplatte` in German).
+pub fn spatial_typology_toggle_label(typology_id: &str, label: Option<&LocalizedLabel>, terminology: Terminology, locale: Locale) -> String {
+    if let Some(label) = label.map(|label| label.resolve(terminology, locale)).filter(|text| !text.trim().is_empty()) {
         return typology_object_pascal_from_label(label);
     }
     let tail = typology_id.rsplit('.').next().unwrap_or(typology_id);
@@ -496,10 +502,10 @@ pub struct TypologyConstructKit {
 }
 
 /// 🧭️ Stable asset ids derived from a typology id + label.
-pub fn typology_construct_asset_ids(typology: &str, label: &str) -> TypologyConstructKit {
+pub fn typology_construct_asset_ids(typology: &str, label: &LocalizedLabel) -> TypologyConstructKit {
     let parts: Vec<&str> = typology.split('.').collect();
     let prefix = if parts.len() > 1 { format!("{}.", parts[..parts.len() - 1].join(".")) } else { String::new() };
-    let pascal = typology_object_pascal_from_label(label);
+    let pascal = typology_object_pascal_from_label(typology_asset_name(label));
     TypologyConstructKit {
         typology: typology.to_string(),
         interaction: format!("{prefix}construct{pascal}"),
@@ -514,7 +520,7 @@ fn typology_construct_is_surface_primary(typology_id: &str) -> bool {
 }
 
 /// 🧭️ `construct*` action ids declared on a typology (`surface`-primary typologies ship surface only).
-pub fn typology_construct_mode_action_ids(typology_id: &str, label: &str) -> Vec<String> {
+pub fn typology_construct_mode_action_ids(typology_id: &str, label: &LocalizedLabel) -> Vec<String> {
     let ids = typology_construct_asset_ids(typology_id, label);
     if typology_construct_is_surface_primary(typology_id) {
         return vec![ids.construct_from_surface];

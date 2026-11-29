@@ -1,0 +1,35 @@
+--- /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1	2026-11-27 00:29:26
++++ stage-image-need/tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1	2026-11-29 03:11:31
+@@ -418,17 +418,23 @@
+ 
+ function Ensure-RustupUnderLock {
+     param([IO.FileStream]$Lock, [string]$repoRoot)
+-    if (Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")) { return }
+     $rustup = Get-PinnedAsset -Tool "rustup"
+-    $scratch = New-ScratchDirectory
+-    try {
+-        $installer = Join-Path $scratch "rustup-init.exe"
+-        Save-VerifiedDownload -Url $rustup.url -Sha256 $rustup.sha256 -Destination $installer
+-        Write-Step "Installing rustup $($rustup.version)..."
+-        Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $installer -repoRoot $repoRoot -Bootstrap
+-    } finally {
+-        Remove-ScratchDirectory -Path $scratch
++    $existing = Get-FirstCommandPath @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")
++    $installed = if ($existing) { ((& $existing --version 2>$null) | Select-Object -First 1) -replace '^rustup (\d+\.\d+\.\d+).*$', '$1' } else { $null }
++    if ($installed -ne $rustup.version) {
++        $scratch = New-ScratchDirectory
++        try {
++            $installer = Join-Path $scratch "rustup-init.exe"
++            Save-VerifiedDownload -Url $rustup.url -Sha256 $rustup.sha256 -Destination $installer
++            Write-Step "Installing rustup $($rustup.version)..."
++            Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $installer -repoRoot $repoRoot -Bootstrap
++        } finally {
++            Remove-ScratchDirectory -Path $scratch
++        }
+     }
++    $installedPath = Get-CommandPathOrThrow -Label "rustup" -Candidates @((Join-Path $env:CARGO_HOME "bin\rustup.exe"), "rustup.exe")
++    & $installedPath set auto-self-update disable *> $null
++    if ($LASTEXITCODE -ne 0) { throw "rustup set auto-self-update disable failed" }
+ }
+ 
+ function Ensure-RustToolchain {

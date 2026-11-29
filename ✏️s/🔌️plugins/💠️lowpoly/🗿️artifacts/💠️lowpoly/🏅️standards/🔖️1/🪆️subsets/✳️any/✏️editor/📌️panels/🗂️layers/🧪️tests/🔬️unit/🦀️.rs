@@ -95,13 +95,14 @@ fn a_host_window_materialises_exactly_its_slice() {
 }
 
 /// 🪟️ Law (d) for an UNBOUND tree: a paint layer is not a mesh pick target, so this tree declares no
-/// interaction domain, stamps no granularity, and every row keeps its own `setActivePaintLayer` action.
+/// interaction domain, stamps no granularity, and every row selects its layer through its row target's `setActivePaintLayer` activation.
 #[test]
-fn the_layer_tree_declares_no_domain_and_keeps_per_row_actions() {
+fn the_layer_tree_declares_no_domain_and_selects_per_row_target() {
     let (snapshot, config) = oversized(4);
     let json = window_body(&snapshot, &config, Vec::new());
     assert!(!json.contains("interactionDomain"), "the layer stack binds no domain: {json}");
     assert!(!json.contains("granularity"), "an unbound tree stamps no pick granularity: {json}");
-    assert!(json.contains("setActivePaintLayer"), "every layer row keeps its own action: {json}");
+    assert!(json.contains("setActivePaintLayer") && json.contains("layerIndex"), "every layer row carries its own target: {json}");
+    assert!(!json.contains("\"onActivate\"") && !json.contains("\"onClick\""), "no row binds a button-like activation of its own: {json}");
 }
 //#endregion 🪟️WindowLaws

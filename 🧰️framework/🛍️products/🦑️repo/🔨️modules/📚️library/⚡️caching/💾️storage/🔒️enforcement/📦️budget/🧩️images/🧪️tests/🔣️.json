@@ -40,5 +40,8 @@
       "steps": []
     },
     {"id": "nothing present", "children": {}, "live": [], "steps": []}
+  ],
+  "special": [
+    {"id": "dead jobserver fifo", "kind": "fifo", "path": "cargo/release/tmp/semio-jobs-test/pool"}
   ]
 }

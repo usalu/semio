@@ -2,7 +2,10 @@
   "schema": "spatial.typology",
   "id": "structure.structure.reinforcedconcreteexternalwall",
   "version": "1.0.0",
-  "label": "Reinforced Concrete External Wall",
+  "label": {
+    "native": { "en": "Reinforced Concrete External Wall", "de": "Stahlbeton-Außenwand" },
+    "reuse": { "en": "Reinforced Concrete External Wall", "de": "Stahlbeton-Außenwand" }
+  },
   "actions": [
     "structure.structure.constructReinforcedConcreteExternalWallFrom2PointsAndHeight",
     "structure.structure.constructReinforcedConcreteExternalWallFromCurveAndHeight",

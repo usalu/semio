@@ -92,13 +92,18 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
     let mut classified = 0usize;
     for window in definition.window_kinds.iter() {
         let dispatchable = semio_framework::window_kind_actions(&definition, window);
-        for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_TOOL_IDS {
+        for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS {
             let action = dispatchable.iter().find(|action| action.id == *id).unwrap_or_else(|| panic!("window {} must dispatch {id}", window.id));
             assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
             classified += 1;
         }
     }
-    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_EDITOR_TOOL_IDS.len());
+    assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_EDITOR_ACTION_IDS.len());
+    for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_COMMAND_IDS {
+        let command = definition.commands.iter().find(|command| command.id == *id).unwrap_or_else(|| panic!("the app must declare the command {id}"));
+        assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+        assert!(!definition.actions.iter().any(|action| action.id == *id), "{id} is a command and never an action");
+    }
 }
 
 //#region ðï¸CommandSurface
@@ -252,9 +257,9 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
 
 #[test]
 fn a_picked_entity_selects_its_governing_check_in_every_window() {
-    let report = semio_s_artifact_norm_en1996_inferences::evaluate(&En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
-    let entity = report.checks.iter().find(|check| !check.subject.entity_id.is_empty() && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).map(|check| check.subject.entity_id.clone()).expect("a check with an entity");
-    let live = semio_s_plugin_norm_app_surface::LiveView::<En1996Family>::new(En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), None, &[entity.clone()]);
+    let document = En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let entity = document.walls[0].id.clone();
+    let live = semio_s_plugin_norm_app_surface::LiveView::<En1996Family>::new(document, None, &[entity.clone()]);
     assert!(live.selection.contains(&entity));
     assert_eq!(live.focus.as_deref(), Some(entity.as_str()));
     assert!(live.selection.checks_selected().is_some());

@@ -2,6 +2,34 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { assessCoverage, auditInventory } from "./acceptance-coverage.mjs";
+import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
+
+test("the five connected rows require the same real-product witnesses", async () => {
+  const product = { "fixture.wasm": "a".repeat(64) };
+  const marker = { actor: "b", x: 20, y: 30, width: 10, height: 10 };
+  const report = {
+    schema: "semio.pdf.connected-acceptance/v1", product, productStable: true, closed: true, peerCleanup: true, localActor: "peer:a",
+    catalogGeneration: "b".repeat(64), artifact: { kind: "s.stdio.pdf", space: "private", document: "pdf" },
+    joined: [{ peers: ["peer:a", "peer:b"] }, { peers: ["peer:b", "peer:a"] }],
+    served: [[{ name: "fixture.wasm", sha256: product["fixture.wasm"] }], [{ name: "fixture.wasm", sha256: product["fixture.wasm"] }]],
+    paths: ["/private/pdf", "/private/pdf"], remoteText: CONNECTED_TEXT,
+    pointer: { appeared: true, cleared: true, marker }, caret: { appeared: true, cleared: true, marker },
+    export: {
+      pass: true, audience: "chrome", action: "saveArtifactFile", declaration: "exportMediaFile",
+      hidden: true, outputPort: "artifact:native", markers: [CONNECTED_TEXT, CONNECTED_AGENT_TEXT], sha256: "c".repeat(64),
+    },
+  };
+  const { features } = JSON.parse(await readFile(new URL("./acceptance-features.json", import.meta.url), "utf8"));
+  const connected = features.filter(feature => ["presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear", "exportMediaFile"].includes(feature.id));
+  assert.equal(connected.length, 5);
+  const isCovered = (value, verified = true) => assessCoverage(connected, connectedPdfVerdicts(value, product, verified)).map(row => row.pass);
+  assert.deepEqual(isCovered(report), [true, true, true, true, true]);
+  assert.deepEqual(isCovered({ ...report, pointer: { ...report.pointer, cleared: false } }), [true, true, false, true, true]);
+  assert.deepEqual(isCovered(report, false), [false, true, true, true, true]);
+  assert.deepEqual(isCovered({ ...report, peerCleanup: false }), [false, false, false, false, false]);
+  assert.deepEqual(isCovered({ ...report, served: [report.served[0], []] }), [false, false, false, false, false]);
+  assert.throws(() => connectedPdfVerdicts(report, { "fixture.wasm": "d".repeat(64) }, true));
+});
 
 test("each required verdict needs a passing match", () => {
   const feature = { id: "f", feature: "Feature", steps: ["^suite: apply$", "^suite: reopen$"] };
@@ -24,6 +52,14 @@ test("coverage gaps remain open even when every mapped verdict passes", () => {
   assert.equal(unproven.status, "unproven");
   assert.equal(excluded.pass, true);
   assert.equal(excluded.status, "excluded");
+});
+
+test("an applicability exclusion requires every mapped assertion to pass", () => {
+  const feature = { id: "selection", feature: "Use Selection", steps: ["^ui: numeric page key$"], excluded: "No selection reference" };
+  const result = (verdicts) => assessCoverage([feature], verdicts)[0];
+  assert.equal(result([]).status, "unproven");
+  assert.equal(result([{ suite: "ui", step: "numeric page key", pass: false }]).status, "failed");
+  assert.equal(result([{ suite: "ui", step: "numeric page key", pass: true }]).status, "excluded");
 });
 
 test("a newly exposed action or stale matrix row blocks inventory completeness", () => {

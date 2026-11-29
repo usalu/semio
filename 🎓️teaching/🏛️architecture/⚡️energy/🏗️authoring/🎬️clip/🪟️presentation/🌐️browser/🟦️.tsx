@@ -39,7 +39,7 @@ function VideoPane({entry,frame,onClose}:{entry:any;frame:any;onClose:()=>void})
 function Overview({entries,level,gridLabel,opened,revealed,pressed,interactive,camera,onCamera,onOpen,onReveal,renderPane}:any) {
   const cells=Object.fromEntries(entries.map((entry:any)=>[entry.id,entry.cell])),panes=entries.map((entry:any)=>({id:entry.id,label:title(entry),render:(state:any)=>renderPane(entry,state)}));
   const columns=Math.max(1,...entries.map((entry:any)=>entry.cell.column+1)),rows=Math.max(1,...entries.map((entry:any)=>entry.cell.row+1));const maxHeight=posterMaxHeight(rows);
-  return <div data-presentation-level={level} className="relative h-full min-h-0 w-full"><LayeredOverview panes={panes} cells={cells} mode="strip" pan="pointer" routing="none" interactive={interactive} openedId={opened} revealedId={revealed} pressed={pressed} revealedBy="pointer" camera={camera} onCameraChange={onCamera} onOpenedIdChange={onOpen} onRevealedIdChange={onReveal}
+  return <div data-presentation-level={level} className="relative h-full min-h-0 w-full"><LayeredOverview panes={panes} cells={cells} mode="strip" pan="pointer" reducedMotion="always" routing="none" interactive={interactive} openedId={opened} revealedId={revealed} pressed={pressed} revealedBy="pointer" camera={camera} onCameraChange={onCamera} onOpenedIdChange={onOpen} onRevealedIdChange={onReveal}
     lifecycle={{budget:entries.length,warmStartMs:0,warmIntervalMs:0}} overlayClassName="course-home-grid" overlayStyle={{"--course-home-columns":`repeat(${columns}, minmax(0, 1fr))`,"--course-home-rows":`repeat(${rows}, minmax(min(10rem, 100%), 1fr))`} as React.CSSProperties}
     labels={{grid:gridLabel,waiting:pane=>text().waiting+" "+pane.label,failed:pane=>text().failed+" "+pane.label,neighbour:pane=>pane.label}}
     renderCard={(pane,card)=>{const entry=entries.find((value:any)=>value.id===pane.id);return <div className="course-home-cell" style={{gridColumn:entry.cell.column+1,gridRow:entry.cell.row+1}}><div className="course-home-card"><OverviewCard as="button" slot="course-card" title={pane.label} titleAdornment={<span data-presentation-card-fullscreen={entry.id} data-layered-zoom="" className="inline-flex self-stretch items-center"><Icon name="maximize-2"/></span>} icon={entry.icon?<span aria-hidden="true">{entry.icon}</span>:null} onClick={card.open} data={{"data-presentation-card":entry.id}}
@@ -78,13 +78,16 @@ function App({frame}:{frame:any}) {
     if(!app)return null;
     app.style.transform="";app.style.transformOrigin="0 0";
     const progress=value?.progress??0;
+    if(!document.getElementById("presentation-content-only"))document.head.append(Object.assign(document.createElement("style"),{id:"presentation-content-only",textContent:"#app[data-presentation-content-only] :is([data-window-frame-chip],[data-window-frame-border],[data-shared-border-overlay]){visibility:hidden}"}));
+    app.toggleAttribute("data-presentation-content-only",progress===1);
     if(!progress){requestCameraRemeasure(document);return {progress:0,scale:1,translation:[0,0],target:null}};
     const host=[...document.querySelectorAll("[data-presentation-body]")].find(element=>element.getAttribute("data-presentation-body")===value.video_id),image=host?.querySelector("img"),box=host?.getBoundingClientRect();
     if(!box)throw Error("Content camera requires an actual video body");
     const aspect=image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:1600/900;
     const width=Math.min(box.width,box.height*aspect),height=width/aspect,target={x:box.x+(box.width-width)/2,y:box.y+(box.height-height)/2,width,height};
     const scale=1+progress*(Math.min(1600/width,900/height)-1),translation=[progress*(800-(target.x+width/2)*Math.min(1600/width,900/height)),progress*(450-(target.y+height/2)*Math.min(1600/width,900/height))];
-    app.style.transform=`matrix(${scale},0,0,${scale},${translation[0]},${translation[1]})`;
+    const grow=progress===1?Math.max((width+2)/width,(height+2)/height):1,centre=[target.x+width/2,target.y+height/2];
+    app.style.transform=`matrix(${scale*grow},0,0,${scale*grow},${translation[0]+scale*centre[0]*(1-grow)},${translation[1]+scale*centre[1]*(1-grow)})`;
     requestCameraRemeasure(document);
     return {progress,scale,translation,target};
   },

@@ -35,6 +35,7 @@ use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
 use semio_plugin::ActionKind;
+use semio_plugin::CommandDefinition;
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactOwnedToolJobFactory;
@@ -682,7 +683,7 @@ impl ArtifactEditor for ArchitectPlayApp {
             register_window::ARCHITECT_BODY_REGISTER => register_window::render(program, &register_window::config::current(cfg), view_state.locale),
             report_window::ARCHITECT_BODY_REPORT => report_window::render(program, &report_window::config::current(cfg), view_state, &semio_plugin::TreeWindows::for_body(view_state, report_window::ARCHITECT_BODY_REPORT)),
             trace_window::ARCHITECT_BODY_TRACE => trace_window::render(program, &semio_plugin::TreeWindows::for_body(view_state, trace_window::ARCHITECT_BODY_TRACE), view_state.locale),
-            document_panel::ARCHITECT_BODY_ARTIFACT => document_panel::render(program, &semio_plugin::TreeWindows::for_body(view_state, document_panel::ARCHITECT_BODY_ARTIFACT)),
+            document_panel::ARCHITECT_BODY_ARTIFACT => document_panel::render(program, &semio_plugin::TreeWindows::for_body(view_state, document_panel::ARCHITECT_BODY_ARTIFACT), view_state.locale),
             catalogue_panel::ARCHITECT_BODY_CATALOGUE => catalogue_panel::render(&semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::ARCHITECT_BODY_CATALOGUE)),
             inspection_panel::ARCHITECT_BODY_INSPECTION => inspection_panel::render(program),
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| ui_capacity_error()),
@@ -710,31 +711,31 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("setAdjacencyKind", LocalizedLabel::native("Set Adjacency Kind", "Adjazenzart festlegen"))
-            .mutation("addRegisterItem", LocalizedLabel::native("Add Register Item", "Registereintrag hinzufügen"))
-            .mutation("removeRegisterItem", LocalizedLabel::native("Remove Register Item", "Registereintrag entfernen"))
+            .app_command("setAdjacencyKind", LocalizedLabel::native("Set Adjacency Kind", "Adjazenzart festlegen"), "document", ActionKind::Mutation)
+            .app_command("addRegisterItem", LocalizedLabel::native("Add Register Item", "Registereintrag hinzufügen"), "document", ActionKind::Mutation)
+            .app_command("removeRegisterItem", LocalizedLabel::native("Remove Register Item", "Registereintrag entfernen"), "document", ActionKind::Mutation)
             .action_destructive("removeRegisterItem")
-            .mutation("patchRegisterItem", LocalizedLabel::native("Patch Register Item", "Registereintrag patchen"))
-            .mutation("importProgram", LocalizedLabel::native("Import ProgramSnapshot", "Programm importieren"))
-            .mutation("importRegistersCsv", LocalizedLabel::native("Import Registers CSV", "Register CSV importieren"))
-            .mutation("applyTemplate", LocalizedLabel::native("Apply Template", "Vorlage anwenden"))
+            .app_command("patchRegisterItem", LocalizedLabel::native("Patch Register Item", "Registereintrag patchen"), "document", ActionKind::Mutation)
+            .app_command("importProgram", LocalizedLabel::native("Import ProgramSnapshot", "Programm importieren"), "document", ActionKind::Mutation)
+            .app_command("importRegistersCsv", LocalizedLabel::native("Import Registers CSV", "Register CSV importieren"), "document", ActionKind::Mutation)
+            .app_command("applyTemplate", LocalizedLabel::native("Apply Template", "Vorlage anwenden"), "document", ActionKind::Mutation)
             .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
             .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), ActionKind::View, "camera"))
             .view_action("selectRegister", LocalizedLabel::native("Select Register", "Register wählen"))
-            .mutation("addElement", LocalizedLabel::native("Add Element", "Element hinzufügen"))
-            .mutation("removeElement", LocalizedLabel::native("Remove Element", "Element entfernen"))
+            .app_command("addElement", LocalizedLabel::native("Add Element", "Element hinzufügen"), "document", ActionKind::Mutation)
+            .app_command("removeElement", LocalizedLabel::native("Remove Element", "Element entfernen"), "document", ActionKind::Mutation)
             .action_destructive("removeElement")
-            .mutation("setAdjacencyField", LocalizedLabel::native("Set Adjacency Field", "Adjazenzfeld setzen"))
-            .view_action("runValidation", LocalizedLabel::native("Run Validation", "Validierung ausführen"))
-            .mutation("runAnalysis", LocalizedLabel::native("Run Analysis", "Analyse ausführen"))
+            .app_command("setAdjacencyField", LocalizedLabel::native("Set Adjacency Field", "Adjazenzfeld setzen"), "document", ActionKind::Mutation)
+            .app_command("runValidation", LocalizedLabel::native("Run Validation", "Validierung ausführen"), "document", ActionKind::View)
+            .app_command("runAnalysis", LocalizedLabel::native("Run Analysis", "Analyse ausführen"), "document", ActionKind::Mutation)
             .mutation("runReport", LocalizedLabel::native("Run Report", "Bericht erzeugen"))
-            .action_with(ActionDefinition::new("search", LocalizedLabel::native("Search", "Suchen"), ActionKind::View, "search"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .command(CommandDefinition::new("search", LocalizedLabel::native("Search", "Suchen"), "document", "search", ActionKind::View))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .action_with(ActionDefinition::new("exportProgram", LocalizedLabel::native("Export ProgramSnapshot", "Programm exportieren"), ActionKind::Shell, "download"))
-            .action_with(ActionDefinition::new("exportRegistersCsv", LocalizedLabel::native("Export Registers CSV", "Register CSV exportieren"), ActionKind::Shell, "download"))
-            .action_with(ActionDefinition::new("importProgramRequest", LocalizedLabel::native("Import Program File", "Programmdatei importieren"), ActionKind::Shell, "upload"))
-            .action_with(ActionDefinition::new("importRegistersCsvRequest", LocalizedLabel::native("Import Registers CSV File", "Register-CSV-Datei importieren"), ActionKind::Shell, "upload"))
+            .command(CommandDefinition::new("exportProgram", LocalizedLabel::native("Export ProgramSnapshot", "Programm exportieren"), "transfer", "download", ActionKind::Shell))
+            .command(CommandDefinition::new("exportRegistersCsv", LocalizedLabel::native("Export Registers CSV", "Register CSV exportieren"), "transfer", "download", ActionKind::Shell))
+            .command(CommandDefinition::new("importProgramRequest", LocalizedLabel::native("Import Program File", "Programmdatei importieren"), "transfer", "upload", ActionKind::Shell))
+            .command(CommandDefinition::new("importRegistersCsvRequest", LocalizedLabel::native("Import Registers CSV File", "Register-CSV-Datei importieren"), "transfer", "upload", ActionKind::Shell))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setAdjacencyFilter", LocalizedLabel::native("Set Adjacency Filter", "Adjazenzfilter setzen"), ActionKind::View) })
             .action_interactive_job("addElement", InteractiveJobClassification::Migrated)
             .action_interactive_job("addRegisterItem", InteractiveJobClassification::Migrated)
@@ -762,7 +763,7 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
             .action_interactive_job("setAdjacencyKind", InteractiveJobClassification::Migrated)
             .action_args("selectRegister", vec![ActionArgDef::select("registerId", LocalizedLabel::native("Register", "Register"), REGISTER_IDS.iter().map(|register| ActionArgOption::new(*register, LocalizedLabel::data(*register))).collect())])
-            .action_args(
+            .command_args(
                 "addRegisterItem",
                 vec![
                     ActionArgDef::select("registerId", LocalizedLabel::native("Register", "Register"), REGISTER_IDS.iter().map(|register| ActionArgOption::new(*register, LocalizedLabel::data(*register))).collect()),
@@ -770,14 +771,14 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                     ActionArgDef::text("templateId", LocalizedLabel::native("Template Id", "Vorlagen-ID")),
                 ],
             )
-            .action_args(
+            .command_args(
                 "removeRegisterItem",
                 vec![
                     ActionArgDef::select("registerId", LocalizedLabel::native("Register", "Register"), REGISTER_IDS.iter().map(|register| ActionArgOption::new(*register, LocalizedLabel::data(*register))).collect()),
                     ActionArgDef::text("entityId", LocalizedLabel::native("Entity Id", "Entitäts-ID")),
                 ],
             )
-            .action_args(
+            .command_args(
                 "patchRegisterItem",
                 vec![
                     ActionArgDef::select("registerId", LocalizedLabel::native("Register", "Register"), REGISTER_IDS.iter().map(|register| ActionArgOption::new(*register, LocalizedLabel::data(*register))).collect()),
@@ -785,10 +786,10 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                     ActionArgDef::text("patch", LocalizedLabel::native("Patch JSON", "Patch-JSON")),
                 ],
             )
-            .action_args("applyTemplate", vec![ActionArgDef::text("templateId", LocalizedLabel::native("Template Id", "Vorlagen-ID"))])
-            .action_args("removeElement", vec![ActionArgDef::text("elementId", LocalizedLabel::native("Element Id", "Element-ID"))])
-            .action_args("addElement", vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name"))])
-            .action_args(
+            .command_args("applyTemplate", vec![ActionArgDef::text("templateId", LocalizedLabel::native("Template Id", "Vorlagen-ID"))])
+            .command_args("removeElement", vec![ActionArgDef::text("elementId", LocalizedLabel::native("Element Id", "Element-ID"))])
+            .command_args("addElement", vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name"))])
+            .command_args(
                 "setAdjacencyField",
                 vec![
                     ActionArgDef::text("entityId", LocalizedLabel::native("Adjacency Id", "Adjazenz-ID")),
@@ -796,7 +797,7 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                     ActionArgDef::json_text("value", LocalizedLabel::native("Value JSON", "Wert-JSON")),
                 ],
             )
-            .action_args(
+            .command_args(
                 "importRegistersCsv",
                 vec![
                     ActionArgDef::text("payload", LocalizedLabel::native("CSV Text", "CSV-Text")),
@@ -811,7 +812,7 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                     ),
                 ],
             )
-            .action_args(
+            .command_args(
                 "setAdjacencyKind",
                 vec![
                     ActionArgDef::text("elementAId", LocalizedLabel::native("First Element Id", "Erste Element-ID")),
@@ -829,11 +830,11 @@ pub fn create_architect_app() -> semio_plugin::AppDefinition {
                 ),
                 ],
             )
-            .action_args("runAnalysis", vec![ActionArgDef::select("analysisKind", LocalizedLabel::native("Analysis", "Analyse"), analysis_kind_picker_options()).required()])
+            .command_args("runAnalysis", vec![ActionArgDef::select("analysisKind", LocalizedLabel::native("Analysis", "Analyse"), analysis_kind_picker_options()).required()])
             .action_args("runReport", vec![ActionArgDef::select("reportKind", LocalizedLabel::native("Report", "Bericht"), report_kind_picker_options()).required()])
-            .action_args("search", vec![ActionArgDef::text("query", LocalizedLabel::native("Query", "Suchanfrage"))])
-            .action_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])])
-            .action_args("importProgram", vec![ActionArgDef::text("payload", LocalizedLabel::native("ProgramSnapshot DSL", "Programm-DSL"))])
+            .command_args("search", vec![ActionArgDef::text("query", LocalizedLabel::native("Query", "Suchanfrage"))])
+            .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])])
+            .command_args("importProgram", vec![ActionArgDef::text("payload", LocalizedLabel::native("ProgramSnapshot DSL", "Programm-DSL"))])
             .interaction(InteractionDefinition {
                 id: ARCHITECT_INTERACTION_PROGRAM.into(),
                 label: LocalizedLabel::native("Program", "Programm"),

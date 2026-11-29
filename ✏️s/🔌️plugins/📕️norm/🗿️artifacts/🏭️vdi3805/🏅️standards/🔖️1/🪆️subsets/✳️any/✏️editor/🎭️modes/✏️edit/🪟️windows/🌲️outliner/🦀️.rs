@@ -20,7 +20,8 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 /// 🌲️ The value tree the outliner reads: the nested product rows under their dotted document path and the id-keyed geometries and curves lifted to row lists, so every entity group is a list of rows with an `id`.
-fn outline_tree(document: &semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot) -> semio_framework_value::DslValue {
+pub fn tree(host: &crate::Host) -> semio_framework_value::DslValue {
+    let document = host.document();
     use semio_framework_value::{DslValue, ToValue};
     DslValue::Object(vec![
         (semio_s_artifact_norm_vdi3805_scene::PRODUCTS.to_owned(), DslValue::Array(document.catalog.products.iter().map(ToValue::to_value).collect())),
@@ -29,12 +30,17 @@ fn outline_tree(document: &semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot)
     ])
 }
 
+/// 🌲️ The outlined entity collections in registry order, shared by the outliner window and the artifact panel.
+pub fn collections() -> Vec<OutlinedCollection> {
+    ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect()
+}
+
 /// 🌲️ Entity kinds first (registry order), then every other list of entities of the document, marking the selection the mirror resolved.
 pub fn render(host: &crate::Host, selection: &NormSelection, locale: Locale, controller_id: &'static str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let collections: Vec<OutlinedCollection> = ENTITY_KINDS.iter().map(|k| OutlinedCollection { path: k.collection, label_en: k.label_en, label_de: k.label_de }).collect();
+    let collections = collections();
     let state = selection.outliner_state_in(super::checks::INTERACTION_DOMAIN);
     let report: &CheckReport = host.report();
-    render_outliner_document(&outline_tree(host.document()), &collections, Some(crate::field_meta::vdi3805_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
+    render_outliner_document(&tree(host), &collections, Some(crate::field_meta::vdi3805_field_meta), &OutlinerContext { report, locale, controller_id, windows, state: &state })
 }
 //#endregion 🔖️Render
 

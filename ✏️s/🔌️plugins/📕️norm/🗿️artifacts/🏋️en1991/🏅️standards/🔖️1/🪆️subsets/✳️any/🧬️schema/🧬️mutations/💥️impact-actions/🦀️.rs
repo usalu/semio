@@ -22,3 +22,22 @@ pub mod insert_impact_action;
 #[path = "../💥️remove-impact-action/🦀️.rs"]
 pub mod remove_impact_action;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1991_diff::En1991Diff;
+use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+
+/// 🧩️ Dispatch for the impact actions mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
+#[value(wire_variants)]
+pub enum ImpactActionsMutation {
+    ChangeImpactActionKind(change_impact_action_kind::ChangeImpactActionKind),
+    ChangeImpactActionMass(change_impact_action_mass::ChangeImpactActionMass),
+    ChangeImpactActionSpeed(change_impact_action_speed::ChangeImpactActionSpeed),
+    ChangeImpactActionStiffness(change_impact_action_stiffness::ChangeImpactActionStiffness),
+    InsertImpactAction(insert_impact_action::InsertImpactAction),
+    RemoveImpactAction(remove_impact_action::RemoveImpactAction),
+}

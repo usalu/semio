@@ -7,12 +7,12 @@ import {basename,join,resolve} from "node:path";
 import {admitFactsV1,expandRustcArgumentsV1,extraFilenameV1,extraNeutralV1,extraRestoreV1,withCanonicalMetadataV1,keyEnvironmentV1,laneRestoreV1,localCompilerInputKeyV1,normalizeRustcArgumentsV1,parseRustcUnitV1,rustcBypassV1,rustSysrootV1,sha256V1,sourceValueV1,toolchainIdentityV1,withoutIncrementalV1,deterministicFrontEndArgumentsV1,frontEndThreadsV1,unitKeyComponentsV1,unitKeyPartsV1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "./🔏️key/🟦️.ts";
 import {SlotWaitTimeoutV1,acquireLightSlotV1,acquireSlotV1,acquireUnitClaimV1,tryAcquireSlotV1,type ClaimV1} from "./🔒️lock/🟦️.ts";
 import {digestFileV1,emitUnitEventV1,forgetCrateEntriesV1,lookupUnitV1,newestEntryV1,publishUnitV1,churnReportV1,readEvictionsV1,readLookupsV1,recordLookupV1,restoreUnitV1,type UnitEventV1} from "./💾️store/🟦️.ts";
-import {compilerTemporaryArgumentsV1,lanePathsV1} from "./🧵️lane/🟦️.ts";
+import {compilerTemporaryArgumentsV1,compilerTemporaryEnvironmentV1,lanePathsV1} from "./🧵️lane/🟦️.ts";
 import {unitThreadsArgumentsV1,unitThreadsVerdictV1} from "./🧵️threads/🟦️.ts";
 import {jobserverChildEnvironmentV1,jobserverClosedMessageV1,jobserverPlanV1,jobserverBunStdioV1} from "./🎰️jobserver/🟦️.ts";
 import {buildScriptsEnabledV1,installBuildScriptShimV1,isBuildScriptUnitV1} from "./🏗️buildscript/🟦️.ts";
 import {awaitCompileAdmissionV1} from "./⏳️admit/🟦️.ts";
-import {brokerOfV1,brokerWouldWaitV1,compilerBrokerOfV1,recallProvenanceV1,replayCachedUnitV1} from "./🛰️broker/🟦️.ts";
+import {awaitsAdmissionV1,brokerOfV1,brokerWouldWaitV1,compilerBrokerOfV1,recallProvenanceV1,replayCachedUnitV1} from "./🛰️broker/🟦️.ts";
 import {collectGarbageSingleFlightV1,collectGarbageV1,measureGcV1,measureVolumeV1,planGcV1,watchUnitCachePressureV1} from "./🧹️gc/🟦️.ts";
 import {fillRatesV1,readFillSamplesV1} from "./🧹️gc/📈️fill/🟦️.ts";
 import {canonicalDepInfoV1,keyGapV1,sourceEnvironmentV1,unitSourcesV1} from "./🔏️key/🔗️sources/🟦️.ts";
@@ -20,7 +20,7 @@ import {manifestCoversV1,manifestDeclarationV1,manifestFilesV1,manifestIdV1,mani
 import {fleetClientV1} from "./🛰️fleet/🟦️.ts";
 import {recordSeedSlotV1} from "./🛰️fleet/🌱️seed/🟦️.ts";
 import {laneMessageV1} from "./🚪️launch/🟦️.ts";
-import {processStatesV1,stallLimitsV1,superviseStallV1,type ProcessRowV1,type StallLimitsV1} from "./🧯️stall/🟦️.ts";
+import {processStatesV1,stallLimitsV1,superviseStallV1,type ProcessRowV1,type StallCauseV1,type StallLimitsV1} from "./🧯️stall/🟦️.ts";
 import {buildRunKeyV1,markBuildScriptIdentityV1} from "./🏗️buildscript/🔑️run-key/🟦️.ts";
 import {canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,linkRootArgumentsV1,remappedNameV1,rustSourceRemapArgumentsV1,remappedV1,remapsOfV1} from "./🧭️remap/🟦️.ts";
 import {pathSensitiveV1} from "./🧭️remap/🔍️embedding/🟦️.ts";
@@ -49,7 +49,7 @@ export function readSettingsV1(environment:Environment):Settings|undefined{
  return Object.freeze({root:resolve(root),lane,laneRoot,inner:Object.freeze(inner),slots:Number(environment.SEMIO_UNIT_CACHE_SLOTS??0),lightSlots:Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS??0),focus:new Set((environment.SEMIO_UNIT_CACHE_FOCUS??"").split(",").filter(Boolean)),stamps:laneRoot?join(laneRoot,policy.layout.stamps):lanePathsV1(resolve(root),lane).stamps});
 }
 
-type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;served?:true;stalled?:Readonly<{pid:number;tree:readonly ProcessRowV1[];ancestors:readonly ProcessRowV1[]}>}>;
+type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;served?:true;stalled?:Readonly<{pid:number;tree:readonly ProcessRowV1[];ancestors:readonly ProcessRowV1[];cause:StallCauseV1}>}>;
 /** 📜️ Keeps existing response references and unrepresentable arguments in place while shortening a Windows compiler invocation. */
 function compilerArgumentsV1(inner:readonly string[],args:readonly string[]):Readonly<{args:readonly string[];close:()=>void}>{
  if(process.platform!=="win32"||[...inner,...args].reduce((n,arg)=>n+2*arg.length+3,0)<32767)return{args,close:()=>{}};
@@ -58,13 +58,24 @@ function compilerArgumentsV1(inner:readonly string[],args:readonly string[]):Rea
  const flush=()=>{if(!pending.length)return;const file=join(directory,String(files.length)+".rsp");files.push(file);writeFileSync(file,pending.join("\n")+"\n",{flag:"wx"});result.push("@"+file);pending.length=0;};
  try{for(const arg of args){if(arg===""||arg.startsWith("@")||/[\r\n]/u.test(arg)){flush();result.push(arg);}else pending.push(arg);}flush();return{args:result,close};}catch(error){close();throw error;}
 }
-/** 🧯️ Runs the compiler under the stall watchdog (see `🧯️stall` and the `stall` policy): a compiler whose process tree makes no CPU progress for the policy window is killed and the compilation fails with the policy's exit status, never silently and never retried. The failure names the process states of the tree and its ancestors in English and German on stderr and is a `stall` event of the lane log. */
+/** 🧯️ Runs the compiler under the stall watchdog (see `🧯️stall` and the `stall` policy): a compiler that is stopped by the host warden, queued by the broker or merely starved on an overloaded host is left alone; a compiler that is hung (no CPU progress for the policy window, extended on an overloaded host) is killed and its unit compiled again at most `retries` times on `retryThreads` front-end threads, with a bilingual progress line and a `stall-retry` event; only then the compilation fails with the policy's exit status, a bilingual line naming the typed cause and the process states, and a `stall` event. A killed attempt published nothing and the retry writes the same output names, so no output is duplicated and the cache is not touched. */
 async function run(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean):Promise<Outcome>{
- const limits=stallLimitsV1(environment),outcome=await runOnce(inner,args,environment,capture,limits);
- if(outcome.stalled===undefined)return outcome;
- const crate=args[args.indexOf("--crate-name")+1]??"-",parameters={crate,pid:outcome.stalled.pid,seconds:Math.round((limits?.idleMilliseconds??0)/1000),tree:processStatesV1(outcome.stalled.tree),ancestors:processStatesV1(outcome.stalled.ancestors)};
- process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("compilerStalled",parameters,language)).join(" / ")+"\n");
- try{if(environment.SEMIO_UNIT_CACHE_ROOT)emitUnitEventV1(resolve(environment.SEMIO_UNIT_CACHE_ROOT),{lane:environment.SEMIO_UNIT_CACHE_LANE??"d",kind:"stall",crate,key:null,milliseconds:limits?.idleMilliseconds??0,waitedMs:0,reason:parameters.tree});}catch{}
+ const limits=stallLimitsV1(environment),crate=args[args.indexOf("--crate-name")+1]??"-",attempts=policy.stall.retries+1;
+ const say=(kind:"compilerStalled"|"compilerRetry",parameters:Readonly<Record<string,string|number>>,cause:StallCauseV1)=>process.stderr.write((["en","de"] as const).map(language=>laneMessageV1(kind,{...parameters,cause:laneMessageV1(cause==="hung"?"stallCauseHung":"stallCauseStarved",{},language)},language)).join(" / ")+"\n");
+ const record=(kind:"stall"|"stall-retry",reason:string):void=>{try{if(environment.SEMIO_UNIT_CACHE_ROOT)emitUnitEventV1(resolve(environment.SEMIO_UNIT_CACHE_ROOT),{lane:environment.SEMIO_UNIT_CACHE_LANE??"d",kind,crate,key:null,milliseconds:limits?.idleMilliseconds??0,waitedMs:0,reason});}catch{}};
+ const waited=(stalled:NonNullable<Outcome["stalled"]>):number=>Math.round((limits?.idleMilliseconds??0)*(stalled.cause==="starved"?limits?.starvedFactor??1:1)/1000);
+ let outcome=await runOnce(inner,args,environment,capture,limits),attempt=1;
+ while(outcome.stalled!==undefined&&attempt<attempts){
+  const stalled=outcome.stalled;attempt++;
+  say("compilerRetry",{crate,pid:stalled.pid,seconds:waited(stalled),threads:policy.stall.retryThreads,attempt,attempts},stalled.cause);
+  record("stall-retry",stalled.cause+":"+processStatesV1(stalled.tree));
+  outcome=await runOnce(inner,[...args,"-Z","threads="+policy.stall.retryThreads],environment,capture,limits);
+ }
+ const stalled=outcome.stalled;
+ if(stalled===undefined)return outcome;
+ const tree=processStatesV1(stalled.tree);
+ say("compilerStalled",{crate,pid:stalled.pid,seconds:waited(stalled),attempts:attempt,tree,ancestors:processStatesV1(stalled.ancestors)},stalled.cause);
+ record("stall",stalled.cause+":"+tree);
  return{...outcome,status:policy.stall.exitStatus};
 }
 function runOnce(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean,limits:StallLimitsV1|undefined):Promise<Outcome>{
@@ -73,7 +84,7 @@ function runOnce(inner:readonly string[],args:readonly string[],environment:Envi
  const prepared=compilerArgumentsV1(inner,args);let child:Bun.Subprocess<"inherit","pipe"|"inherit","pipe"|"inherit">;
  try{child=Bun.spawn([inner[0]!,...inner.slice(1),...prepared.args],{windowsHide:true,env:jobserverChildEnvironmentV1(environment,jobs),stdio:jobserverBunStdioV1(jobs.descriptors,capture)}) as typeof child;}catch(error){prepared.close();jobs.release?.();return Promise.reject(error);}
  for(const signal of["SIGINT","SIGTERM"] as const)process.once(signal,()=>child.kill(signal));
- let stalled:NonNullable<Outcome["stalled"]>|undefined;const stop=limits===undefined?()=>{}:superviseStallV1(child.pid,limits,(tree,ancestors)=>{stalled={pid:child.pid,tree,ancestors};});
+ let stalled:NonNullable<Outcome["stalled"]>|undefined;const stop=limits===undefined?()=>{}:superviseStallV1(child.pid,limits,(tree,ancestors,cause)=>{stalled={pid:child.pid,tree,ancestors,cause};},{queued:tree=>awaitsAdmissionV1(environment,tree.map(row=>row.pid))});
  const out:Buffer[]=[],err:Buffer[]=[];
  const pump=async(stream:unknown,chunks:Buffer[],sink:NodeJS.WriteStream):Promise<void>=>{if(!(stream instanceof ReadableStream))return;for await(const chunk of stream as AsyncIterable<Uint8Array>){const buffer=Buffer.from(chunk);chunks.push(buffer);sink.write(buffer);}};
  return Promise.all([child.exited,pump(child.stdout,out,process.stdout),pump(child.stderr,err,process.stderr)]).then(async([code])=>{
@@ -173,7 +184,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
    finally{for(const[name,handler] of signals)process.off(name,handler);}
   }
   const began=Date.now();
-  try{const final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...compilerTemporaryArgumentsV1(settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);return await run(settings.inner,final,{...environment,SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey},capture);}finally{ranMs=Date.now()-began;slot?.release();}
+  try{const temporaries=settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...compilerTemporaryArgumentsV1(temporaries,args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);return await run(settings.inner,final,{...environment,...compilerTemporaryEnvironmentV1(temporaries),SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey},capture);}finally{ranMs=Date.now()-began;slot?.release();}
  };
  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
  if(bypass){

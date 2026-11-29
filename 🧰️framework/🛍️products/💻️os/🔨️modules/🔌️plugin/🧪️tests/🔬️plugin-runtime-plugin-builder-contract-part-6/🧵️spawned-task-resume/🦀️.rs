@@ -163,29 +163,32 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
-    /// 🛑️ A follow-up the app cannot deliver answers its task with a fault frame's fault instead of a lost result or a failed turn, and the lane keeps serving the follow-ups behind it.
+    /// 🛑️ A follow-up the app cannot take (bytes that decode into no command) is refused by name where it is queued instead of being lost or stalling the lane, and every valid follow-up queued around it is answered in order within the bounded units.
     #[semio_framework_async_macros::async_test]
     async fn a_refused_task_resume_answers_with_a_fault_and_the_next_one_still_delivers() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
         let mounted_policy = resume_policy();
         let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
         let instance = 503;
-        let mut app = VcsArtifactApp::<TestApp<false, 1>>::new(TestApp::<false, 1>::default(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
+        let mut app = contract_app_raw(mounted_policy, &mut identity).await;
         semio_plugin_reactor_app::PluginApp::bind_instance_id(&mut app, instance).await;
 
-        for value in [1, 2] {
-            semio_plugin_reactor_app::PluginApp::queue_task_resume_command(&mut app, resume_bytes(value), &resume_meta(instance)).expect("the follow-up queues");
-        }
-        let mut faults = Vec::new();
+        semio_plugin_reactor_app::PluginApp::queue_task_resume_command(&mut app, resume_bytes(1), &resume_meta(instance)).expect("the first follow-up queues");
+        let refused = semio_plugin_reactor_app::PluginApp::queue_task_resume_command(&mut app, vec![0xFF; 3], &resume_meta(instance)).expect_err("bytes that are no typed command are refused by name");
+        assert_eq!(refused.code.0, "interactive-job.task-resume-command", "{refused:?}");
+        semio_plugin_reactor_app::PluginApp::queue_task_resume_command(&mut app, resume_bytes(2), &resume_meta(instance)).expect("the follow-up behind a refused one still queues");
+        let mut answers = Vec::new();
         for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
-            if !semio_plugin_reactor_app::PluginApp::has_pending_typed_operations(&app) { break; }
-            { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("a refused delivery is an answer, not a failed turn");
-            if let Some(outcome) = semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app) { faults.push(outcome.expect_err("the registry-less app refuses every follow-up")); }
+            if answers.len() == 2 { break; }
+            { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("a delivery is an answer, not a failed turn");
+            if let Some(outcome) = semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app) {
+                answers.push(outcome);
+                let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, instance, mounted_policy, &mut identity, cx).await.expect("the delivered follow-up publishes");
+                answers.extend(receipt.resume_outcomes);
+            }
         }
-        assert_eq!(faults.len(), 2, "every queued follow-up is answered, in order");
-        assert!(faults.iter().all(|fault| fault.code.0 == "interactive-job.task-resume-delivery"), "{:?}", faults.iter().map(|fault| fault.code.0.clone()).collect::<Vec<_>>());
-        assert!(!app.original_typed_command.pending(), "the failed delivery returned the typed source through paid closure");
-        assert_eq!(app.stores.test_snapshot().await.count, 0);
+        assert_eq!(answers.len(), 2, "every queued follow-up is answered, in order");
+        for answer in answers { answer.expect("a valid follow-up delivers"); }
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy, cx).expect("original contract fixture paid terminal close");
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }

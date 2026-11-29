@@ -123,6 +123,42 @@ fn shell_figures(body: &Body, faces: &[FaceId]) -> ShellFigures {
     ShellFigures { euler: vertices.len() as i64 - edges.len() as i64 + faces.len() as i64 - inner, closed: report.closed && report.manifold }
 }
 
+/// 🧩 The edge-connected lumps of `faces`: faces that share a non-degenerate edge belong to one lump, so a boolean result that keeps two disjoint bodies in one shell record still counts two shells.
+fn connected_lumps(body: &Body, faces: &[FaceId]) -> Vec<Vec<FaceId>> {
+    let mut parent: Vec<usize> = (0..faces.len()).collect();
+    fn root(parent: &mut [usize], mut x: usize) -> usize {
+        while parent[x] != x {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        x
+    }
+    let mut owner: BTreeMap<u32, usize> = BTreeMap::new();
+    for (index, &face) in faces.iter().enumerate() {
+        for coedge in body.face_coedges(face) {
+            let Some(c) = body.coedges.get(coedge) else { continue };
+            if is_point_edge(body, c.edge) {
+                continue;
+            }
+            match owner.entry(c.edge.raw_index()) {
+                std::collections::btree_map::Entry::Occupied(known) => {
+                    let (a, b) = (root(&mut parent, *known.get()), root(&mut parent, index));
+                    parent[a] = b;
+                }
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(index);
+                }
+            }
+        }
+    }
+    let mut lumps: BTreeMap<usize, Vec<FaceId>> = BTreeMap::new();
+    for (index, &face) in faces.iter().enumerate() {
+        let key = root(&mut parent, index);
+        lumps.entry(key).or_default().push(face);
+    }
+    lumps.into_values().collect()
+}
+
 /// 🔢️ Counts the entities of `scope` and derives Euler characteristic and genus.
 ///
 /// `euler_characteristic = V - E + F - R` over the non-degenerate edges, with `R` the inner loops (a face
@@ -134,22 +170,26 @@ pub fn topology_counts(body: &Body, scope: &ShapeScope) -> Result<TopologyCounts
     let inner_loops: usize = members.faces.iter().map(|&face| body.faces.get(face).map_or(0, |f| f.inners.len())).sum();
     let euler = members.vertices.len() as i64 - (members.edges.len() - degenerate) as i64 + members.faces.len() as i64 - inner_loops as i64;
     let mut closed_shells = 0;
+    let mut lumps = 0;
     let mut genus_sum = Some(0i64);
     for &shell in &members.shells {
-        let figures = shell_figures(body, &body.shell_faces(shell));
-        if figures.closed {
-            closed_shells += 1;
+        for lump in connected_lumps(body, &body.shell_faces(shell)) {
+            lumps += 1;
+            let figures = shell_figures(body, &lump);
+            if figures.closed {
+                closed_shells += 1;
+            }
+            let shell_genus = (figures.closed && (2 - figures.euler) % 2 == 0 && figures.euler <= 2).then(|| (2 - figures.euler) / 2);
+            genus_sum = match (genus_sum, shell_genus) {
+                (Some(total), Some(g)) => Some(total + g),
+                _ => None,
+            };
         }
-        let shell_genus = (figures.closed && (2 - figures.euler) % 2 == 0 && figures.euler <= 2).then(|| (2 - figures.euler) / 2);
-        genus_sum = match (genus_sum, shell_genus) {
-            (Some(total), Some(g)) => Some(total + g),
-            _ => None,
-        };
     }
     let has_shells = !members.shells.is_empty();
     Ok(TopologyCounts {
         solids: members.solids.len(),
-        shells: members.shells.len(),
+        shells: lumps,
         closed_shells,
         faces: members.faces.len(),
         loops: members.loops.len(),

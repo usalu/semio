@@ -224,6 +224,39 @@ async fn natural_source_route_accepts_a_protected_pdf_with_the_correct_secret() 
     laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("registered PDF editor closes");
 }
 
+/// 📎️ An authored AES file preserves its listed attachment through bounded natural-file reopen.
+#[semio_framework_async_macros::async_test]
+async fn natural_source_route_reopens_an_authored_aes_attachment() {
+    use crate::standards::v1_7::subsets::base::{io, schema::snapshot::{PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm}};
+    use semio_plugin::artifact_app_laws as laws;
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encrypted_attachments;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🔒️natural-file-profile-encryption/🔣️.json")).unwrap();
+    let password = fixture["password"].as_str().unwrap();
+    let input = fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
+    let mut clear = io::import::decode_pdf(input).unwrap();
+    let attachment = &fixture["attachment"];
+    let name = attachment["id"].as_str().unwrap();
+    let content = attachment["text"].as_str().unwrap().as_bytes();
+    clear.embedded_files.push(PdfEmbeddedFile {
+        id: name.into(), file_name: name.into(), description: None,
+        mime_type: Some(attachment["mimeType"].as_str().unwrap().into()), data: content.to_vec(),
+        creation_date: None, modification_date: None, relationship: None, listed: true,
+    });
+    for algorithm in [PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
+        clear.encryption = Some(PdfEncryption { algorithm, permissions: -1, user_password: password.into(), owner_password: None, encrypt_metadata: true });
+        let encrypted = <Pdf17Editor as ArtifactEditor>::encode_natural_file(&clear).unwrap();
+        let reference = reference_encrypted_attachments(&encrypted, password).unwrap();
+        assert_eq!(reference, [content.to_vec()]);
+        let envelope = [b"%SEMIO-OPEN-SECRET-1\0".as_slice(), &(password.len() as u16).to_be_bytes(), password.as_bytes(), &encrypted].concat();
+        let mut scope = laws::OriginalFixtureScope::admit();
+        let mut app = open_registered_pdf_through(envelope, clear.pages.len(), &mut scope, PdfIntake::NaturalSource, BROWSER_TURN_FUEL).await;
+        let opened = app.snapshot().expect("authored encrypted PDF published");
+        assert_eq!(opened.embedded_files, clear.embedded_files);
+        assert_eq!(opened.embedded_files[0].data, reference[0]);
+        laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("registered PDF editor closes");
+    }
+}
+
 /// ⛽️ The fuel one shard turn grants in the browser (`DEFAULT_SHARD_BUDGET.fuel` of the actor shard runtime): fifty times the 1 MiB turn the first paged-natural regression ran under.
 const SHARD_TURN_FUEL: u64 = 50_000_000;
 /// 📏️ The most original work one host turn may spend while opening or exporting a two-page PDF: a turn that spends (or sizes its probe against) its whole fuel holds the actor lane for the wall bound instead of one bounded step.
@@ -271,18 +304,29 @@ type ShardApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Pdf17Editor
 struct ShardTurn { ingress: String, status: String, sources: String, spent: u128, fuel_used: u64, retained: semio_framework_value::RetainedCloneProgress }
 
 /// 🔄️ One reactor turn exactly as a shard grants it: the original caller's context renewed with the shard's fuel (armed through `arm_host_turn_fuel`) and grant, the fixture's retained input, one optional lifecycle event and one optional command page.
-async fn shard_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, event: &mut Option<semio_plugin::kernel::Event>, page: &mut Option<(semio_plugin::kernel::CommandPageCursor, semio_plugin::kernel::FixedCommandPage)>) -> Option<(semio_plugin::kernel::TurnResult, ShardTurn)> {
+async fn shard_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::plugin_runtime::PluginRuntime<PA>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, event: &mut Option<semio_plugin::kernel::Event>, page: &mut Option<(semio_plugin::kernel::CommandPageCursor, semio_plugin::kernel::FixedCommandPage)>) -> Result<(semio_plugin::kernel::TurnResult, ShardTurn), semio_framework_value::ValueError> {
     use semio_plugin::{artifact_app_laws as laws, kernel::Budget};
     let grant = scope.cx().original_turn_ceiling().0;
-    laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant).ok()?;
-    let (before, retained_before) = (scope.cx().original_work_units_spent(), scope.cx().retained_progress());
-    let input = semio_plugin::kernel::RetainedTurnInput { operation: scope.cx().operation().0, generation: scope.cx().generation().0, epoch: 1, work: semio_plugin::kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: u64::MAX, fuel: SHARD_TURN_FUEL }, grant: scope.cx().retained_grant() };
-    let budget = Budget::from_retained(input, 64, 64, 1 << 20, 8);
-    let result = semio_plugin::reactor_turn_laws::poll_kernel(runtime, event, page, None, budget, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("shard reactor turn: {failure:?}"));
+    let retry_event = event.as_ref().filter(|ev| matches!(ev, semio_plugin::kernel::Event::InstanceOpen { .. } | semio_plugin::kernel::Event::InstanceClose(_) | semio_plugin::kernel::Event::InstanceLifecycleAck(_))).cloned();
+    let mut attempts = 0;
+    let (result, before, retained_before) = loop {
+        laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant)?;
+        let (before, retained_before) = (scope.cx().original_work_units_spent(), scope.cx().retained_progress());
+        let input = semio_plugin::kernel::RetainedTurnInput { operation: scope.cx().operation().0, generation: scope.cx().generation().0, epoch: 1, work: semio_plugin::kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: u64::MAX, fuel: SHARD_TURN_FUEL }, grant: scope.cx().retained_grant() };
+        let budget = Budget::from_retained(input, 64, 64, 1 << 20, 8);
+        attempts += 1;
+        match semio_plugin::reactor_turn_laws::poll_kernel(runtime, event, page, None, budget, &mut laws::fixture_identity(), scope.cx()).await {
+            Ok(result) => break (result, before, retained_before),
+            Err(failure) if attempts < 16 && matches!(&failure.primary, semio_framework_job::OriginalTurnPrimary::Fault(fault) if fault.retryable && fault.code.as_str() == "plugin.reactor-turn-deadline") => {
+                *event = retry_event.clone();
+            }
+            Err(failure) => panic!("shard reactor turn: {failure:?}"),
+        }
+    };
     let after = scope.cx().retained_progress();
     let retained = semio_framework_value::RetainedCloneProgress { copied_items: after.copied_items.saturating_sub(retained_before.copied_items), copied_bytes: after.copied_bytes.saturating_sub(retained_before.copied_bytes), retained_capacity_bytes: after.retained_capacity_bytes.saturating_sub(retained_before.retained_capacity_bytes), released_bytes: after.released_bytes.saturating_sub(retained_before.released_bytes) };
     let turn = ShardTurn { ingress: format!("{:?}", result.command_ingress).chars().take(240).collect(), status: format!("{:?}", result.status), sources: { let sources = semio_plugin::reactor_turn_laws::last_turn_more_work_sources(); format!("{:?}{}", sources.names(), if sources.typed_operation_contended { " contended" } else { "" }) }, spent: scope.cx().original_work_units_spent().saturating_sub(before), fuel_used: result.fuel_used, retained };
-    Some((result, turn))
+    Ok((result, turn))
 }
 
 /// 🚪️ Opens one instance of the PDF editor through the real lifecycle (bundle, `InstanceOpen`, `Captured`, acknowledgement) like the shell's `createApp`.
@@ -472,7 +516,7 @@ async fn shard_request_surface<PA: semio_plugin::PluginApp>(runtime: &semio_plug
     for turn in 0..SHARD_SURFACE_TURN_LIMIT {
         if published && pending.is_empty() { return if rejected.is_empty() { Ok(turn) } else { Err(format!("{surface} (body {body_key}, {locale:?}) published a patch the shell rejects: {rejected:?}")) } }
         let mut event = pending.pop_front();
-        let Some((mut result, report)) = shard_turn(runtime, scope, &mut event, &mut None).await else { return Err(format!("{surface}: turn {turn} was not funded")) };
+        let (mut result, report) = shard_turn(runtime, scope, &mut event, &mut None).await.map_err(|cause| format!("{surface}: turn {turn} was not funded: {cause}"))?;
         if let Some(unconsumed) = event { pending.push_front(unconsumed) }
         census.push(format!("{} patches={} effects={}", report.status, result.ui_patches.len(), result.effects.len()));
         for patch in std::mem::take(&mut result.ui_patches) {
@@ -550,7 +594,10 @@ async fn shard_media_in_open<PA: semio_plugin::PluginApp>(host: fn() -> ShardHos
     let started = std::time::Instant::now();
     while open.log.len() < turn_limit && started.elapsed() < std::time::Duration::from_secs(120) {
         let mut shell_event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
-        let Some((result, turn)) = shard_turn(&runtime, &mut scope, &mut shell_event, &mut carried).await else { break };
+        let (result, turn) = match shard_turn(&runtime, &mut scope, &mut shell_event, &mut carried).await {
+            Ok(next) => next,
+            Err(cause) => { open.report = cause.to_string(); break }
+        };
         if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = shell_event { acks.push_front(payload) }
         for effect in &result.effects {
             if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
@@ -570,12 +617,13 @@ async fn shard_media_in_open<PA: semio_plugin::PluginApp>(host: fn() -> ShardHos
             _ => {}
         }
     }
-    assert!(open.completed || open.fault.is_some(), "MediaIn neither completed nor faulted within {turn_limit} turns: {}", shard_census(&open));
     fuel.settle(scope.cx());
     open.peak_work = fuel.peak_turn_work();
     drop(command_lifetime);
     open.document_pages = runtime.instances.borrow().get(instance).and_then(|cell| cell.host_instance().map(|mut guard| pages(&mut guard.app)));
-    open.report = runtime.instances.borrow().get(instance).and_then(|cell| cell.host_instance().map(|guard| guard.app.typed_operation_diagnostic())).unwrap_or_default();
+    if open.report.is_empty() {
+        open.report = runtime.instances.borrow().get(instance).and_then(|cell| cell.host_instance().map(|guard| guard.app.typed_operation_diagnostic())).unwrap_or_default();
+    }
     if open.completed { shard_request_declared_surfaces(&runtime, &mut scope, instance, &definition, locales, "mounted", &mut open).await }
     assert!(open.surfaces.is_empty(), "declared windows that published no surface or one the shell rejects:\n{}", open.surfaces.join("\n"));
     if open.completed {
@@ -586,13 +634,14 @@ async fn shard_media_in_open<PA: semio_plugin::PluginApp>(host: fn() -> ShardHos
     shard_hide_declared_surfaces(&runtime, &mut scope, instance, &definition, locales).await;
     shard_close_instance(&runtime, &mut scope, lifetime).await;
     drop(std::mem::take(&mut open.shell));
+    assert!(open.completed || open.fault.is_some(), "MediaIn neither completed nor faulted within {turn_limit} turns: {}", shard_census(&open));
     open
 }
 
 /// 📂️ The census a stalled shard open prints: how many turns ended in which ingress and turn status.
 fn shard_census(open: &ShardOpen) -> String {
     let mut census = std::collections::BTreeMap::<String, usize>::new();
-    for turn in &open.log { *census.entry(format!("{} / {} / {}", turn.ingress, turn.status, turn.sources)).or_default() += 1; }
+    for turn in &open.log { *census.entry(format!("{} / {} / {}", turn.ingress.split('(').next().unwrap_or(&turn.ingress), turn.status, turn.sources)).or_default() += 1; }
     let idle = open.log.iter().filter(|turn| turn.spent == 0 && turn.fuel_used == 0 && turn.retained == semio_framework_value::RetainedCloneProgress::default()).count();
     format!("{} turns ({idle} idle), mounted at {:?}, census {census:?}, last {:?}, app: {}", open.log.len(), open.mounted_at, open.log.iter().rev().take(3).collect::<Vec<_>>(), open.report)
 }
@@ -731,14 +780,15 @@ async fn media_in_then_archive_reload_then_edit_and_save_appends_to_the_opened_f
     assert!(oracle::project_pdf_1_7(&saved).unwrap().to_string().contains("Edited Title"));
 }
 
-/// 💾️ LAW: the PDF 1.7 editor's `exportMediaFile` action names exactly one declared `out` port of its descriptor, with the format and media type the natural-file codec saves, which is the shell's `declaredMediaFileExportV1` rule: only then does the browser's Save take the revision-bound native export that appends to an opened file, instead of the reference fallback that re-encodes the whole document.
+/// 💾️ LAW: the PDF 1.7 editor's `exportMediaFile` command names exactly one declared `out` port of its descriptor, with the format and media type the natural-file codec saves, which is the shell's `declaredMediaFileExportV1` rule: only then does the browser's Save take the revision-bound native export that appends to an opened file, instead of the reference fallback that re-encodes the whole document.
 #[test]
 fn the_pdf17_save_action_names_a_declared_native_output_port() {
     let definition = serde_json::to_value(create_pdf17_editor()).expect("the app definition serializes as the descriptor does");
     let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().expect("PDF editor declares paired natural IO");
-    let window_actions = definition["windowKinds"].as_array().into_iter().flatten().flat_map(|kind| kind["actions"].as_array().into_iter().flatten());
-    let saves: Vec<_> = definition["actions"].as_array().into_iter().flatten().chain(window_actions).filter(|action| action["id"] == "exportMediaFile").collect();
-    assert!(!saves.is_empty(), "the editor declares its Save action");
+    let saves: Vec<_> = definition["commands"].as_array().into_iter().flatten().filter(|command| command["id"] == "exportMediaFile").collect();
+    assert_eq!(saves.len(), 1, "the editor declares its Save as exactly one command");
+    let declared_as_action = definition["actions"].as_array().into_iter().flatten().chain(definition["windowKinds"].as_array().into_iter().flatten().flat_map(|kind| kind["actions"].as_array().into_iter().flatten())).any(|action| action["id"] == "exportMediaFile");
+    assert!(!declared_as_action, "the Save is no action");
     let argument = |action: &serde_json::Value, id: &str| action["args"].as_array().into_iter().flatten().find(|arg| arg["id"] == id).and_then(|arg| arg["default"].as_str()).map(str::to_owned);
     for save in &saves {
         let port = argument(save, "outputPort").expect("the Save action names its output port");
@@ -999,8 +1049,12 @@ fn title_edit(value: &str) -> PdfEdit {
 
 /// ✏️ The insert-text edit of a one-based page at the usual body position.
 fn insert_text_edit(page: f64, value: &str) -> PdfEdit {
+    insert_text_edit_at(page, 72.0, 700.0, value)
+}
+
+fn insert_text_edit_at(page: f64, x: f64, y: f64, value: &str) -> PdfEdit {
     let number = |value: f64| semio_framework_value::DslValue::float(value);
-    ("insert-text", semio_framework_value::DslValue::object([("page".into(), number(page)), ("x".into(), number(72.0)), ("y".into(), number(700.0)), ("height".into(), number(12.0)), ("text".into(), semio_framework_value::DslValue::String(value.into()))]))
+    ("insert-text", semio_framework_value::DslValue::object([("page".into(), number(page)), ("x".into(), number(x)), ("y".into(), number(y)), ("height".into(), number(12.0)), ("text".into(), semio_framework_value::DslValue::String(value.into()))]))
 }
 
 /// ✏️ Dispatches each edit through the registered app and settles it before the next one.
@@ -1512,13 +1566,19 @@ fn text_layer_lists_a_real_document_in_reading_order_with_localized_labels() {
     let found = english.iter().position(|line| line.starts_with("Text: ") && page_one_text.contains(line.trim_start_matches("Text: "))).expect("page one text is listed");
     assert!(first < found && found < second, "page one text sits between the page headings");
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let panel = crate::editor::page::render_text_layer(&snapshot, "s.stdio.pdf@1.7/*#editor", Locale::De).unwrap();
+    let panel = crate::editor::page::render_text_layer(&snapshot, "s.stdio.pdf@1.7/*#editor", Some("p1:paper"), Locale::De).unwrap();
     semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(panel), |panel| {
         let page_two = &panel.children[second];
+        assert!(page_two.style.highlighted);
+        assert!(!panel.children[first].style.highlighted);
         let binding = &page_two.bindings[0];
         assert_eq!(binding.action.scope.as_str(), "s.stdio.pdf@1.7/*#editor");
         assert_eq!(binding.action.name.as_str(), semio_plugin::INTERACTION_SELECT_ACTION_ID);
         let Some(semio_ui_contract::UiValue::Map(args)) = &binding.args else { panic!("accessible page selection") };
+        assert!(args.iter().any(|(key, value)| key.as_str() == "targets" && matches!(value, semio_ui_contract::UiValue::Text(text) if text.as_str().contains("p1:paper"))));
+        let hover = page_two.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::HoverPreview).unwrap();
+        assert_eq!(hover.action.name.as_str(), semio_plugin::INTERACTION_HOVER_ACTION_ID);
+        let Some(semio_ui_contract::UiValue::Map(args)) = &hover.args else { panic!("accessible page hover") };
         assert!(args.iter().any(|(key, value)| key.as_str() == "targets" && matches!(value, semio_ui_contract::UiValue::Text(text) if text.as_str().contains("p1:paper"))));
     });
 }
@@ -1963,7 +2023,8 @@ async fn registered_pdf_with_outlines_names_labels_and_links_opens_and_saves_inc
     assert_eq!(mounted.page_labels.len(), independent.labels.len(), "lopdf page labels");
     assert_eq!(mounted.pages.iter().map(|page| page.annotations.len()).collect::<Vec<_>>(), independent.annotations, "lopdf link annotations");
 
-    edit_open_pdf(&mut app, &mut scope, vec![title_edit("Edited navigation"), insert_text_edit(1.0, "Hello")]).await;
+    edit_open_pdf(&mut app, &mut scope, vec![title_edit("Edited navigation"), insert_text_edit_at(1.0, 72.0, 72.0, "Hello")]).await;
+    assert!(custody_file(&mut app).is_some_and(|held| held == input), "the editor retains the original navigation PDF before Save");
     let saved = save_natural_bytes(&mut app, &mut scope, meta.instance_id, &*codec.format_kind, &*codec.media_type, false).await;
     dump("navigation-saved.pdf", &saved);
     assert_appended(input, &saved, 16 * 1024);
@@ -2043,6 +2104,29 @@ async fn registered_pdf_with_type3_embedded_and_composite_fonts_opens_edits_and_
     assert!(objects(&reopened).iter().any(|object| object.text == "Hello"));
     laws::close_registered_fixture_app(&mut reopened_app, policy, scope.cx()).expect("reopened font editor closes");
     laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("font editor closes");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn registered_pdf_reassigns_embedded_font_and_saves_with_browser_stock() {
+    use crate::standards::v1_7::subsets::base::{io::import::decode_pdf, schema::snapshot::PdfFontKind};
+    use semio_plugin::artifact_app_laws as laws;
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_page_fonts;
+    let input = fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/🔤️fonts/embedded-reference.pdf");
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let mut app = open_registered_pdf(input.to_vec(), 1, &mut scope).await;
+    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
+    let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().unwrap();
+    let text = |s: &str| semio_framework_value::DslValue::String(s.into());
+    let reference = "pdf:s.stdio.font.truetype:sha256:aceb7945f25f1fd3fa18aedc1ad4bcd34c3fcf3ed04dd6acf2bcb6da5d419845";
+    let args = semio_framework_value::DslValue::object([("object".into(), text("helv")), ("text".into(), text("truetype")), ("extra".into(), text(reference))]);
+    edit_open_pdf(&mut app, &mut scope, vec![("set-font-reference", args)]).await;
+    let saved = save_natural_bytes_under(&mut app, &mut scope, laws::meta("local").instance_id, &codec.format_kind, &codec.media_type, true, Some((BROWSER_TURN_FUEL, policy.preparation))).await;
+    assert!(reference_page_fonts(&saved).unwrap()[0].iter().any(|(name, kind, _)| name == "helv" && kind == "TrueType"));
+    let decoded = decode_pdf(&saved).unwrap();
+    let font = decoded.fonts.iter().find(|font| font.id == "helv").unwrap();
+    let PdfFontKind::TrueType { program: Some(program), .. } = &font.kind else { panic!("missing embedded font program") };
+    assert_eq!(program.reference().artifact_id, reference);
+    laws::close_registered_fixture_app(&mut app, policy, scope.cx()).unwrap();
 }
 
 #[semio_framework_async_macros::async_test]
@@ -2146,7 +2230,11 @@ async fn real_world_round_trip(name: &str, input: &[u8], append_limit: usize) ->
     let before = reference_page_digest(input);
     let navigation = reference_navigation(input).unwrap();
 
-    edit_open_pdf(&mut app, &mut scope, vec![title_edit(&format!("Edited {name}")), insert_text_edit(1.0, "Hello")]).await;
+    let cover = &mounted.pages[0];
+    let [left, bottom, right, top] = cover.crop_box.unwrap_or(cover.media_box);
+    let x = left + 72.0_f64.min((right - left) / 2.0);
+    let y = bottom + 700.0_f64.min((top - bottom) - 24.0);
+    edit_open_pdf(&mut app, &mut scope, vec![title_edit(&format!("Edited {name}")), insert_text_edit_at(1.0, x, y, "Hello")]).await;
     let saved = save_natural_bytes(&mut app, &mut scope, meta.instance_id, &*codec.format_kind, &*codec.media_type, false).await;
     if let Some(directory) = std::env::var_os("SEMIO_PDF_REAL_WORLD_DIR") { std::fs::write(std::path::Path::new(&directory).join(format!("{}-saved.pdf", name.replace(' ', "-"))), &saved).unwrap(); }
     assert_appended(input, &saved, append_limit);
@@ -2166,8 +2254,12 @@ async fn real_world_round_trip(name: &str, input: &[u8], append_limit: usize) ->
     assert_eq!((&reopened.images, &reopened.forms), (&mounted.images, &mounted.forms), "{name}: images and forms");
     for font in &mounted.fonts { assert!(reopened.fonts.contains(font), "{name}: {} is retained", font.id); }
     assert!(crate::editor::page::objects(&reopened).iter().any(|object| object.page == 0 && object.text == "Hello"), "{name}: inserted text");
-    laws::close_registered_fixture_app(&mut reopened_app, policy, reopen_scope.cx()).expect("reopened editor closes");
-    laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("editor closes");
+    for (editor, caller) in [(&mut reopened_app, &mut reopen_scope), (&mut app, &mut scope)] {
+        let cx = caller.cx();
+        let stock = laws::OriginalFixtureCaller::event_stock();
+        laws::fixture_succeed_event_stock(cx, stock).expect("the close event funds the existing source");
+        laws::close_registered_fixture_app(editor, policy, cx).expect("the editor releases its document");
+    }
     cost
 }
 

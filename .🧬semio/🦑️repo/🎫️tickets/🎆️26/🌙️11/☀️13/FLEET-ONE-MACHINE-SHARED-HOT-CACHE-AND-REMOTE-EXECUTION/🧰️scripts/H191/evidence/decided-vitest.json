@@ -1,0 +1,726 @@
+{
+ "♻️mit-bestand/🎤️präsentation/📅️33.projektetage/🧪️tests/🎞️react-deck/🎬️focus-to-labels-morph/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "♻️mit-bestand/🎤️präsentation/📅️33.projektetage/🧪️tests/🎞️react-deck/👻️ghosts-and-wrappers/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "♻️mit-bestand/🎤️präsentation/📅️33.projektetage/🧪️tests/🎞️react-deck/🧭️label-frames-and-advance/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "✏️s/🔌️plugins/🏗️fem/🧪️tests/🧱️field-intent/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧩️suite/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "✏️s/🧑‍💻dev/🧩️puzzle/🧪️tests/🔺️diff-parsers/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "✏️s/🧪️tests/🏘️plugin-composition/🪪️puzzle-board-session-factory/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🌎️hub/🧪️tests/🤝️integration/🧾️checkpoint-and-authority-adapter/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🏗️proctor-build/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📖️assignment-pdfs/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/📚️course/🧪️tests/📰️host-document/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🧪️course/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🧪️deploy/🌐️sealed-publication-and-bundle/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️playground-timeline/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎨️flow-style/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📤️downloads/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📤️flow-downloads/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧩️custom-element/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧬️svg-templates/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🩺️asset-findings/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌊️flow-model/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📏️print-suitability/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🔭️multiview-coverage/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-glyph-size/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-looks/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-roundness/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-scales/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-skeleton/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧬️schema-conformance/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🪪️scoped-ids/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/◻️2d/📝️text/🧪️tests/⚓️alignment/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🏷️history-entry-label/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🏷️localized-label-fixture/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🖱️pointer-routing/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📤️prepared-readback/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔝️navbar-centered-band/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔤️text-advances/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/⌨️roving-tabindex.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧲️drag-drop.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🥞️LayeredOverview/🔼️pan-promotion/pan-promotion.test.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🧪️tests/📦️structure/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🧪️tests/🔍️second-reader/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🧪️tests/🧍️three-roundtrip/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🧪️tests/🎞️scenes/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🧪️tests/🧊️vectors/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🧪️tests/🧪️oracles/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/⏱️operation/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/🎞️scenes/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/📏️feature-edges/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/🦴️skinning/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/🧬️provenance/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🔨️modules/🧊️3d/🗿️model/🧪️tests/🧵️loft/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/♻️enlarge-and-reset-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/✂️cropped-figure-and-sheet-rules/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🌊️flow-disposition-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🎥️media-and-tile-rendering/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🎬️reveal-morph/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🎯️canvas-disposition-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/👻️morph-ghost-and-auto-animate-rendering/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/📄️pdf-and-figure-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/📐️interaction-geometry/🔶️detects-disposition-ephemeral-layout/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/📐️interaction-geometry/🔸️detects-flow-pixel-offset/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🔍️figure-scroll-and-zoom-rendering/🔶️resolvepresentationasseturl-maps-deck-re/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🔍️figure-scroll-and-zoom-rendering/🔸️renders-clipped-crop-figures/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🔗️url-and-json-preview/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🖱️interaction-dom/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🎤️presentation/🧪️tests/🖼️deck-rendering/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🔨️modules/✅️validation/🧪️tests/🔬️unit/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/⏲️frame-pacing/🔸️cancels-frame-timer-while/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🎆️effect-painting/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🔸️tells-survey-went-stale/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🟠️turns-pointer-stage-events/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🟡️slices-across-frames/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🟢️names-fixture-once-good/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🟤️lines-and-open-faces/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/📡️surface-survey/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🖌️pet-depiction/🔸️writes-nothing-frame-changes/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🧰️gear-depiction/🔸️runs-rope-pivot-actor/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🐾️pets/🧪️tests/🧰️gear-depiction/🟠️never-writes-way-policy/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️caret-cadence/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏰️shell-chrome-deadline/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️gpu-animation-clock/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️action-argument-gate/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️editable-controls/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️native-accessibility/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️wgpu-accessibility-interaction/🔸️carries-one-mirror-activation/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️wgpu-accessibility-interaction/🟠️activates-actionable-tree-row/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⚙️puzzle3d-settings-document/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🌍️world3d-picking-and-previews/🟠️canvas-2d-surface-colors/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🌳️wgpu-document-reconcile/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎚️continuous-gesture-lane/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎚️window-measure-controls/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎨️chrome-palette/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎨️icon-svg-lighting/🟦️.ts": [
+  "run: document is not defined",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎬️row-action-admission/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎭️actor-window-actions/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️focus-return/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏛️space-administration/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️media-export-and-natural-files/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📂️opened-program/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📋️renderer-types-and-forms/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📖️procedural-descriptors/🟦️.ts": [
+  "run: Element is not defined",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📝️text-editor-host/🔸️framework-renderer-hosts/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📣️command-categories-and-dispatch/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📨️browser-frame-transport/🖼️frame-channel-and-asset-isolation/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔁️refresh-coalescing/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔖️wgpu-readiness-beacon/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔗️hub-projection/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️window-host-context/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-clipboard/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-domain-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-editing/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖌️wgpu-document-owner-move/🟦️.ts": [
+  "run failed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖱️world3d-interaction/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗃️catalog-acknowledgment/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗃️catalog-artifact/🟦️.ts": [
+  "run failed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗄️stdio-details-tree/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚧️hidden-tab-surfaces/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛡️runtime-admission/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🌳️panel-body-and-tree-hosting/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🔗️catalogue-row-and-intent-channel/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧭️current-contracts/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧱️retained-frame-progress/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧶️node-graph-hosts/🎚️graph-pick-channels-and-slider-accessibility/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧶️node-graph-hosts/🏷️interaction-address-encoding/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧶️node-graph-hosts/🧪️graph-parameter-dispatch-and-shared-runtime/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️window-host-events/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪦️sealed-chrome-target/🟦️.ts": [
+  "syntax-none, not run",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪶️surface-idle-frames/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/🪞️echo-pack/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/📏️modelling/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🤏️multi-touch/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎓️HubFirstRun/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏘️SpaceBrowser/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️notice-bands/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🧪️tests/✏️text-carets/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💬️AgentChatPanel/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👕️peer-presence/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖱️input-contract/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔐️HubSignIn/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🧪️tests/🚏️artifact-routes/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🤏️pinch-wheel/🟦️.ts": [
+  "run passed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧪️tests/⏳️attachment/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🧪️tests/🤏️pinch-gesture/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️gpu-export/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️png-export/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️svg-export/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📥️download/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/📡️reprojection-status/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🕰️history-body/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🛰️shell-reveal/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🧺️list-notices-and-document-load/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏯️tool-run-panel/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧪️staged-arg-controls/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🤖️AgentApprovals/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🤖️AgentDelegations/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🤏️pinch-gesture/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🩹️gpu-recovery/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🧪️tests/🧩️component/🟦️.tsx": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/🧬️surface-schema/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/♨️hot-update/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️time-travel/🚀️boot/🧪️tests/🟦️.ts": [
+  "run failed in node",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️time-travel/🪞️inventory/🧪️tests/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/💻️os/🧪️tests/📇️directory-read-model/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🧪️tests/🔄️backbone-envelope-retry/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🧪️tests/🚪️hub-socket-close/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/💻️os/🧪️tests/🪟️visible-surfaces/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/📚️course/🧪️tests/🩺️document-validation/🟦️.ts": [
+  "config",
+  "node"
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧪️tests/🔬️schema/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🪶️sqlite/🧪️tests/🔬️schema/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔬️schema/🟦️.ts": [
+  "syntax",
+  "dom"
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔬️server-persistence/🟦️.ts": [
+  "syntax",
+  "dom"
+ ]
+}

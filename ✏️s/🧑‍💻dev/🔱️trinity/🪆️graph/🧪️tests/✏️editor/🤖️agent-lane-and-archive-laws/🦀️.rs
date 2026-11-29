@@ -16,7 +16,7 @@ async fn an_agent_names_the_nodes_patch_nodes_renames_and_is_refused_by_name_wit
 
     use semio_plugin::artifact_app_laws::{declared_verb_agent_divergences, declared_verb_probe, declared_verb_staged_wrote_document, declared_verb_wrote_document, probe_agent_lane, DeclaredVerbOutcome};
     let definition = create_trinity_jack_app();
-    let patch = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == "patchNodes").expect("declared");
+    let patch = definition.commands.iter().find(|command| command.id == "patchNodes").expect("declared as a command");
     let node_ids = patch.args.iter().find(|arg| arg.id == "nodeIds").expect("nodeIds");
     assert!(!node_ids.required, "the rail may leave nodeIds empty to act on the selection");
     let schema = node_ids.json_schema(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);

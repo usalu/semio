@@ -107,6 +107,6 @@ impl SubsetRoundtripSpec for CadAnyRoundtrip {
 async fn demo_subset_integrated_roundtrip() {
     let text = std::fs::read_to_string(fixture_path!("../../🖼️assets/🗣️.dsl.semio")).expect("../../🖼️assets/🗣️.dsl.semio").leak();
     let asset = ExampleAsset { bytes: text.as_bytes(), text: Some(text), provenance: "../../🖼️assets/🗣️.dsl.semio" };
-    test_support::assert_subset_roundtrip::<CadAnyRoundtrip>(&asset, None).await;
+    semio_os_store_test_support::assert_subset_roundtrip::<CadAnyRoundtrip>(&asset, None).await;
 }
 //#endregion 🧪️SubsetRoundtrip

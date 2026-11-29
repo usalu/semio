@@ -32,6 +32,13 @@ export function completeServiceStartRowV1(directory,{pid,...facts},{maximumBytes
  }catch{return false;}
 }
 
+/** 🛑️ Records why the service of `tag` refused to start (the exit row `startup-refused` with the typed `refusal` `{code,retry,message:{en,de}}`), unless this process already wrote an exit row; the waiting client reads it at once instead of waiting for its start ceiling.
+ * @see ../🚪️client/🛰️plan/🟨️.mjs `connectHostV1`, ../🧪️tests/🧾️exit-log/🟦️.ts */
+export function appendStartupRefusalRowV1(directory,{tag,pid=process.pid,refusal,now=Date.now()}){
+ if(readServiceExitRowsV1(directory).some(row=>row.event==="exit"&&row.pid===pid&&row.at>=now-STARTING_MILLISECONDS*10&&row.reason!==undefined))return false;
+ return appendServiceExitRowV1(directory,{event:"exit",at:now,pid,reason:"startup-refused",code:1,tag,refusal});
+}
+
 /** 📖️ The rows of the exit log, oldest first; a missing or damaged file is no rows. */
 export function readServiceExitRowsV1(directory){
  try{return readFileSync(join(directory,FILE),"utf8").split("\n").filter(Boolean).flatMap(line=>{try{return[JSON.parse(line)];}catch{return[];}});}catch{return[];}
@@ -58,4 +65,14 @@ export function explainServiceLossV1(directory,{alive=pid=>processPidExistsV1(pi
   return"the service was killed without an exit record"+(oom>0?": its cgroup recorded "+oom+" oom kills (memory limit "+(rows.findLast(row=>row.limitMegabytes!==undefined)?.limitMegabytes??"?")+" MB)":counters===undefined?" (its cgroup is gone)":" (no oom kill in its cgroup: an external kill or a crash)");
  }
  return"the service is still recorded as running";
+}
+
+/** 🤝️ The service of `tag` that an earlier client started and that is still starting: the last start row of this tag whose process lives, is younger than `maximumAge` and has no exit row after it. A client that gave up waiting (its ceiling) leaves that service running, so the next client waits for it instead of starting a second service that competes for the same locks and restarts the cold start.
+ * @see ../🚪️client/🛰️plan/🟨️.mjs `connectHostV1`, ../🧪️tests/🧾️exit-log/🟦️.ts */
+export function startingServiceV1(directory,tag,{alive=pid=>processPidExistsV1(pid),now=Date.now(),maximumAge}){
+ const rows=readServiceExitRowsV1(directory),at=rows.findLastIndex(row=>row.event==="start"&&row.tag===tag&&Number.isSafeInteger(row.pid));
+ if(at<0)return undefined;
+ const row=rows[at];
+ if(now-row.at>maximumAge||rows.slice(at+1).some(later=>later.event==="exit"&&later.pid===row.pid)||!alive(row.pid))return undefined;
+ return{pid:row.pid,alive:()=>alive(row.pid)};
 }

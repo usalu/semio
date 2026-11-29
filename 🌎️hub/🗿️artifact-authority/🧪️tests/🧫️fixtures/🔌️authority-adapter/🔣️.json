@@ -11,6 +11,11 @@
     "packSchemaHash": "1111111111111111111111111111111111111111111111111111111111111111"
   },
   "pack": [49, 51],
+  "retainedOnly": {
+    "artifactKind": "fixture.number.retained",
+    "artifactSchema": "fixture.number.retained@1",
+    "refusal": "artifact codec requires an original retained application job"
+  },
   "spr": [115, 101, 101, 100, 0, 0, 0, 1, 53, 0, 0, 0, 2, 45, 50],
   "packSha256": "3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278",
   "sprSha256": "ec51adbbbb7bc6c781fa2bf8c8ddf1c0edbdcb7a1376509bc2cbf6774ee591d8",

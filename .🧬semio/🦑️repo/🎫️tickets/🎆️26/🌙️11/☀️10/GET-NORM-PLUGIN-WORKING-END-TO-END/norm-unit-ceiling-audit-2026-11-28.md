@@ -51,3 +51,22 @@ Both measurement builds (en1997 mutations, en1998 diff) were cancelled by me at 
 - en1997 diff carve **applied** (`🧱️rows/{🏗️foundations,🧱️retention,🪨️ground}`; manifests, workspace, script.ts, build-owners, four lockfiles). Unbuilt.
 - Sequential measurement `🗑️generated/norm-unit-ceiling/chain.sh` (en1998 diff, then en1997 diff) is queued behind other capacity commands; logs `en1998-diff.log`, `en1997-diff.log` (rc line at the end). Peaks are read from `units-darwin-arm64.jsonl` rows of the new crates.
 - Not started: `en1998_model` and `en1999_diff` (host 1,542 MB), `semio_hub_norm_component` lean final remeasure. Delete `🗑️generated` when done.
+
+## Final update (measurements)
+
+All peaks from `units-darwin-arm64.jsonl`, one build at a time through `repo capacity run --memory=2400 --cpu=1` (scripts `norm-diff-measure-chain.sh`, `norm-diff-measure-chain-host.sh`).
+
+| unit | wasm32 lib | host lib | before |
+|---|---|---|---|
+| `en1997_mutations` (concrete inverse kept) | 1,493 | | 1,646 |
+| `en1998_diff` residual | 387 | 476 | 2,061 / 2,020 |
+| `en1998_diff_rows_buildings` / `bridges` / `geotechnical` / `assets` / `loads` | 849 / 720 / 687 / 687 / 389 | 954 / 813 / 759 / 764 / 476 | |
+| `en1997_diff` residual | 382 | 452 | 1,642 / 1,666 |
+| `en1997_diff_rows_ground` / `foundations` / `retention` | 758 / 724 / 687 | 838 / 812 / 799 | |
+| `en1998_model` | 1,318 (1,242 on the first run) | 1,383 | 1,571 |
+| `en1999_diff` | 1,255 | 1,290 | 1,542 host |
+
+- The en1998 carve first failed to compile: `Storey`, `Bridge`, `Tower` rows nest `En1998VariableActionDelta`, which sat in `assets`. Fixed by a fifth crate `semio-s-artifact-norm-en1998-diff-rows-loads` (`norm-en1998-diff-loads.py`) that the three dependents import explicitly.
+- `en1998_model` and `en1999_diff` are under 1,536 MB with margin on both profiles (latest rows), so no carve or declaration: the earlier 1,571 and 1,542 were noise. `norm-model-rows-carve.py` (a ready 5-crate model carve) is kept unapplied.
+- Residual norm exceeders in the law (`Law: every norm unit ...`): `en1998_mutations` (2,109 host, 2,046), `en1999_mutations` (1,795 host, 1,558), `en1991_mutations` (1,759 host): owned by the grouped-dispatch agent; `semio_hub_norm_component` final (stale 4,775, the publication chain remeasures it under the lean row). `en1993_mutations` is declared (stopgap, remove when grouped dispatch fits it).
+- Generated logs deleted.

@@ -2,8 +2,14 @@
   "schema": "spatial.property",
   "id": "energy.heatedvolume",
   "version": "1.0.0",
-  "label": "Heated Volume",
-  "description": "Derived heated volume for objects included in the energy model.",
+  "label": {
+    "native": { "en": "Heated Volume", "de": "Beheiztes Volumen" },
+    "reuse": { "en": "Heated Volume", "de": "Beheiztes Volumen" }
+  },
+  "description": {
+    "native": { "en": "Derived heated volume for objects included in the energy model.", "de": "Abgeleitetes beheiztes Volumen der im Energiemodell enthaltenen Objekte." },
+    "reuse": { "en": "Derived heated volume for objects included in the energy model.", "de": "Abgeleitetes beheiztes Volumen der im Energiemodell enthaltenen Objekte." }
+  },
   "unit": "volume",
   "sources": {
     "typologies": ["energy.energy.hull", "energy.energy.baseplate", "energy.energy.roof", "energy.energy.externalwall", "energy.energy.windows"]

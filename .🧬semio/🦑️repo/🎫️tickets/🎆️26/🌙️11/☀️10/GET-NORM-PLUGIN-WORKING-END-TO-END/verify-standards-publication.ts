@@ -12,8 +12,10 @@ export const standardsPlan: PlayPlan = {
     { script: "verify-play-components.mjs", log: "standards-signed-delivery", args: ["delivery"] },
     { script: "probe-archive-play.mjs", log: "standards-din4108-archive", args: ["http://127.0.0.1:6033/#din4108", "300"], cwd: play },
     { script: "probe-eurocode-viewports.mjs", log: "standards-en1990-en1992-capacity", args: ["en1990", "en1992"] },
-    { script: "verify-play-components.mjs", log: "standards-all-browser-workflows", args: ["browser"] },
+    { script: "verify-play-components.mjs", log: "standards-all-browser-workflows", args: ["browser"],
+      environment: { PLAY_TEST_OBSERVE_ARCHIVES: "1", PLAY_TEST_PICKER_ROUNDTRIP: "1", PLAY_TEST_REQUIRE_DRAW: "1" } },
     { script: "probe-norm-catalogue-examples.mjs", log: "standards-catalogue-examples", cwd: play },
+    { script: "verify-norm-source-cohort.ts", log: "standards-source-cohort" },
   ],
 };
 

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.building.placeStairFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Place Stair From 2 Points And Height",
+  "label": {
+    "native": { "en": "Place Stair From 2 Points And Height", "de": "Treppe aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Stair From 2 Points And Height", "de": "Treppe aus 2 Punkten und Höhe platzieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

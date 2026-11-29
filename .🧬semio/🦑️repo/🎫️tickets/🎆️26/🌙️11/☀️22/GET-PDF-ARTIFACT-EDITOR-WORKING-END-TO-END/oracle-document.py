@@ -159,6 +159,8 @@ def check_embedded(doc, py, want):
     for name, body in want.items():
         assert doc.embfile_get(name) == body.encode(), (name, doc.embfile_get(name))
     assert sorted(py.attachments) == sorted(want), py.attachments
+    for name, body in want.items():
+        assert [bytes(item) for item in py.attachments[name]] == [body.encode()], (name, py.attachments[name])
 
 
 def check_outputintents(doc, py, want):

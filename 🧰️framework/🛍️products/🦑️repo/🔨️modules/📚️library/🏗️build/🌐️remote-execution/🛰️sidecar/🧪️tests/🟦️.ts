@@ -98,7 +98,7 @@ test("the scheduler role publishes its endpoint, serves only signed requests on 
 test("an agent whose lease nobody renews leaves by itself, and one whose lease is renewed stays",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("rexec-sidecar"),"p-"));scratch.push(directory);
  const lease=join(directory,"agent.lease");let held="";const write=():void=>{if(held!=="")writeFileSync(held,JSON.stringify({version:1,pid:process.pid,wallMs:Date.now()}));};
- const agent=Bun.spawn([bun,sidecar,"agent"],{stdout:"ignore",stderr:"pipe",cwd:directory,env:{...process.env,SEMIO_FLEET_ROOT:directory,SEMIO_WORKSPACE_ROOT:directory,SEMIO_FLEET_SIDECAR_LEASE:lease,SEMIO_FLEET_SIDECAR_LEASE_MS:"4000"}});children.push(agent);
+ const agent=Bun.spawn([bun,sidecar,"agent"],{stdout:"ignore",stderr:"pipe",cwd:directory,env:{...process.env,SEMIO_SIDECAR_CHILD:"",SEMIO_FLEET_ROOT:directory,SEMIO_WORKSPACE_ROOT:directory,SEMIO_FLEET_SIDECAR_LEASE:lease,SEMIO_FLEET_SIDECAR_LEASE_MS:"4000"}});children.push(agent);
  held=join(directory,`agent.${agent.pid}.lease`);write();
  for(let round=0;round<6;round++){await Bun.sleep(1000);write();}
  expect(agent.exitCode,"a renewed lease keeps the agent").toBeNull();

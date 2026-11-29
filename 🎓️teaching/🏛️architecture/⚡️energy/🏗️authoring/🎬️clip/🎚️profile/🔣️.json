@@ -10,7 +10,7 @@
       "antialias": false,
       "shadows": false,
       "cache": { "maxEntries": 64, "maxBytes": 67108864 },
-      "performance": { "firstFrameMs": null, "warmFrameMedianMs": null, "warmFrameP95Ms": null, "seekMs": null, "retainedCacheEntries": null }
+      "performance": { "firstFrameMs": 1720, "warmFrameMedianMs": 1.3, "warmFrameP95Ms": 27.3, "seekMs": 6.5, "retainedCacheEntries": 8 }
     },
     "final": {
       "morph": "full",
@@ -20,7 +20,7 @@
       "antialias": true,
       "shadows": true,
       "cache": { "maxEntries": 256, "maxBytes": 536870912 },
-      "performance": { "firstFrameMs": null, "warmFrameMedianMs": null, "warmFrameP95Ms": null, "seekMs": null, "retainedCacheEntries": null }
+      "performance": { "firstFrameMs": 1490, "warmFrameMedianMs": 2.1, "warmFrameP95Ms": 117.1, "seekMs": 18.5, "retainedCacheEntries": 8 }
     }
   }
 }

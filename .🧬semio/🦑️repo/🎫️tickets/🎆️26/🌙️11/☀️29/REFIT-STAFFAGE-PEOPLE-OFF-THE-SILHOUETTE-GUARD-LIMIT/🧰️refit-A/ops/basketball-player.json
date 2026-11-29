@@ -1,0 +1,20 @@
+[
+  {"op": "loft", "scale": "50", "solid": "shirt"},
+  {"op": "loft", "scale": "50", "solid": "upper-arm-l"},
+  {"op": "loft", "scale": "50", "solid": "shorts-leg-l"},
+  {"op": "loft", "scale": "50", "solid": "shirt-hem", "z": {"plan": 3.9485}},
+  {"op": "loft", "scale": "50", "solid": "shorts"},
+  {"op": "loft", "scale": "50", "solid": "shirt-waist", "z": {"plan": 3.9995}},
+  {"op": "loft", "scale": "100", "solid": "shoe-toe-r"},
+  {"op": "loft", "scale": "100", "solid": "shoe-r"},
+  {"op": "loft", "scale": "100", "solid": "sole-r", "like": "shoe-r", "z": {"elevation": 6.1995, "front": 1.1995, "plan": 1.3995}},
+  {"op": "loft", "scale": "100", "solid": "shoe-l"},
+  {"op": "loft", "scale": "100", "solid": "sole-l", "like": "shoe-l", "z": {"elevation": 1.1995, "front": 1.1995, "plan": 1.3995}},
+  {"op": "loft", "scale": "100", "solid": "hand-r"},
+  {"op": "loft", "scale": "100", "solid": "shorts"},
+  {"op": "remove", "scale": "100", "view": "plan", "id": "shirt-core"},
+  {"op": "loft", "scale": "100", "solid": "hand-l"},
+  {"op": "loft", "scale": "100", "solid": "thumb-l", "like": "hand-l", "z": {"elevation": 1.5995, "front": 5.0995, "plan": 4.7995}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: shirt, upper-arm-l, shorts-leg-l, shirt-hem, shorts, shirt-waist.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shirt, upper-arm-l, shorts-leg-l, shirt-hem, shorts, shirt-waist."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: shoe-toe-r, shoe-r, sole-r, shoe-l, sole-l, hand-r, shorts, hand-l, thumb-l. Left out, the body has no such part: shirt-core (plan).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shoe-toe-r, shoe-r, sole-r, shoe-l, sole-l, hand-r, shorts, hand-l, thumb-l. Weggelassen, der Körper hat kein solches Teil: shirt-core (Grundriss)."}
+]

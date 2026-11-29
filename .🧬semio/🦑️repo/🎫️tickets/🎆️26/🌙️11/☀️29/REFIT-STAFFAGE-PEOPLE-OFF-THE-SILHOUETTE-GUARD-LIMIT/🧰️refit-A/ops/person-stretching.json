@@ -1,0 +1,8 @@
+[
+  {"op": "loft", "scale": "50", "solid": "skin-index-distal-l"},
+  {"op": "loft", "scale": "50", "solid": "collar-rib", "id": "collar-rib-body", "like": "hood", "z": {"elevation": 3.8995, "front": 3.8995, "plan": 3.9995}},
+  {"op": "loft", "scale": "100", "solid": "hand-r", "like": "palm-r", "z": {"elevation": 6.1995, "front": 6.1995, "plan": 6.1995}},
+  {"op": "set", "scale": "50", "view": "front", "id": "hair-fringe", "set": {"solid": {"kind": "extruded", "sweep": "v", "z0": -0.02, "z1": 0}}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: skin-index-distal-l, collar-rib-body. Set by hand onto their body: hair-fringe (front elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: skin-index-distal-l, collar-rib-body. Von Hand auf ihren Körper gesetzt: hair-fringe (Vorderansicht)."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: hand-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hand-r."}
+]

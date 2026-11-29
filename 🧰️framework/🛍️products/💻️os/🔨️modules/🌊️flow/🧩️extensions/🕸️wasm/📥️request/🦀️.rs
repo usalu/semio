@@ -75,7 +75,7 @@ impl EvaluationInvokeCursor {
     pub fn close_step_with_registry(&mut self,registry:&neural_engine::SharedRegistry,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{
         let grant=effect.grant();
         if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
-        if let Some(slot)=self.slot{let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some((key,owner))=jobs.jobs.slot_entry_mut(slot){if key.0!=registry.owner_identity(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original invocation close found another registry owner").into());}if !owner.close_fields_terminal(false,false){owner.cancel();return owner.close_step(body,effect,false,false);}}self.slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));}
+        if let Some(slot)=self.slot{let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some((key,owner))=jobs.jobs.slot_entry_mut(slot){if key.0!=registry.owner_identity(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original invocation close found another registry owner").into());}if !owner.close_fields_terminal(false,false){owner.cancel();return owner.close_step(body,effect,false,false);}}jobs.release_terminal_reply(slot);self.slot=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));}
         self.close_step(body,effect)
     }
     pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{
@@ -104,6 +104,11 @@ impl EvaluationInvokeCursor {
     }
     pub fn original_request(&self)->Option<&EvaluateRequest>{self.request.as_ref().or_else(||self.insertion.as_ref().and_then(|owner|owner.original().map(|(_,request)|request)))}
     fn fail(&mut self,fault:EvaluationFailure){assert!(self.fault.is_none());self.fault=Some(fault);self.closing=true;}
+    fn detach_reply_slot(&mut self, complete: bool) {
+        if let Some(slot) = self.slot.take().filter(|_| complete) {
+            evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).release_terminal_reply(slot);
+        }
+    }
     fn retain_reply(&mut self,mut reply:EvaluationReply)->Option<EvaluationReply>{
         assert!(self.request.is_none()&&self.reply_pending.is_none());self.request=reply.returned_request.take();self.reply_pending=reply.pending_source.take();
         if let Some(fault)=reply.refusal.take(){
@@ -117,7 +122,7 @@ impl EvaluationInvokeCursor {
         }
         if self.wait_terminal&&!reply.complete&&!reply.external_pending{self.suppressed_wire=reply.wire.take();return None;}
         if self.reply_pending.is_some(){self.ready_wire=reply.wire.take();self.ready_complete=reply.complete;self.ready_faulted=reply.faulted;self.ready_external=reply.external_pending;return None;}
-        self.slot=None;Some(reply)
+        self.detach_reply_slot(reply.complete);Some(reply)
     }
     fn decode_field(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,EvaluationFailure>{
         let empty=RetainedCloneProgress::default();
@@ -154,6 +159,11 @@ impl EvaluationInvokeCursor {
     }
     fn insertion_step(&mut self,registry:&neural_engine::SharedRegistry,jobs:&mut EvaluationJobRegistry,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{
         let empty=RetainedCloneProgress::default();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(empty)}
+        match jobs.admission_capacity(grant)? {
+            EvaluationCapacity::Available => {},
+            EvaluationCapacity::Reclaiming(step) => return Ok(step),
+            EvaluationCapacity::Full => return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "evaluation capacity remains owned by pending work")),
+        }
         if self.insertion_registry.is_none(){self.insertion_registry=Some(registry.clone());return Ok(RetainedCloneProgress{copied_items:1,..empty})}
         let insertion=self.insertion.as_mut().unwrap();let(ready,receipt)=insertion.step(&mut jobs.jobs,grant,original_insertion_compare)?;if !ready{return Ok(receipt)}
         let remaining=evaluation_remaining_grant(grant,receipt);let(slot,committed)=insertion.commit_with(&mut jobs.jobs,remaining,|request|RetainedEvaluation::new(self.insertion_registry.take().unwrap(),request))?;let physical=receipt.checked_add(committed)?;
@@ -178,17 +188,17 @@ impl EvaluationInvokeCursor {
         if let Some(input)=context_input.as_ref(){self.wait_terminal=input.wait_terminal;}
         if self.ready_wire.is_some()&&!cancelled&&!self.closing{
             if self.active.is_some()||self.request.is_some()||self.reply_pending.is_some(){let step=evaluation_effect_step(cx,grant,|effect|if self.active.is_some(){evaluation_child_close(&mut self.active,grant.maximum_copy_bytes,effect)}else if self.request.is_some(){evaluation_admit_original(&mut self.request,&mut self.active,effect)}else{evaluation_admit_original(&mut self.reply_pending,&mut self.active,effect)})?;return Ok((None,step.progress()));}
-            self.slot=None;return Ok((Some(EvaluationReply{retirement_posted:false,external_pending:self.ready_external,pending_source:None,wire:self.ready_wire.take(),complete:self.ready_complete,faulted:self.ready_faulted,retirement_progress:Default::default(),returned_request:None,refusal:None}),RetainedCloneProgress{copied_items:1,..empty}));
+            self.detach_reply_slot(self.ready_complete);return Ok((Some(EvaluationReply{retirement_posted:false,external_pending:self.ready_external,pending_source:None,wire:self.ready_wire.take(),complete:self.ready_complete,faulted:self.ready_faulted,retirement_progress:Default::default(),returned_request:None,refusal:None}),RetainedCloneProgress{copied_items:1,..empty}));
         }
         if self.suppressed_wire.is_some()||(!self.closing&&self.active.is_some()){let step=evaluation_effect_step(cx,grant,|effect|if self.active.is_some(){evaluation_child_close(&mut self.active,grant.maximum_copy_bytes,effect)}else{evaluation_admit_original(&mut self.suppressed_wire,&mut self.active,effect)})?;return Ok((None,step.progress()));}
         if cancelled&&!self.closing{if let Some(slot)=self.slot{let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some((_,owner))=jobs.jobs.slot_entry_mut(slot){owner.cancel();}}self.fail(EvaluationFailure::Literal("original invocation cancelled"));}
         if let Some(response)=&mut self.response{
             if self.response_failed{let step=evaluation_effect_step(cx,grant,|effect|response.close_step(grant.maximum_copy_bytes,effect))?;if response.terminal_is_empty(){self.response=None;self.response_failed=false;}return Ok((None,step.progress()));}
             let result=evaluation_effect(cx,grant,|effect|response.step(1,0,effect))?.unwrap_or(Ok((None,empty)));let receipt=response.normal_step_progress();
-            return match result{Ok((Some(reply),_))=>{assert!(response.terminal_is_empty());self.response=None;self.slot=None;Ok((Some(reply),receipt))},Ok((None,_))=>Ok((None,receipt)),Err(fault)=>{self.response_failed=true;self.fail(fault);Ok((None,receipt))}};
+            return match result{Ok((Some(reply),_))=>{assert!(response.terminal_is_empty());self.response=None;self.detach_reply_slot(reply.complete);Ok((Some(reply),receipt))},Ok((None,_))=>Ok((None,receipt)),Err(fault)=>{self.response_failed=true;self.fail(fault);Ok((None,receipt))}};
         }
         if self.closing{
-            if self.fault.is_some(){if let Some(slot)=self.slot{let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some((_,owner))=jobs.jobs.slot_entry_mut(slot){owner.cancel();let step=evaluation_effect_step(cx,grant,|effect|owner.close_step(grant.maximum_copy_bytes,effect,false,false))?;if owner.close_fields_terminal(false,false){self.slot=None;}return Ok((None,step.progress()));}self.slot=None;return Ok((None,RetainedCloneProgress{copied_items:1,..empty}));}}
+            if self.fault.is_some(){if let Some(slot)=self.slot{let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some((_,owner))=jobs.jobs.slot_entry_mut(slot){owner.cancel();let step=evaluation_effect_step(cx,grant,|effect|owner.close_step(grant.maximum_copy_bytes,effect,false,false))?;if owner.close_fields_terminal(false,false){jobs.release_terminal_reply(slot);self.slot=None;}return Ok((None,step.progress()));}self.slot=None;return Ok((None,RetainedCloneProgress{copied_items:1,..empty}));}}
             if self.fault.is_some()&&self.context.is_some(){let context=self.context.as_mut().unwrap();let step=evaluation_effect_step(cx,grant,|effect|context.close_step(grant.maximum_copy_bytes,effect))?;if context.terminal_is_empty(){self.context=None;}return Ok((None,step.progress()));}
             if self.active.is_some()||self.parser.is_some()||self.root.is_some()||self.continuation.is_some()||self.lookup.is_some(){
                 let step=if self.active.is_some()||self.parser.is_some()||self.root.is_some(){evaluation_effect_step(cx,grant,|effect|if self.active.is_some(){evaluation_child_close(&mut self.active,grant.maximum_copy_bytes,effect)}else if self.parser.is_some(){evaluation_admit_original(&mut self.parser,&mut self.active,effect)}else{evaluation_admit_original(&mut self.root,&mut self.active,effect)})?}else{if self.continuation.is_some(){self.continuation=None;}else{self.lookup=None;}RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty})};
@@ -221,7 +231,22 @@ impl EvaluationInvokeCursor {
             let mut original=self.request.take().unwrap();self.round=EvaluationRound::new(original.round_units);
             if existing.is_none(){
                 if original.resume||original.external_result.is_some(){drop(jobs);let reply=EvaluationReply::refused(original,physical,"evaluation continuation has no retained owner");return Ok((self.retain_reply(reply),physical))}
-                if jobs.closing_owner.is_some()||jobs.jobs.len()>=EVALUATION_JOB_CAPACITY{drop(jobs);let reply=EvaluationReply::refused(original,physical,"evaluation capacity remains owned by pending work");return Ok((self.retain_reply(reply),physical))}
+                match jobs.admission_capacity(remaining) {
+                    Ok(EvaluationCapacity::Available) => {},
+                    Ok(EvaluationCapacity::Reclaiming(step)) => {
+                        self.request=Some(original);
+                        return Ok((None,physical.checked_add(step)?));
+                    },
+                    Ok(EvaluationCapacity::Full) => {
+                        drop(jobs);
+                        let reply=EvaluationReply::refused(original,physical,"evaluation capacity remains owned by pending work");
+                        return Ok((self.retain_reply(reply),physical));
+                    },
+                    Err(error) => {
+                        self.request=Some(original);
+                        return Err(error.with_retained_progress(physical).into());
+                    },
+                }
                 let key=(registry.owner_identity(),std::mem::take(&mut original.operator_id),original.node_hash);self.insertion=Some(protocol::HistoryFoldIndexInsert::new(key,original));self.lookup=None;if jobs.jobs.is_empty(){jobs.admission_owner=Some(registry.owner_identity());}drop(jobs);return Ok((None,physical.checked_add(RetainedCloneProgress{copied_items:1,..empty})?))
             }
             let reply=evaluation_admit_original_request(registry,original,&mut jobs,existing,physical,&mut self.slot,cx);let receipt=reply.retirement_progress;self.lookup=None;drop(jobs);
@@ -246,17 +271,21 @@ impl EvaluationInvokeCursor {
 }
 
 #[cfg(test)]
+#[path = "../🧪️tests/🔬️unit/♻️evaluation-capacity.rs"]
+mod evaluation_capacity_laws;
+
+#[cfg(test)]
 mod tests{
  use super::*;
  const STOCK:RetainedCloneGrant=RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:134217728,maximum_capacity_bytes:268435456,maximum_release_bytes:536870912,maximum_depth:4096};
  /// 🎟️ One original fixture caller whose paid turns admit the registry of a fresh extension resource owner.
- fn admitted(registry:Registry)->(ExtensionEvaluationResources,semio_framework_job::OriginalJobFixtureCaller){
+ pub(super) fn admitted(registry:Registry)->(ExtensionEvaluationResources,semio_framework_job::OriginalJobFixtureCaller){
   let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(71),semio_framework_job::Generation(3),STOCK,||Some(1000),1500,65536);let mut resources=ExtensionEvaluationResources::new(registry);
   for turn in 0..65536{if caller.turn(STOCK,|cx|resources.admit_registry_on_original(cx)).unwrap()==Some(true){return(resources,caller)}assert!(turn<65535,"original registry admission stalled")}
   unreachable!()
  }
  /// ♻️ Closes the resource owner and its caller source root under paid turns of the same fixture caller.
- fn close_admitted(mut resources:ExtensionEvaluationResources,mut caller:semio_framework_job::OriginalJobFixtureCaller,copy:usize){
+ pub(super) fn close_admitted(mut resources:ExtensionEvaluationResources,mut caller:semio_framework_job::OriginalJobFixtureCaller,copy:usize){
   use semio_plugin_extension::extension_runtime_lift::ExtensionResourceOwner;resources.begin_close();
   for turn in 0..65536{if resources.terminal_is_empty(){break}caller.turn(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,..STOCK},|cx|resources.close_step(cx)).unwrap();assert!(turn<65535,"original resource close stalled")}
   assert!(resources.terminal_is_empty());drop(resources);let stock=caller.stock();caller.retire(stock);

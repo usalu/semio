@@ -7,7 +7,7 @@
 use crate::snapshot::EnergyModelSnapshot;
 use semio_plugin::app::{TreeWindowKit, WindowKit};
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -22,23 +22,13 @@ pub const BODY_KEY: &str = TreeWindowKit::KIND_ID;
 //#region 🔖️Definition
 /// 🎬️ One authored document verb. Execution authority is granted by the surface root's registered
 /// factory + proof, and `create_energy_model_editor` stamps `Migrated` on every retained tool id.
-fn action(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> ActionDefinition {
-    ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args)
+fn command(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> CommandDefinition {
+    CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args)
 }
 
-/// 🌳️ The authored verbs this window owns beside the kit's generic `set-node`. Deliberately SHORT:
-/// an action declared on a window kind becomes "explicitly owned" and `AppBuilder::build_definition`
-/// then stops copying it onto every OTHER window, so a panel control that dispatches it while some
-/// other window is active is refused with `window kind … does not own action …`. Everything the
-/// inspector panel can dispatch therefore lives app-level in
-/// `crate::editor::model::inspector_action_definitions`, not here — only the two verbs whose
-/// arguments are meaningless outside this window's own tree stay.
-/// 🆕️ `create-surface` — declared here but exported for the APP-level roster, because the
-/// `mod+shift+s` keybinding that reaches it must fire while ANY window is active. Listing it in
-/// [`actions`] would make it this window's alone; `semio_s_artifact_energy_model_editor_edit::window_shared_action_definitions`
-/// is its real home.
-pub fn create_surface_action() -> ActionDefinition {
-    action(
+/// 🆕️ `create-surface` — a command of the artifact: it needs no window, so the `mod+shift+s` keybinding reaches it whichever window is active.
+pub fn create_surface_command() -> CommandDefinition {
+    command(
         "create-surface",
         "Create surface",
         "Fläche anlegen",
@@ -51,15 +41,18 @@ pub fn create_surface_action() -> ActionDefinition {
     )
 }
 
+/// 🧱️ `assign-surface-construction` — a command of the artifact too; the window keeps no authored action beside the kit's generic `set-node`.
+pub fn assign_surface_construction_command() -> CommandDefinition {
+    command(
+        "assign-surface-construction",
+        "Assign construction",
+        "Konstruktion zuweisen",
+        vec![ActionArgDef::number("surface", LocalizedLabel::native("Surface id", "Flächen-Id")).required(), ActionArgDef::number("construction", LocalizedLabel::native("Construction id", "Konstruktions-Id")).required()],
+    )
+}
+
 pub fn actions() -> Vec<ActionDefinition> {
-    vec![
-        action(
-            "assign-surface-construction",
-            "Assign construction",
-            "Konstruktion zuweisen",
-            vec![ActionArgDef::number("surface", LocalizedLabel::native("Surface id", "Flächen-Id")).required(), ActionArgDef::number("construction", LocalizedLabel::native("Construction id", "Konstruktions-Id")).required()],
-        ),
-    ]
+    Vec::new()
 }
 
 /// 🧱️ Stitched into the editor manifest by `crate::editor::model::create_energy_model_editor`. The

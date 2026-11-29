@@ -70,19 +70,19 @@
  },
  {
   "name": "A5 Undo restores 4 steps and the original volume",
-  "js": "(async()=>{const h=window.__h;const t=Date.now();h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');h.ok(Math.abs(s.vol-window.__v0)<1e-4,'volume after undo '+s.vol);return h.json([s,Date.now()-t])})()",
+  "js": "(async()=>{const h=window.__h;const t=Date.now();await h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');h.ok(Math.abs(s.vol-window.__v0)<1e-4,'volume after undo '+s.vol);return h.json([s,Date.now()-t])})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
  {
   "name": "A6 Redo re-applies 5 steps",
-  "js": "(async()=>{const h=window.__h;const t=Date.now();h.click('Redo');const s=await h.stepsNow(s=>s.n===5,150000,'n=5');h.ok(Math.abs(s.vol-window.__v5.vol)<1e-4,'volume after redo '+s.vol);return h.json([s,Date.now()-t])})()",
+  "js": "(async()=>{const h=window.__h;const t=Date.now();await h.click('Redo');const s=await h.stepsNow(s=>s.n===5,150000,'n=5');h.ok(Math.abs(s.vol-window.__v5.vol)<1e-4,'volume after redo '+s.vol);return h.json([s,Date.now()-t])})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
  {
   "name": "A7 Undo back to 4",
-  "js": "(async()=>{const h=window.__h;h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');return h.json(s)})()",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');return h.json(s)})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -108,7 +108,7 @@
  },
  {
   "name": "A12 Undo restores the removed step",
-  "js": "(async()=>{const h=window.__h;h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');await h.until(()=>h.rowLabels().includes('Insert Dowel'),60000,'row back');return h.json(s)})()",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');await h.until(()=>h.rowLabels().includes('Insert Dowel'),60000,'row back');return h.json(s)})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -120,12 +120,12 @@
  },
  {
   "name": "A14 Remove Selected Step removes the selected row",
-  "js": "(async()=>{const h=window.__h;await h.actions();h.click('Remove Selected Step');const s=await h.stepsNow(s=>s.n===3,90000,'n=3');await h.until(()=>!h.rowLabels().includes('Drill Dowel Hole'),30000,'row removed');return h.json([s,h.rowLabels()])})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();await h.click('Remove Selected Step');const s=await h.stepsNow(s=>s.n===3,90000,'n=3');await h.until(()=>!h.rowLabels().includes('Drill Dowel Hole'),30000,'row removed');return h.json([s,h.rowLabels()])})()",
   "settleMs": 300
  },
  {
   "name": "A15 Undo restores",
-  "js": "(async()=>{const h=window.__h;h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');await h.until(()=>h.rowLabels().includes('Drill Dowel Hole'),60000,'row back');return h.json(s)})()",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');const s=await h.stepsNow(s=>s.n===4,150000,'n=4');await h.until(()=>h.rowLabels().includes('Drill Dowel Hole'),60000,'row back');return h.json(s)})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
@@ -157,12 +157,12 @@
  },
  {
   "name": "A21 Inspection Move Later reorders the rows",
-  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');const before=h.rowLabels().join('|');h.click('Move Later');await h.panel('Artifact');await h.until(()=>{const l=h.rowLabels();return l.indexOf('Renamed Lap')>l.indexOf('Drill Dowel Hole')},60000,'order change');return h.json(h.rowLabels())})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');const before=h.rowLabels().join('|');await h.click('Move Later');await h.panel('Artifact');await h.until(()=>{const l=h.rowLabels();return l.indexOf('Renamed Lap')>l.indexOf('Drill Dowel Hole')},60000,'order change');return h.json(h.rowLabels())})()",
   "settleMs": 300
  },
  {
   "name": "A22 Inspection Move Earlier restores the order",
-  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');h.click('Move Earlier');await h.panel('Artifact');await h.until(()=>{const l=h.rowLabels();return l.indexOf('Renamed Lap')<l.indexOf('Drill Dowel Hole')},60000,'order restored');return h.json(h.rowLabels())})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Inspection');await h.click('Move Earlier');await h.panel('Artifact');await h.until(()=>{const l=h.rowLabels();return l.indexOf('Renamed Lap')<l.indexOf('Drill Dowel Hole')},60000,'order restored');return h.json(h.rowLabels())})()",
   "settleMs": 300
  },
  {

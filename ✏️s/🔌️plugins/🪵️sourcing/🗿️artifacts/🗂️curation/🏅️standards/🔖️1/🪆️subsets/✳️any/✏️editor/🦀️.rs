@@ -12,6 +12,7 @@ use crate::editor::sourcing::config::{SourcingCurationConfig, SourcingCurationCo
 use crate::editor::sourcing::modes::edit;
 use crate::editor::sourcing::modes::edit::windows::grid::config::{self as grid_config, GridWindowConfigMutation};
 use crate::editor::sourcing::modes::edit::windows::{curated, grid, pool, preview};
+use crate::editor::sourcing::panels::artifact as artifact_panel;
 use crate::editor::sourcing::presence::{self, SourcingCurationPresence, SourcingCurationPresenceMutation};
 use crate::editor::sourcing::terminology::sourcing_curation_labels;
 use semio_plugin::app::InteractionView;

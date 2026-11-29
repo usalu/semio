@@ -1,0 +1,3445 @@
+{
+ "cases": [
+  {
+   "id": "docx-body-over-the-retained-arena",
+   "controller": "s.stdio.docx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "word/document.xml",
+      "contentType": "x",
+      "document": {
+       "root": 0,
+       "attributes": [],
+       "nodes": [
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:document",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 1
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:body",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 2
+         }
+        },
+        {
+         "nextSibling": 3,
+         "value": {
+          "kind": "element",
+          "name": "w:p",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 4
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:tbl",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": null
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:r",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 5
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "element",
+          "name": "w:t",
+          "first_attribute": 0,
+          "attribute_count": 0,
+          "first_child": 6
+         }
+        },
+        {
+         "nextSibling": null,
+         "value": {
+          "kind": "text",
+          "text": "Hello"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Content",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Paragraph · Hello",
+      "description": "1 item"
+     },
+     {
+      "label": "Table",
+      "description": null
+     }
+    ]
+   },
+   "oracleArenaBodyChildren": 2
+  },
+  {
+   "id": "xlsx-sheets-and-rows",
+   "controller": "s.stdio.xlsx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "xl/worksheets/sheet1.xml",
+      "contentType": "x",
+      "document": {
+       "root": {
+        "kind": "element",
+        "name": "worksheet",
+        "attrs": [],
+        "children": [
+         {
+          "kind": "element",
+          "name": "sheetData",
+          "attrs": [],
+          "children": [
+           {
+            "kind": "element",
+            "name": "row",
+            "attrs": [
+             {
+              "name": "r",
+              "value": "1"
+             }
+            ],
+            "children": []
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Sheets",
+      "description": "1"
+     }
+    ],
+    "0": [
+     {
+      "label": "Sheet 1",
+      "description": "xl/worksheets/sheet1.xml · 1"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Row [1]",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "xmlParts"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "svg-elements",
+   "controller": "s.stdio.svg@1.1/base#editor",
+   "value": {
+    "schema": "s",
+    "doc": {
+     "root": {
+      "kind": "element",
+      "name": "svg",
+      "attrs": [],
+      "children": [
+       {
+        "kind": "element",
+        "name": "g",
+        "attrs": [
+         {
+          "name": "id",
+          "value": "layer1"
+         }
+        ],
+        "children": []
+       },
+       {
+        "kind": "element",
+        "name": "rect",
+        "attrs": [],
+        "children": []
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Group [layer1]",
+      "description": null
+     },
+     {
+      "label": "Rectangle",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "doc",
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "pptx-slides-and-shapes",
+   "controller": "s.stdio.pptx@ecma-376/*#editor",
+   "value": {
+    "schema": "s",
+    "xmlParts": [
+     {
+      "path": "ppt/slides/slide1.xml",
+      "contentType": "x",
+      "document": {
+       "root": {
+        "kind": "element",
+        "name": "p:sld",
+        "attrs": [],
+        "children": [
+         {
+          "kind": "element",
+          "name": "p:cSld",
+          "attrs": [],
+          "children": [
+           {
+            "kind": "element",
+            "name": "p:spTree",
+            "attrs": [],
+            "children": [
+             {
+              "kind": "element",
+              "name": "p:sp",
+              "attrs": [],
+              "children": [
+               {
+                "kind": "element",
+                "name": "p:nvSpPr",
+                "attrs": [],
+                "children": [
+                 {
+                  "kind": "element",
+                  "name": "p:cNvPr",
+                  "attrs": [
+                   {
+                    "name": "name",
+                    "value": "Title 1"
+                   }
+                  ],
+                  "children": []
+                 }
+                ]
+               },
+               {
+                "kind": "element",
+                "name": "p:txBody",
+                "attrs": [],
+                "children": [
+                 {
+                  "kind": "element",
+                  "name": "a:p",
+                  "attrs": [],
+                  "children": [
+                   {
+                    "kind": "element",
+                    "name": "a:r",
+                    "attrs": [],
+                    "children": [
+                     {
+                      "kind": "element",
+                      "name": "a:t",
+                      "attrs": [],
+                      "children": [
+                       {
+                        "kind": "text",
+                        "text": "Hi"
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Slides",
+      "description": "1"
+     }
+    ],
+    "0": [
+     {
+      "label": "Slide 1",
+      "description": "ppt/slides/slide1.xml · 1"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Shape [Title 1] · Hi",
+      "description": "2 items"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "xmlParts"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "xml-elements",
+   "controller": "s.stdio.xml@1.0/base#editor",
+   "value": {
+    "schema": "s",
+    "doc": {
+     "root": {
+      "kind": "element",
+      "name": "catalog",
+      "attrs": [],
+      "children": [
+       {
+        "kind": "element",
+        "name": "book",
+        "attrs": [
+         {
+          "name": "id",
+          "value": "b1"
+         }
+        ],
+        "children": []
+       },
+       {
+        "kind": "element",
+        "name": "book",
+        "attrs": [],
+        "children": []
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "book [b1]",
+      "description": null
+     },
+     {
+      "label": "book",
+      "description": null
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "doc",
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "html-elements",
+   "controller": "s.stdio.html@5/*#editor",
+   "value": {
+    "schema": "s",
+    "root": {
+     "kind": "element",
+     "name": "html",
+     "attributes": [],
+     "children": [
+      {
+       "kind": "element",
+       "name": "head",
+       "attributes": [],
+       "children": []
+      },
+      {
+       "kind": "element",
+       "name": "body",
+       "attributes": [
+        {
+         "name": "id",
+         "value": "main"
+        }
+       ],
+       "children": [
+        {
+         "kind": "text",
+         "text": "x"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "head",
+      "description": null
+     },
+     {
+      "label": "body [main]",
+      "description": "1 item"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "root",
+      "children"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "json-members-and-items",
+   "controller": "s.stdio.json@rfc8259/*#editor",
+   "value": {
+    "schema": "s",
+    "value": {
+     "kind": "object",
+     "members": [
+      {
+       "key": "title",
+       "value": {
+        "kind": "string",
+        "value": "Report"
+       }
+      },
+      {
+       "key": "pages",
+       "value": {
+        "kind": "array",
+        "items": [
+         {
+          "kind": "number",
+          "lexeme": "1"
+         },
+         {
+          "kind": "bool",
+          "value": true
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Members",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "title",
+      "description": "\"Report\""
+     },
+     {
+      "label": "pages",
+      "description": "2 items"
+     }
+    ],
+    "0.1": [
+     {
+      "label": "Item 1",
+      "description": "1"
+     },
+     {
+      "label": "Item 2",
+      "description": "true"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "value",
+      "members"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "zip-groups",
+   "controller": "s.stdio.zip@2.0/base#editor",
+   "value": {
+    "schema": "s",
+    "entries": [
+     {
+      "name": "v_name1"
+     },
+     {
+      "name": "v_name2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Entries",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Entry 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Entry 2 · v_name2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "entries"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "gif-groups",
+   "controller": "s.stdio.gif@89a/base#editor",
+   "value": {
+    "schema": "s",
+    "frames": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "appExtensions": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "comments": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Frames",
+      "description": "2"
+     },
+     {
+      "label": "Extensions",
+      "description": "2"
+     },
+     {
+      "label": "Comments",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Frame 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Frame 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Extension 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Extension 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Comment 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Comment 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "frames"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "appExtensions"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "comments"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "csv-groups",
+   "controller": "s.stdio.csv@rfc4180/*#editor",
+   "value": {
+    "schema": "s",
+    "records": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Rows",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Row 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Row 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Row 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "records"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "tsv-groups",
+   "controller": "s.stdio.tsv@iana/*#editor",
+   "value": {
+    "schema": "s",
+    "records": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Rows",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Row 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Row 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Row 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "records"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "txt-groups",
+   "controller": "s.stdio.txt@utf-8/*#editor",
+   "value": {
+    "schema": "s",
+    "lines": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Lines",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Line 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Line 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Line 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "lines"
+     ],
+     "chunk": 200
+    }
+   }
+  },
+  {
+   "id": "md-groups",
+   "controller": "s.stdio.md@commonmark/*#editor",
+   "value": {
+    "schema": "s",
+    "blocks": [
+     {
+      "kind": "v_kind1",
+      "level": "v_level1"
+     },
+     {
+      "kind": "v_kind2",
+      "level": "v_level2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Blocks",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Block 1 · v_kind1 v_level1",
+      "description": "2 fields"
+     },
+     {
+      "label": "Block 2 · v_kind2 v_level2",
+      "description": "2 fields"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "blocks"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "gltf-groups",
+   "controller": "s.stdio.gltf@2.0/*#editor",
+   "value": {
+    "schema": "s",
+    "document": {
+     "scenes": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ],
+     "nodes": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ],
+     "meshes": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ],
+     "materials": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ],
+     "textures": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Scenes",
+      "description": "2"
+     },
+     {
+      "label": "Nodes",
+      "description": "2"
+     },
+     {
+      "label": "Meshes",
+      "description": "2"
+     },
+     {
+      "label": "Materials",
+      "description": "2"
+     },
+     {
+      "label": "Textures",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Scene 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Scene 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Node 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Node 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Mesh 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Mesh 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "3": [
+     {
+      "label": "Material 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Material 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "4": [
+     {
+      "label": "Texture 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Texture 2 · v_name2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "document",
+      "scenes"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "document",
+      "nodes"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "document",
+      "meshes"
+     ],
+     "chunk": 0
+    },
+    "3": {
+     "path": [
+      "document",
+      "materials"
+     ],
+     "chunk": 0
+    },
+    "4": {
+     "path": [
+      "document",
+      "textures"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "obj-groups",
+   "controller": "s.stdio.obj@3.0/geometry#editor",
+   "value": {
+    "schema": "s",
+    "objects": [
+     {
+      "name": "v_name1"
+     },
+     {
+      "name": "v_name2"
+     }
+    ],
+    "groups": [
+     {
+      "name": "v_name1"
+     },
+     {
+      "name": "v_name2"
+     }
+    ],
+    "usemtl": [
+     {
+      "material": "v_material1"
+     },
+     {
+      "material": "v_material2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Objects",
+      "description": "2"
+     },
+     {
+      "label": "Groups",
+      "description": "2"
+     },
+     {
+      "label": "Materials",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Object 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Object 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Group 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Group 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Range 1 · v_material1",
+      "description": "1 field"
+     },
+     {
+      "label": "Range 2 · v_material2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "objects"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "groups"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "usemtl"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "stl-groups",
+   "controller": "s.stdio.stl@ascii/*#editor",
+   "value": {
+    "schema": "s",
+    "triangles": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Triangles",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Triangle 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Triangle 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Triangle 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "triangles"
+     ],
+     "chunk": 500
+    }
+   }
+  },
+  {
+   "id": "ply-groups",
+   "controller": "s.stdio.ply@1.0/*#editor",
+   "value": {
+    "schema": "s",
+    "elements": [
+     {
+      "name": "v_name1"
+     },
+     {
+      "name": "v_name2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Elements",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Element 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Element 2 · v_name2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "elements"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "dxf-groups",
+   "controller": "s.stdio.dxf@r12/header#editor",
+   "value": {
+    "schema": "s",
+    "tables": {
+     "layers": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ]
+    },
+    "blocks": [
+     {
+      "name": "v_name1"
+     },
+     {
+      "name": "v_name2"
+     }
+    ],
+    "entities": [
+     {
+      "line": {
+       "a": 1
+      }
+     },
+     {
+      "line": {
+       "a": 1
+      }
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Layers",
+      "description": "2"
+     },
+     {
+      "label": "Blocks",
+      "description": "2"
+     },
+     {
+      "label": "Entities",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Layer 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Layer 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Block 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Block 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Entity 1–2",
+      "description": "2"
+     }
+    ],
+    "2.0": [
+     {
+      "label": "Entity 1 · line",
+      "description": "1 field"
+     },
+     {
+      "label": "Entity 2 · line",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "tables",
+      "layers"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "blocks"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "entities"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "dwg-groups",
+   "controller": "s.stdio.dwg@ac1018/*#editor",
+   "value": {
+    "schema": "s",
+    "drawing": {
+     "layers": [
+      {
+       "name": "v_name1"
+      },
+      {
+       "name": "v_name2"
+      }
+     ],
+     "objects": [
+      {
+       "className": "v_className1",
+       "handle": "v_handle1"
+      },
+      {
+       "className": "v_className2",
+       "handle": "v_handle2"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Layers",
+      "description": "2"
+     },
+     {
+      "label": "Objects",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Layer 1 · v_name1",
+      "description": "1 field"
+     },
+     {
+      "label": "Layer 2 · v_name2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Object 1–2",
+      "description": "2"
+     }
+    ],
+    "1.0": [
+     {
+      "label": "Object 1 · v_className1 v_handle1",
+      "description": "2 fields"
+     },
+     {
+      "label": "Object 2 · v_className2 v_handle2",
+      "description": "2 fields"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "drawing",
+      "layers"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "drawing",
+      "objects"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "bcf-groups",
+   "controller": "s.stdio.bcf@2.1/markup#editor",
+   "value": {
+    "schema": "s",
+    "topics": [
+     {
+      "title": "v_title1"
+     },
+     {
+      "title": "v_title2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Topics",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Topic 1 · v_title1",
+      "description": "1 field"
+     },
+     {
+      "label": "Topic 2 · v_title2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "topics"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "pdf-groups",
+   "controller": "s.stdio.pdf@1.7/*#editor",
+   "value": {
+    "schema": "s",
+    "pages": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "outlines": [
+     {
+      "title": "v_title1"
+     },
+     {
+      "title": "v_title2"
+     }
+    ],
+    "fonts": [
+     {
+      "id": "v_id1",
+      "kind": "v_kind1"
+     },
+     {
+      "id": "v_id2",
+      "kind": "v_kind2"
+     }
+    ],
+    "images": [
+     {
+      "id": "v_id1"
+     },
+     {
+      "id": "v_id2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Pages",
+      "description": "2"
+     },
+     {
+      "label": "Outline",
+      "description": "2"
+     },
+     {
+      "label": "Fonts",
+      "description": "2"
+     },
+     {
+      "label": "Images",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Page 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Page 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Entry 1 · v_title1",
+      "description": "1 field"
+     },
+     {
+      "label": "Entry 2 · v_title2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Font 1 · v_id1 v_kind1",
+      "description": "2 fields"
+     },
+     {
+      "label": "Font 2 · v_id2 v_kind2",
+      "description": "2 fields"
+     }
+    ],
+    "3": [
+     {
+      "label": "Image 1 · v_id1",
+      "description": "1 field"
+     },
+     {
+      "label": "Image 2 · v_id2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "pages"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "outlines"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "fonts"
+     ],
+     "chunk": 0
+    },
+    "3": {
+     "path": [
+      "images"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "las-groups",
+   "controller": "s.stdio.las@1.0/header#editor",
+   "value": {
+    "schema": "s",
+    "vlrs": [
+     {
+      "userId": "v_userId1",
+      "recordId": "v_recordId1"
+     },
+     {
+      "userId": "v_userId2",
+      "recordId": "v_recordId2"
+     }
+    ],
+    "points": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Records",
+      "description": "2"
+     },
+     {
+      "label": "Points",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Record 1 · v_userId1 v_recordId1",
+      "description": "2 fields"
+     },
+     {
+      "label": "Record 2 · v_userId2 v_recordId2",
+      "description": "2 fields"
+     }
+    ],
+    "1": [
+     {
+      "label": "Point 1–2",
+      "description": "2"
+     }
+    ],
+    "1.0": [
+     {
+      "label": "Point 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Point 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "vlrs"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "points"
+     ],
+     "chunk": 1000
+    }
+   }
+  },
+  {
+   "id": "mp3-groups",
+   "controller": "s.stdio.mp3@mpeg1-layer3/*#editor",
+   "value": {
+    "schema": "s",
+    "frames": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Frames",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Frame 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Frame 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Frame 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "frames"
+     ],
+     "chunk": 500
+    }
+   }
+  },
+  {
+   "id": "mp4-groups",
+   "controller": "s.stdio.mp4@isobmff/*#editor",
+   "value": {
+    "schema": "s",
+    "tracks": [
+     {
+      "trackId": "v_trackId1"
+     },
+     {
+      "trackId": "v_trackId2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Tracks",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Track 1 · v_trackId1",
+      "description": "1 field"
+     },
+     {
+      "label": "Track 2 · v_trackId2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "tracks"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "avi-groups",
+   "controller": "s.stdio.avi@1.0/hdrl#editor",
+   "value": {
+    "schema": "s",
+    "streams": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "unknownChunks": [
+     {
+      "fourcc": "v_fourcc1"
+     },
+     {
+      "fourcc": "v_fourcc2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Streams",
+      "description": "2"
+     },
+     {
+      "label": "Other chunks",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Stream 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Stream 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Chunk 1 · v_fourcc1",
+      "description": "1 field"
+     },
+     {
+      "label": "Chunk 2 · v_fourcc2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "streams"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "unknownChunks"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "wav-groups",
+   "controller": "s.stdio.wav@riff-pcm/*#editor",
+   "value": {
+    "schema": "s",
+    "otherChunks": [
+     {
+      "fourcc": "v_fourcc1"
+     },
+     {
+      "fourcc": "v_fourcc2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Chunks",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Chunk 1 · v_fourcc1",
+      "description": "1 field"
+     },
+     {
+      "label": "Chunk 2 · v_fourcc2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "otherChunks"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "tiff-groups",
+   "controller": "s.stdio.tiff@6.0/baseline#editor",
+   "value": {
+    "schema": "s",
+    "ifds": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Images",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Image 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Image 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "ifds"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "epw-groups",
+   "controller": "s.stdio.epw@energyplus/*#editor",
+   "value": {
+    "schema": "s",
+    "records": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Days",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Day 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Day 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Day 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "records"
+     ],
+     "chunk": 24
+    }
+   }
+  },
+  {
+   "id": "idml-groups",
+   "controller": "s.stdio.idml@8.0/*#editor",
+   "value": {
+    "schema": "s",
+    "parts": [
+     {
+      "path": "v_path1"
+     },
+     {
+      "path": "v_path2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Parts",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Part 1 · v_path1",
+      "description": "1 field"
+     },
+     {
+      "label": "Part 2 · v_path2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "parts"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-drawing-groups",
+   "controller": "s.stdio.semio@v1/drawing#editor",
+   "value": {
+    "schema": "s",
+    "layers": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "styles": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Layers",
+      "description": "2"
+     },
+     {
+      "label": "Styles",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Layer 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Layer 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Style 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Style 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "layers"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "styles"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-flow-groups",
+   "controller": "s.stdio.semio@v1/flow#editor",
+   "value": {
+    "schema": "s",
+    "nodes": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "edges": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Nodes",
+      "description": "2"
+     },
+     {
+      "label": "Edges",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Node 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Node 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Edge 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Edge 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "nodes"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "edges"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-animation-groups",
+   "controller": "s.stdio.semio@v1/animation#editor",
+   "value": {
+    "schema": "s",
+    "timelines": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Timelines",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Timeline 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Timeline 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "timelines"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-video-groups",
+   "controller": "s.stdio.semio@v1/video#editor",
+   "value": {
+    "schema": "s",
+    "streams": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Streams",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Stream 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Stream 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "streams"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-model-groups",
+   "controller": "s.stdio.semio@v1/model#editor",
+   "value": {
+    "schema": "s",
+    "spatial": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "elements": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "relations": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Spatial structure",
+      "description": "2"
+     },
+     {
+      "label": "Elements",
+      "description": "2"
+     },
+     {
+      "label": "Relations",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Node 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Node 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Element 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Element 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Relation 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Relation 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "spatial"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "elements"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "relations"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-table-groups",
+   "controller": "s.stdio.semio@v1/table#editor",
+   "value": {
+    "schema": "s",
+    "columns": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "rows": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Columns",
+      "description": "2"
+     },
+     {
+      "label": "Rows",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Column 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Column 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Row 1–2",
+      "description": "2"
+     }
+    ],
+    "1.0": [
+     {
+      "label": "Row 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Row 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "columns"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "rows"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "semio-cad-groups",
+   "controller": "s.stdio.semio@v1/cad#editor",
+   "value": {
+    "schema": "s",
+    "layers": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "blocks": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "entities": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Layers",
+      "description": "2"
+     },
+     {
+      "label": "Blocks",
+      "description": "2"
+     },
+     {
+      "label": "Entities",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Layer 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Layer 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Block 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Block 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Entity 1–2",
+      "description": "2"
+     }
+    ],
+    "2.0": [
+     {
+      "label": "Entity 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Entity 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "layers"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "blocks"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "entities"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "semio-document-groups",
+   "controller": "s.stdio.semio@v1/document#editor",
+   "value": {
+    "schema": "s",
+    "blocks": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "styles": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "images": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Blocks",
+      "description": "2"
+     },
+     {
+      "label": "Styles",
+      "description": "2"
+     },
+     {
+      "label": "Images",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Block 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Block 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Style 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Style 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Image 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Image 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "blocks"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "styles"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "images"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-presentation-groups",
+   "controller": "s.stdio.semio@v1/presentation#editor",
+   "value": {
+    "schema": "s",
+    "slides": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "layouts": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "masters": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Slides",
+      "description": "2"
+     },
+     {
+      "label": "Layouts",
+      "description": "2"
+     },
+     {
+      "label": "Masters",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Slide 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Slide 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Layout 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Layout 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Master 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Master 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "slides"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "layouts"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "masters"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-audio-groups",
+   "controller": "s.stdio.semio@v1/audio#editor",
+   "value": {
+    "schema": "s",
+    "channels": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "tags": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Channels",
+      "description": "2"
+     },
+     {
+      "label": "Tags",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Channel 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Channel 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Tag 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Tag 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "channels"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "tags"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-value-groups",
+   "controller": "s.stdio.semio@v1/value#editor",
+   "value": {
+    "schema": "s",
+    "nodes": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Nodes",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Node 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Node 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Node 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "nodes"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "semio-text-groups",
+   "controller": "s.stdio.semio@v1/text#editor",
+   "value": {
+    "schema": "s",
+    "runs": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Runs",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Run 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Run 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Run 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "runs"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "semio-mesh-groups",
+   "controller": "s.stdio.semio@v1/mesh#editor",
+   "value": {
+    "schema": "s",
+    "meshes": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "materials": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "textures": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Meshes",
+      "description": "2"
+     },
+     {
+      "label": "Materials",
+      "description": "2"
+     },
+     {
+      "label": "Textures",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Mesh 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Mesh 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Material 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Material 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Texture 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Texture 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "meshes"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "materials"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "textures"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-graph-groups",
+   "controller": "s.stdio.semio@v1/graph#editor",
+   "value": {
+    "schema": "s",
+    "nodes": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "edges": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Nodes",
+      "description": "2"
+     },
+     {
+      "label": "Edges",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Node 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Node 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Edge 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Edge 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "nodes"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "edges"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-image-groups",
+   "controller": "s.stdio.semio@v1/image#editor",
+   "value": {
+    "schema": "s",
+    "frames": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "metadata": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Frames",
+      "description": "2"
+     },
+     {
+      "label": "Metadata",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Frame 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Frame 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Entry 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Entry 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "frames"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "metadata"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "semio-brep-groups",
+   "controller": "s.stdio.semio@v1/brep#editor",
+   "value": {
+    "schema": "s",
+    "solids": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "shells": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "faces": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "edges": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "vertices": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Solids",
+      "description": "2"
+     },
+     {
+      "label": "Shells",
+      "description": "2"
+     },
+     {
+      "label": "Faces",
+      "description": "2"
+     },
+     {
+      "label": "Edges",
+      "description": "2"
+     },
+     {
+      "label": "Vertices",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Solid 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Solid 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Shell 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Shell 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Face 1–2",
+      "description": "2"
+     }
+    ],
+    "2.0": [
+     {
+      "label": "Face 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Face 2",
+      "description": "1 field"
+     }
+    ],
+    "3": [
+     {
+      "label": "Edge 1–2",
+      "description": "2"
+     }
+    ],
+    "3.0": [
+     {
+      "label": "Edge 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Edge 2",
+      "description": "1 field"
+     }
+    ],
+    "4": [
+     {
+      "label": "Vertex 1–2",
+      "description": "2"
+     }
+    ],
+    "4.0": [
+     {
+      "label": "Vertex 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Vertex 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "solids"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "shells"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "faces"
+     ],
+     "chunk": 100
+    },
+    "3": {
+     "path": [
+      "edges"
+     ],
+     "chunk": 100
+    },
+    "4": {
+     "path": [
+      "vertices"
+     ],
+     "chunk": 100
+    }
+   }
+  },
+  {
+   "id": "semio-kit-groups",
+   "controller": "s.stdio.semio@v1/kit#editor",
+   "value": {
+    "schema": "s",
+    "types": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "designs": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "objects": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "models": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ],
+    "representations": [
+     {
+      "x": 1
+     },
+     {
+      "x": 2
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Types",
+      "description": "2"
+     },
+     {
+      "label": "Designs",
+      "description": "2"
+     },
+     {
+      "label": "Objects",
+      "description": "2"
+     },
+     {
+      "label": "Models",
+      "description": "2"
+     },
+     {
+      "label": "Representations",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Type 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Type 2",
+      "description": "1 field"
+     }
+    ],
+    "1": [
+     {
+      "label": "Design 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Design 2",
+      "description": "1 field"
+     }
+    ],
+    "2": [
+     {
+      "label": "Object 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Object 2",
+      "description": "1 field"
+     }
+    ],
+    "3": [
+     {
+      "label": "Model 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Model 2",
+      "description": "1 field"
+     }
+    ],
+    "4": [
+     {
+      "label": "Representation 1",
+      "description": "1 field"
+     },
+     {
+      "label": "Representation 2",
+      "description": "1 field"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "types"
+     ],
+     "chunk": 0
+    },
+    "1": {
+     "path": [
+      "designs"
+     ],
+     "chunk": 0
+    },
+    "2": {
+     "path": [
+      "objects"
+     ],
+     "chunk": 0
+    },
+    "3": {
+     "path": [
+      "models"
+     ],
+     "chunk": 0
+    },
+    "4": {
+     "path": [
+      "representations"
+     ],
+     "chunk": 0
+    }
+   }
+  },
+  {
+   "id": "step-groups",
+   "controller": "s.stdio.step@ap214/base#editor",
+   "value": {
+    "schema": "s",
+    "entities": [
+     {
+      "name": "v_name1",
+      "id": "v_id1"
+     },
+     {
+      "name": "v_name2",
+      "id": "v_id2"
+     }
+    ]
+   },
+   "expect": {
+    "": [
+     {
+      "label": "Entities",
+      "description": "2"
+     }
+    ],
+    "0": [
+     {
+      "label": "Entity 1–2",
+      "description": "2"
+     }
+    ],
+    "0.0": [
+     {
+      "label": "Entity 1 · v_name1 v_id1",
+      "description": "2 fields"
+     },
+     {
+      "label": "Entity 2 · v_name2 v_id2",
+      "description": "2 fields"
+     }
+    ]
+   },
+   "oracleCounts": {
+    "0": {
+     "path": [
+      "entities"
+     ],
+     "chunk": 200
+    }
+   }
+  }
+ ]
+}

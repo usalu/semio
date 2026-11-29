@@ -450,6 +450,7 @@ dependencies = [
 name = "semio-framework-3d-brep-boolean"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-brep-boolean-certified",
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
@@ -461,6 +462,19 @@ dependencies = [
  "semio-framework-3d-brep-validation",
  "semio-framework-3d-brep-vector",
  "semio-framework-job",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-boolean-certified"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
  "semio-framework-value",
 ]
 
@@ -505,6 +519,7 @@ dependencies = [
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-shape-value",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-sweep",
  "semio-framework-3d-brep-tessellation",
@@ -546,6 +561,7 @@ dependencies = [
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-kernel-contract",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-tolerance",
@@ -567,6 +583,7 @@ dependencies = [
  "semio-framework-3d-brep-mesh-io",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-solid-topology",
  "semio-framework-3d-brep-solid-transaction",
  "semio-framework-3d-brep-spline-construction",
@@ -644,6 +661,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-solid-boundaries"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-solid-topology"
 version = "0.1.0"
 dependencies = [
@@ -651,6 +681,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-vector",
@@ -665,6 +696,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-solid-topology",
  "semio-framework-3d-brep-spline-construction",
  "semio-framework-3d-brep-surface",

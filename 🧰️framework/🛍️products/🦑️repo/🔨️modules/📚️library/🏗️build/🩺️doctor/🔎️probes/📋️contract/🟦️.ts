@@ -2,7 +2,7 @@ import type {DoctorAreaV1,DoctorFactsV1,DoctorPolicyV1} from "../../🟦️.ts";
 import type {DoctorPortsV1} from "../../🔌️ports/🟦️.ts";
 
 /** 🧩️ The sections of the facts a probe may fill. */
-export type DoctorSectionsV1=Partial<Pick<DoctorFactsV1,"host"|"storage"|"tools"|"leases"|"capacity"|"sessions"|"typecheck"|"graph"|"dependencies"|"caches"|"processes">>;
+export type DoctorSectionsV1=Partial<Pick<DoctorFactsV1,"host"|"storage"|"tools"|"leases"|"capacity"|"sessions"|"typecheck"|"replica"|"graph"|"dependencies"|"caches"|"processes">>;
 /** 🎛️ What a probe knows besides the ports: the policy, the processes earlier probes found holding or waiting, where the library sources live and when it must stop. */
 export type DoctorProbeContextV1=Readonly<{policy:DoctorPolicyV1;known:ReadonlySet<number>;libraryRoot:string;deadlineMs:number;requested?:ReadonlySet<DoctorAreaV1>}>;
 /** 📥️ What a probe returns: facts, or the reason there is nothing to read here. */

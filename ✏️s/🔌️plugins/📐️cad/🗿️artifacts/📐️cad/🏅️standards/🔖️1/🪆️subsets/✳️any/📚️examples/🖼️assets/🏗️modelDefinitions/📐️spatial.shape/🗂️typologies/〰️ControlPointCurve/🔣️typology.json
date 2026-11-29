@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.curve.control-point-curve",
   "version": "1.0.0",
-  "label": "Control Point Curve",
-  "description": "Typology produced by curve.control-point-curve.",
+  "label": {
+    "native": { "en": "Control Point Curve", "de": "Kontrollpunktkurve" },
+    "reuse": { "en": "Control Point Curve", "de": "Kontrollpunktkurve" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by curve.control-point-curve.", "de": "Typologie, die von curve.control-point-curve erzeugt wird." },
+    "reuse": { "en": "Typology produced by curve.control-point-curve.", "de": "Typologie, die von curve.control-point-curve erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["curve.controlPointCurve"],
   "primitiveKinds": ["curve"]

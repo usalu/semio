@@ -23,7 +23,7 @@ use crate::editor_interaction::{
     energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_HVAC, ENERGY_GRANULARITY_LOAD,
     ENERGY_GRANULARITY_MATERIAL, ENERGY_GRANULARITY_SHADING, ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_THERMOSTAT, ENERGY_GRANULARITY_ZONE, ENERGY_MODEL_INTERACTION_DOMAIN,
 };
-use crate::editor_commands::{energy_model_action, surface_class_id, ui_label, ENERGY_MODEL_EDITOR_CONTROLLER_ID};
+use crate::editor_commands::{surface_class_id, ui_label, ENERGY_MODEL_EDITOR_CONTROLLER_ID};
 use crate::model::{Construction, Fenestration, GasMaterial, GlazingMaterial, Material, ShadingSurface, Space, Surface, Zone};
 use crate::snapshot::state::EnergyRowsView;
 use crate::snapshot::EnergyModelSnapshot;
@@ -31,10 +31,9 @@ use semio_plugin::plugin_app_close_prelude::Buildable;
 use semio_plugin::plugin_app_close_prelude::BuiltNode;
 use semio_plugin::plugin_app_close_prelude::HasBase;
 use semio_ui_contract::Label as UiLabel;
-use semio_plugin::activation_target;
+use semio_plugin::row_target;
 use semio_plugin::tree_item_desc;
 use semio_plugin::tree_window_indexed_item;
-use semio_plugin::ActionId;
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -162,11 +161,12 @@ pub fn site_description(model: &EnergyRowsView<'_>) -> String {
 /// 📍️ The site has no `EntityId`, so it cannot be a domain target. Its row instead dispatches the
 /// framework's own CLEARING pick — `merge: replace` with an EMPTY target list, which the framework
 /// documents as "clears selection while hover remains" — and the inspector's no-selection body is
-/// exactly where the site's editable form lives. So clicking "Site" opens the site form.
-fn clear_selection_action() -> UiAssemblyResult<(ActionId, Option<UiValue>)> {
+/// exactly where the site's editable form lives. So clicking "Site" opens the site form. The row is a plain
+/// entity row whose target only selects, never mutates.
+fn site_row_target() -> UiAssemblyResult<semio_plugin::RowTarget> {
     let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(Vec::new()));
     let args = ui_value_map([("domainId", ui_value_text(ENERGY_MODEL_INTERACTION_DOMAIN)?), ("merge", ui_value_text("replace")?), ("method", ui_value_text("pick")?), ("targets", ui_value_text(targets)?)])?;
-    energy_model_action(INTERACTION_SELECT_ACTION_ID, Some(args))
+    row_target(ENERGY_MODEL_EDITOR_CONTROLLER_ID, Some(args), Some(INTERACTION_SELECT_ACTION_ID))
 }
 
 /// ➖️ How a row reports the framework-owned selection/hover it belongs to. `PanelTreeBuilder::selected`
@@ -247,7 +247,7 @@ fn section_label(noun: &str, count: usize) -> UiAssemblyResult<UiLabel> {
 fn site_row(model: &EnergyRowsView<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let row_id = format!("{TREE_NAMESPACE}.site.row");
     let item = ui::tree_item(UiLabel(UiText::clipped(site_label(locale)))).icon(ui_text("globe")?).description(UiText::clipped(&site_description(model))).dimmed(false).default_open(false);
-    let item = item.try_id(&row_id).map_err(|_| capacity_error("energy artifact site row id admission failed"))?.target(activation_target(clear_selection_action()?)?);
+    let item = item.try_id(&row_id).map_err(|_| capacity_error("energy artifact site row id admission failed"))?.target(site_row_target()?);
     item.try_build().map_err(|_| capacity_error("energy artifact site row assembly failed"))
 }
 

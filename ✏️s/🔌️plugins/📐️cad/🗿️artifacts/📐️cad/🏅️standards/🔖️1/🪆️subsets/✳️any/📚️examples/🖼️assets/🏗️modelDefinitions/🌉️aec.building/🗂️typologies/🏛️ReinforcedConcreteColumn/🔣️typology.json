@@ -2,7 +2,10 @@
   "schema": "spatial.typology",
   "id": "structure.structure.reinforcedconcretecolumn",
   "version": "1.0.0",
-  "label": "Reinforced Concrete Column",
+  "label": {
+    "native": { "en": "Reinforced Concrete Column", "de": "Stahlbetonstütze" },
+    "reuse": { "en": "Reinforced Concrete Column", "de": "Stahlbetonstütze" }
+  },
   "actions": ["structure.structure.constructReinforcedConcreteColumnFrom2PointsAndHeight", "structure.structure.constructReinforcedConcreteColumnFromCurveAndHeight", "structure.structure.constructReinforcedConcreteColumnFromSurface"],
   "interactions": ["structure.structure.constructReinforcedConcreteColumn"],
   "primitiveKinds": ["curve"]

@@ -44,7 +44,10 @@ def state(case):
 def eta(case):
     rules=policy["eta"];done=case.get("done");total=case.get("total")
     if done is not None and total and done<=total and done/total>=rules["minimumFraction"] and case["phaseElapsedMs"]>0:
-        return {"seconds":half(case["phaseElapsedMs"]/done*(total-done)/1000),"source":"progress","overdue":False}
+        seconds=half(case["phaseElapsedMs"]/done*(total-done)/1000)
+        known=sorted(case["historyMs"][-rules["maximumSamples"]:])
+        if len(known)<rules["minimumSamples"] or case["elapsedMs"]+seconds*1000<=statistics.median(known)*rules["overdueFactor"]:
+            return {"seconds":seconds,"source":"progress","overdue":False}
     rows=sorted(case["historyMs"][-rules["maximumSamples"]:])
     if len(rows)<rules["minimumSamples"]:return None
     middle=statistics.median(rows)

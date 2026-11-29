@@ -399,6 +399,16 @@ def energy_clip_sources():
     return [path for path in clip_sources() if CASES["rule_b"]["scope"] in path.parts]
 
 
+def level_of_detail_uses(source):
+    """🧊 Where a clip names a level of detail: a ``lod``/``profile`` keyword on a staffage call (``callee(keyword)``) or an imported or called level helper. The render profile alone picks the level, never a clip."""
+    rule, tree, found = CASES["level_of_detail"], ast.parse(source), set()
+    staffage = set(CASES["rule_a"]["staffage_calls"])
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and call_name(node) in staffage:
+            found |= {f"{call_name(node)}({keyword.arg})" for keyword in node.keywords if keyword.arg in rule["keywords"]}
+    return sorted(found | (ast_names(source) & set(rule["names"])))
+
+
 class StaffageOnlyTest(unittest.TestCase):
     def test_mirror_calls_are_found_the_way_the_fixture_says(self):
         for source, expected in CASES["cast_rules"]["mirror_call_sources"].items():
@@ -437,6 +447,16 @@ class StaffageOnlyTest(unittest.TestCase):
         for path in clip_sources():
             with self.subTest(path=clip_key(path)):
                 self.assertEqual(composed_cast_ids(path.read_text(encoding="utf-8")), [])
+
+    def test_level_of_detail_uses_are_found_the_way_the_fixture_says(self):
+        for source, expected in CASES["level_of_detail"]["sources"].items():
+            with self.subTest(source=source):
+                self.assertEqual(level_of_detail_uses(source), expected)
+
+    def test_no_clip_names_a_level_of_detail(self):
+        for path in clip_sources():
+            with self.subTest(path=clip_key(path)):
+                self.assertEqual(level_of_detail_uses(path.read_text(encoding="utf-8")), [])
 
     def test_literal_units_are_found_the_way_the_fixture_says(self):
         for source, expected in CASES["cast_rules"]["unit_sources"].items():

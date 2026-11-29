@@ -47,13 +47,14 @@ export function percentileV1(values:readonly number[],basisPoints:number):number
  return sorted[low]!+(sorted[Math.min(low+1,sorted.length-1)]!-sorted[low]!)*(rank-low);
 }
 
-/** 🍰 The peak, in megabytes, a slice load of this host was measured to need, never above `ceilingMegabytes` (what the gate can ever grant a slice on this machine) and 0 while nothing is measured or the store cannot be read: a stored history never makes the host unable to start. For a `scope` that has at least `estimates.minimumSamples` runs it is the {@link HOST_SLICE_QUANTILE_BASIS_POINTS_V1} quantile of its newest `estimates.maximumSamples` recorded peaks; a scope with fewer runs reads the host-wide class (decayed quantile of the store). */
+/** 🍰 The peak, in megabytes, a slice load of this host was measured to need, never above `ceilingMegabytes` (what the gate can ever grant a slice on this machine) and 0 while nothing is measured or the store cannot be read: a stored history never makes the host unable to start. A load cut off at the ceiling (its recorded peak is the ceiling, bounded by `recordHostSlicePeakV1`) only proves that a plan can need all of it, not what a generation holds: such samples are left out while at least `estimates.minimumSamples` complete ones remain, so two cut loads among sixteen no longer pin the booking of every later generation at the ceiling (7536 MB booked for plans that held 3.1 to 4.9 GB; the plan grows in place when a generation really needs more). For a `scope` that has at least `estimates.minimumSamples` runs it is the {@link HOST_SLICE_QUANTILE_BASIS_POINTS_V1} quantile of its newest `estimates.maximumSamples` recorded peaks; a scope with fewer runs reads the host-wide class (decayed quantile of the store). */
 export function learnedHostSlicePeakV1(environment:NodeJS.ProcessEnv,ceilingMegabytes:number,now:()=>number=Date.now,scope?:string):number{
  try{
   const store=readHostEstimateStoreV1(hostCapacityDirectoryV1(environment));
   if(scope!==undefined){
    const lineage=hostSliceLineageV1(scope),recent=(store.classes[lineage[lineage.length-1]!]?.samples??[]).filter(sample=>sample.peakMegabytes!==undefined).sort((left,right)=>right.atMs-left.atMs).slice(0,BUILD_HOST_CAPACITY_POLICY_V1.estimates.maximumSamples);
-   if(recent.length>=BUILD_HOST_CAPACITY_POLICY_V1.estimates.minimumSamples)return Math.max(0,Math.min(Math.ceil(percentileV1(recent.map(sample=>sample.peakMegabytes!),HOST_SLICE_QUANTILE_BASIS_POINTS_V1)),ceilingMegabytes));
+   const complete=recent.filter(sample=>sample.peakMegabytes!<ceilingMegabytes),basis=complete.length>=BUILD_HOST_CAPACITY_POLICY_V1.estimates.minimumSamples?complete:recent;
+   if(recent.length>=BUILD_HOST_CAPACITY_POLICY_V1.estimates.minimumSamples)return Math.max(0,Math.min(Math.ceil(percentileV1(basis.map(sample=>sample.peakMegabytes!),HOST_SLICE_QUANTILE_BASIS_POINTS_V1)),ceilingMegabytes));
    return learnedHostSlicePeakV1(environment,ceilingMegabytes,now);
   }
   const bound=hostClassBoundV1(BUILD_HOST_CAPACITY_POLICY_V1,store,hostSliceLineageV1(),now());

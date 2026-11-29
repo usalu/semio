@@ -95,3 +95,38 @@ pub fn governing_shear(effects: &[DesignEffects]) -> &DesignEffects {
 pub fn governing_lateral(effects: &[DesignEffects]) -> &DesignEffects {
     effects.iter().max_by(|a, b| a.w_pa.total_cmp(&b.w_pa)).unwrap_or(&effects[0])
 }
+
+
+/// 🧱️ Compression reductions and their eccentricities at the top, middle and bottom of one wall.
+pub struct CompressionStations {
+    pub phi: [f64; 3],
+    pub phi2: f64,
+    pub e_slab: f64,
+    pub e_theta: f64,
+    pub e_top: f64,
+    pub e_bottom: f64,
+    pub e_init: f64,
+    pub e_hm: f64,
+    pub e_k: f64,
+    pub e_mk: f64,
+}
+
+/// 📏️ Evaluate the compression stations used by both the wall assessment and the scene.
+pub fn compression_stations(annex: AnnexChoice, wall: &MasonryWall, lc: &WallLoadCase, ge: &DesignEffects) -> CompressionStations {
+    let t = wall.thickness_m;
+    let e_slab = eccentricity_from_slab_bearing_m(wall);
+    let e_theta = eccentricity_from_slab_rotation_m(annex, wall, lc, ge.n_top.max(ge.n_mid));
+    let phi2 = phi_2_slab_span(annex, lc.slab_span_m);
+    let e_top = (wall.eccentricity_top_m + e_slab + e_theta).abs();
+    let e_bot = wall.eccentricity_bottom_m.abs();
+    let h_ef = h_ef_m(wall);
+    let e_init = h_ef / normative_limit(&["eccentricity", "initial-divisor"]);
+    let e_hm = ge.w_pa * wall.height_m.powi(2) / 8.0 * effective_length_m(wall) / ge.n_mid.max(1.0);
+    let e_m = 0.5 * (e_top + e_bot) + e_init + e_hm;
+    let e_k = creep_eccentricity_m(wall, e_m);
+    let e_mk = (e_m + e_k).abs().max(normative_limit(&["eccentricity", "min-ratio"]) * t);
+    let phi_top = phi_i(e_top + e_init, t) * phi2;
+    let phi_bot = phi_i(e_bot + e_init, t) * phi2;
+    let phi_mid = phi_m(slenderness(wall), e_mk, t, k_e(annex));
+    CompressionStations { phi: [phi_top, phi_mid, phi_bot], phi2, e_slab, e_theta, e_top, e_bottom: e_bot, e_init, e_hm, e_k, e_mk }
+}

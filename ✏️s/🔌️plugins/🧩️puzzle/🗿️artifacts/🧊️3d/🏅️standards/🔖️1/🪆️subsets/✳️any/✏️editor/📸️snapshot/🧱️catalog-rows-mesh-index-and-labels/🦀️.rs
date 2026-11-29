@@ -105,11 +105,10 @@ pub fn puzzle3d_flag_value_argument(action: &str) -> Option<&'static str> {
 
 /// 🙈️ A set-verb's definition: the explicit `{entity, ids}` a row names (or, left empty, the live selection) and the REQUIRED
 /// boolean `flag` it sets — a missing value is refused, never defaulted.
-pub fn puzzle3d_flag_value_action(id: &str, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> ActionDefinition {
-    ActionDefinition::bounded_catalog(id, label, ActionKind::Mutation)
-        .category("hand")
+pub fn puzzle3d_flag_value_command(id: &str, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> CommandDefinition {
+    CommandDefinition::bounded_catalog(id, label, "document", ActionKind::Mutation)
         .with_args([ActionArgDef::text("entity", LocalizedLabel::native("Entity", "Entität")), ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs")), ActionArgDef::toggle(flag, value).required()])
-        .in_palette(false)
+        .with_in_palette(false)
 }
 
 /// 🗂️ One document catalog's `objectKind id → meshUrl` rows, indexed in a single pass over the

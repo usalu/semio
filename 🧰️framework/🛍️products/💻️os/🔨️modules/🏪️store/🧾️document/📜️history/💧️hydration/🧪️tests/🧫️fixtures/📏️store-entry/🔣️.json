@@ -24,5 +24,6 @@
   ],
   "allocatedBytes": 0,
   "releasedBytes": 0,
+  "stepsAfterRejection": 3,
   "maximumCloseTurns": 1024
 }

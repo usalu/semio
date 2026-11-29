@@ -12,5 +12,16 @@
     { "json": { "InsertDeck": { "index": 3, "span": 1.5 }, "InsertTaper": { "ratio": 0.25 } } },
     { "json": "InsertDeck" },
     { "json": [] }
+  ],
+  "taggedRows": [
+    { "json": { "mutation": "insertDeck", "index": 3, "span": 1.5 }, "group": 0 },
+    { "json": { "ratio": 0.25, "mutation": "insertTaper" }, "group": 1 }
+  ],
+  "taggedRefusals": [
+    { "mutation": "unknown" },
+    { "mutation": false },
+    { "ratio": 0.25 },
+    { "mutation": "insertTaper", "ratio": false },
+    { "InsertTaper": { "ratio": 0.25 } }
   ]
 }

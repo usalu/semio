@@ -85,10 +85,15 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     const body = el?.closest('[data-slot="window-body"]');
     if (!el || !body) return;
     const previous = el.style.paddingBlockStart;
+    const previousEnd = el.style.paddingBlockEnd;
     const apply = () => {
-      const edgeless = el.closest('[data-window-content-layout="edgeless"]') || el.querySelector(':scope > [data-window-content-layout="edgeless"]:only-child');
-      const bottom = windowTopOverlays(body).reduce((value, overlay) => Math.max(value, overlay.getBoundingClientRect().bottom), -Infinity);
-      el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(bottom - el.getBoundingClientRect().top))}px`;
+      const owner = el.closest<HTMLElement>("[data-window-content-layout]");
+      const edgeless = owner ? owner.dataset.windowContentLayout === "edgeless" : !!el.querySelector(':scope > [data-window-content-layout="edgeless"]:only-child');
+      const bottom = windowTopOverlays(body).reduce((value, overlay) => Math.max(value, overlay.getBoundingClientRect().bottom), body.getBoundingClientRect().top);
+      const viewport = el.getBoundingClientRect();
+      el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(bottom - viewport.top))}px`;
+      const end = Math.max(0, Math.ceil(viewport.bottom - body.getBoundingClientRect().bottom));
+      el.style.paddingBlockEnd = !edgeless && end > 0 ? `${end}px` : previousEnd;
     };
     const resize = new ResizeObserver(apply);
     const observe = () => {
@@ -101,7 +106,7 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     const mutations = new MutationObserver(observe);
     mutations.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-window-content-layout"] });
     observe();
-    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; };
+    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; };
   }, []);
 }
 

@@ -3,4 +3,4 @@
 pub const COMPONENT_PROTOCOL_SEMIO: &str = include_str!("📡️.protocol.semio");
 pub const COMPONENT_PROTOCOL_PATH: &str = concat!(module_path!(), "::📡️.protocol.semio");
 
-semio_os_kernel::diff_binary!(semio_s_artifact_block_5d_diff::Block5dDiff);
+semio_os_kernel::diff_binary!(crate::Block5dDiff);

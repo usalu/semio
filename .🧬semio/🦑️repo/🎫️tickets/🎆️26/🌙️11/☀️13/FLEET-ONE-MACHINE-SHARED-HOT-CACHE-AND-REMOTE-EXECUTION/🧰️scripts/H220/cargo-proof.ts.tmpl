@@ -1,0 +1,35 @@
+// H220 proof: the staged cargo-call worker path end to end on one worker: staged worker + staged policy + the real overlay builder + the real `repo cargo` child. The scheduler plumbing is not part of it.
+import {expect,test} from "bun:test";
+import {createHash} from "node:crypto";
+import {spawn} from "node:child_process";
+import {existsSync,readFileSync,readdirSync} from "node:fs";
+import {dirname,join,relative} from "node:path";
+import {createCheckoutTestsV1} from "../👷️worker/🟦️.ts";
+
+const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
+const CRATE="🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust",NAME="semio-framework-io-base64",WORDS=["check","-p",NAME,"--lib"];
+const sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+const walk=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?(["target","node_modules"].includes(entry.name)?[]:walk(join(directory,entry.name))):entry.name.endsWith(".rs")||entry.name==="Cargo.toml"?[relative(checkout,join(directory,entry.name)).split("\\").join("/")]:[]);
+
+test("the staged cargo-call worker runs repo cargo of one crate in its overlay and answers with the exit status and the tail",async()=>{
+ const files=walk(join(checkout,CRATE)),manifest=CRATE+"/Cargo.toml",bytesOf=new Map<string,Uint8Array>();
+ const entries=files.map(path=>{const data=new Uint8Array(readFileSync(join(checkout,path))),digest=sha(data);bytesOf.set(digest,data);return {path,op:"write" as const,base:digest,after:digest};});
+ const digestOf=(file:string)=>{try{return sha(readFileSync(join(checkout,file)));}catch{return undefined;}};
+ const environment=Object.fromEntries(Object.entries(process.env).filter(([name,value])=>value!==undefined&&!["SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_CAPABILITIES","SEMIO_SCRIPT_POLICY","SEMIO_PROCESS_OWNER_CONTEXT"].includes(name))) as Record<string,string>;
+ const worker=createCheckoutTestsV1({root:checkout,replica:{origin:"proof",cut:async()=>({}),ready:async()=>({ready:true,detail:"ready"}),digest:digestOf},repo:process.env.SEMIO_REPO_BINARY??"repo",environment,waitMilliseconds:0});
+ const request=new TextEncoder().encode(JSON.stringify({version:1,nonce:"a".repeat(32),file:manifest,fileSha256:digestOf(manifest),cut:{},language:"en",budgetSeconds:1800,needs:{conditions:["cargo-orchestration-headroom"]},overlay:{entries,gate:{kind:"cargo-call",paths:[manifest],arguments:WORDS}}}));
+ const begun=await worker.begin(request,new AbortController().signal,async path=>bytesOf.get(path.split("/").pop()!)!);
+ console.log("begin:",begun.kind,begun.kind==="run"?JSON.stringify({argv:begun.argv,cwd:begun.cwd,answered:begun.answer!==undefined}):JSON.stringify(begun));
+ expect(begun.kind).toBe("run");
+ if(begun.kind!=="run")return;
+ if(begun.answer!==undefined){console.log("worker answered without running: "+new TextDecoder().decode(begun.answer.stdout).slice(0,400));expect(begun.answer.exitCode).toBe(0);throw Error("unmet: this worker has no headroom for the cargo tests");}
+ const started=Date.now(),result=await new Promise<{code:number;out:Uint8Array;err:Uint8Array}>(finish=>{
+  const child=spawn(begun.argv[0]!,begun.argv.slice(1),{cwd:begun.cwd,env:begun.env,stdio:["ignore","pipe","pipe"]}),out:Buffer[]=[],err:Buffer[]=[];
+  child.stdout.on("data",chunk=>out.push(chunk));child.stderr.on("data",chunk=>err.push(chunk));
+  child.on("close",code=>finish({code:code??-1,out:Buffer.concat(out),err:Buffer.concat(err)}));
+ });
+ const wrapped=await begun.finish({exitCode:result.code,stdout:result.out,stderr:result.err}),document=JSON.parse(new TextDecoder().decode(wrapped.stdout));
+ console.log("ran:",JSON.stringify({exit:result.code,seconds:(Date.now()-started)/1000,kind:document.result.kind,tail:document.result.tail.slice(-700)}));
+ expect(document.result.kind).toBe("cargo-call");
+ expect(result.code).toBe(0);
+},3600000);

@@ -13,6 +13,7 @@ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schem
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionId;
 use semio_plugin::ActionKind;
 use semio_plugin::Buildable;
@@ -34,6 +35,11 @@ use semio_plugin::WindowLayout;
 use semio_plugin::WindowOptions;
 pub use semio_s_artifact_stdio_pdf_page_editor_base::*;
 use serde_json::{json, Value};
+
+fn paper_page_index(snapshot: &PdfSnapshot, id: &str) -> Option<usize> {
+    id.strip_prefix('p')?.strip_suffix(":paper")?.parse::<usize>().ok()
+        .filter(|page| *page < snapshot.pages.len())
+}
 
 #[path = "🪟️windows/🦀️.rs"]
 mod windows;

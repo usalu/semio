@@ -245,6 +245,22 @@ async fn loft_two_rectangles_is_ruled() {
     assert!((vol - 12.0).abs() < 1e-1, "expected ~12, got {vol}");
 }
 
+/// ⏱️ A tapering loft (4x4 square at z=0 to an offset 2x2 square at z=3) has nonplanar-parametrised side patches: its volume is the prismatoid closed form `h/6 (A0 + A1 + 4 Am) = 28` and must come out within a fixed time budget.
+#[semio_framework_async_macros::async_test]
+async fn loft_of_unequal_squares_measures_its_prismatoid_volume_within_a_time_budget() {
+    let square = |side: f64, offset: f64, z: f64| [Pnt3::new(offset, offset, z), Pnt3::new(offset + side, offset, z), Pnt3::new(offset + side, offset + side, z), Pnt3::new(offset, offset + side, z)];
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let bottom = make_planar_face_from_points(&mut body, &square(4.0, 0.0, 0.0), &mut rec).unwrap();
+    let top = make_planar_face_from_points(&mut body, &square(2.0, 1.0, 3.0), &mut rec).unwrap();
+    let solid = loft_profiles(&mut body, &[bottom, top], false, &mut rec).unwrap();
+    let started = std::time::Instant::now();
+    let volume = solid_volume(&body, solid, 1e-6).unwrap();
+    let elapsed = started.elapsed();
+    assert!((volume - 28.0).abs() < 1e-6 * 28.0, "expected 28, got {volume}");
+    assert!(elapsed < std::time::Duration::from_secs(5), "volume of a lofted solid took {elapsed:?}");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn sweep_circle_along_line_is_a_cylinder() {
     let mut body = Body::new();

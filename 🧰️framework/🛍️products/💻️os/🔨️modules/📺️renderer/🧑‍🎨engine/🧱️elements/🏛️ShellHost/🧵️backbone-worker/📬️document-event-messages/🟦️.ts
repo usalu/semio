@@ -55,6 +55,7 @@ export function routeLocalDocumentObserverV1({ localDocumentOwnersRef, openDocum
   const owner = localDocumentOwnersRef.current.get(message.clientInstanceId);
   if (owner === undefined) return false;
   if (message.event.kind === "status") owner.status?.(message.event.persisted && message.event.pendingMutations === 0 && message.event.writeFailure === undefined);
+  else if (message.event.kind === "documentArchiveAbsent") owner.absent?.();
   else if (message.event.kind === "documentArchiveReplaced" || message.event.kind === "documentArchiveHeld") owner.archive?.(message.event.archive);
   const runtimeKey = message.scope === undefined ? message.documentId : scopeRuntimeKey(message);
   const attached = runtimeKey === null ? undefined : openDocumentSessionsRef.current.get(runtimeKey);

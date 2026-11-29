@@ -344,7 +344,7 @@ pub struct Out {
     pub tracks: Vec<ParameterTrack>,
     pub legends: Vec<Legend>,
     owners: Vec<Ownership>,
-    points: Vec<Vec3>,
+    bounds: Option<Aabb>,
     scope: Scope,
     owner: Option<EntityRef>,
 }
@@ -392,7 +392,7 @@ impl Out {
         if !self.wants(&entity.entity.id) {
             return;
         }
-        self.points.extend_from_slice(points);
+        self.include(points);
         self.entities.push(entity);
     }
 
@@ -401,7 +401,7 @@ impl Out {
         if !self.wants(&spec.id) {
             return;
         }
-        self.points.extend_from_slice(points);
+        self.include(points);
         self.entities.push(spec.build());
     }
 
@@ -417,7 +417,7 @@ impl Out {
 
     pub fn annotate(&mut self, annotation: Annotation, anchor: &Vec3) {
         if self.link(OwnedKind::Annotation, annotation.id()) {
-            self.points.push(anchor.clone());
+            self.include(std::slice::from_ref(anchor));
             self.annotations.push(annotation);
         }
     }
@@ -428,9 +428,12 @@ impl Out {
         }
     }
 
+    fn include(&mut self, points: &[Vec3]) {
+        self.bounds = Aabb::of_points(self.bounds.iter().flat_map(|bounds| [&bounds.min, &bounds.max]).chain(points));
+    }
+
     pub fn into_fragment(self) -> Fragment {
-        let bounds = Aabb::of_points(&self.points);
-        Fragment { entities: self.entities, annotations: self.annotations, legends: self.legends, layers: Vec::new(), tracks: self.tracks, owners: self.owners, bounds }
+        Fragment { entities: self.entities, annotations: self.annotations, legends: self.legends, layers: Vec::new(), tracks: self.tracks, owners: self.owners, bounds: self.bounds }
     }
 }
 

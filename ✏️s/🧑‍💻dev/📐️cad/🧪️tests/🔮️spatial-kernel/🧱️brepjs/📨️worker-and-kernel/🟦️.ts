@@ -77,10 +77,17 @@ class BrepjsWorkerClient {
       try {
         this.worker = new Worker(new URL("../🟦️.ts", import.meta.url), { type: "module" });
         this.worker.onmessage = (event: MessageEvent<BrepjsWorkerResponse>) => this.onWorkerMessage(event.data);
+        this.worker.onerror = (event: ErrorEvent) => this.failPending(new Error(`brepjs worker failed: ${event.message}`));
+        this.worker.onmessageerror = () => this.failPending(new Error("brepjs worker message could not be deserialized"));
       } catch {
         this.worker = null;
       }
     }
+  }
+
+  private failPending(error: Error): void {
+    for (const entry of this.pending.values()) entry.reject(error);
+    this.pending.clear();
   }
 
   private onWorkerMessage(msg: BrepjsWorkerResponse): void {

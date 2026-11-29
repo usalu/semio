@@ -44,11 +44,24 @@ async fn delete_layer_inverse_law() {
     assert_mutation_inverse_law(&base, &mutation).await;
 }
 
+/// 🗣️ The copy carries the name suffix its mutation names, so a German copy reads "Kopie" and an English one "copy".
+#[test]
+fn duplicate_layer_names_the_copy_with_its_own_suffix() {
+    let base = base_document();
+    let layer_id = semio_s_artifact_draw_drawing_model::layer_id(&base.layers[0]).clone();
+    let source_name = semio_s_artifact_draw_drawing_model::layer_base(&base.layers[0]).name.to_string_owner();
+    for suffix in [" copy", " Kopie"] {
+        let payload = semio_s_artifact_draw_drawing_structure::duplicate_layer::mutation::DuplicateLayer { layer_id: layer_id.clone(), identities: vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:layer_id.clone(),target:"duplicate-target".into()}].into(), name_suffix: suffix.into() };
+        let duplicate = semio_s_artifact_draw_drawing_model::clone_drawing_layer_node(&base.layers[0], &payload.name_suffix.to_string_owner(), &payload.identities).expect("clone");
+        assert_eq!(semio_s_artifact_draw_drawing_model::layer_base(&duplicate).name.to_string_owner(), format!("{source_name}{suffix}"));
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn duplicate_layer_inverse_law() {
     let base = base_document();
     let layer_id = semio_s_artifact_draw_drawing_model::layer_id(&base.layers[0]).clone();
-    let mutation: DrawingMutation = duplicate_layer(layer_id.clone(),vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:layer_id.clone(),target:"duplicate-target".into()}].into());
+    let mutation: DrawingMutation = duplicate_layer(layer_id.clone(),vec![semio_s_artifact_draw_drawing_model::identity::DrawingIdentityAssignment{source:layer_id.clone(),target:"duplicate-target".into()}].into()," copy".into());
     assert_mutation_inverse_law(&base, &mutation).await;
 }
 

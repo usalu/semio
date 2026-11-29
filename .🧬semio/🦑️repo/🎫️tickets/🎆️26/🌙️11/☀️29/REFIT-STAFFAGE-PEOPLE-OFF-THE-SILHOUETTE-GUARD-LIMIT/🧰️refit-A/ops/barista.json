@@ -1,0 +1,19 @@
+[
+  {"op": "loft", "scale": "50", "solid": "buttock-l", "like": "jeans-seat", "z": {"plan": 1.45}},
+  {"op": "loft", "scale": "50", "solid": "buttock-r", "like": "jeans-seat", "z": {"plan": 1.45}},
+  {"op": "loft", "scale": "50", "solid": "top"},
+  {"op": "loft", "scale": "50", "solid": "jeans-seat", "z": {"plan": 1.44}},
+  {"op": "loft", "scale": "50", "solid": "sleeve-l"},
+  {"op": "loft", "scale": "50", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "50", "solid": "top-neckline", "id": "top-collar", "like": "top", "dz": 0.0005},
+  {"op": "loft", "scale": "100", "solid": "sock-l", "like": "shank-l"},
+  {"op": "loft", "scale": "100", "solid": "sock-r", "like": "shank-r"},
+  {"op": "loft", "scale": "100", "solid": "top"},
+  {"op": "loft", "scale": "100", "solid": "neck"},
+  {"op": "loft", "scale": "100", "solid": "head"},
+  {"op": "loft", "scale": "100", "solid": "face", "like": "head"},
+  {"op": "loft", "scale": "100", "solid": "nose", "like": "head"},
+  {"op": "loft", "scale": "100", "solid": "hair"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "The top with its sleeves and collar band, the seat of the jeans and the buttocks are drawn as the lofts of their body solids, one definition for the three views.", "de": "Das Oberteil mit Ärmeln und Kragenband, der Sitz der Jeans und das Gesäß sind als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Head, face, nose, hair, neck, top and socks are drawn as the lofts of their body solids, one definition for the three views.", "de": "Kopf, Gesicht, Nase, Haar, Hals, Oberteil und Socken sind als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten."}
+]

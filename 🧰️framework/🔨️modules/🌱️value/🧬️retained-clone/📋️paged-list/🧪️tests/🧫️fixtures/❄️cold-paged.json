@@ -1,0 +1,5 @@
+{
+  "law": "A small paged list of cold elements retires in one item: the quote is the page allocation plus every element's own quote and the release returns exactly the quote; a list above the element scan ceiling refuses.",
+  "elements": ["alpha", "beta", "gamma"],
+  "oversizedCount": 100000
+}

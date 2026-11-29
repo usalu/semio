@@ -11,7 +11,7 @@ import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs"
 import {GRAPH_MEMORY_POLICY_V1} from "../../../🧠️memory/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
-const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},MiB=1048576;
+const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number;holdMilliseconds:number},MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 const facts={treeMegabytes:0,limitMegabytes:6553,ceilingMegabytes:9830,availableMegabytes:6000,reserveMegabytes:2048,pressure:"normal" as string|undefined,settled:true};
 
@@ -35,19 +35,19 @@ test("the verdict table: under the limit continues, over it is settled first, th
 });
 
 test("the limits are the schema's: 2048 MB reserve, 60 % ceiling",()=>{
- expect(guard).toEqual({reserveMegabytes:2048,ceilingBasisPoints:6000,settleWaitMilliseconds:5000});
+ expect(guard).toEqual({reserveMegabytes:2048,ceilingBasisPoints:6000,settleWaitMilliseconds:5000,holdMilliseconds:300000});
 });
 
-type Fake={emit:(event:string,value:unknown)=>void;sent:unknown[]};
-const harness=(options:{observed:()=>number|Promise<number>;onGuard?:()=>void;availableMegabytes?:number;pressure?:()=>string|undefined;answer?:(worker:Fake,set:(megabytes:number)=>void)=>void;wait?:number}) => {
+type Fake={emit:(event:string,value:unknown)=>void;sent:unknown[];suspended:number;resumed:number};
+const harness=(options:{observed:()=>number|Promise<number>;onGuard?:()=>void;availableMegabytes?:number|(()=>number);hold?:number;pressure?:()=>string|undefined;answer?:(worker:Fake,set:(megabytes:number)=>void)=>void;wait?:number}) => {
  const workers:Fake[]=[],lines:string[]=[],state={terminated:0};
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:0},graceMilliseconds:50,sampleMilliseconds:10,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:options.wait??guard.settleWaitMilliseconds},report:(line:string)=>{lines.push(line);},hostPressure:options.pressure??(()=>"normal"),
-  headroom:()=>({limitBytes:Infinity,currentBytes:0,...options.availableMegabytes===undefined?{}:{availableBytes:options.availableMegabytes*MiB}}),
+  planGuard:{...guard,settleWaitMilliseconds:options.wait??guard.settleWaitMilliseconds,holdMilliseconds:options.hold??0},report:(line:string)=>{lines.push(line);},hostPressure:options.pressure??(()=>"normal"),
+  headroom:()=>({limitBytes:Infinity,currentBytes:0,...options.availableMegabytes===undefined?{}:{availableBytes:(typeof options.availableMegabytes==="function"?options.availableMegabytes():options.availableMegabytes)*MiB}}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
   observe:async()=>options.observed(),
   pressure:options.onGuard===undefined?undefined:()=>({sample:()=>{options.onGuard!();return {tripped:false};}}),
-  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={},sent:unknown[]=[],fake:Fake={emit:(event,value)=>listeners[event]?.(value),sent};workers.push(fake);return{pid:4242,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{sent.push(message);if(message.type==="settle")queueMicrotask(()=>options.answer?.(fake,()=>undefined));},terminate:async()=>{state.terminated++;return 0;}};}});
+  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={},sent:unknown[]=[],fake:Fake={emit:(event,value)=>listeners[event]?.(value),sent,suspended:0,resumed:0};workers.push(fake);return{pid:4242,suspend:()=>{fake.suspended++;},resume:()=>{fake.resumed++;},on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{sent.push(message);if(message.type==="settle")queueMicrotask(()=>options.answer?.(fake,()=>undefined));},terminate:async()=>{state.terminated++;return 0;}};}});
  const started=async()=>{for(let tries=0;workers.length===0&&tries<200;tries++)await wait(10);return workers[0]!;};
  return{pool,workers,lines,state,started};
 };
@@ -160,4 +160,32 @@ test("the pool names the declared plan limit to every worker it starts, so the w
  const limit=Math.min(elasticity.maximumMegabytes,Math.floor(16384*elasticity.hostCapBasisPoints/10000));
  await run(limit);await run(Infinity);
  expect(environments.map(environment=>environment[name])).toEqual([String(limit),undefined]);expect(limit).toBe(6553);
+});
+
+test("a settled tree over the limit on a short host is paused, not restarted, and continues where it stopped once the memory is back",async()=>{
+ let available=1500;
+ const{pool,lines,started}=harness({observed:()=>7000,availableMegabytes:()=>available,hold:60000,answer:worker=>worker.emit("message",{type:"settled"})}),run=pool.run({root:"/tmp/plan-guard"}),worker=await started();
+ worker.emit("message",{type:"stage",stage:"result"});
+ for(let tries=0;worker.suspended===0&&tries<200;tries++)await wait(10);
+ expect(worker.suspended).toBe(1);expect(worker.resumed).toBe(0);
+ available=6000;
+ for(let tries=0;worker.resumed===0&&tries<200;tries++)await wait(10);
+ expect(worker.resumed).toBe(1);expect(worker.suspended).toBe(1);
+ worker.emit("message",{type:"done",graph:{ok:true}});expect(await run).toEqual({graph:{ok:true}});await pool.close();
+ expect(pool.stats().overBudget).toBe(0);
+ expect(lines.filter(line=>/is paused, not restarted|wird angehalten, nicht neu gestartet/u.test(line))).toHaveLength(2);
+ expect(lines.filter(line=>/continues where it stopped after|setzt nach/u.test(line))).toHaveLength(2);
+});
+
+test("a pause that outlasts its bound ends the worker as before, resumed first so it can be stopped",async()=>{
+ const{pool,started}=harness({observed:()=>7000,availableMegabytes:1500,hold:150,answer:worker=>worker.emit("message",{type:"settled"})}),run=pool.run({root:"/tmp/plan-guard"}).then(()=>undefined,error=>error),worker=await started();
+ worker.emit("message",{type:"stage",stage:"result"});
+ const error:any=await run;await pool.close();
+ expect(error?.code).toBe("plan-memory");expect(error.reason).toBe("memory");expect(worker.suspended).toBe(1);expect(worker.resumed).toBeGreaterThanOrEqual(1);
+});
+
+test("the pause counts once per worker: after it was spent no second pause starts",async()=>{
+ const{pool,started}=harness({observed:()=>7000,availableMegabytes:1500,hold:100,answer:worker=>worker.emit("message",{type:"settled"})}),run=pool.run({root:"/tmp/plan-guard"}).then(()=>undefined,error=>error),worker=await started();
+ const error:any=await run;await pool.close();
+ expect(error?.code).toBe("plan-memory");expect(worker.suspended).toBe(1);
 });

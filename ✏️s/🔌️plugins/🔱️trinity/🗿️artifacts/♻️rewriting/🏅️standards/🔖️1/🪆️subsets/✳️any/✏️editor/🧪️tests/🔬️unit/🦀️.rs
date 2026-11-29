@@ -378,7 +378,7 @@ async fn graph_scenes_have_lod_json() {
 #[semio_framework_async_macros::async_test]
 async fn app_definition_declares_reorganize_and_history_actions() {
     let definition = create_rewriting_app();
-    let action_ids: Vec<&str> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| action.id.as_str()).collect();
+    let action_ids: Vec<&str> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| action.id.as_str()).chain(definition.commands.iter().map(|command| command.id.as_str())).collect();
     assert!(action_ids.contains(&"undo"));
     assert!(action_ids.contains(&"reorganize"));
 }
@@ -395,7 +395,8 @@ async fn app_definition_declares_reorganize_and_history_actions() {
 async fn app_definition_declares_set_active_example_unscoped_for_every_window_kind() {
     let definition = create_rewriting_app();
     let scoped = definition.window_kinds.iter().filter(|window| window.actions.iter().any(|action| action.id == "setActiveExample")).count();
-    assert!(definition.actions.iter().any(|action| action.id == "setActiveExample"), "setActiveExample must sit on the app roster so every window kind can dispatch it");
+    assert!(definition.commands.iter().any(|command| command.id == "setActiveExample"), "setActiveExample is a whole-artifact command, so every window kind can dispatch it");
+    assert!(!definition.actions.iter().any(|action| action.id == "setActiveExample"), "setActiveExample must not also be an action");
     assert_eq!(scoped, 0, "scoping setActiveExample to one window kind would take it off the app roster and strand the panes that do not own it");
 }
 
@@ -466,7 +467,7 @@ async fn trinity_rewriting_labels_translate_panels_in_german() {
     let parameters_json = render(&mut app, TRINITY_REWRITING_PLAY_BODY_PARAMETERS, &view).await;
     assert!(parameters_json.contains("\"Parameter\""));
     let definition = create_rewriting_app();
-    let reset_rule = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == "resetRule").expect("resetRule action");
+    let reset_rule = definition.commands.iter().find(|command| command.id == "resetRule").expect("resetRule command");
     assert_eq!(reset_rule.label.resolve(Terminology::Native, Locale::De), "Regel zurücksetzen");
 }
 
@@ -734,7 +735,7 @@ async fn the_node_graph_gesture_verb_is_kept_off_the_rail_and_the_transform_grou
     let definition = create_rewriting_app();
     let edit = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == "nodeGraphEdit").expect("declared");
     assert!(!edit.in_palette, "nodeGraphEdit is a canvas gesture, never a rail row");
-    let patch = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == "patchNodes").expect("declared");
+    let patch = definition.commands.iter().find(|command| command.id == "patchNodes").expect("declared");
     assert!(patch.args.iter().any(|arg| arg.id == "nodeIds" && !arg.required), "nodeIds is optional: empty means the selection");
     let mut app = new_app().await;
     let request = ContextMenuRequest {

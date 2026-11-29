@@ -304,7 +304,7 @@ pub fn live_view(app: &CadFixtureApp) -> CadPlayView {
 }
 
 /// 🏛️ `pane`'s model as the mounted app's child store holds it now.
-pub async fn pane_model(app: &CadFixtureApp, pane: CadPaneId) -> semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot {
+pub async fn pane_model(app: &VcsArtifactApp<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>, pane: CadPaneId) -> semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot {
     use store::{snapshot::ArtifactPack, SpaceMember, ReferenceSpaceMember};
     let parent = app.snapshot().expect("CAD parent snapshot");
     let child = semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(&parent, pane).unwrap_or_else(|| panic!("{pane:?} pane composes a model child"));
@@ -313,7 +313,7 @@ pub async fn pane_model(app: &CadFixtureApp, pane: CadPaneId) -> semio_s_artifac
 }
 
 /// 🧱️ `pane`'s objects as the mounted app's child store holds them now.
-pub async fn pane_objects(app: &CadFixtureApp, pane: CadPaneId) -> Vec<CadObject> {
+pub async fn pane_objects(app: &VcsArtifactApp<EditorApp<CadPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>, pane: CadPaneId) -> Vec<CadObject> {
     objects_from_model_snapshot(&pane_model(app, pane).await)
 }
 

@@ -56,7 +56,9 @@
     "--violations": { "type": "integer", "minimum": 0, "maximum": 100000 },
     "--weight": { "type": "integer", "minimum": 1, "maximum": 16 },
     "--depth": { "type": "integer", "minimum": 0, "maximum": 1000000 },
-    "--peak-mb": { "type": "integer", "minimum": 1, "maximum": 1048576 }
+    "--peak-mb": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+    "--what": { "type": "list", "closed": true },
+    "--wait": { "type": "integer", "minimum": 1, "maximum": 1800 }
   },
   "environment": {
     "test_level": {
@@ -209,6 +211,14 @@
     { "operation": "leases", "subcommand": "status", "kind": "query", "bind": { "--json": true } },
     { "operation": "capacity", "subcommand": "status", "kind": "query", "bind": { "--json": true } },
     { "operation": "fleet", "subcommand": "status", "kind": "query", "bind": { "--json": true } },
+    {
+      "operation": "fleet",
+      "subcommand": "collect",
+      "kind": "maintain",
+      "flags": ["--all", "--dry-run", "--json", "--no-wait", "--wait", "--what"],
+      "bind": { "--json": true },
+      "positional": [{ "name": "worker", "optional": true, "pattern": "^[a-z][a-z0-9-]{0,63}$", "description": { "en": "Worker (origin id, for example g1-m07) to ask to clean up after itself; leave empty together with all=true to ask every worker. The worker's own role runs its own collectors for the classes in what and answers with the bytes freed per class; dry_run only reports.", "de": "Worker (Origin-Id, zum Beispiel g1-m07), der gebeten wird, hinter sich aufzuräumen; leer lassen zusammen mit all=true, um jeden Worker zu bitten. Die eigene Rolle des Workers führt ihre eigenen Sammler für die Klassen in what aus und antwortet mit den je Klasse freigegebenen Bytes; dry_run meldet nur." } }]
+    },
     { "operation": "cache", "subcommand": "status", "kind": "query", "bind": { "--json": true } },
     { "operation": "cache", "subcommand": "verify", "kind": "query", "bind": { "--json": true } },
     { "operation": "remote-cache", "subcommand": "status", "kind": "query", "flags": [] },

@@ -10,8 +10,12 @@ import{inferRunV1,type OwnerHooksV1}from"../../🤝️prefetch/🟦️.ts";
 const text=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8"),MAC={hostMegabytes:16384,environment:{}},WORKER=GRAPH_FARM_POLICY_V1.workerMegabytes;
 const request=(count:number)=>({generation:1,dirty:Array.from({length:count},(_,at)=>`p${at}`),roots:Object.fromEntries(Array.from({length:count},(_,at)=>[`p${at}`,`r${at}`])),structural:false,implementation:"a".repeat(64)});
 
-test("the farm of a plan is bounded by the share of the host its process tree may hold: a 16 GB Mac gets 4 workers beside a 1.3 GB plan, a serving machine and a disabled limit have none, a full process none",()=>{
- expect(planFarmWorkersV1({...MAC,workerMegabytes:WORKER,residentMegabytes:1300})).toBe(4);
+test("the farm of a plan is bounded by the share of the host its process tree may hold: every host below the serving size gets as many workers as fit in the tree share beside the plan (a 16 GB Mac 3 beside a 1.3 GB plan, whole worker budgets, never one more), a serving machine and a disabled limit have no limit, a full process none",()=>{
+ for(const[host,resident]of[[8192,1300],[16384,1300],[16384,2800],[20000,1300],[23999,3500]]){
+  const workers=planFarmWorkersV1({hostMegabytes:host,environment:{},workerMegabytes:WORKER,residentMegabytes:resident}),share=host*PLAN_STAGE_POLICY_V1.treeShare;
+  expect(workers).toBe(Math.floor((share-resident)/WORKER));expect(resident+workers*WORKER).toBeLessThanOrEqual(share);expect(resident+(workers+1)*WORKER).toBeGreaterThan(share);
+ }
+ expect(planFarmWorkersV1({...MAC,workerMegabytes:WORKER,residentMegabytes:1300})).toBe(3);
  expect(planFarmWorkersV1({...MAC,workerMegabytes:WORKER,residentMegabytes:9000})).toBe(0);
  expect(planFarmWorkersV1({hostMegabytes:32768,environment:{},workerMegabytes:WORKER,residentMegabytes:1300})).toBe(Infinity);
  expect(planFarmWorkersV1({hostMegabytes:16384,environment:{[PLAN_STAGE_POLICY_V1.limitEnvironment]:PLAN_STAGE_POLICY_V1.off},workerMegabytes:WORKER,residentMegabytes:1300})).toBe(Infinity);
@@ -51,7 +55,7 @@ test("the batches run as the plan stage inference, the farm is sized by the plan
  expect(part).toContain("await stages.run(()=>observationV1.captureObservedSourceInputsV1(async()=>{\n    stages.mark(\"inference\");");
  expect(PLAN_STAGE_POLICY_V1.stages[0]).toBe("inference");
  const nodes=text("../../📥️inference/📦️project-nodes/🟨️.mjs");
- expect(nodes).toContain("maximumWorkers:planFarmWorkersV1({workerMegabytes:GRAPH_FARM_POLICY_V1.workerMegabytes})");
+ expect(nodes).toContain("maximumWorkers:farmPlan.workers,availableMegabytes:farmPlan.availableMegabytes,liveMegabytes:farmPlan.liveMegabytes,fundedNow:farmPlan.fundedNow");
  expect(nodes).toContain("if(options?.skipOwner?.(job.name)===true){finished++;continue;}");const order=(jobs:string[],rank?:(name:string)=>number)=>orderOwnerJobsV1(jobs.map(name=>({name})),{alone:new Set(["z"]),slow:new Set(["s"]),...(rank?{rank}:{})}).map(job=>job.name);expect(order(["z","s","b","a"])).toEqual(["b","a","s","z"]);expect(order(["z","s","b","a"],name=>name==="a"?0:1)).toEqual(["a","b","s","z"]);
  expect(part).toContain("hooks.done?.(name)");expect(part).toContain("skipOwner:hooks.skip");expect(part).toContain("ownerRank:hooks.rank");
  const host=text("../../🕰️host/🟦️.ts");

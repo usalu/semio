@@ -159,6 +159,19 @@ describe("Disabled row action focus", () => {
   });
 });
 
+describe("Row action toggle state", () => {
+  it("announces a toggle action's state as aria-pressed and leaves a plain action without it", () => {
+    const sections = (pressed: boolean | undefined) => [{ id: "rows", label: "Rows", actions: [{ icon: <span aria-hidden="true" />, text: "Enabled", pressed, onClick: vi.fn() }], items: [] }];
+    const view = render(<Tree sections={sections(undefined)} />);
+    const state = () => view.container.querySelector<HTMLButtonElement>("[data-slot=action]")!.getAttribute("aria-pressed");
+    expect(state()).toBeNull();
+    view.rerender(<Tree sections={sections(true)} />);
+    expect(state()).toBe("true");
+    view.rerender(<Tree sections={sections(false)} />);
+    expect(state()).toBe("false");
+  });
+});
+
 describe("Row action identity", () => {
   it("keeps an action's element and the focus on it when it becomes refused with a reason, and when it can run again", () => {
     const onClick = vi.fn();
@@ -1060,5 +1073,16 @@ describe("the first palette drag from a row surface", () => {
     fireEvent.pointerMove(window, { clientX: 60, clientY: 40 });
     fireEvent.pointerUp(window, { clientX: 60, clientY: 40 });
     expect(begin).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Tree activatable row naming", () => {
+  it("names a described action row by its label and exposes the description through aria-describedby", () => {
+    const view = render(<Tree sections={[{ id: "cmd", label: "Commands", defaultOpen: true, items: [{ id: "cmd.add", label: "Add Step…", description: "Adds a process step at the given position.", onClick: () => {} }] }]} />);
+    const button = view.getByRole("button", { name: "Add Step…" });
+    const describedBy = button.getAttribute("aria-describedby")!;
+    expect(button.textContent).toBe("Add Step…");
+    expect(view.container.querySelector(`[id="${describedBy}"]`)!.textContent).toBe("Adds a process step at the given position.");
+    expect(button.getAttribute("aria-label")).toBeNull();
   });
 });

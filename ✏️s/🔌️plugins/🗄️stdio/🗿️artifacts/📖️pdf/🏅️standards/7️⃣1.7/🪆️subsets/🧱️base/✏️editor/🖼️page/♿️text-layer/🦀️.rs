@@ -9,6 +9,14 @@ use super::*;
 pub const TEXT_LAYER_WINDOW_KIND_ID: &str = "pdf.text-layer";
 pub const TEXT_LAYER_BODY_KEY: &str = "pdf.text-layer";
 
+/// 🎯️ Refreshes the local object hover on the text layer.
+pub fn object_hover_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+    (verb == semio_plugin::InteractionVerb::Hover && domains == [OBJECT_DOMAIN]).then(|| semio_plugin::kernel::UiDirtyScope::Partial {
+        window_bodies: vec![TEXT_LAYER_BODY_KEY.into()], panel_bodies: Vec::new(),
+        utilities: false, tools: false, engagements: false, measures: false, labels: false,
+    })
+}
+
 /// 🪟 Document facts and keyboard-selectable objects in page order.
 pub fn text_layer_window_definition() -> WindowKindDefinition {
     WindowKindDefinition {
@@ -84,21 +92,28 @@ fn text_layer_rows(snapshot: &PdfSnapshot, locale: Locale) -> Vec<(String, Strin
 }
 
 /// ♿️ The accessible text layer window body.
-pub fn render_text_layer(snapshot: &PdfSnapshot, controller_id: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+pub fn render_text_layer(snapshot: &PdfSnapshot, controller_id: &str, hovered: Option<&str>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let error = |code: &'static str| PluginAssemblyError::new(code, "pdf text layer admission failed");
     let mut column = ui::column().try_id("pdf-text-layer").map_err(|_| error("pdf.text-layer.root-id"))?;
     for (id, line, target) in text_layer_rows(snapshot, locale) {
         let label = ui::Label(UiText::clipped(&line));
         let row_id = format!("pdf-text-layer-{id}");
         let node = if let Some(target) = target {
+            let highlighted = hovered == Some(target.as_str());
             let targets = json!([{ "granularity": "object", "id": target }]).to_string();
             let mut arguments = UiMapBuilder::try_new().ok_or_else(|| error("pdf.text-layer.selection"))?;
             for (key, value) in [("domainId", OBJECT_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")] {
                 arguments.try_insert(key.to_owned(), UiValue::Text(UiText::clipped(value))).map_err(|_| error("pdf.text-layer.selection"))?;
             }
-            ui::button(label).try_id(row_id).map_err(|_| error("pdf.text-layer.line-id"))?
+            let mut hover = UiMapBuilder::try_new().ok_or_else(|| error("pdf.text-layer.hover"))?;
+            for (key, value) in [("domainId", OBJECT_DOMAIN), ("channel", "pointer"), ("targets", targets.as_str())] {
+                hover.try_insert(key.to_owned(), UiValue::Text(UiText::clipped(value))).map_err(|_| error("pdf.text-layer.hover"))?;
+            }
+            ui::button(label).highlighted(highlighted).try_id(row_id).map_err(|_| error("pdf.text-layer.line-id"))?
                 .try_on_with(ui::Trigger::Activate, inspector_action(controller_id, semio_plugin::INTERACTION_SELECT_ACTION_ID)?, UiValue::Map(arguments.finish()))
-                .map_err(|_| error("pdf.text-layer.selection"))?.try_build()
+                .map_err(|_| error("pdf.text-layer.selection"))?
+                .try_on_with(ui::Trigger::HoverPreview, inspector_action(controller_id, semio_plugin::INTERACTION_HOVER_ACTION_ID)?, UiValue::Map(hover.finish()))
+                .map_err(|_| error("pdf.text-layer.hover"))?.try_build()
         } else {
             ui::text(label).try_id(row_id).map_err(|_| error("pdf.text-layer.line-id"))?.try_build()
         }.map_err(|_| error("pdf.text-layer.line"))?;

@@ -81,6 +81,17 @@
   transition-duration: 0.001ms !important;
 }
 
+.staffage-results-tools {
+  flex: 0 1 auto;
+  max-block-size: 55%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.staffage-results-tools > * {
+  flex-shrink: 0;
+}
+
 /* 🗂️ Reserve the height of the desktop card grid as its off-screen cells skip layout. */
 .staffage-app [data-page="all"] [data-preview-asset] {
   content-visibility: auto;
@@ -138,4 +149,247 @@
 
 .staffage-app[data-staffage-phone] [data-viewer] [data-stage] {
   block-size: clamp(11rem, 45dvh, 27rem);
+}
+
+.staffage-app [data-playground-shortcuts] > summary {
+  cursor: pointer;
+  padding: var(--spacing-single) var(--spacing-double);
+  font-size: 0.8125rem;
+}
+
+.staffage-app [data-timeline-scroll] {
+  min-block-size: 0;
+  max-block-size: min(32dvh, 18rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.staffage-app [data-timeline-ruler] {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--base);
+}
+
+[data-page="playground"] > [data-staffage-results] {
+  container-type: size;
+}
+
+.staffage-playground-workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(14rem, 26%, 22rem);
+  block-size: max(12rem, 72cqh);
+}
+
+.staffage-playground-workspace > *,
+.staffage-playground-picker {
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.staffage-app .staffage-playground-workspace [data-stage] {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.staffage-playground-workspace [data-stage="model"] {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+[data-stage] > [data-staffage-scroll] > [data-scroll-content] {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  min-block-size: 100%;
+  display: grid;
+  align-items: start;
+  isolation: isolate;
+}
+
+[data-stage="section"] > [data-staffage-scroll] > [data-scroll-content] {
+  align-items: end;
+}
+
+[data-stage][data-staffage-scroll-parent] {
+  --staffage-scroll-emphasis: currentColor;
+}
+
+.staffage-playground-picker > :not([role="region"]) {
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  [data-playground-pages] button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  .staffage-playground-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(10rem, 32dvh, 20rem) clamp(12rem, 37dvh, 20rem);
+    block-size: auto;
+  }
+
+  .staffage-playground-workspace:has([data-stage="model"]) {
+    grid-template-rows: clamp(16rem, 42dvh, 24rem) clamp(12rem, 37dvh, 20rem);
+  }
+}
+
+/* 📜️ Offer a visible native scrollbar for each pane, including before its first interaction. */
+[data-staffage-scroll] {
+  --staffage-scroll-track: var(--base);
+  --staffage-scroll-target: 16px;
+  --staffage-scroll-ink: var(--muted-foreground);
+  scrollbar-color: var(--staffage-scroll-ink) var(--staffage-scroll-track);
+  scrollbar-width: auto;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  [data-staffage-scroll] {
+    scrollbar-color: auto;
+  }
+
+  [data-staffage-scroll]::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  [data-staffage-scroll]::-webkit-scrollbar-track {
+    background: var(--staffage-scroll-track);
+  }
+
+  [data-staffage-scroll]::-webkit-scrollbar-thumb {
+    background: var(--staffage-scroll-ink);
+    border: 2px solid var(--staffage-scroll-track);
+  }
+}
+
+[data-staffage-scroll-parent]:has(> [data-scroll-overflow]:is(:focus-within, :active, [data-scroll-active])) {
+  outline: 2px solid var(--staffage-scroll-emphasis, var(--foreground));
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  [data-staffage-scroll-parent]:has(> [data-scroll-overflow] > [data-scroll-overlay]:hover) {
+    outline: 2px solid var(--staffage-scroll-emphasis, var(--muted-foreground));
+    outline-offset: -2px;
+  }
+}
+
+[data-staffage-scroll] > [data-scroll-overlay] {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--staffage-scroll-width);
+  height: 0;
+}
+
+[data-scroll-overlay]:has(> [aria-orientation="vertical"]) {
+  --staffage-scroll-inset-x: var(--staffage-scroll-target);
+}
+
+[data-scroll-overlay]:has(> [aria-orientation="horizontal"]) {
+  --staffage-scroll-inset-y: var(--staffage-scroll-target);
+}
+
+[data-scroll-overlay]:has(> [aria-orientation="vertical"]) + [data-scroll-content] {
+  padding-inline-end: var(--staffage-scroll-target);
+}
+
+.staffage-app [data-staffage-scroll] > [data-scroll-overlay] > input[role="scrollbar"] {
+  appearance: none;
+  position: absolute;
+  margin: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: none;
+  background: var(--staffage-scroll-track);
+  cursor: pointer;
+}
+
+.staffage-app [data-scroll-overlay] > input[aria-orientation="vertical"] {
+  --staffage-scroll-thumb-width: 12px;
+  --staffage-scroll-thumb-height: var(--staffage-scroll-thumb-y);
+  top: 0;
+  right: 0;
+  width: var(--staffage-scroll-target);
+  height: calc(var(--staffage-scroll-height) - var(--staffage-scroll-inset-y, 0px));
+  writing-mode: vertical-lr;
+  direction: ltr;
+}
+
+.staffage-app [data-scroll-overlay] > input[aria-orientation="horizontal"] {
+  --staffage-scroll-thumb-width: var(--staffage-scroll-thumb-x);
+  --staffage-scroll-thumb-height: 12px;
+  inset-block-start: calc(var(--staffage-scroll-height) - var(--staffage-scroll-target));
+  inset-inline-start: 0;
+  width: calc(var(--staffage-scroll-width) - var(--staffage-scroll-inset-x, 0px));
+  height: var(--staffage-scroll-target);
+}
+
+[data-scroll-overlay] > input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--staffage-scroll-thumb-width);
+  height: var(--staffage-scroll-thumb-height);
+  background: var(--staffage-scroll-ink);
+}
+
+[data-scroll-overlay] > input::-moz-range-thumb {
+  width: var(--staffage-scroll-thumb-width);
+  height: var(--staffage-scroll-thumb-height);
+  border: 0;
+  border-radius: 0;
+  background: var(--staffage-scroll-ink);
+}
+
+@media (pointer: coarse) {
+  [data-staffage-scroll] {
+    --staffage-scroll-target: 24px;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-staffage-scroll] {
+    --staffage-scroll-track: Canvas;
+    --staffage-scroll-ink: ButtonText;
+  }
+
+  [data-staffage-scroll-parent]:has(> [data-scroll-overflow]:is(:focus-within, :active, [data-scroll-active])) {
+    outline-color: Highlight;
+  }
+}
+
+.staffage-app [data-staffage-select] {
+  flex: 0 1 auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.staffage-app [data-staffage-select] > span {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.staffage-app [data-staffage-select] > select {
+  flex: 0 1 auto;
+  inline-size: auto;
+  max-inline-size: min(32ch, 100%);
+}
+
+.staffage-app [data-staffage-select] > select::picker(select) {
+  inline-size: max-content;
+  min-inline-size: anchor-size(width);
+  max-inline-size: min(44ch, calc(100dvw - 1rem));
+  max-block-size: min(50dvh, 22rem);
+  overflow-y: auto;
+}
+
+.staffage-app [data-staffage-select] option {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

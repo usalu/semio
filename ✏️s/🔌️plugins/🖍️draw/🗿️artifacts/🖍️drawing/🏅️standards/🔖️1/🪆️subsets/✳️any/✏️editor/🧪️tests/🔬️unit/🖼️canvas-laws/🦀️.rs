@@ -33,16 +33,26 @@ async fn default_document_exposes_artboard_dimensions_on_canvas() {
 async fn layers_panel_lists_default_layer() {
     let mut app = drawing_app().await;
     let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_LAYERS, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("retire semantic tree");
-    assert!(json.contains("drawing-play-layers.add.path"));
+    assert!(!json.contains("drawing-play-layers.add"), "the artifact panel holds no add rows: creation is the addLayer command and the catalogue drag");
     assert!(json.contains("Layer 1"));
+    assert!(json.contains("\"interactionDomain\":\"strokes\""), "the entity tree binds the strokes domain");
+    assert!(json.contains("application/x-semio-tree-row-reorder"), "layer rows are reorder sources");
 }
 
 #[semio_framework_async_macros::async_test]
-async fn catalogue_panel_lists_boolean_operations() {
+async fn catalogue_panel_lists_the_ten_draggable_layer_kinds_and_no_boolean_operation_rows() {
     let mut app = drawing_app().await;
-    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_CATALOGUE, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("retire semantic tree");
-    assert!(json.contains("drawing-play-catalogue.path"));
-    assert!(json.contains("Boolean union"));
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        let view_state = ViewModel { locale, ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+        let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, DRAWING_PLAY_BODY_CATALOGUE, &view_state, app.1.cx()).await.expect("retire semantic tree");
+        for kind in ["path", "shape:rect", "text", "group", "boolean", "shape:ellipse", "shape:line", "shape:polygon", "image", "trace"] {
+            assert!(json.contains(&format!("drawing-play-catalogue.{kind}")), "{kind} is a catalogue row");
+        }
+        assert_eq!(json.matches("application/x-semio-drawing-layer-kind").count(), 10, "each of the ten kinds is a draggable payload");
+        for absent in ["Boolean union", "Vereinigung", "combineBoolean"] {
+            assert!(!json.contains(absent), "{absent} is not a catalogue row: combining layers is the whole-artifact command");
+        }
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -206,7 +216,7 @@ async fn import_svg_requests_a_file_and_replaces_the_document_with_the_parsed_sv
 #[semio_framework_async_macros::async_test]
 async fn export_document_downloads_png_dxf_and_dwg_with_their_own_media_types() {
     let (mut app, meta) = inline_selection_app().await;
-    for (format, extension, media, magic) in [("png", ".png", "image/png", &b"\x89PNG\r\n\x1a\n"[..]), ("dxf", ".dxf", "image/vnd.dxf", &b"  0\nSECTION"[..]), ("dwg", ".dwg", "image/vnd.dwg", &b"AC10"[..])] {
+    for (format, extension, media, magic) in [("png", ".png", "image/png", &b"\x89PNG\r\n\x1a\n"[..]), ("dxf", ".dxf", "image/vnd.dxf", &b"0\nSECTION"[..]), ("dwg", ".dwg", "image/vnd.dwg", &b"AC10"[..])] {
         let payload = export_document::ExportDocument { format: format.into(), width: (format == "png").then_some(64), height: (format == "png").then_some(32), transparent: (format == "png").then_some(false) };
         let (result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(payload), &meta).await;
         assert!(result.mutations.is_empty(), "an export is not a document operation");

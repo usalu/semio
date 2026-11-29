@@ -23,6 +23,8 @@ include!("🗣️chrome-i18n-and-switch-order/🦀️.rs");
 
 include!("🪟️window-scope-laws/🦀️.rs");
 
+include!("⌨️keybinding-route-laws/🦀️.rs");
+
 include!("🛟️safe-area-and-incoming-layout/🦀️.rs");
 
 include!("🎯️focus-window-of-kind/🦀️.rs");

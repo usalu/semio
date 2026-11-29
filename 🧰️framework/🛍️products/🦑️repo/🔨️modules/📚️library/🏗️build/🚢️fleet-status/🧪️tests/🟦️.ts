@@ -9,7 +9,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
+import {readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -692,4 +692,32 @@ test("the command prints the summary by default and the detail, one origin or on
  await expect(run(["status","--section=nope"])).rejects.toThrow(/Unknown section nope[\s\S]*Unbekannter Abschnitt nope/u);
  await expect(run(["status","--origin=nope"])).rejects.toThrow(/Unknown origin nope[\s\S]*Unbekannter Origin nope/u);
  expect(fleetArgumentsV1(["status","--detail","--origin=g1-m01","--section=rates","--limit=3","--json"])).toEqual({json:true,limit:3,detail:true,origin:"g1-m01",section:"rates"});
+});
+
+test("backlog: a replica behind the declared bound is a finding with its busiest source, ticket tool output is named with size and rewrite count, and a quiet store reports nothing",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"fleet-backlog-")),now=1_700_000_100_000;
+ try{
+  const [{appendEventsV1},{writeAttestationV1},{WATCH_POLICY_V1}]=await Promise.all([import("../../../../🤝️shared-worktree/📒️journal/🟦️.ts"),import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts"),import("../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts")]);
+  const read=(environment:Record<string,string>)=>readFleetBacklogV1({root:"/w",environment,language:"en",now:()=>now,signal:new AbortController().signal});
+  expect(await read({SEMIO_FLEET_STORE_ROOT:join(base,"absent")})).toEqual({});
+  const put=(ms:number,sequence:number,path:string,bytes:number)=>({version:1 as const,hlc:`${String(ms).padStart(13,"0")}-${String(sequence).padStart(6,"0")}-s`,operation:"put" as const,path,sha256:"a".repeat(64),bytes,executable:false,base:null});
+  const log=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T/run1.txt",bound=WATCH_POLICY_V1.backlog.maximumBehindEvents;
+  await appendEventsV1(base,"s",[...Array.from({length:bound+100},(_,index)=>put(now-1000,index,`.git/objects/aa/${index}`,10)),put(now-500,bound+200,log,2_000_000),put(now-400,bound+201,log,3_000_000),put(now-300,bound+202,log,3_000_000)]);
+  const idle={passes:0,lastMs:null,dutyPercent:null},silent={publishMs:{p50:null,p95:null},applyMs:{p50:null,p95:null},samples:{publish:0,apply:0},tiers:{hot:idle,sweep:idle,file:idle,walk:idle,view:idle}};
+  await writeAttestationV1(base,{version:1,originId:"w",groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-w",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
+  const found=(await read({SEMIO_FLEET_STORE_ROOT:base})).backlog!;
+  expect(found.over).toHaveLength(1);
+  expect(found.over[0]).toMatchObject({origin:"w",bound,source:"vcs",share:100});
+  expect(found.over[0]!.events).toBeGreaterThan(bound);
+  expect(found.toolOutput).toEqual([{path:log,bytes:3_000_000,rewrites:3,hours:WATCH_POLICY_V1.toolOutput.lookbackHours}]);
+  const facts:FleetFactsV1={version:1,atMs:now,workspace:"/w",sources:[{id:"backlog",ok:true,milliseconds:1}],backlog:found};
+  expect(validateFleetFactsV1(facts)).toEqual([]);
+  for(const language of ["en","de"] as const){
+   const report=summarizeFleetV1(facts,language);
+   expect(validateFleetReportV1(report)).toEqual([]);
+   expect(report.findings.map(row=>row.id)).toEqual(["replica-backlog","ticket-tool-output"]);
+   expect(report.findings[0]!.text).toContain("vcs");
+   expect(report.findings[1]!.text).toContain(language==="en"?"2.9 MB, rewritten 3 times":"2.9 MB, 3 Mal");
+  }
+ }finally{rmSync(base,{recursive:true,force:true});}
 });

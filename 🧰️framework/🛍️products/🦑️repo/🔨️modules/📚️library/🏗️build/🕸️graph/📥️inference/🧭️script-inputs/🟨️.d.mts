@@ -58,7 +58,7 @@ export const closureTravelV1: Readonly<{ export(workspaceRoot: string, image: st
 
 /** 🫧️ Releases what one finished owner left in the shared script input cache. */
 export function closureEntriesWithLayersV1(): number;
-export function releaseOwnerStateV1(scripts: ScriptInputsValueV1, options?: { shrink?: boolean; now?: boolean; gate?: { grantBytes(): number | undefined; footprintBytes(): number } }): void;
+export function releaseOwnerStateV1(scripts: ScriptInputsValueV1, options?: { shrink?: boolean; now?: boolean; gate?: { grantBytes(): number | undefined; admissionBytes(): number } }): void;
 /** 📈️ Whether a look releases the shared cache: the managed memory grew `lookReleaseGrowthBytes` beyond its lowest reading, or the host is short. */
 export function lookReleaseDueV1(lowestBytes: number, managedBytes: number, options?: { shrink?: boolean; limits?: { lookReleaseGrowthBytes: number } }): boolean;
 /** 🪤️ Runs a take look in which no closure entry is derived: a missing or stale entry ends it with `BUILD_TAKE_MISS`. */
@@ -67,7 +67,7 @@ export function firstMovedRowOfEntryV1(entry: Readonly<{rows?: readonly unknown[
 export function closureFailureWhyV1(error: unknown, key: string): string;
 export const importRefusalsV1: Readonly<{get(id: string): Readonly<{kind: string; path: string; fact: unknown}> | null | undefined; has(id: string): boolean; set(id: string, row: Readonly<{kind: string; path: string; fact: unknown}> | null): boolean; delete(id: string): boolean; clear(): void; stats(): Readonly<{entries: number}>}>;
 export function rememberImportRefusalV1(id: string, bundle: Readonly<{rows?: readonly unknown[]}>): void;
-export function releaseAfterTakeLookV1(scripts: ScriptInputsValueV1 | undefined, options?: { shrink?: boolean; gate?: { grantBytes(): number | undefined; footprintBytes(): number } }): void;
+export function releaseAfterTakeLookV1(scripts: ScriptInputsValueV1 | undefined, options?: { shrink?: boolean; gate?: { grantBytes(): number | undefined; admissionBytes(): number } }): void;
 /** 🛃️ Walks every declared tool closure and provider port once and returns the refusals. */
 export function preflightToolClosuresV1(workspaceRoot: string, scripts: ScriptInputsValueV1, options?: { progress?: (event: { done: number; total: number }) => void | Promise<void> }): Promise<{ checked: number; refused: readonly { name: string; version: 1; code: string; key: string; values: Record<string, string | number> }[] }>;
 

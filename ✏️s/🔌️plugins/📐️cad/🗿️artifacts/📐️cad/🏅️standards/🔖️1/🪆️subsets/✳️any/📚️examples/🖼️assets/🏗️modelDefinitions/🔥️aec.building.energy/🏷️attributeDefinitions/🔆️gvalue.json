@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.gvalue",
   "version": "1.0.0",
-  "label": "G-Value",
-  "description": "Authored solar energy transmittance for window surfaces.",
+  "label": {
+    "native": { "en": "G-Value", "de": "g-Wert" },
+    "reuse": { "en": "G-Value", "de": "g-Wert" }
+  },
+  "description": {
+    "native": { "en": "Authored solar energy transmittance for window surfaces.", "de": "Verfasster Gesamtenergiedurchlassgrad für Fensterflächen." },
+    "reuse": { "en": "Authored solar energy transmittance for window surfaces.", "de": "Verfasster Gesamtenergiedurchlassgrad für Fensterflächen." }
+  },
   "field": "gValue",
   "targets": ["object"],
   "value": {

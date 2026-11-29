@@ -94,6 +94,7 @@ fn house() -> Doc {
 fn the_house_example_solves_within_a_turn_and_memory_budget() {
     let measured = measure(&house(), |_, turns| turns > HOUSE_SOLVE_TURNS_MAXIMUM);
     assert!(measured.failure.is_none() && measured.terminal, "the house did not settle within {HOUSE_SOLVE_TURNS_MAXIMUM} turns: {measured:?}", measured = (measured.terminal, measured.solve_turns, &measured.failure));
+    eprintln!("[DEBUG] house solve turns {} close turns {} peak heap {}", measured.solve_turns, measured.close_turns, measured.peak_heap);
     assert!(measured.solve_turns <= HOUSE_SOLVE_TURNS_MAXIMUM, "{} solve turns", measured.solve_turns);
     assert!(measured.close_turns <= HOUSE_CLOSE_TURNS_MAXIMUM, "{} close turns", measured.close_turns);
     assert!(measured.peak_heap <= HOUSE_PEAK_HEAP_BYTES_MAXIMUM, "{} peak heap bytes", measured.peak_heap);
@@ -115,9 +116,9 @@ fn switching_house_to_default_mid_solve_applies_default_within_a_bounded_number_
 }
 
 /// ⏱️ Turn and memory budgets of the House laws, measured on the constant clock so they are deterministic.
-const HOUSE_SOLVE_TURNS_MAXIMUM: usize = 6_000;
+const HOUSE_SOLVE_TURNS_MAXIMUM: usize = 3_600;
 const HOUSE_CLOSE_TURNS_MAXIMUM: usize = 1_000;
-const HOUSE_PEAK_HEAP_BYTES_MAXIMUM: isize = 128 << 20;
+const HOUSE_PEAK_HEAP_BYTES_MAXIMUM: isize = 24 << 20;
 const SWITCH_DEFAULT_SOLVE_TURNS_MAXIMUM: usize = 100;
 const SWITCH_TURNS_MAXIMUM: usize = 1_000;
 /// ⛽️ Fuel one interactive turn is issued, about what a release build spends in one 4 ms slice.

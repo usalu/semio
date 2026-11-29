@@ -22,3 +22,23 @@ pub mod insert_placement;
 #[path = "../➖remove-placement/🦀️.rs"]
 pub mod remove_placement;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1999_diff::En1999Diff;
+use semio_s_artifact_norm_en1999_model::En1999Snapshot;
+
+/// 🧩️ Dispatch for the detail rows mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1999Snapshot, diff = En1999Diff, schema = "norm.en1999", reference = En1999Snapshot, reference_diff = En1999Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum DetailRowsMutation {
+    InsertWeldRun(insert_weld_run::InsertWeldRun),
+    RemoveWeldRun(remove_weld_run::RemoveWeldRun),
+    InsertOutlineVertex(insert_outline_vertex::InsertOutlineVertex),
+    RemoveOutlineVertex(remove_outline_vertex::RemoveOutlineVertex),
+    InsertPlacement(insert_placement::InsertPlacement),
+    RemovePlacement(remove_placement::RemovePlacement),
+}

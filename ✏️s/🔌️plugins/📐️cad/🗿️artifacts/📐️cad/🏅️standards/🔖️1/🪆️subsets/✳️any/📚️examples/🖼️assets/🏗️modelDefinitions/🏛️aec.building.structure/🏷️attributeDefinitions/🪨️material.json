@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.material",
   "version": "1.0.0",
-  "label": "Material",
-  "description": "Authored material metadata attachable to curve, surface, or solid geometry.",
+  "label": {
+    "native": { "en": "Material", "de": "Material" },
+    "reuse": { "en": "Material", "de": "Material" }
+  },
+  "description": {
+    "native": { "en": "Authored material metadata attachable to curve, surface, or solid geometry.", "de": "Verfasste Materialmetadaten, die an Kurven-, Flächen- oder Volumengeometrie angehängt werden können." },
+    "reuse": { "en": "Authored material metadata attachable to curve, surface, or solid geometry.", "de": "Verfasste Materialmetadaten, die an Kurven-, Flächen- oder Volumengeometrie angehängt werden können." }
+  },
   "field": "material",
   "targets": ["edge", "wire", "face", "solid"],
   "value": {

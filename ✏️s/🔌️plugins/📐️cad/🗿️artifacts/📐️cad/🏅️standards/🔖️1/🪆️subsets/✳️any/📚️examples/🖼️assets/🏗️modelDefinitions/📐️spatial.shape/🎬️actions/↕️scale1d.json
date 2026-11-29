@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "transform.scale1d",
   "version": "1.0.0",
-  "label": "Scale1d",
+  "label": {
+    "native": { "en": "Scale 1D", "de": "Skalieren 1D" },
+    "reuse": { "en": "Scale 1D", "de": "Skalieren 1D" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

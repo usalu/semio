@@ -14,7 +14,10 @@
         "kinds": [
           "solid"
         ],
-        "label": "Shape",
+        "label": {
+          "native": { "en": "Shape", "de": "Form" },
+          "reuse": { "en": "Shape", "de": "Form" }
+        },
         "version": "1"
       },
       "ids": [
@@ -30,7 +33,10 @@
         "kinds": [
           "solid"
         ],
-        "label": "Energy",
+        "label": {
+          "native": { "en": "Energy", "de": "Energie" },
+          "reuse": { "en": "Energy", "de": "Energie" }
+        },
         "version": "1"
       },
       "ids": [

@@ -6,7 +6,7 @@
     "native": { "en": "Construct Curve", "de": "Kurve konstruieren" },
     "reuse": { "en": "Construct Curve", "de": "Kurve konstruieren" }
   },
-  "key": "c",
+  "key": "cc",
   "invocation": "callable",
   "guards": [
     {

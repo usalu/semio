@@ -51,13 +51,15 @@ fi
 if want browser; then
   ( cd $T && V=$V PAIRS="panels:9533 docs:9534 place:9535" ./run-actions.sh ); record "browser:actions-runner-1" $?
   ( cd $T && V=$V PAIRS="steps:9533 transfer:9534 history:9535 viewer:9536" ./run-actions.sh ); record "browser:actions-runner-2" $?
+  ( cd $T && V=$V PAIRS="historyedit:9533 world:9534 machines-all:9535 machines-update:9536" ./run-actions.sh ); record "browser:actions-runner-3" $?
+  ( cd $T && V=$V PAIRS="machines-import:9533 machines-metal:9534 machines-concrete:9535 machines-robotic:9536" ./run-actions.sh ); record "browser:actions-runner-4" $?
   for pair in interactions:9536 cancel-load:9537 load-trace:9538 role-cycle:9539; do n=${pair%%:*}
     ( cd $T && LIGHT=1 TAG=$V-$n SCENARIO=process-$n.json BIDI_PORT=${pair##*:} ./run-forest-render.sh ) &
     echo $! > $G/$V-$n.pid
   done
   for n in interactions cancel-load load-trace role-cycle; do p=$(cat $G/$V-$n.pid); while kill -0 $p 2>/dev/null; do sleep 10; done; done
   served=$(python3 -c "import json;print(json.load(open('$R/.cache/b/p/m/browser/prototype/modules/🏭️process/🧾️component.json'))['wasmSha256'])")
-  for n in panels docs place steps transfer history viewer interactions cancel-load load-trace role-cycle; do
+  for n in panels docs place steps transfer history viewer historyedit world machines-all machines-update machines-import machines-metal machines-concrete machines-robotic interactions cancel-load load-trace role-cycle; do
     python3 - "$G/$V-$n-report.json" "$served" "$(cat $G/$V-$n.status 2>/dev/null || echo missing)" <<'EOF'
 import json,sys
 path,served,status=sys.argv[1:]

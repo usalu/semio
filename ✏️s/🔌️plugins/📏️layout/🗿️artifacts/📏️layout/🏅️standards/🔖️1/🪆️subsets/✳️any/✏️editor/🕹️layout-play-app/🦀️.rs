@@ -54,7 +54,7 @@ impl LayoutPlayApp {
             LAYOUT_PLAY_BODY_BLUEPRINT => blueprint::render(document, &config, transient, interaction, view_state.locale),
             LAYOUT_PLAY_BODY_PREVIEW => preview::render(document, &config, transient, interaction, view_state.locale),
             LAYOUT_PLAY_BODY_ARTIFACT => document_panel::render(document, &config, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_ARTIFACT)),
-            LAYOUT_PLAY_BODY_CATALOGUE => catalogue_panel::render(&document.links, doc.parent_document_id(), labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_CATALOGUE)),
+            LAYOUT_PLAY_BODY_CATALOGUE => catalogue_panel::render(&document.links, doc.parent_document_id(), &config.active_page_id, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_CATALOGUE)),
             LAYOUT_PLAY_BODY_INSPECTION => inspection_panel::render(document, &config, interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_INSPECTION)),
             LAYOUT_PLAY_BODY_PREFLIGHT => preflight_panel::render(document, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_PREFLIGHT)),
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "layout error text admission failed")),
@@ -366,23 +366,23 @@ impl ArtifactEditor for LayoutPlayApp {
     fn context_menu(
         request: &ContextMenuRequest,
         doc: &ArtifactView<'_, LayoutSnapshot>,
-        _cfg: &ConfigView<'_, NoConfig>,
+        cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
         registry: &AppActionRegistry,
     ) -> Vec<ContextMenuItemSpec> {
-        layout_context_menu_items(registry, doc.snapshot, layout_labels(view_state), view_state, request.surface.as_ref(), &[])
+        layout_context_menu_items(registry, doc.snapshot, layout_labels(view_state), view_state, &blueprint::config::current(cfg).active_page_id, request.surface.as_ref(), &[])
     }
 
     fn context_menu_with_request_context(
         request: &ContextMenuRequest,
         doc: &ArtifactView<'_, LayoutSnapshot>,
-        _cfg: &ConfigView<'_, NoConfig>,
+        cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
         interaction: &InteractionView<'_>,
         registry: &AppActionRegistry,
     ) -> Vec<ContextMenuItemSpec> {
         let fallback = LayoutInteractionSnapshot::from_interaction(interaction).ids;
-        layout_context_menu_items(registry, doc.snapshot, layout_labels(view_state), view_state, request.surface.as_ref(), &fallback)
+        layout_context_menu_items(registry, doc.snapshot, layout_labels(view_state), view_state, &blueprint::config::current(cfg).active_page_id, request.surface.as_ref(), &fallback)
     }
 }
 //#endregion 🔖️LayoutPlayApp

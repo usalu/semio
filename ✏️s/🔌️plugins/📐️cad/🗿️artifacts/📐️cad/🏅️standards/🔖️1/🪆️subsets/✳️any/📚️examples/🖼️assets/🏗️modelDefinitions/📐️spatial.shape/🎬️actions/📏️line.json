@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "curve.line",
   "version": "1.0.0",
-  "label": "Line",
+  "label": {
+    "native": { "en": "Line", "de": "Linie" },
+    "reuse": { "en": "Line", "de": "Linie" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

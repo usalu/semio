@@ -1,0 +1,9 @@
+--- a/🧵️write/🦀️.rs (physical_close, testkit helper)
++++ b/🧵️write/🦀️.rs
+@@ for _ in 0..2_000_000 {
+-        if owner.terminal_is_empty() { break; }
++        if owner.terminal_is_empty() { break; }
++        if iteration < 8 { eprintln!("[physical-close] iteration={iteration} copy={copy} release={release} body={body} demand={demand:?}"); }
+@@
+-    for _ in 0..2_000_000 {
++    for iteration in 0..2_000_000usize {

@@ -413,6 +413,11 @@ class FacadeTests(unittest.TestCase):
         for name in ("stage", "load", "validate", "parse", "dump", "token", "travel", "tether"):
             self.assertTrue(callable(getattr(morph, name)), name)
 
+    def test_facade_has_no_legacy_transition_builders(self):
+        morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
+        for name in ("morph", "scatter", "gather", "split", "unfold", "retext", "flight", "execute", "Morph", "PartMorph", "Swarm", "Flight", "Dim", "Trip", "Flock", "Move", "Dissolve", "silhouette", "proxy", "capsule_pairs"):
+            self.assertFalse(hasattr(morph, name), name)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -480,6 +480,15 @@ pub struct SettledExtensionInvocations {
     pub ownership_receipts: Vec<TypedOperationFixtureOwnershipReceipt>,
     pub answered: usize,
     pub effects: Vec<semio_framework::kernel::Effect>,
+    pub deliveries: Vec<ExtensionDeliveryCost>,
+}
+
+/// 🧮️ What the requester spent folding ONE extension answer: original work units (fuel) and host turns from the redispatch of the response action until the app owes nothing again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExtensionDeliveryCost {
+    pub work_units: u128,
+    pub turns: usize,
+    pub census: semio_plugin_operation::TypedOperationUnitCensus,
 }
 
 /// 📦️ Passes the capability's Pack answer through unchanged, as the shell does across the ABI.
@@ -490,15 +499,17 @@ pub async fn settle_extension_invocations<P: PluginApp>(
     serve: &mut dyn FnMut(&PendingExtensionInvocation) -> Result<Vec<u8>, semio_framework::Fault>,
     mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1,
     identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<SettledExtensionInvocations,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    let mut settled = SettledExtensionInvocations { ownership_receipts: Vec::new(), answered: 0, effects: Vec::new() };
+    let mut settled = SettledExtensionInvocations { ownership_receipts: Vec::new(), answered: 0, effects: Vec::new(), deliveries: Vec::new() };
     for effect in semio_plugin_reactor_tasks::tasks_extension_continuation::drain_queued_effects(receiver) {
         let semio_framework::kernel::Effect::InvokeExtension { req, extension_id, capability, request_json, .. } = effect else { continue };
         let pending = PendingExtensionInvocation { extension_id, capability, request_json };
         let outcome = serve(&pending);
         let Ok((instance, action, args, original_fault)) = semio_plugin_reactor_tasks::tasks_extension_continuation::take_extension_response(req, outcome) else { continue };
         let meta = ActionMeta { instance_id: instance, ..action_meta.clone() };
+        let (work_before, census_before) = (cx.original_work_units_spent(), semio_plugin_operation::typed_operation_unit_census());
         dispatch_fixture_response_action(app,&action,Some(args),original_fault,&mut Some(meta),identity,cx,mounted_policy.close).await?;
-        let receipt = settle_registered_typed_operation(app, receiver, mounted_policy, identity,cx).await?;
+        let (receipt, turns) = settle_registered_typed_operation_within(app, receiver, mounted_policy, identity, cx, OriginalFixtureCaller::maximum_turns()).await?;
+        settled.deliveries.push(ExtensionDeliveryCost { work_units: cx.original_work_units_spent().saturating_sub(work_before), turns, census: semio_plugin_operation::typed_operation_unit_census() - census_before });
         settled.ownership_receipts.extend(receipt.ownership_receipts);
         settled.effects.extend(receipt.effects);
         settled.answered += 1;

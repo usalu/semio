@@ -11,12 +11,13 @@ import {issueRepositoryScriptProvidersV1} from "../../../🏃️process/🔌️p
 import {genuineBirthLaunchersV1} from "../../../🧪️testing/🌱️genuine-birth/🚀️launchers/🟦️.ts";
 import {createBuildBootstrapCapabilitiesV1} from "../../📥️caller/📤️child/🟦️.ts";
 import {workspaceTestPythonEnvironmentV1} from "../../🗂️suites/🐍️python/🟦️.ts";
-import {readTestFileTablesV1,testFileBunCountsV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
+import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/🟦️.ts";
+import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 
 /** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a test run bypasses the capacity gate, so each route makes sure the warden runs); tests replace them. */
-export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;remote?:TestFileRemoteV1}>;
+export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1}>;
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
@@ -84,10 +85,10 @@ function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):strin
 /** ▶️ Runs each route in its own Original process envelope exactly as the suite runner does for its table: the suite row narrowed to the one file (typechecking that file under the suite's strictness), the checkout as working directory, the genuine-birth launchers, the managed Python binding for suites that declare it, a hermetic artifact sandbox and the native caller grant of the suite's own target. No project graph is read. A failing file is a row, not an exception; cancellation ends the process through the envelope; `bail` stops after the first failure. */
 export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRouteV1[],options:Readonly<{bail:boolean;json:boolean;language:TestFileLanguageV1}>,ports:TestFileRunPortsV1={}):Promise<TestFileResultV1>{
  const rules=ports.policy??toolPolicy,now=ports.now??(()=>performance.now()),notice=ports.notice??(line=>{process.stderr.write(line+"\n");}),tables=ports.tables??readTestFileTablesV1(root,rules),started=now(),rows:TestFileRowV1[]=[],seconds=(from:number)=>Math.round((now()-from)/100)/10;
- const lanes={abandoned:false};
+ const lanes={abandoned:false},localBecause=new Map<string,string>();
  try{await withCleanEnvironmentV1(rules,async base=>{
   let stopped=false,teeing=false;
-  const remoted=new Map<string,"ran"|"local">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
+  const announced=new Set<string>(),needed=new Map<string,ReturnType<typeof ensureTestFileNeedsV1>>(),remoted=new Map<string,"ran"|"local">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
   const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>routes.filter(other=>other.file===file&&other.runsOnHost).reduce((sum,other)=>sum+stretchedBudgetV1(other.budgetMs).milliseconds,0)+rules.elapsedSlackMs;
   const ask=(file:string):Promise<TestFileRemoteOutcomeV1>=>ports.remote!(file,budgetOf(file),{language:options.language,notice:laneNotice,output:text=>{rawError(text);},tag:files.length>1?`${files.indexOf(file)+1}/${files.length} `:""});
   const width=ports.remote===undefined||options.bail?1:Math.min(ports.remote.parallel??1,files.length);
@@ -131,6 +132,19 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     }
     if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(options.language,"run.fleet-store-full",{file:route.file}));
     else if(outcome.attempted)notice(testFileTextV1(options.language,"run.remote-local",{file:route.file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters))}));
+    if(outcome.attempted)localBecause.set(route.file,outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters)));
+   }
+   const need=testFileNeedV1(route.file,rules);
+   if(need!==undefined){
+    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),new AbortController().signal,rules))());
+    const checked=await needed.get(route.file)!;
+    if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
+    if(!checked.met){
+     const missing=testFileUnmetTextV1(options.language,checked.unmet);
+     notice(testFileTextV1(options.language,"run.not-verified",{file:route.file,missing}));
+     rows.push({...identity,status:"skipped",seconds:0,error:missing,unverified:checked.unmet});
+     continue;
+    }
    }
    (ports.ensureWarden??ensureWardenV1)();
    const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
@@ -175,5 +189,5 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    await Promise.all([...sums].map(([file,took])=>ports.remote!.measure!(file,took).catch(()=>undefined)));
   }
  });}finally{lanes.abandoned=true;}
- return testFileResultV1(rows,seconds(started),options.bail);
+ return testFileResultV1(rows.map(row=>row.ranOn===undefined&&row.status!=="skipped"&&localBecause.get(row.file)!==undefined?{...row,ranHere:localBecause.get(row.file)!}:row),seconds(started),options.bail);
 }

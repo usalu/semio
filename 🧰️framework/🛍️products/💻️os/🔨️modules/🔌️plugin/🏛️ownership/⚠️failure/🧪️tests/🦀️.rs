@@ -146,3 +146,32 @@ fn only_a_plain_fault_is_a_plain_refusal(){
  assert!(value.plain_refusal().is_none(),"a value refusal is not a semantic fault");
  std::mem::forget((plain,spent,refused,value));
 }
+
+/// 🧭️ LAW (live fault: a cancelled load's cleanup closing a retained schema matcher refused `schema close changed Source or Work`): every lifecycle close effect carries the resident Source's own turn, so a retained matcher closing after a cancel finds the Source its invocation names.
+#[test]
+fn a_lifecycle_close_effect_carries_the_resident_source_turn(){
+ let stock=RetainedCloneGrant{maximum_items:32,maximum_copy_bytes:65536,..grant()};
+ let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(OperationId(97535),Generation(20),stock,close_clock,100,10000);
+ caller.turn(stock,|cx|cx.with_original_retirement(|cx|{
+  let turn=cx.original_source_turn_identity();assert!(turn.is_some(),"the fixture caller is a resident Source");
+  let closed=crate::bounded_ownership::plugin_effect_close::<PluginLifecycleFailure>(cx,stock,|effect|{assert_eq!(effect.work_source_turn(),turn,"plugin_effect_close effect");Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}).unwrap();
+  assert_eq!(closed.progress(),Default::default());
+  Ok(())
+ })).unwrap();
+ caller.retire(stock);
+}
+
+/// 🧭️ LAW (live fault: a returned snapshot's shared custody bound itself to the resident Source's turn and its next step, driven by the plain-result turn helper, ran without any Source: `shared close resumed without a Source turn after binding to one`): the plain-result effect turn carries the resident Source's own turn exactly like the lifecycle close effect.
+#[test]
+fn a_plain_result_effect_turn_carries_the_resident_source_turn(){
+ let stock=RetainedCloneGrant{maximum_items:32,maximum_copy_bytes:65536,..grant()};
+ let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(OperationId(97536),Generation(20),stock,close_clock,100,10000);
+ caller.turn(stock,|cx|cx.with_original_retirement(|cx|{
+  let turn=cx.original_source_turn_identity();assert!(turn.is_some(),"the fixture caller is a resident Source");
+  let mut ran=false;
+  crate::bounded_ownership::plugin_effect_turn::<semio_framework_value::ValueError>(cx,|effect|{ran=true;assert_eq!(effect.work_source_turn(),turn,"plugin_effect_turn effect");Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}).unwrap();
+  assert!(ran,"the effect turn ran its closer");
+  Ok(())
+ })).unwrap();
+ caller.retire(stock);
+}

@@ -110,7 +110,7 @@ async fn align_sets_the_selection_onto_the_edge_of_the_reference_nearest_the_poi
     let ModelMutation::AlignElements(align) = only(&step.mutations) else { panic!("an align-elements") };
     assert_eq!((align.ids.clone(), align.axis, align.edge, align.target), (vec!["w-north".to_string()], AlignAxis::Y, AlignEdge::Min, 0.0));
     assert_eq!(rig.snapshot.walls["w-north"].axis, line((8.0, 0.0), (0.0, 0.0)));
-    assert_eq!(reference_line([0.0, 0.0, 8.0, 6.0], [7.9, 3.0]), (AlignAxis::X, AlignEdge::Max, 8.0));
+    assert_eq!(reference_line([0.0, 0.0, 8.0, 6.0], [7.9, 1.0]), (AlignAxis::X, AlignEdge::Max, 8.0));
     assert_eq!(reference_line([0.0, 0.0, 8.0, 6.0], [4.0, 3.1]), (AlignAxis::X, AlignEdge::Center, 4.0), "the middle line wins at the middle");
 }
 

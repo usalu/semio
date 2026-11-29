@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 119 146" width="119mm" height="146mm" xmlns="http://www.w3.org/2000/svg" class="sheet" version="1.1"
     data-unit="mm"><title>Components</title><desc>Views of Components, one group per view (plan, ceiling plan, section, elevation) at the scale of the view, paper millimetres.</desc><style>
-      .plan{font-family:sans-serif}
+      .sheet{font-family:sans-serif}
+      svg{font-size:3.2px}
       path{stroke:#000;stroke-linecap:round;stroke-linejoin:round;fill:none}
       .cut{stroke-width:0.5}
       .projection{stroke-width:0.25}
@@ -11,7 +12,7 @@
       path.region{fill-rule:evenodd}
       path.region.cut{fill:#1a1a1a}
       path.region.projection{fill:#e6e6e6}
-      text{fill:#000;stroke:none;font-size:3.2px}
+      text{fill:#000;stroke:none}
       text.title{font-size:5px;font-weight:bold}
       text.space-tag{text-anchor:middle}
       text.grid-label{font-size:3.5px;text-anchor:middle;dominant-baseline:central}

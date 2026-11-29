@@ -107,7 +107,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     assert_eq!(ids.len(), 37, "every Fem2dCommand row must be covered by every_command()");
     let definition = create_fem2d_app();
     for id in ids {
-        assert!(definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).any(|action| action.id == id), "command_id {id} must be a declared action");
+        assert!(definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).any(|action| action.id == id) || definition.commands.iter().any(|command| command.id == id), "command_id {id} must be a declared action or command");
     }
 }
 
@@ -176,8 +176,8 @@ async fn retained_routes_cover_every_command_exactly_once() {
     for tool_id in Fem2dRetainedCommandJobFactory::TOOL_IDS {
         let contract = Fem2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == *tool_id).unwrap_or_else(|| panic!("publication contract for {tool_id}"));
         assert!(!contract.lanes.is_empty(), "{tool_id} publishes into at least one lane");
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).unwrap_or_else(|| panic!("action {tool_id} declared"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{tool_id} must be Migrated to dispatch interactively");
+        let interactive_job = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.semantics.execution.interactive_job)).unwrap_or_else(|| panic!("verb {tool_id} declared"));
+        assert_eq!(interactive_job, InteractiveJobClassification::Migrated, "{tool_id} must be Migrated to dispatch interactively");
     }
 }
 
@@ -208,6 +208,8 @@ fn the_space_chord_fires_playback_without_a_staged_form_2d() {
     let window = definition.window_kinds.iter().find(|window| window.id == semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results::WINDOW_KIND_ID).expect("results window declared");
     let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setResultAnimation").expect("the results window declares setResultAnimation");
     assert!(!action.args.is_empty() && action.args.iter().all(|arg| arg.presentation == Some(semio_framework::ArgPresentation::Hidden)), "every argument is hidden: {:?}", action.args.iter().map(|arg| (&arg.id, &arg.presentation)).collect::<Vec<_>>());
+    let model = definition.window_kinds.iter().find(|window| window.id == semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::WINDOW_KIND_ID).expect("model window declared");
+    assert!(semio_framework::window_kind_actions(&definition, model).iter().all(|action| action.id != "setResultAnimation"), "only the results window declares setResultAnimation, so the chord never addresses the focused model window");
 }
 
 /// 🛣️ LAW: a route's declared lanes cover exactly what its own handler emits — the framework

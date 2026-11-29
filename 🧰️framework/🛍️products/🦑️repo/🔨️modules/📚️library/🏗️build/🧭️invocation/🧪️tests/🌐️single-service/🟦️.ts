@@ -1,6 +1,6 @@
-/** 🌐️ Contract: eight concurrent `repo run --dry-run` clients for eight different projects start exactly one service process; that process answers every plan (one pid in every load record, one workspace, one index) and no other planner process exists, while every client executes against the slice it was handed and the scheduler admitted all of them. */
+/** 🌐️ Contract: eight concurrent `repo run --dry-run` clients for eight different projects start exactly one service process; that process answers every plan (one pid in every load record, one workspace, one index) and no other planner process exists, while every client executes against the slice it was handed and the scheduler admits none of them (a plan-only invocation takes no job). */
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -12,6 +12,7 @@ const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","ss-")),r
 mkdirSync(runtime,{recursive:true});
 const environment={...process.env,XDG_RUNTIME_DIR:runtime,TMPDIR:base,LOCALAPPDATA:runtime,SEMIO_BUILD_TOOL:"nx",SEMIO_SCHEDULER_DIRECTORY:join(base,"scheduler"),SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"capacity"),SEMIO_AGENT_SESSION_DIRECTORY:join(base,"sessions")} as Record<string,string>;
 afterAll(async()=>{const status=await requestHostStatusV1({implementation,environment});if(status)try{process.kill(status.pid,"SIGTERM");}catch{}rmSync(base,{recursive:true,force:true});});
+/** 🔎️ The process table as ASCII text: `ps` escapes every non-ASCII byte of a command line outside a UTF-8 locale, so rows are matched on their ASCII parts only. */
 const processes=()=>spawnSync("ps",["-eo","pid=,args="],{encoding:"utf8"}).stdout.split("\n").filter(Boolean);
 
 test.skipIf(process.platform==="win32")("eight dry-run clients, one service process, one index, no other planner process",async()=>{
@@ -24,8 +25,7 @@ test.skipIf(process.platform==="win32")("eight dry-run clients, one service proc
  const status=await requestHostStatusV1({implementation,environment});
  expect(status?.pid).toBe([...pids][0]);expect(status?.workspaces).toHaveLength(1);expect(status?.indexes).toBe(1);
  const rows=processes();
- expect(rows.filter(row=>row.includes("🖥️service-main.mjs")&&row.includes(implementation)&&row.includes(loadLog))).toHaveLength(1);
+ expect(rows.filter(row=>row.includes("service-main.mjs")&&row.includes(implementation)&&row.includes(loadLog))).toHaveLength(1);
  expect(rows.filter(row=>/graph-plan|build:graph|semio-graph-plan/u.test(row))).toHaveLength(0);
- const log=JSON.parse(spawnSync(process.execPath,["-e","process.stdout.write(JSON.stringify(require('fs').readdirSync(process.argv[1])))",join(base,"scheduler")],{encoding:"utf8"}).stdout) as string[];
- expect(log.length).toBeGreaterThan(0);
+ expect(existsSync(join(base,"scheduler")),"a plan-only invocation is never admitted by the scheduler").toBe(false);
 },120000);

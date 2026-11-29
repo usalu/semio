@@ -1,0 +1,839 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/caching/storage/host-budget/v1",
+  "title": "Host cache budget: one capacity model for every disk writer of a machine",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": [
+          "c"
+        ],
+        "planFile": "host-budget.json",
+        "casDirectory": [
+          "v1",
+          "r"
+        ],
+        "reserveFloorBytes": 10737418240,
+        "reserveFractionPercent": 8,
+        "maxSharePercent": 60,
+        "headroomNumerator": 1,
+        "headroomDenominator": 4,
+        "shardFillNumerator": 7,
+        "shardFillDenominator": 8,
+        "fallbackImageCapBytes": 137438953472,
+        "evictFractionPercent": 25,
+        "resizeCooldownMilliseconds": 1800000,
+        "bucketAgesMilliseconds": [
+          300000,
+          2100000,
+          12600000,
+          54000000,
+          345600000,
+          1209600000
+        ],
+        "unknownAgeSharePercents": [
+          10,
+          10,
+          15,
+          15,
+          25,
+          25
+        ],
+        "peakFactorPercent": 110,
+        "peakPartialFactorPercent": 130,
+        "physicalFactorPercent": 105,
+        "maximumPlanBytes": 1048576,
+        "maximumAgeMilliseconds": 21600000,
+        "bucketBoundsMilliseconds": [
+          600000,
+          3600000,
+          21600000,
+          86400000,
+          604800000
+        ],
+        "executorMaximumActionsPerCycle": 2,
+        "executorStateFile": "host-budget-executor.json"
+      }
+    },
+    "Purposes": {
+      "const": {
+        "r": {
+          "partition": "rust",
+          "floorBytes": 4294967296,
+          "alignBytes": 1073741824,
+          "costMillisecondsPerGibibyte": 900000
+        },
+        "d": {
+          "partition": "dependencies",
+          "floorBytes": 2147483648,
+          "alignBytes": 1073741824,
+          "costMillisecondsPerGibibyte": 120000
+        },
+        "g": {
+          "partition": "graph",
+          "floorBytes": 1073741824,
+          "alignBytes": 1073741824,
+          "costMillisecondsPerGibibyte": 300000
+        },
+        "p": {
+          "partition": "products",
+          "floorBytes": 2147483648,
+          "alignBytes": 1073741824,
+          "costMillisecondsPerGibibyte": 240000
+        },
+        "t": {
+          "partition": "tools",
+          "floorBytes": 1073741824,
+          "alignBytes": 1073741824,
+          "costMillisecondsPerGibibyte": 60000
+        },
+        "n": {
+          "partition": "nx",
+          "floorBytes": 268435456,
+          "alignBytes": 268435456,
+          "costMillisecondsPerGibibyte": 400000
+        },
+        "o": {
+          "partition": "diagnostics",
+          "floorBytes": 268435456,
+          "alignBytes": 268435456,
+          "costMillisecondsPerGibibyte": 30000
+        },
+        "l": {
+          "partition": "leases",
+          "floorBytes": 67108864,
+          "alignBytes": 67108864,
+          "costMillisecondsPerGibibyte": 1000
+        },
+        "cas": {
+          "partition": "cas",
+          "floorBytes": 0,
+          "alignBytes": 268435456,
+          "costMillisecondsPerGibibyte": 200000,
+          "imageless": true
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "short": {
+          "en": "Host cache budget is short by {gibibytes} GiB; in-use data and floors alone exceed the budget.",
+          "de": "Das Cache-Budget des Rechners ist um {gibibytes} GiB zu knapp; Daten in Benutzung und Untergrenzen übersteigen es allein."
+        },
+        "plan": {
+          "en": "[repo cache] budget {budget} GiB: {images} images, {evict} GiB to evict, {grow} grow, {shrink} shrink, {births} new",
+          "de": "[repo cache] Budget {budget} GiB: {images} Images, {evict} GiB zu räumen, {grow} wachsen, {shrink} schrumpfen, {births} neu"
+        },
+        "executor": {
+          "en": "[repo cache] budget step {kind} {purpose} {image}: {outcome} ({reason})",
+          "de": "[repo cache] Budget-Schritt {kind} {purpose} {image}: {outcome} ({reason})"
+        },
+        "executorTotal": {
+          "en": "[repo cache] budget executor: {done} done, {deferred} deferred, {failed} failed, {freed} GiB evicted",
+          "de": "[repo cache] Budget-Ausführung: {done} erledigt, {deferred} verschoben, {failed} fehlgeschlagen, {freed} GiB geräumt"
+        },
+        "noPlan": {
+          "en": "[repo cache] No fresh host budget plan: the census of this machine has not published one yet; nothing was changed.",
+          "de": "[repo cache] Kein aktueller Budgetplan des Rechners: die Zählung dieses Rechners hat noch keinen veröffentlicht; es wurde nichts geändert."
+        }
+      }
+    },
+    "Image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "capacityBytes",
+        "usedBytes",
+        "physicalBytes",
+        "unmappable"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "physicalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmappable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PurposeInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "floorBytes",
+        "alignBytes",
+        "costMsPerGiB",
+        "peakBytes",
+        "imageless",
+        "buckets",
+        "images"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "floorBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alignBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "costMsPerGiB": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "peakBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "imageless": {
+          "type": "boolean"
+        },
+        "buckets": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Image"
+          }
+        }
+      }
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "policy",
+        "purposes"
+      ],
+      "properties": {
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "totalBytes",
+            "freeBytes"
+          ],
+          "properties": {
+            "totalBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "freeBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reserveFloorBytes",
+            "reserveFractionPercent",
+            "maxSharePercent",
+            "headroomNum",
+            "headroomDen",
+            "imageCapBytes",
+            "shardFillNum",
+            "shardFillDen"
+          ],
+          "properties": {
+            "reserveFloorBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reserveFractionPercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "maxSharePercent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "headroomNum": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "headroomDen": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "imageCapBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "shardFillNum": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "shardFillDen": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PurposeInput"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "budgetBytes",
+        "reserveBytes",
+        "physicalNowBytes",
+        "unmet",
+        "deficitBytes",
+        "evictions",
+        "purposes",
+        "actions"
+      ],
+      "properties": {
+        "budgetBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserveBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "physicalNowBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmet": {
+          "type": "boolean"
+        },
+        "deficitBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "purpose",
+              "bucket",
+              "bytes"
+            ],
+            "properties": {
+              "purpose": {
+                "type": "string"
+              },
+              "bucket": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "usedBeforeBytes",
+              "usedAfterBytes",
+              "commitBytes",
+              "targetBytes",
+              "shards"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "usedBeforeBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "usedAfterBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "commitBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "targetBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shards": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "purpose",
+              "image",
+              "fromBytes",
+              "toBytes"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "keep",
+                  "grow",
+                  "shrink",
+                  "birth",
+                  "retire",
+                  "quota"
+                ]
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "fromBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "toBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "PlanFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "platform",
+        "plan"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/definitions/Plan"
+        }
+      }
+    },
+    "CasQuota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "quotaBytes",
+        "reserveBytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quotaBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserveBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AgeBytes": {
+      "description": "Bytes per last-use bucket of one partition (6 buckets: up to 10 minutes, 1 hour, 6 hours, 24 hours, 7 days, older), the file modification time as the stamp of last use; the backing file of the image is not counted.",
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "Candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "id",
+        "bytes",
+        "lastUseMs"
+      ],
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastUseMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "VictimInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nowMs",
+        "evictions",
+        "cycleBytes",
+        "candidates"
+      ],
+      "properties": {
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "purpose",
+              "bucket",
+              "bytes"
+            ],
+            "properties": {
+              "purpose": {
+                "type": "string"
+              },
+              "bucket": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "cycleBytes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Candidate"
+          }
+        }
+      }
+    },
+    "VictimPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "victims",
+        "plannedBytes",
+        "freedBytes",
+        "shortBytes"
+      ],
+      "properties": {
+        "victims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "purpose",
+              "id",
+              "bytes",
+              "bucket",
+              "lastUseMs"
+            ],
+            "properties": {
+              "purpose": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "bucket": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "lastUseMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "plannedBytes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "freedBytes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "shortBytes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "ExecutorInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "nowMs",
+        "betweenStages",
+        "hostFreeBytes",
+        "allowed",
+        "images",
+        "cooldownMs",
+        "maximumActions"
+      ],
+      "properties": {
+        "plan": {
+          "$ref": "#/definitions/Plan"
+        },
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "betweenStages": {
+          "type": "boolean"
+        },
+        "hostFreeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allowed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "holders",
+              "linked",
+              "lastActionAtMs"
+            ],
+            "properties": {
+              "holders": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "linked": {
+                "type": "boolean"
+              },
+              "lastActionAtMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "cooldownMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumActions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ExecutorStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "kind",
+        "purpose",
+        "image",
+        "fromBytes",
+        "toBytes",
+        "verdict",
+        "reason",
+        "after"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "grow",
+            "evict",
+            "shrink",
+            "birth",
+            "retire"
+          ]
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "fromBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "run",
+            "defer",
+            "skip"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "ExecutorSteps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ExecutorStep"
+      }
+    },
+    "ExecutorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "images"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "Census": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

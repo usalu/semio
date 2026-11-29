@@ -365,7 +365,7 @@ fn write_rows(v:&Block3dSnapshot,out:&mut RowWriter<'_,'_>,total:usize)->Result<
 }
 fn forecast(v:&Block3dSnapshot,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<usize,ValueError>{let total=total_rows(v,c,phase)?;let mut out=RowWriter::borrowed(c,phase)?;write_rows(v,&mut out,total)?;out.finish_borrowed()?;Ok(total)}
 impl ArtifactSqliteSnapshotHost for Block3dSnapshot {
-    fn preflight_sqlite_snapshot_encoding(&self,encoding:SnapshotEncoding,c:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{crate::snapshot::preflight::check(self,encoding,c)}
+    fn preflight_sqlite_snapshot_encoding(&self,encoding:SnapshotEncoding,c:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{crate::sqlite_snapshot::preflight::check(self,encoding,c)}
 
     
     fn decode_sqlite_snapshot_native(payload: &store::io_schema::IoPayload, c: &mut SqliteSnapshotControl<'_>,native_control: &mut semio_os_kernel::NativeSnapshotDecodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<Self>>)->store::os_store::serialization::SnapshotReceivingOutcome {
@@ -375,7 +375,7 @@ impl ArtifactSqliteSnapshotHost for Block3dSnapshot {
             payload,
             <Self as pack::snapshot::ArtifactDsl>::envelope_id(),
             Self::__dsl_spec_producer(), &mut |record,snapshot_output,native| { let constructed: Result<_, ValueError> = (|| {
-                crate::snapshot::admission::admit(record,native,limits)?;
+                crate::sqlite_snapshot::admission::admit(record,native,limits)?;
                 Self::__dsl_from_record_controlled(record, native)
             })(); *snapshot_output = Some(constructed?); Ok(()) },
             c,

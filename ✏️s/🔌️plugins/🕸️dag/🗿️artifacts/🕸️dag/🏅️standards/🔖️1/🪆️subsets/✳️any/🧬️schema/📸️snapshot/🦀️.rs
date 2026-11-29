@@ -45,27 +45,9 @@ impl semio_framework_value::FromValue for DagSnapshot {
         Ok(result.take())
     }
     fn retire_decoded(self) {
-        use semio_framework_value::{
-            ArtifactOwnedValueRetirementFactory, AuthoringWallet, OwnedValueRetirementFactory,
-            RetainedCloneGrant, factory_retire_owned,
-        };
-        let factory = OwnedValueRetirementFactory::<DagContentChild>::default();
-        let demand = factory.retire_owned_demands(&self.content).expect("DAG child retirement demand");
-        let work = factory.retire_owned_work_demand(&self.content).expect("DAG child retirement work");
-        let grant = RetainedCloneGrant {
-            maximum_items: 1,
-            maximum_copy_bytes: demand.copy_bytes,
-            maximum_capacity_bytes: demand.capacity_bytes,
-            maximum_release_bytes: demand.release_bytes,
-            maximum_depth: demand.depth,
-        };
-        let mut content = Some(self.content);
-        let (admission, _) = AuthoringWallet::new(grant, u128::from(work))
-            .run_settled(grant, work, |effect| factory_retire_owned(&factory, &mut content, effect))
-            .expect("DAG child retirement effect").expect("DAG child retirement admission");
-        let (mut cursor, _) = admission.result.expect("DAG child publishes its retirement owner");
-        semio_os_store_test_support::drive_retirement(cursor.as_mut()).expect("DAG child closes with its exact owner");
-        assert!(cursor.terminal_is_empty());
+        let Self { schema, content } = self;
+        <String as semio_framework_value::FromValue>::retire_decoded(schema);
+        <DagContentChild as semio_framework_value::FromValue>::retire_decoded(content);
     }
 }
 

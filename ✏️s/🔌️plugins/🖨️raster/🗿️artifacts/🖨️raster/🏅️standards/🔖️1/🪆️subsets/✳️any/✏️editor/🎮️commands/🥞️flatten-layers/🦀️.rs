@@ -17,7 +17,17 @@ const BAKE_RENDER:&[u8]=br#"{"en":"Baking layers","de":"Ebenen werden gerendert"
 
 #[derive(Clone,Debug,PartialEq,ToValue,FromValue,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
 #[dsl(keyword="flatten-layers")]
-pub struct FlattenLayers{pub name:String}
+pub struct FlattenLayers{pub name:Option<String>}
+
+semio_ui_locale::app_labels! {
+    /// 🥞️ The label set of the flattened result layer: the name a flatten gives its layer when the caller states none.
+    pub struct RasterFlattenLabels {
+        flattened_image: native_en "Flattened Image", native_de "Reduziertes Bild", reuse_en "Flattened Image", reuse_de "Reduziertes Bild";
+    }
+}
+
+/// 🗣️ The result layer's name in the dispatching locale, empty when the job carries no view (a nameless flatten is then refused).
+fn flattened_default_name<A:RasterWorkApp>(input:&ArtifactCommandInputs<'_,A>)->&'static str{input.context.and_then(|context|context.view_state.as_deref()).map_or("",|view|semio_plugin::resolve_labels::<RasterFlattenLabels>(view).flattened_image.as_str())}
 pub fn handle(_payload:&FlattenLayers,_doc:&ArtifactView<'_,RasterSnapshot>,_cfg:&ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault>{Err(Fault::from("raster.flatten-requires-retained-work"))}
 
 #[path="🧵️work/🦀️.rs"]mod work;
@@ -45,7 +55,7 @@ impl<A:RasterWorkApp,const MERGE:bool>ArtifactCommandWork<A>for LayerBakeWork<ME
     fn work_demands(&self,_input:&ArtifactCommandInputs<'_,A>,body:usize)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.owner.as_ref(){if !owner.output_ready(){return owner.demands(body.clamp(1,32768))}}Ok(RetirementDemand{depth:1,..Default::default()})}
     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,semio_framework_job::OriginalTurnFailure>{
         if self.closing||cx.is_cancelled(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"raster bake is closing").into())}
-        if self.owner.is_none(){if cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(ArtifactCommandWorkStep::Progress{stage:"bake-prepare",preview:BAKE_PREPARE})}*self.owner=Some(LayerBakeOwner::new(input.command,input.snapshot)?);cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(ArtifactCommandWorkStep::Progress{stage:"bake-prepare",preview:BAKE_PREPARE})}
+        if self.owner.is_none(){if cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(ArtifactCommandWorkStep::Progress{stage:"bake-prepare",preview:BAKE_PREPARE})}*self.owner=Some(LayerBakeOwner::new(input.command,input.snapshot,flattened_default_name(input))?);cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(ArtifactCommandWorkStep::Progress{stage:"bake-prepare",preview:BAKE_PREPARE})}
         let owner=self.owner.as_mut().unwrap();
         if owner.output_ready(){let turn=owner.take_emit(cx.retained_grant());let work=turn.work;let result=turn.result.map(|output|if let Some((emit,progress))=output{*self.pending=Some(emit);RetainedCloneStep::Progress(progress)}else{RetainedCloneStep::Progress(Default::default())});semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;if let Some(emit)=self.pending.take(){return Ok(ArtifactCommandWorkStep::Complete(emit))}}
         else{if cx.fuel_remaining()<owner.minimum_work(){return Ok(ArtifactCommandWorkStep::Progress{stage:"bake-prepare",preview:BAKE_PREPARE})}let body=cx.retained_grant().maximum_copy_bytes.min(32768).max(1);let grant=cx.retained_grant();if let Some((turn,_))=cx.with_original_source_effect(grant,|_,effect|owner.advance(input.command,input.snapshot,body,effect))?{semio_framework_job::receive_original_retained_work(cx,turn)?;}}

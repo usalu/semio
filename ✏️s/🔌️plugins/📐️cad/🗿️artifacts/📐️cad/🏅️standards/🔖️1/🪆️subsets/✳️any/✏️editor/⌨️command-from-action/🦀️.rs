@@ -6,7 +6,7 @@ use super::*;
 /// 🙈️ A reference set-verb (`setReferenceHidden{hidden}`, `setReferenceLocked{locked}`) sets exactly the boolean its
 /// arguments carry — the row target's explicit next state — so a missing value is refused, never defaulted into a flip.
 fn cad_flag_value_required(action: &str, flag: &str) -> Fault {
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.action.flag-value-required"), format!("action '{action}' requires the boolean '{flag}' it sets"))
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.action.flag-value-required"), format!("action '{action}' requires the boolean '{flag}' it sets")).with_param("action", action).with_param("flag", flag)
 }
 
 /// 🌉️ Converts the host shell's declared action id and JSON arguments into cad's closed typed
@@ -106,10 +106,10 @@ pub(super) fn cad_command_from_action(action: &str, args: Option<&semio_framewor
         "engagementAbort" => CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
         "worldPointerDown" => CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
         "worldPointerMove" => CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
-        "toggleSun" => CadCommand::ToggleSun(toggle_sun::ToggleSun {}),
-        "setSunAzimuth" => CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: f64_field("value").unwrap_or(0.0) }),
-        "setSunElevation" => CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { value: f64_field("value").unwrap_or(0.0) }),
-        "setSunIntensity" => CadCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { value: f64_field("value").unwrap_or(0.0) }),
+        "toggleSun" => CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: str_field("surfaceId") }),
+        "setSunAzimuth" => CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: str_field("surfaceId"), value: f64_field("value").unwrap_or(0.0) }),
+        "setSunElevation" => CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: str_field("surfaceId"), value: f64_field("value").unwrap_or(0.0) }),
+        "setSunIntensity" => CadCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { pane: str_field("surfaceId"), value: f64_field("value").unwrap_or(0.0) }),
         "setContributions" => CadCommand::SetContributions(set_contributions::SetContributions { json: str_field("json").unwrap_or_else(|| "[]".into()) }),
         other => return Err(Fault::from(format!("unknown cad action '{other}'"))),
     })

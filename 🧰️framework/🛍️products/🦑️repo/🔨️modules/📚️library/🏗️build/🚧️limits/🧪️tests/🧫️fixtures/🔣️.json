@@ -1,0 +1,398 @@
+{
+ "version": 1,
+ "base": {
+  "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.dependencies]\nserde = \"1\"\n",
+  "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nserde = { workspace = true }\nb = { path = \"../b\" }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n",
+  "b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n\n[dev-dependencies]\ntempfile = \"3\"\n\n[dependencies]\nrenamed = { package = \"serde\", version = \"1\" }\n",
+  "Cargo.lock": "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"b\",\n \"libc\",\n \"serde\",\n]\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n \"tempfile\",\n]\n\n[[package]]\nname = \"libc\"\nversion = \"0.2.150\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"tempfile\"\nversion = \"3.10.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+ },
+ "cases": [
+  {
+   "name": "a consistent workspace has no finding",
+   "patch": {},
+   "manifests": [
+    "Cargo.toml",
+    "a/Cargo.toml",
+    "b/Cargo.toml"
+   ],
+   "expected": []
+  },
+  {
+   "name": "a new dependency the lock does not list",
+   "patch": {
+    "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nserde = { workspace = true }\nb = { path = \"../b\" }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\nrand = \"0.8\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "dependency",
+     "a -> rand"
+    ]
+   ]
+  },
+  {
+   "name": "a removed dependency the lock still lists",
+   "patch": {
+    "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n\n[dependencies]\nserde = { workspace = true }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "stale",
+     "a -> b"
+    ]
+   ]
+  },
+  {
+   "name": "a bumped package version",
+   "patch": {
+    "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.2.0\"\n\n[dependencies]\nserde = { workspace = true }\nb = { path = \"../b\" }\n\n[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "version",
+     "a"
+    ]
+   ]
+  },
+  {
+   "name": "a member the lock does not know, found through the workspace manifest",
+   "patch": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\", \"c\"]\n\n[workspace.dependencies]\nserde = \"1\"\n",
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n"
+   },
+   "manifests": [
+    "Cargo.toml"
+   ],
+   "expected": [
+    [
+     "member",
+     "c"
+    ]
+   ]
+  },
+  {
+   "name": "a requirement no locked version satisfies",
+   "patch": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.dependencies]\nserde = \"2\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "requirement",
+     "a -> serde"
+    ]
+   ]
+  },
+  {
+   "name": "a requirement the locked version satisfies after a loosening",
+   "patch": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.dependencies]\nserde = \">=1.0.100, <2\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": []
+  },
+  {
+   "name": "a missing lock",
+   "patch": {
+    "Cargo.lock": null
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "missing",
+     "."
+    ]
+   ]
+  },
+  {
+   "name": "a manifest that does not parse",
+   "patch": {
+    "b/Cargo.toml": "[package\nname = \"b\"\n"
+   },
+   "manifests": [
+    "b/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "manifest",
+     "b/Cargo.toml"
+    ]
+   ]
+  },
+  {
+   "name": "an inherited dependency the workspace does not declare",
+   "patch": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n"
+   },
+   "manifests": [
+    "a/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "workspace-dependency",
+     "a -> serde"
+    ]
+   ]
+  },
+  {
+   "name": "a target dependency the lock lacks and a deleted manifest",
+   "patch": {
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"b\",\n \"serde\",\n]\n\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde\",\n \"tempfile\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"tempfile\"\nversion = \"3.10.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+   },
+   "manifests": [
+    "a/Cargo.toml",
+    "gone/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "dependency",
+     "a -> libc"
+    ]
+   ]
+  },
+  {
+   "name": "a standalone manifest is checked against its own lock",
+   "patch": {
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"1.0.0\"\n\n[dependencies]\nserde = \"1\"\n",
+    "solo/Cargo.lock": "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"solo\"\nversion = \"1.0.0\"\ndependencies = [\n \"serde\",\n]\n"
+   },
+   "manifests": [
+    "solo/Cargo.toml"
+   ],
+   "expected": []
+  },
+  {
+   "name": "a standalone manifest with a stale lock names every difference",
+   "patch": {
+    "solo/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"1.1.0\"\n\n[dependencies]\nserde = \"1\"\n",
+    "solo/Cargo.lock": "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"solo\"\nversion = \"1.0.0\"\ndependencies = [\n \"serde\",\n]\n"
+   },
+   "manifests": [
+    "solo/Cargo.toml"
+   ],
+   "expected": [
+    [
+     "version",
+     "solo"
+    ]
+   ]
+  }
+ ],
+ "semver": [
+  {
+   "version": "1.2.3",
+   "requirement": "1.2.3"
+  },
+  {
+   "version": "1.9.0",
+   "requirement": "1.2.3"
+  },
+  {
+   "version": "2.0.0",
+   "requirement": "1.2.3"
+  },
+  {
+   "version": "1.2.2",
+   "requirement": "1.2.3"
+  },
+  {
+   "version": "0.2.9",
+   "requirement": "0.2.3"
+  },
+  {
+   "version": "0.3.0",
+   "requirement": "0.2.3"
+  },
+  {
+   "version": "0.0.3",
+   "requirement": "0.0.3"
+  },
+  {
+   "version": "0.0.4",
+   "requirement": "0.0.3"
+  },
+  {
+   "version": "0.9.9",
+   "requirement": "0"
+  },
+  {
+   "version": "1.0.0",
+   "requirement": "0"
+  },
+  {
+   "version": "0.0.9",
+   "requirement": "0.0"
+  },
+  {
+   "version": "0.1.0",
+   "requirement": "0.0"
+  },
+  {
+   "version": "1.4.0",
+   "requirement": "1"
+  },
+  {
+   "version": "2.0.0",
+   "requirement": "1"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": "1.2"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": "1.2"
+  },
+  {
+   "version": "1.2.4",
+   "requirement": "~1.2.3"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": "~1.2.3"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": "~1.2"
+  },
+  {
+   "version": "1.9.0",
+   "requirement": "~1"
+  },
+  {
+   "version": "2.0.0",
+   "requirement": "~1"
+  },
+  {
+   "version": "1.2.3",
+   "requirement": "=1.2.3"
+  },
+  {
+   "version": "1.2.4",
+   "requirement": "=1.2.3"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": "=1.2"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": "=1.2"
+  },
+  {
+   "version": "1.2.4",
+   "requirement": ">1.2.3"
+  },
+  {
+   "version": "1.2.3",
+   "requirement": ">1.2.3"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": ">1.2"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": ">1.2"
+  },
+  {
+   "version": "1.4.0",
+   "requirement": ">=1.2.3, <1.5.0"
+  },
+  {
+   "version": "1.5.0",
+   "requirement": ">=1.2.3, <1.5.0"
+  },
+  {
+   "version": "0.9.9",
+   "requirement": "<1.0.0"
+  },
+  {
+   "version": "1.0.0",
+   "requirement": "<1.0.0"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": "<=1.2"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": "<=1.2"
+  },
+  {
+   "version": "9.9.9",
+   "requirement": "*"
+  },
+  {
+   "version": "1.9.9",
+   "requirement": "1.*"
+  },
+  {
+   "version": "2.0.0",
+   "requirement": "1.*"
+  },
+  {
+   "version": "1.2.9",
+   "requirement": "1.2.*"
+  },
+  {
+   "version": "1.3.0",
+   "requirement": "1.2.*"
+  },
+  {
+   "version": "1.0.0-alpha.2",
+   "requirement": "^1.0.0-alpha.1"
+  },
+  {
+   "version": "1.0.0-alpha.0",
+   "requirement": "^1.0.0-alpha.1"
+  },
+  {
+   "version": "1.0.0-alpha.1",
+   "requirement": "^1.0.0"
+  },
+  {
+   "version": "1.0.1-alpha.1",
+   "requirement": "^1.0.0-alpha.1"
+  },
+  {
+   "version": "1.0.0",
+   "requirement": "^1.0.0-alpha.1"
+  },
+  {
+   "version": "1.0.0-alpha.1",
+   "requirement": "*"
+  },
+  {
+   "version": "1.2.3",
+   "requirement": "^1.2.3,<1.2.5"
+  },
+  {
+   "version": "1.2.5",
+   "requirement": "^1.2.3,<1.2.5"
+  },
+  {
+   "version": "1.2.3",
+   "requirement": "not a version"
+  },
+  {
+   "version": "1.2",
+   "requirement": "^1.0"
+  }
+ ],
+ "npmComparable": true
+}

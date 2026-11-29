@@ -22,7 +22,7 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -90,13 +90,13 @@ impl Default for GraphCamera {
 //#endregion 🔖️View
 
 //#region 🔖️Definition
-/// 🏷️ One action row plus the argument form the Actions pane stages for it. A verb that names an
+/// 🏷️ One command row plus the argument form the Actions pane stages for it. A verb that names an
 /// entity and offers NO form is dispatched with an EMPTY id the moment its row is activated — the
 /// caller then either mints an edit against nothing or is refused, and either way the pane reads as
 /// inert. Every argument here is artifact-agnostic (ids and plain numbers), so `wfc3d` still copies
 /// this file verbatim.
-pub fn action(id: &'static str, en: &'static str, de: &'static str, args: Vec<ActionArgDef>) -> ActionDefinition {
-    ActionDefinition { args, ..ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation) }
+pub fn command(id: &'static str, en: &'static str, de: &'static str, args: Vec<ActionArgDef>) -> CommandDefinition {
+    CommandDefinition { args, ..CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation) }
 }
 
 fn slot_arg() -> ActionArgDef {
@@ -122,7 +122,7 @@ fn height_arg() -> ActionArgDef {
 /// 🧱️ Stitched into the editor manifest by the artifact's own `create_*_editor`. Every verb is
 /// `Migrated`: a `BatchOnly` verb never reaches interactive dispatch and would be dead in the pane.
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = WindowKindDefinition {
+    WindowKindDefinition {
         initial_utility_id: None,
         id: WFC_GRAPH_WINDOW.into(),
         label: LocalizedLabel::native("Graph", "Graph"),
@@ -130,22 +130,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::NodeGraph,
         icon_id: "network".into(),
         options: WindowOptions::default(),
-        actions: vec![
-            action("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), width_arg(), height_arg()]),
-            action("delete-slot", "Delete Slot", "Slot löschen", vec![slot_arg()]),
-            action("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg()]),
-            action("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg()]),
-            action("connect-slots", "Connect Slots", "Slots verbinden", vec![
-                ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
-                ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),
-                ActionArgDef::text("toSlotId", LocalizedLabel::native("To Slot", "Zu Slot")).required(),
-                ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
-            ]),
-            action("disconnect-slots", "Disconnect Slots", "Slots trennen", vec![ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required()]),
-            action("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
-            action("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
-            action("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
-        ],
+        actions: Vec::new(),
         utilities: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -153,11 +138,31 @@ pub fn definition() -> WindowKindDefinition {
         output_schema: None,
         capabilities: Vec::new(),
         interactions: Vec::new(),
-    };
-    for action in &mut definition.actions {
-        action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     }
-    definition
+}
+
+/// 🧱️ The graph verbs every window of the artifact resolves: whole-artifact commands, every one `Migrated`.
+pub fn commands() -> Vec<CommandDefinition> {
+    let mut commands = vec![
+            command("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), width_arg(), height_arg()]),
+            command("delete-slot", "Delete Slot", "Slot löschen", vec![slot_arg()]),
+            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg()]),
+            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg()]),
+            command("connect-slots", "Connect Slots", "Slots verbinden", vec![
+                ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
+                ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),
+                ActionArgDef::text("toSlotId", LocalizedLabel::native("To Slot", "Zu Slot")).required(),
+                ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
+            ]),
+            command("disconnect-slots", "Disconnect Slots", "Slots trennen", vec![ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required()]),
+            command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
+            command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
+            command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
+    ];
+    for command in &mut commands {
+        command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+    }
+    commands
 }
 //#endregion 🔖️Definition
 

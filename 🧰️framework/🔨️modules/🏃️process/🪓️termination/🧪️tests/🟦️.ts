@@ -9,9 +9,6 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { join, resolve } from "node:path";
 
 import treeKill from "tree-kill";
-import "./🛡️identity/🟦️.ts";
-import "../🧹️reaper/🧪️tests/🟦️.ts";
-import "../🤝️shared-child/🧪️tests/🟦️.ts";
 
 
 type Terminator = "terminateOwnedChildTree" | "terminateOwnedChildTreeGracefullyV1" | "tree-kill" | "child.kill";

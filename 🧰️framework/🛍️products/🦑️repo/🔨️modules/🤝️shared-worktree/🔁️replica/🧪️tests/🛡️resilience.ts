@@ -8,7 +8,8 @@ import {blobPathV1,appendEventsV1,formatHlcV1,readEventSpansV1,readHeadV1,writeB
 import {codeDigestV1,createAttesterV1,fleetReportV1,judgeFleetV1,readAttestationV1,skewSecondsV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
 import {listCodeSnapshotsV1,readHealthV1,restartJitterMillisecondsV1,sealCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
-import {closeReplicaV1,compactV1,followOnceV1,foldStoreV1,homedOriginsV1,joinV1,openReplicaV1,OriginTakenV1,publishOnceV1,relayOnceV1,ReplicaBusyV1,ClockAheadV1,runV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {closeReplicaV1,compactV1,followOnceV1,foldStoreV1,joinV1,openReplicaV1,OriginTakenV1,publishOnceV1,ReplicaBusyV1,ClockAheadV1,runV1,seedV1,snapshotV1,statusV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+import {homedOriginsV1,relayOnceV1} from "../🛰️relay/🟦️.ts";
 import {writeAttestationV1,attestPathV1} from "../../🩺️attest/🟦️.ts";
 import {writeHintV1} from "../../🎣️tiers/🟦️.ts";
 import outboundTail from "./🧫️fixtures/outbound-tail.json" with {type:"json"};

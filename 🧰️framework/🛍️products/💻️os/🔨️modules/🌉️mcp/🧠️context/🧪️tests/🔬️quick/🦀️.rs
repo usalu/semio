@@ -61,7 +61,7 @@ fn resolve_context_carries_the_catalog_hash() {
 #[test]
 fn capability_resource_with_id_returns_the_full_definition() {
     let catalog = test_catalog();
-    let contents = capability_resource_contents(&catalog, Some("cad.editor.translateSelection")).expect("known capability resolves");
+    let contents = capability_resource_contents(&catalog, Some("cad.editor.cmd.translateSelection")).expect("known capability resolves");
     assert_eq!(contents.len(), 1);
     let text = contents[0].text.as_ref().expect("json text");
     assert!(text.contains("translateSelection"));

@@ -276,7 +276,13 @@ impl<J:InteractiveJob> NativeWorkerAuthorityState<J>{
   if self.fault_pending{return self.publish_original_fault(cx)}
   let job=self.job.original_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its exact producer"))?;
   let terminal=self.payload.drive_original(job,cx,site,stage,&mut self.callback_verdict)?;
-  if !terminal&&self.callback_verdict.as_ref().is_some_and(|verdict|self.overruns.admit(verdict).is_terminal()){self.fault_pending=true}
+  if let Some(verdict)=self.callback_verdict.as_ref().filter(|_|!terminal) {
+   let quarantine=self.overruns.admit(verdict);
+   if quarantine.is_terminal(){
+    if semio_framework_trace::runtime_diagnostics_enabled(){eprintln!("worker quarantine at {site}/{}: {quarantine:?}, elapsed {:?} us, longest {} callbacks, worst {} us",cx.stage(),verdict.elapsed_us(),self.overruns.longest_overrun_run(),self.overruns.worst_elapsed_us())}
+    self.fault_pending=true;
+   }
+  }
   Ok(terminal)
  }
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<WorkerJobCloseStep,OriginalTurnFailure>{

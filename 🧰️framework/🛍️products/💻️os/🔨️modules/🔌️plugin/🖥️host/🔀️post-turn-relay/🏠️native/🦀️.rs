@@ -57,3 +57,6 @@ fn native_state_metadata(cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailu
 pub type GuestRelayNativeHome=NativeInstanceHome<GuestRelayNativeState>;
 fn native_metadata(cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<GuestInstance>>();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
 fn native_refusal(message:&'static str)->semio_framework_value::ValueError{semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,message)}
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

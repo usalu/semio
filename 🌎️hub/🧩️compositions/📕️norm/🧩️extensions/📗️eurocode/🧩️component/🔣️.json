@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "norm-eurocode",
-    "label": "Norm Eurocode",
+    "label": {
+      "native": { "en": "Norm Eurocode", "de": "Norm Eurocode" },
+      "reuse": { "en": "Norm Eurocode", "de": "Norm Eurocode" }
+    },
     "version": "0.1.0",
     "apps": [
       {

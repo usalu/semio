@@ -1,0 +1,14 @@
+[
+  {"op": "loft", "scale": "100", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "50", "solid": "boot-r"},
+  {"op": "loft", "scale": "50", "solid": "boot-l"},
+  {"op": "loft", "scale": "50", "solid": "thigh-l"},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-heel-r"], "like": "boot-r", "z": 2.7995},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-heel-l"], "like": "boot-l", "dz": -0.0001},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-sole-r"], "like": "boot-r", "dz": -0.0002},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-sole-l"], "like": "boot-l", "dz": -0.0002},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-toe-sole-r"], "like": "boot-toe-r", "dz": -0.0002},
+  {"op": "trace", "scale": "50", "view": "elevation", "solids": ["boot-toe-sole-l"], "like": "boot-toe-l", "dz": -0.0002},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: boot-r, boot-l, thigh-l. Drawn as the outline of their body solids in the default pose: boot-heel-r (side elevation), boot-heel-l (side elevation), boot-sole-r (side elevation), boot-sole-l (side elevation), boot-toe-sole-r (side elevation), boot-toe-sole-l (side elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: boot-r, boot-l, thigh-l. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: boot-heel-r (Seitenansicht), boot-heel-l (Seitenansicht), boot-sole-r (Seitenansicht), boot-sole-l (Seitenansicht), boot-toe-sole-r (Seitenansicht), boot-toe-sole-l (Seitenansicht)."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: sleeve-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: sleeve-r."}
+]

@@ -391,6 +391,19 @@ mod window_kits_tests {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn a_deep_window_asking_for_the_whole_ledger_leaves_its_unrequested_ancestors_a_row() {
+        let separator = semio_ui_contract::TREE_WINDOW_PATH_SEPARATOR;
+        for rows in [1, 88, 89, 90, 128, 4096] {
+            let view = ViewModel {
+                tree_windows: vec![TreeWindowRequest { body_key: "body".into(), node_key: format!("outer{separator}inner{separator}grid"), open: Some(true), offset: 0, rows }],
+                ..ViewModel::new(Locale::En, Terminology::Native)
+            };
+            let windows = TreeWindows::for_body(&view, "body");
+            assert!(windows.slice("outer", true, 5).len >= 1, "{rows} requested rows left the outer container empty");
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn table_kit_projects_independent_row_and_column_windows_with_logical_addresses() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🪟️window-kits/📊️table/🧪️tests/🧫️fixtures/↔️two-axis/🔣️.json")).expect("two-axis fixture");
         let row_total = fixture["rowTotal"].as_u64().unwrap() as usize;

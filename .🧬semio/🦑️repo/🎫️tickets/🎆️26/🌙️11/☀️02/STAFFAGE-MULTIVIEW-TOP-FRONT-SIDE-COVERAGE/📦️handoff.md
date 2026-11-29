@@ -1,6 +1,6 @@
 # 📦️ Handoff: Staffage Multiview (Top, Front, Side)
 
-Status: CLOSING DRAFT 2026-11-27. Not closed. The one FAIL cell of the full matrix is cured (section 3). Every number below is taken from the sources named in the section; nothing is claimed beyond them.
+Status: FINAL 2026-11-29. Rerun of the full matrix on the final code (2026-11-28 19:40 onward): 94,038 cells, 64,869 ok, 1,764 unavailable, 0 fail, 375 assets done, 0 failed by name, 0 missing (`U/🏁️closing-final.md`). The tables below are the 2026-11-26 run; the one FAIL cell there is cured (section 3). Every number below is taken from the sources named in the section; nothing is claimed beyond them.
 
 Ticket (T): `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️02/STAFFAGE-MULTIVIEW-TOP-FRONT-SIDE-COVERAGE`.
 Library (L): `🎓️teaching/🏛️architecture/🧍️staffage`.
@@ -238,3 +238,8 @@ Outside the multiview scope, for the record: `🧊️model-catalog` was not gree
 - The proof sheets were counted, not opened.
 - D31 and several landing statements in section 5 rest on the last source that mentions them; they are not checked here.
 - No test was run for this draft.
+
+## Closing notes (2026-11-29)
+
+- The language-geometry check (`🧪️tests/🔭️multiview-coverage/🧰️.ts` `shapeGeometry`) compares model-space geometry relative to `metadata.origin`. Sheet layout translations by label width are not differences.
+- Visible trade-offs and open points for the dev are in `🏁️closing-final.md` of ticket `26/11/22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS`.

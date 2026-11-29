@@ -226,7 +226,7 @@ impl ArtifactEditor for Pdf17Editor {
     fn agent_target_revision(_action: &str, args: &semio_framework_value::DslValue, doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Option<String>, Fault> {
         crate::editor::page::page_text_agent_revision(doc.snapshot, args)
     }
-    crate::editor::page::clipboard::pdf_text_clipboard!("s.stdio.pdf@1.7/*#editor");
+    crate::editor::page::clipboard::pdf_object_clipboard!("s.stdio.pdf@1.7/*#editor");
 
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
         Ok(crate::editor::page::object_topology(doc.snapshot))
@@ -275,6 +275,7 @@ impl ArtifactEditor for Pdf17Editor {
             return tree;
         }
         match body_key {
+            semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.pdf@1.7/*#editor").map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
                 doc,
                 view_state.locale,
@@ -284,6 +285,10 @@ impl ArtifactEditor for Pdf17Editor {
             .map(built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(crate::editor::page::pdf_editor_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])),
         }
+    }
+
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+        crate::editor::page::object_hover_scope(verb, domains)
     }
 
     fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
@@ -392,9 +397,9 @@ pub fn create_pdf17_editor() -> semio_plugin::AppDefinition {
     let builder = builder.window_kind_def(crate::editor::page::thumbnails_window_definition());
     let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition());
     let builder = builder.default_layout(crate::editor::page::document_layout(main::WINDOW_KIND_ID));
-    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_actions_with(crate::editor::page::edit_actions_with(builder)).build_definition();
-    definition.actions.retain(|action| action.id != "insert-image");
-    definition.actions.extend(image_import::actions());
+    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(crate::editor::page::edit_commands_with(builder)).build_definition();
+    definition.commands.retain(|command| command.id != "insert-image");
+    definition.commands.extend(image_import::commands());
     semio_s_artifact_stdio_pdf_native_save::factory::declare_native_save(&mut definition);
     crate::editor::page::install_object_interaction(&mut definition);
     definition
@@ -404,3 +409,16 @@ pub fn create_pdf17_editor() -> semio_plugin::AppDefinition {
 //#region 🧪️Tests
 
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_pdf17_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::Pdf17Editor>(&definition, &(<super::Pdf17Editor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

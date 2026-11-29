@@ -7,6 +7,7 @@ import { Expr, ExprEnv, evalExpr } from "@semio-tech/s-spatial-kernel-ts/geometr
 import { InteractionEvent, SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { capabilityActionSpecJson, ensureTypologyObjectFromCreateDiff } from "../../🧬️typology/🟦️.ts";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
+import { dataLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { type ActionContextPatch, type ActionDef, type ActionRegistry, type ActionResult, type ActionSpec, shippedActionCatalog } from "../🧬️action-contract/🟦️.ts";
 import { collectTargetVertices, executeSelectionApply, faceAnnotationCentroid, type InteractionEventModifiers, type InteractionPointSnap, interactionPointSnapFromEvent, parseSelectionTargetsFromUnknown, type SelectionApplyParams, selectionApplyParamsFromRecord, selectionCommandActionResult, selectionTargetsCenter, selectionTargetsFromActionResult, selectionTargetsPointTransformDiff, selectionTargetsWithMode, vertexPositionsTransformDiff, withResolvedInteractionPointsContext } from "../🧲️selection-targets/🟦️.ts";
 
@@ -419,8 +420,8 @@ export function modelDefinitionActionRegistry(): ActionRegistry {
     if (map.has(def.id)) continue;
     map.set(def.id, {
       id: def.id,
-      label: def.label ?? def.id,
-      spec: capabilityActionSpecJson(def.id, def.label ?? def.id) as ActionSpec,
+      label: def.label ?? dataLabel(def.id),
+      spec: capabilityActionSpecJson(def.id, def.label ?? dataLabel(def.id)) as ActionSpec,
     });
   }
   return map;

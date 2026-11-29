@@ -58,7 +58,7 @@ use semio_plugin::kernel::{
     ClipboardError, ClipboardFragment, Effect, PasteAnchor, PastePlacement, UiDirtyScope,
 };
 use semio_plugin::{
-    ActionArgDef, ActionArgOption, ActionDefinition, ActionDescriptor, ActionKind, AppIo,
+    ActionArgDef, ActionArgOption, ActionDefinition, ActionDescriptor, ActionKind, AppIo, CommandDefinition,
     ArtifactEditor, ArtifactOwnedToolJobFactory, ArtifactPresentation, ArtifactReservedJob,
     ArtifactReservedToolInput, ArtifactReservedToolJob, ArtifactReservedToolJobRequest,
     ArtifactToolCompletion, ArtifactToolFactoryRegistry, ArtifactToolPublicationContract,

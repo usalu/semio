@@ -18,11 +18,15 @@ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Shape;
 #[semio_framework_async_macros::async_test]
 async fn every_utility_of_the_registry_arms_a_tool_that_owns_a_gesture() {
     for row in semio_s_artifact_bim_model_kit::editor::bim::utilities::UTILITIES.iter().filter(|row| row.id != "select") {
-        let mut rig = Rig::plan(row.id, model());
+        let mut rig = match row.id {
+            "component" => Rig::plan(row.id, furnished()),
+            "viewport" => Rig::on(row.id, model(), Surface::Sheet { sheet: "sh-any".into() }),
+            _ => Rig::plan(row.id, model()),
+        };
         let before = rig.snapshot.clone();
         rig.mv(1.0, 1.0);
         assert_eq!(rig.snapshot, before, "{}: a move never writes", row.id);
-        assert!(!rig.preview.marks.is_empty() || matches!(row.id, "move" | "rotate" | "window" | "door" | "opening" | "slab-walls" | "split-wall" | "copy" | "mirror" | "array" | "array-radial" | "offset" | "trim" | "extend" | "align" | "split" | "sweep"), "{} shows the snapped pointer", row.id);
+        assert!(!rig.preview.marks.is_empty() || matches!(row.id, "move" | "rotate" | "window" | "door" | "opening" | "slab-walls" | "split-wall" | "copy" | "mirror" | "array" | "array-radial" | "offset" | "trim" | "extend" | "align" | "split" | "sweep" | "column-tilt" | "curtain-grid" | "curtain-cell"), "{} shows the snapped pointer", row.id);
     }
 }
 
@@ -41,7 +45,7 @@ async fn the_hotkeys_cover_the_specified_tools_and_each_arms_an_existing_command
     unique.sort_unstable();
     unique.dedup();
     assert_eq!(unique.len(), keys.len(), "no hotkey is bound twice");
-    assert_eq!(GESTURE_KEYBINDINGS, &[("escape", "canvasEscape"), ("enter", "canvasCommitDraft")]);
+    assert_eq!(GESTURE_KEYBINDINGS, &[("escape", "canvasEscape"), ("enter", "canvasCommitDraft"), ("mod+arrowleft", "cursorLeft"), ("mod+arrowright", "cursorRight"), ("mod+arrowup", "cursorUp"), ("mod+arrowdown", "cursorDown"), ("mod+shift+arrowleft", "cursorLeftFar"), ("mod+shift+arrowright", "cursorRightFar"), ("mod+shift+arrowup", "cursorUpFar"), ("mod+shift+arrowdown", "cursorDownFar"), ("mod+enter", "cursorPlace")]);
 }
 
 #[semio_framework_async_macros::async_test]

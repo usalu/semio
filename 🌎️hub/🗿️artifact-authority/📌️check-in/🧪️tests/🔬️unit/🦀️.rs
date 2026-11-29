@@ -184,7 +184,8 @@ impl TrustedArtifactCodec for LinkedGisMapCodec {
 
     async fn validate_pair(&self, pair: &ArtifactPair, stage: ArtifactValidationStage, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
         context.checkpoint()?;
-        (self.codec.print_mirror)(&pair.pack, &pair.spr).await.map_err(|error| AuthorityError::Codec { stage, message: error.to_string() })?;
+        let reference = self.codec.reference().expect("linked GIS reference codec");
+        (reference.print_mirror)(&pair.pack, &pair.spr).await.map_err(|error| AuthorityError::Codec { stage, message: error.to_string() })?;
         Ok(())
     }
 
@@ -196,7 +197,8 @@ impl TrustedArtifactCodec for LinkedGisMapCodec {
 impl TrustedArtifactReplayCodec for LinkedGisMapCodec {
     async fn replay_envelopes(&self, pair: ArtifactPair, envelopes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactPair, AuthorityError> {
         context.checkpoint()?;
-        let (pack, spr, _) = (self.codec.replay_envelopes)(&pair.pack, &pair.spr, envelopes).await.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Output, message: error.to_string() })?;
+        let reference = self.codec.reference().expect("linked GIS reference codec");
+        let (pack, spr, _) = (reference.replay_envelopes)(&pair.pack, &pair.spr, envelopes).await.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Output, message: error.to_string() })?;
         Ok(ArtifactPair { pack, spr })
     }
 }

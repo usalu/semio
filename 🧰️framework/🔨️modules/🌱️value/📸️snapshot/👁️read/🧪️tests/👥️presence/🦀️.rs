@@ -1,6 +1,6 @@
 //! 👁️ Original cross-worker read return, alias barrier and registry contention laws.
 use crate::*;
-use crate::presence_test_retirement::{admit_returned_string,finish_box,finish_registry,finish,CLOSE_GRANT};
+use crate::presence_test_retirement::{admit_returned_arc,admit_returned_string,finish_box,finish_registry,finish,with_effect,CLOSE_GRANT};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 #[test]
 fn retained_presence_read_return_releases_alias_before_cross_worker_reclamation() {
@@ -111,8 +111,10 @@ fn retained_presence_read_transfer_contention_preserves_unreturned_capability() 
     assert!(!registry.has_returned());
     let original = owner.expect("exact transfer retries after bounded lock contention");
     assert_eq!(original.as_str(), "aä🧵");
-    let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value::retirement::arc_custody::admit_shared_retirement(original, CLOSE_GRANT, false));
-    let (owner, receipt) = result.result.unwrap_or_else(|_| panic!("original transferred String"));
+    let mut original = Some(original);
+    let (result, heap) = with_effect(CLOSE_GRANT, 1 << 20, &mut None, |effect| semio_framework_trace::observe_heap_allocations_on_this_thread(|| admit_returned_arc(&mut original, effect).result));
+    let (owner, receipt) = result.unwrap_or_else(|_| panic!("original transferred String")).expect("original transferred String is admitted");
+    assert!(original.is_none());
     assert_eq!((heap.requested_bytes, heap.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes));
     finish_box(&mut Some(owner));
     assert!(registry.terminal_is_empty());

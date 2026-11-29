@@ -192,7 +192,7 @@ pub fn audit_source(source: &CatalogSource) -> Vec<CatalogAuditFinding> {
                     &mut findings,
                 );
             }
-            for command in app.commands.iter().chain(app.modes.iter().flat_map(|mode| mode.commands.iter())) {
+            for command in app.commands.iter().filter(|command| !is_framework_injected_command(command)).chain(app.modes.iter().flat_map(|mode| mode.commands.iter())) {
                 audit_declaration(
                     format!("{plugin_id}.{}.cmd.{}", app.id, command.id),
                     &command.id,

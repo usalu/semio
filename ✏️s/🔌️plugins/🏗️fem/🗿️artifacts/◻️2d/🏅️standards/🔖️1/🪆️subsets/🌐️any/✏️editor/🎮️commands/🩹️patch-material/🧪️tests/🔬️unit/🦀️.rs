@@ -86,3 +86,38 @@ fn concurrent_material_same_field_last_replay_wins() {
         assert_eq!(snapshot.materials.iter().find(|material| material.id == "steel").expect("steel").name, expected);
     }
 }
+
+/// 🚫️ LAW: a Young's modulus of 0 typed into the Inspection field is refused by the command itself, and the refusal leaves no trace: no history row and no change to the document.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_material_edit_leaves_history_and_document_untouched_2d() {
+    use semio_plugin::PluginApp as _;
+    let mut app = fem2d_app();
+    let rows = |patch: semio_framework::kernel::HistoryPatch| patch.upserts.into_iter().map(|row| (row.seq, row.action_id, row.applied)).collect::<Vec<_>>();
+    let history_before = rows(app.history_snapshot().await.expect("history"));
+    let document_before = format!("{:?}", app.snapshot_ref().materials);
+    let refusal = crate::context::dispatch_refused(&mut app, Fem2dCommand::PatchMaterial(PatchMaterial { id: "timber".into(), field: "e".into(), value: "0".into() })).await;
+    assert!(refusal.contains("fem2d.patch.material-value"), "{refusal}");
+    let history_after = rows(app.history_snapshot().await.expect("history"));
+    assert_eq!(history_after, history_before, "a refused edit commits no history row");
+    assert!(history_after.iter().all(|row| row.1 != "patchMaterial"), "{history_after:?}");
+    assert_eq!(format!("{:?}", app.snapshot_ref().materials), document_before, "a refused edit leaves the document unchanged");
+}
+
+/// 📣️ LAW: every inadmissible material value (zero or negative modulus or density, a Poisson ratio outside (-1, 0.5), a non-finite number) is refused by the command itself with the typed `fem2d.patch.material-value` notice in English and German, and a no-op or admissible value is not.
+#[test]
+fn an_inadmissible_material_value_is_refused_with_a_localized_notice_2d() {
+    let base = demo();
+    let table = semio_framework::fault_notice_definitions(<semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dPlayApp as semio_plugin::ArtifactEditor>::fault_notices());
+    assert!(semio_framework::validate_fault_notices(&table).is_empty());
+    for (field, value) in [("e", "0"), ("e", "-1"), ("rho", "0"), ("nu", "0.5"), ("nu", "-1"), ("e", "NaN"), ("e", "inf")] {
+        let fault = emit(&base, PatchMaterial { id: "steel".into(), field: field.into(), value: value.into() }).err().unwrap_or_else(|| panic!("{field}={value} is refused"));
+        assert_eq!(fault.code.0.as_str(), "fem2d.patch.material-value", "{field}={value}");
+        for (locale, expected) in [(semio_ui_locale::Locale::En, "not valid for that field"), (semio_ui_locale::Locale::De, "nicht gültig")] {
+            let shown = semio_framework::fault_notice_text(&table, "fem2d.patch.material-value", fault.params.as_deref(), semio_ui_locale::Terminology::Native, locale).expect("notice");
+            assert!(shown.contains(expected), "{locale:?}: {shown}");
+        }
+    }
+    for (field, value) in [("e", "1"), ("nu", "0.49"), ("nu", "-0.9"), ("rho", "1")] {
+        assert!(emit(&base, PatchMaterial { id: "steel".into(), field: field.into(), value: value.into() }).is_ok(), "{field}={value} is admissible");
+    }
+}

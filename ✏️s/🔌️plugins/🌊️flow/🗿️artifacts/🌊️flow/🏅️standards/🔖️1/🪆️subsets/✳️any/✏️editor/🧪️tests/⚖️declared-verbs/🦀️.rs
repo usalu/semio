@@ -138,7 +138,7 @@ use semio_framework_2d_compute::EngineHandles;
 use crate::editor::flow::*;
 use semio_plugin::artifact_app_laws::{assert_declared_verbs_honour_their_declarations, declared_verb_agent_divergences, DeclaredVerbOutcome};
 
-/// ⚖️ LAW: all 28 declared verbs honour their declarations, probed with the first-party extensions installed (their
+/// ⚖️ LAW: all 28 declared verbs, window actions and app and mode commands alike (the whole-artifact verbs `setActiveExample`, `removeWidget`, `duplicateWidget`, `deleteSelection`, `disconnect`, `connectMediaPorts`, `reorganize`, `patchFlowWidgets` and `renameFlowWidget` are commands, dispatched as addressed commands and booting every probe through the `setActiveExample` command), honour their declarations, probed with the first-party extensions installed (their
 /// operators give `add` the ports `connectMediaPorts` wires). The agent lane carries every verb that edits the composed
 /// content child (owned-child op groups ride an agent transaction) and diverges from the shell lane on exactly two, pinned
 /// so a change turns this law red: `evaluate`, whose shell run requests host effects an agent transaction cannot carry —
@@ -149,6 +149,9 @@ async fn every_declared_flow_verb_honours_its_declaration() {
     crate::editor::flow::unit_tests::context::install_first_party_light_flow_extensions_for_tests();
     let probes = assert_declared_verbs_honour_their_declarations::<semio_plugin::EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(create_flow_app, Some(fixture_text!("../../../🧫️fixtures/⚖️declared-verb-examples.json")), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
     assert_eq!(probes.len(), 28, "declared verbs");
+    for command in ["setActiveExample", "removeWidget", "duplicateWidget", "deleteSelection", "disconnect", "connectMediaPorts", "reorganize", "patchFlowWidgets", "renameFlowWidget"] {
+        assert!(probes.iter().any(|probe| probe.verb == command), "the command {command} is probed");
+    }
     assert_eq!(declared_verb_agent_divergences(&probes), ["evaluate", "focusSelection"], "agent-lane divergences");
     let evaluate = probes.iter().find(|probe| probe.verb == "evaluate").expect("evaluate is a declared verb");
     assert!(evaluate.windows.iter().all(|window| matches!(&window.staged, DeclaredVerbOutcome::Settled(effect) if !effect.is_silent())), "evaluate acts on the shell lane: {:?}", evaluate.windows.iter().map(|window| &window.staged).collect::<Vec<_>>());

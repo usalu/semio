@@ -1,6 +1,6 @@
 //! 🎨️ Checked JPEG region painting with retained progress and cancellation.
 
-pub use semio_s_artifact_stdio_jpg_schema_2::editor::paint_region_declaration::{action, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
+pub use semio_s_artifact_stdio_jpg_schema_2::editor::paint_region_declaration::{command, ACTION_ID, MAXIMUM_INTERACTIVE_ROWS};
 
 use super::{JpgBaselineEditCommand, JpgBaselineEditor};
 use semio_framework_job::InteractiveJobCloseStep;

@@ -165,7 +165,7 @@ async fn cut_frames_plans_one_patch_for_the_whole_frame_range_and_refuses_everyt
     for refused in ["5-5", "9-3", "x", "4", &format!("0-{}", frames + 1)] {
         assert_eq!(cut_frames_mutation(&snapshot, refused).expect_err("an invalid range is refused").code.0, "stdio.mp3.frame-range", "{refused}");
     }
-    let action = cut_frames_action();
+    let action = cut_frames_command();
     assert_eq!(action.id, CUT_FRAMES_ACTION_ID);
     assert!(action.in_palette, "the cut must be reachable from the command palette");
 }

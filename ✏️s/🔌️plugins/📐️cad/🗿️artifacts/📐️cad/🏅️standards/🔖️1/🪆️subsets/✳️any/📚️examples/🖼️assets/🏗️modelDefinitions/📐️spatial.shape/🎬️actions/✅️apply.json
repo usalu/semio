@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.apply",
   "version": "1.0.0",
-  "label": "SelectionApply",
+  "label": {
+    "native": { "en": "Selection Apply", "de": "Auswahl anwenden" },
+    "reuse": { "en": "Selection Apply", "de": "Auswahl anwenden" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

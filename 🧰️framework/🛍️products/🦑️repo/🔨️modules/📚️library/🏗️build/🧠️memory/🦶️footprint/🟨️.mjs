@@ -10,6 +10,7 @@ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import memorySchema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{readLiveHostCapacityReservationV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../🌡️host-capacity/🎛️control/🟦️.ts";
+import{declareHostCapacityNeedV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import{profileCurrentPhaseV1}from"../../⏱️profile/🟨️.mjs";
 
 const freeze=value=>{if(value!==null&&typeof value==="object"){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
@@ -105,6 +106,13 @@ export const managedBytesV1=()=>{const row=process.memoryUsage();return row.heap
 /** 🧱️ A footprint reading of THIS process never stands below what its own runtime holds: a host that compresses the pages of a busy worker read 623 MB for a worker that held 4447 MB, and a gate that trusted that reading admitted every owner and never released what they left behind until the plan guard stopped the plan. A reading that failed (undefined) stays a failure. */
 export function footprintAtLeastManagedV1(bytes,managed=managedBytesV1){return Number.isFinite(bytes)?Math.max(bytes,managed()):bytes;}
 
+/** 🫀️ What this process really needs, read in constant time: the managed bytes (JavaScriptCore `heapSize`, which already holds its external memory; else the heap in use plus the external buffers) plus the native array buffers the runtime does not count as external. After a collection this is what the process must keep; the physical footprint is not, because the operating system keeps freed and compressed pages in it (measured: a collection freed 7.7 GB of managed memory and the footprint stayed at 12.1 GB). */
+export function liveBytesV1(usage=()=>process.memoryUsage(),heapSize=runtimeHeapSizeV1){
+ const row=usage(),size=heapSize(),managed=size??row.heapUsed+row.external;
+ return managed+Math.max(0,(row.arrayBuffers??0)-row.external);
+}
+const runtimeHeapSizeV1=()=>{try{const value=process.getBuiltinModule?.("bun:jsc")?.heapSize?.();return Number.isSafeInteger(value)&&value>=0?value:undefined;}catch{return undefined;}};
+
 /** 🪞️ A cached reading of the footprint of this process: `bytes()` answers at once with the last reading (the resident set until the first one arrives) and starts one background reading when the last is older than `ttlMilliseconds` (one reading at a time, a failed one is ignored); `refresh()` waits for a fresh reading. */
 export function createFootprintMeterV1({pid=process.pid,read=async()=>{const bytes=await readProcessFootprintBytesV1(pid);return pid===process.pid?footprintAtLeastManagedV1(bytes):bytes;},rss=()=>process.memoryUsage().rss,now=()=>Date.now(),ttlMilliseconds=P.ttlMilliseconds}={}){
  let last=0,at=-Infinity,flight,peak=0,measured=false;
@@ -173,21 +181,25 @@ const defaultSleep=(milliseconds,signal)=>new Promise((resolve,reject)=>{
 
 /**
  * 🚧️ The gate of one process: `admit(signal)` returns at once below `softPercent` of the grant; from there it collects and shrinks (at most once per `settleMinimumMilliseconds`), when the footprint still stands at `hardPercent` it lets the registered relievers drop what a pass can re-read and, when that does not help either, waits in steps for the footprint to fall, at most `waitBoundMilliseconds` per call, never again within `waitCooldownMilliseconds` of a wait that found no relief, and always cancellable, so the admission slows before the grant is overrun and a read can never wait forever. `headroomBytes()` is what stays before `hardPercent`.
- * @param {{meter?:ReturnType<typeof createFootprintMeterV1>;grantBytes:()=>number|undefined;release?:()=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;now?:()=>number;report?:(line:string)=>void;environment?:Record<string,string|undefined>;policy?:typeof FOOTPRINT_POLICY_V1}} options
+ * With `declare`, every rise of the peak footprint by `declareStepMegabytes` is declared in megabytes to the run (see {@link bindProcessGateV1}), so the learned estimates of its class count the peak this read really held, also when the read is stopped.
+ * @param {{meter?:ReturnType<typeof createFootprintMeterV1>;declare?:(megabytes:number)=>void;grantBytes:()=>number|undefined;release?:()=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;now?:()=>number;report?:(line:string)=>void;environment?:Record<string,string|undefined>;policy?:typeof FOOTPRINT_POLICY_V1}} options
  */
-export function createFootprintGateV1({meter=createFootprintMeterV1(),grantBytes,release=releaseRuntimeMemoryV1,heapCensus=heapCensusV1,heartbeat,sample,phase=()=>"-",setTimer=setInterval,clearTimer=clearInterval,sleep=defaultSleep,now=()=>Date.now(),report,environment=process.env,policy=P}){
- const relievers=new Set(),stats={admitted:0,settled:0,waits:0,waitedMilliseconds:0,peakBytes:0};
+export function createFootprintGateV1({meter=createFootprintMeterV1(),live=liveBytesV1,basis="footprint",grantBytes,release=releaseRuntimeMemoryV1,heapCensus=heapCensusV1,heartbeat,sample,declare,phase=()=>"-",setTimer=setInterval,clearTimer=clearInterval,sleep=defaultSleep,now=()=>Date.now(),report,environment=process.env,policy=P}){
+ const relievers=new Set(),stats={admitted:0,settled:0,waits:0,waitedMilliseconds:0,peakBytes:0,declaredBytes:0,peakLiveBytes:0},byLive=basis==="live";
  let lastSettle=-Infinity,said=-Infinity,calmUntil=-Infinity,beatAt=-Infinity,timer,sampleTimer;
  const grant=()=>{const bytes=grantBytes();return bytes>0?bytes:undefined;};
  const say=(key,fields)=>{if(report!==undefined)for(const line of renderFootprintMessageV1(key,fields,environment))report(line);};
- const measure=()=>{const bytes=meter.bytes();stats.peakBytes=Math.max(stats.peakBytes,bytes);return bytes;};
+ const measure=()=>{const bytes=meter.bytes();stats.peakBytes=Math.max(stats.peakBytes,bytes);if(declare!==undefined&&stats.peakBytes>=stats.declaredBytes+policy.declareStepMegabytes*MEGABYTE){stats.declaredBytes=stats.peakBytes;try{declare(megabytes(stats.peakBytes));}catch{}}return bytes;};
+ const liveNow=()=>{const bytes=live();stats.peakLiveBytes=Math.max(stats.peakLiveBytes,bytes);measure();return bytes;};
+ const level=()=>byLive?liveNow():measure();
+ const reading=async how=>byLive?liveNow():how==="cached"?(meter.measured()?measure():await meter.refresh()):how==="fresh"?await meter.fresh():await meter.refresh();
  const census=async at=>{const row=await heapCensus();if(row!==undefined)say("census",{footprint:megabytes(at),heap:row.heapMegabytes,extra:row.extraMegabytes,objects:row.objects,types:row.types});};
  const settle=async(relieve=true)=>{
-  const before=measure();
+  const before=level();
   if(relieve)for(const reliever of[...relievers])try{await reliever();}catch{}
   release();lastSettle=now();stats.settled++;
-  const after=await meter.refresh();
-  say("relieved",{before:megabytes(before),after:megabytes(after),grant:megabytes(grant()??0)});
+  const after=await reading("refresh");
+  say(byLive?"relievedLive":"relieved",{before:megabytes(before),after:megabytes(after),grant:megabytes(grant()??0),footprint:megabytes(stats.peakBytes)});
   if(report!==undefined&&before*100>=(grant()??Infinity)*policy.softPercent)await census(after);
   return after;
  };
@@ -195,10 +207,10 @@ export function createFootprintGateV1({meter=createFootprintMeterV1(),grantBytes
   async admit(signal){
    stats.admitted++;
    const limit=grant();if(limit===undefined)return"run";
-   let decision=decideFootprintV1({footprintBytes:meter.measured()?measure():await meter.refresh(),grantBytes:limit,policy});
+   let decision=decideFootprintV1({footprintBytes:await reading("cached"),grantBytes:limit,policy});
    if(decision==="run")return"run";
    signal?.throwIfAborted();
-   decision=decideFootprintV1({footprintBytes:await meter.fresh(),grantBytes:limit,policy});
+   decision=decideFootprintV1({footprintBytes:await reading("fresh"),grantBytes:limit,policy});
    if(decision==="run")return"run";
    if(now()-lastSettle>=policy.settleMinimumMilliseconds){
     let after=await settle(false);
@@ -207,14 +219,14 @@ export function createFootprintGateV1({meter=createFootprintMeterV1(),grantBytes
    }
    if(decision!=="wait"||now()<calmUntil)return decision;
    let waited=0;
-   if(now()-said>=policy.waitBoundMilliseconds){said=now();say("slowed",{footprint:megabytes(measure()),grant:megabytes(limit),seconds:Math.round(policy.waitBoundMilliseconds/1000)});}
+   if(now()-said>=policy.waitBoundMilliseconds){said=now();say(byLive?"slowedLive":"slowed",{footprint:megabytes(measure()),live:megabytes(level()),grant:megabytes(limit),seconds:Math.round(policy.waitBoundMilliseconds/1000)});}
    stats.waits++;
    while(waited<policy.waitBoundMilliseconds){
     await sleep(policy.waitStepMilliseconds,signal);waited+=policy.waitStepMilliseconds;stats.waitedMilliseconds+=policy.waitStepMilliseconds;
-    const verdict=decideFootprintV1({footprintBytes:await meter.refresh(),grantBytes:limit,policy});
+    const verdict=decideFootprintV1({footprintBytes:await reading("refresh"),grantBytes:limit,policy});
     if(verdict!=="wait")return verdict;
    }
-   if(decideFootprintV1({footprintBytes:meter.bytes(),grantBytes:limit,policy})==="wait")calmUntil=now()+policy.waitCooldownMilliseconds;
+   if(decideFootprintV1({footprintBytes:byLive?liveNow():meter.bytes(),grantBytes:limit,policy})==="wait")calmUntil=now()+policy.waitCooldownMilliseconds;
    return"wait";
   },
   relieve(reliever){relievers.add(reliever);return()=>relievers.delete(reliever);},
@@ -223,7 +235,7 @@ export function createFootprintGateV1({meter=createFootprintMeterV1(),grantBytes
    let looking=false;
    timer=setTimer(async()=>{
     if(looking)return;looking=true;
-    try{const limit=grant();if(limit===undefined)return;const bytes=measure();if(heartbeat!==undefined&&now()-beatAt>=policy.heartbeatMilliseconds){beatAt=now();heartbeat({footprintBytes:bytes,grantBytes:limit,rssBytes:process.memoryUsage().rss});}const at=decideFootprintV1({footprintBytes:bytes,grantBytes:limit,policy});if(at==="run"||now()-lastSettle<policy.settleMinimumMilliseconds)return;await settle(at==="wait");}catch{}finally{looking=false;}
+    try{const limit=grant();if(limit===undefined)return;const bytes=measure(),judged=byLive?liveNow():bytes;if(heartbeat!==undefined&&now()-beatAt>=policy.heartbeatMilliseconds){beatAt=now();heartbeat({footprintBytes:bytes,liveBytes:byLive?judged:undefined,grantBytes:limit,rssBytes:process.memoryUsage().rss});}const at=decideFootprintV1({footprintBytes:judged,grantBytes:limit,policy});if(at==="run"||now()-lastSettle<policy.settleMinimumMilliseconds)return;await settle(at==="wait");}catch{}finally{looking=false;}
    },policy.watchMilliseconds);
    timer.unref?.();
    if(sample!==undefined&&sampleTimer===undefined){
@@ -234,8 +246,11 @@ export function createFootprintGateV1({meter=createFootprintMeterV1(),grantBytes
   },
   stop(){if(timer!==undefined){clearTimer(timer);timer=undefined;}if(sampleTimer!==undefined){clearTimer(sampleTimer);sampleTimer=undefined;pulser=undefined;}},
   settle,
-  headroomBytes:()=>footprintHeadroomBytesV1({footprintBytes:measure(),grantBytes:grant(),policy}),
+  headroomBytes:()=>footprintHeadroomBytesV1({footprintBytes:level(),grantBytes:grant(),policy}),
   footprintBytes:measure,
+  liveBytes:liveNow,
+  admissionBytes:level,
+  basis,
   grantBytes:grant,
   stats:()=>Object.freeze({...stats}),
  });
@@ -284,7 +299,7 @@ export function createOwnerClockV1({now=Date.now,trace=(line=>noteTraceV1(line))
 
 let installed,step,pulser,pulses=0,pulsedAt=0,releaseCalls=0;
 const releaseStateV1={quietUntil:-Infinity,releasedAt:0};
-const footprintDecisionV1=()=>{const grant=installed?.grantBytes();return grant>0?decideFootprintV1({footprintBytes:installed.footprintBytes(),grantBytes:grant}):undefined;};
+const footprintDecisionV1=()=>{const grant=installed?.grantBytes();return grant>0?decideFootprintV1({footprintBytes:installed.admissionBytes(),grantBytes:grant}):undefined;};
 /** 🧹️ Returns the memory a long synchronous stretch of garbage left behind: when the managed memory (heap in use plus external) grew by `releaseGrowthBytes` since the last release, it collects, shrinks and collects again; a call that finds no such growth costs one counter step in `every - 1` of `every` calls. Compiling a TypeScript program leaves about 1 GB of unreleased garbage in the runtime (measured: 5 programs of 4468 files, footprint 1.7 GB to 4.9 GB; with a release between the programs 1.3 to 2.0 GB), so the declared closure calls it between its programs and the inference at its yield points. A release is a walk of the whole heap, and the walk of a heap whose pages are partly swapped out takes tens of seconds, so it is bounded twice: it does not run while the process holds less than `softPercent` of its grant (the gate settles from there), and after a release that took C milliseconds the next waits C * (100 - releaseDutyPercent) / releaseDutyPercent milliseconds (the share of the wall time that forced collections may take). @returns {boolean} whether it released */
 export function releaseIfGrownV1({usage=()=>{const row=process.memoryUsage();return row.heapUsed+row.external;},release=releaseRuntimeMemoryV1,threshold=P.releaseGrowthBytes,every=1,now=()=>Date.now(),decision=footprintDecisionV1,state=releaseStateV1}={}){
  if(every>1&&(++releaseCalls%every)!==0)return false;
@@ -321,8 +336,8 @@ export function grantBytesOfV1(source){
 }
 
 /** 🔗️ Installs the gate of THIS process for a grant source: the process gets its trace file (`<tmp>/semio-footprint/<pid>.log`), the heartbeat and the sampler rows with the step it is in, and the lines of the gate also go to the read's stderr. @param {(() => unknown) | undefined} grant */
-export function bindProcessGateV1(grant,{trace=createFootprintTraceV1(),write=line=>{try{process.stderr.write(line+"\n");}catch{}},create=createFootprintGateV1}={}){
- const gate=grant===undefined?undefined:create({grantBytes:()=>grantBytesOfV1(grant),report:line=>{write(line);trace(line);},sample:trace,phase:footprintStepV1,heartbeat:row=>trace("heartbeat phase="+footprintStepV1()+" footprint="+megabytes(row.footprintBytes)+" MB grant="+megabytes(row.grantBytes)+" MB rss="+megabytes(row.rssBytes)+" MB")});
+export function bindProcessGateV1(grant,{trace=createFootprintTraceV1(),write=line=>{try{process.stderr.write(line+"\n");}catch{}},create=createFootprintGateV1,declare,basis="live"}={}){
+ const gate=grant===undefined?undefined:create({declare,basis,grantBytes:()=>grantBytesOfV1(grant),report:line=>{write(line);trace(line);},sample:trace,phase:footprintStepV1,heartbeat:row=>trace("heartbeat phase="+footprintStepV1()+" footprint="+megabytes(row.footprintBytes)+" MB grant="+megabytes(row.grantBytes)+" MB"+(row.liveBytes===undefined?"":" live="+megabytes(row.liveBytes)+" MB")+" rss="+megabytes(row.rssBytes)+" MB")});
  if(gate!==undefined)trace("gate installed pid="+process.pid+" grant="+megabytes(gate.grantBytes()??0)+" MB");
  gate?.watch();useFootprintGateV1(gate);return gate;
 }
@@ -332,7 +347,7 @@ export function useEnvironmentGateV1(environment=process.env,{read=()=>readLiveH
  if(installed!==undefined||!environment.SEMIO_HOST_CAPACITY_GRANT)return installed;
  let at=-Infinity,reserved=0;
  const source=()=>{if(now()-at>=P.grantTtlMilliseconds){at=now();try{const value=read();if(value>0)reserved=value;}catch{}}return reserved>0?{handle:{reservedMegabytes:reserved}}:undefined;};
- return source()===undefined?undefined:bind(source);
+ return source()===undefined?undefined:bind(source,{declare:need=>declareHostCapacityNeedV1(environment,need)});
 }
 
 /** 🌳️ Reads the footprint in bytes of the whole process tree under `pid` (the process and every worker it started), the measure the slice pool and the capacity gate judge a plan by; undefined when the tree cannot be read. */
@@ -351,7 +366,7 @@ export function useSliceCeilingGateV1(environment=process.env,{bind=bindProcessG
  if(installed!==undefined)return installed;
  const bytes=planCeilingBytesV1(environment);
  if(bytes===undefined)return undefined;
- return bind(()=>({limit:{memoryMegabytes:bytes/MEGABYTE}}),{create:options=>createFootprintGateV1({...options,meter:createFootprintMeterV1({read:async()=>{const tree=await read(pid);return pid===process.pid?footprintAtLeastManagedV1(tree):tree;}})})});
+ return bind(()=>({limit:{memoryMegabytes:bytes/MEGABYTE}}),{basis:"footprint",create:options=>createFootprintGateV1({...options,meter:createFootprintMeterV1({read:async()=>{const tree=await read(pid);return pid===process.pid?footprintAtLeastManagedV1(tree):tree;}})})});
 }
 
 /** 🌊️ Settles the memory of a process after a published wave and logs ONE line per language with the footprint before and after: `release` drops what the published wave already persisted (the store is the source of truth), then the runtime collects and shrinks. Answers the numbers in megabytes; nothing here can fail a read. */

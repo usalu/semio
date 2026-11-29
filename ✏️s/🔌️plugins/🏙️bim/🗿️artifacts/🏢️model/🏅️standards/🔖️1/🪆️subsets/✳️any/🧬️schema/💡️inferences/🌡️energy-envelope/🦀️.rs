@@ -342,6 +342,22 @@ fn slab_layers<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: Vec2) -> Optio
         .max_by(|left, right| left.2.iter().map(|layer| layer.thickness).sum::<f64>().total_cmp(&right.2.iter().map(|layer| layer.thickness).sum::<f64>()).then_with(|| right.0.cmp(left.0)))
 }
 
+/// 🧱️ The construction of the slab of `storey` that covers the part `outline` of a floor or ceiling by more than a sliver, found when the probe point `at` of the part falls into a void of the slab (a stair hole): a point outside the boundary of every slab (a bay) has no slab, whatever the part overlaps.
+fn covered_by<'a>(snapshot: &'a ModelSnapshot, storey: &str, outline: &[Vec2], at: Vec2) -> Option<Construction<'a>> {
+    let part = Region::new(outline, &[]);
+    snapshot
+        .slabs
+        .iter()
+        .filter(|(_, slab)| slab.storey == storey && contains(&slab.boundary, &[], at[0], at[1]))
+        .filter(|(_, slab)| {
+            let cover = Region::new(&ring_of(&slab.boundary), &slab.holes.iter().map(|hole| ring_of(hole)).filter(|hole| hole.len() >= 3).collect::<Vec<_>>());
+            let control = &mut |_: &semio_framework_2d::booleans::BooleanProgress| true;
+            region_boolean(BooleanOperation::Intersection, std::slice::from_ref(&part), std::slice::from_ref(&cover), control, &mut BlockingTurns::new(1 << 20)).unwrap_or_default().iter().map(Region::area).sum::<f64>() > MIN_PART
+        })
+        .filter_map(|(id, slab)| snapshot.slab_types.get(&slab.slab_type).map(|kind| (id.as_str(), slab.slab_type.as_str(), kind.layers.as_slice())))
+        .max_by(|left, right| left.2.iter().map(|layer| layer.thickness).sum::<f64>().total_cmp(&right.2.iter().map(|layer| layer.thickness).sum::<f64>()).then_with(|| right.0.cmp(left.0)))
+}
+
 fn roof_layers<'a>(snapshot: &'a ModelSnapshot, storey: &str, at: Vec2) -> Option<Construction<'a>> {
     snapshot
         .roofs
@@ -677,7 +693,15 @@ fn horizontal_surfaces(context: &Context<'_>, room: &SpaceRoom, own: &Region, st
         let side = other.map_or(Side::Open, |id| Side::Space(id.to_string()));
         let (boundary, adjacent) = context.boundary(&side, !up && neighbour.is_none() && on_datum);
         let flow = if up { HeatFlow::Up } else { HeatFlow::Down };
-        let found = if up { neighbour.as_deref().and_then(|above| slab_layers(context.snapshot, above, at)).or_else(|| roof_layers(context.snapshot, storey, at)) } else { slab_layers(context.snapshot, storey, at) };
+        let found = if up {
+            neighbour
+                .as_deref()
+                .and_then(|above| slab_layers(context.snapshot, above, at).or_else(|| covered_by(context.snapshot, above, &outline, at)))
+                .or_else(|| neighbour.as_deref().and_then(|above| roof_layers(context.snapshot, above, at)))
+                .or_else(|| roof_layers(context.snapshot, storey, at))
+        } else {
+            slab_layers(context.snapshot, storey, at).or_else(|| covered_by(context.snapshot, storey, &outline, at))
+        };
         let label = if up { "ceiling" } else { "floor" };
         let u_value = construction(context.snapshot, found.map(|(_, _, layers)| layers), flow, far_side(boundary), label).map_err(|detail| {
             out.issues.push(EnergyIssue { code: EnergyCode::ThermalDataMissing, element: context.space.to_string(), detail });
@@ -848,8 +872,8 @@ pub fn dependency(snapshot: &ModelSnapshot, id: &str) -> DslValue {
     let slabs = DslValue::object(snapshot.slabs.iter().filter(|(_, slab)| near.contains(slab.storey.as_str())).map(|(slab_id, slab)| {
         (slab_id.clone(), dep_object([("storey", dep_value(&slab.storey)), ("boundary", dep_value(&slab.boundary)), ("holes", dep_value(&slab.holes)), ("layers", layers_dependency(snapshot, snapshot.slab_types.get(&slab.slab_type).map_or(&[][..], |kind| kind.layers.as_slice())))]))
     }));
-    let roofs = DslValue::object(snapshot.roofs.iter().filter(|(_, roof)| roof.storey == storey).map(|(roof_id, roof)| {
-        (roof_id.clone(), dep_object([("footprint", dep_value(&roof.footprint)), ("layers", layers_dependency(snapshot, snapshot.roof_types.get(&roof.roof_type).map_or(&[][..], |kind| kind.layers.as_slice())))]))
+    let roofs = DslValue::object(snapshot.roofs.iter().filter(|(_, roof)| roof.storey == storey || above.as_deref() == Some(roof.storey.as_str())).map(|(roof_id, roof)| {
+        (roof_id.clone(), dep_object([("storey", dep_value(&roof.storey)), ("footprint", dep_value(&roof.footprint)), ("layers", layers_dependency(snapshot, snapshot.roof_types.get(&roof.roof_type).map_or(&[][..], |kind| kind.layers.as_slice())))]))
     }));
     let building = snapshot.storeys.get(storey).and_then(|row| snapshot.buildings.get(&row.building));
     let levels = DslValue::object(snapshot.storeys.iter().filter(|(_, other)| building.is_some() && snapshot.buildings.get(&other.building).is_some_and(|row| Some(row) == building)).map(|(other, row)| (other.clone(), dep_value(&row.level))));

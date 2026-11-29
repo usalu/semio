@@ -618,6 +618,7 @@
       "edit": {
         "mode": "verb",
         "verb": "set-info",
+        "command": true,
         "args": {
           "text": "Matrix",
           "extra": "Acceptance Author",
@@ -959,6 +960,7 @@
       "edit": {
         "mode": "verb",
         "verb": "set-run-period",
+        "command": true,
         "args": {
           "startMonth": "1",
           "startDay": "2",

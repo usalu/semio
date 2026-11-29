@@ -33,14 +33,15 @@ export function watchChangesV1(directories:readonly string[],world:Readonly<{pla
  });
 }
 
-/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=`, Windows has no zombies. */
+/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=` (Darwin marks an exiting body `?E`), Windows has no zombies. */
 export function processZombieV1(pid:number,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{
  const platform=world.platform??process.platform;if(platform==="win32")return false;
  const state=world.state??(target=>{
   if(platform==="linux"){try{const text=readFileSync("/proc/"+String(target)+"/stat","utf8");return text.slice(text.lastIndexOf(")")+2).trim().charAt(0);}catch{return undefined;}}
   try{const run=spawnSync("ps",["-o","stat=","-p",String(target)],{encoding:"utf8",timeout:2000,windowsHide:true});return run.status===0?run.stdout.trim():undefined;}catch{return undefined;}
  });
- return(state(pid)??"").startsWith("Z");
+ const status=state(pid)??"";
+ return status.startsWith("Z")||platform==="darwin"&&status.startsWith("?")&&status.includes("E");
 }
 
 /** 🫀️ Whether the holder named by pid and creation time can still act: that process exists (a reused pid is another process) and is not a zombie. */

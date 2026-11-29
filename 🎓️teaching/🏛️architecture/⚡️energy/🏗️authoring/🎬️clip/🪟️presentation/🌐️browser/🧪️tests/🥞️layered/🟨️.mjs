@@ -40,7 +40,7 @@ const bundle=await build({stdin:{contents:entry,resolveDir:root,loader:"tsx"},bu
 const browser=await chromium.launch(browserLaunchOptions);
 try{
   const page=await browser.newPage({viewport:{width:1600,height:900},colorScheme:"dark",reducedMotion:"reduce"});
-  await page.clock.install();
+  await page.clock.install({time:0});await page.clock.pauseAt(1000);
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.route("http://layered.oracle/**",async route=>{
     const pathname=decodeURIComponent(new URL(route.request().url()).pathname);

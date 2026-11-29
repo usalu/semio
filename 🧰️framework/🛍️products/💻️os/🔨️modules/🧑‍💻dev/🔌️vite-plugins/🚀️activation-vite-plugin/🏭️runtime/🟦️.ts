@@ -3,7 +3,6 @@ import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️mo
 import { receiveScriptProcessInvocation, withHandledScriptInvocationSignalV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { enterScriptProcessServiceV1 } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import { checkResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework-os";
@@ -11,6 +10,7 @@ import type { PluginSourceEvent } from "@semio-tech/framework";
 import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
 import { resolveBootSourceContentHashes, SOURCE_FRESHNESS_COMPONENT_CONCURRENCY, mapBoundedV1, stagedModuleMtime, writeStagedSourceFreshness } from "@semio-tech/framework-plugin/build/freshness";
 import { ACTIVATION_RECEIPT_FILE, activationSourceFreshnessDirectory, activationSourceFreshnessKey, nextActivationReceipt, observeActivationReceipts, publishActivationReceipt, readActivationReceipt, stagedModuleReportLines, stagedModuleVerdict, type ActivationReceipt, type StagedModuleFacts } from "../../../♻️activation/🟦️.ts";
+import { activationComponentDigestV1 } from "../../../♻️activation/🔖️identity/🟦️.ts";
 import { STREAM_MUX_BOUNDS_V1, type StreamMuxJobV1, type StreamMuxJsonV1 } from "@semio-tech/framework/io/stream-mux";
 import { REPO_ROOT } from "../../🧭️repo-root/🟦️.ts";
 import { devStreamMuxServer, type DevUpgradeServer } from "../../🔀️stream-mux-server/🟦️.ts";
@@ -125,20 +125,20 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   });
   const profile: "prototype" | "release" = /(?:^|\/)release(?:\/|$)/.test(options.moduleRoot.replaceAll("\\", "/")) ? "release" : "prototype";
 
-  const publishOne = async (pluginId: string): Promise<void> => {
+  const publishOne = async (pluginId: string, signal: AbortSignal): Promise<void> => {
     const component = options.components.find((row) => row.pluginId === pluginId);
     if (!component) throw new Error(`Unknown plugin ${pluginId}`);
     if (options.instance) {
       const { stageServeInstanceComponentV1 } = await import("../../../♻️activation/🪪️instance/🟦️.ts");
-      const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot);
-      stageServeInstanceComponentV1(options.instance, { sourceModuleRoot: options.instance.sourceModuleRoot, pluginId, directoryName: component.directoryName, sourceContentSha256 });
+      const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot, signal);
+      await stageServeInstanceComponentV1(options.instance, { sourceModuleRoot: options.instance.sourceModuleRoot, pluginId, directoryName: component.directoryName, sourceContentSha256, signal });
       return;
     }
     const moduleDirectory = join(options.moduleRoot, component.directoryName);
     if (!existsSync(join(moduleDirectory, MODULE_BRIDGE_FILE))) throw new Error(`Module still missing after materialize: ${pluginId}`);
-    const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot);
+    const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot, signal);
+    const artifactSha256 = await activationComponentDigestV1(moduleDirectory, signal);
     const previous = existsSync(join(options.receiptDirectory, ACTIVATION_RECEIPT_FILE)) ? readActivationReceipt(options.receiptDirectory) : undefined;
-    const artifactSha256 = createHash("sha256").update(readFileSync(join(moduleDirectory, MODULE_BRIDGE_FILE))).digest("hex");
     const completed = [
       ...(previous?.plugins.filter((row) => row.pluginId !== pluginId) ?? []).map((row) => ({ pluginId: row.pluginId, artifactSha256: row.artifactSha256, sourceContentSha256: (row as { sourceContentSha256?: string }).sourceContentSha256 })),
       { pluginId, artifactSha256, sourceContentSha256 },
@@ -167,7 +167,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
             const control=scriptCompilerAdmissionControlV1(child,"vite:lazy-activate:"+pluginId,0);
             await buildComponentClosureV1(REPO_ROOT,new Set([component.pluginId]),{facet:"browser",invocation:child,control,network:repositoryCargoNetworkV1(child,REPO_ROOT),log:text=>{const trimmed=text.trim();if(trimmed)for(const listener of listeners)listener(trimmed.slice(0,STREAM_MUX_BOUNDS_V1.maxDetailLength));}});
             checkResourceLeaseControl(control);
-            await publishOne(pluginId);
+            await publishOne(pluginId, control.signal);
             checkResourceLeaseControl(control);
             const rebuiltAt=readActivationReceipt(options.receiptDirectory).plugins.find((row)=>row.pluginId===pluginId)?.rebuiltAt??Date.now();
             send({kind:"built",pluginId,rebuiltAt});

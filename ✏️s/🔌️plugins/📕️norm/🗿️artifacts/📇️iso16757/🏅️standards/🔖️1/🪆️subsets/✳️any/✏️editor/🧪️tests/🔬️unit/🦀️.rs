@@ -99,6 +99,11 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
         }
     }
     assert_eq!(classified, definition.window_kinds.len() * semio_s_plugin_norm_app_surface::NORM_RETAINED_TOOL_IDS.len());
+    for id in semio_s_plugin_norm_app_surface::NORM_EDITOR_COMMAND_IDS {
+        let command = definition.commands.iter().find(|command| command.id == *id).unwrap_or_else(|| panic!("the app must declare the command {id}"));
+        assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+        assert!(!definition.actions.iter().any(|action| action.id == *id), "{id} is a command and never an action");
+    }
 }
 
 //#region 🔖️CommandSurface

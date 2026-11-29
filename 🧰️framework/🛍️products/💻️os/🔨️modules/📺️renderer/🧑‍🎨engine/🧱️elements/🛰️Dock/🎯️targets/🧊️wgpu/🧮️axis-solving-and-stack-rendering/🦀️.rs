@@ -223,7 +223,6 @@ pub(super) fn render_stack(state: &DockState, ctx: &mut DockRenderContext<'_>, p
         return;
     }
     let theme = ctx.theme;
-    let tab_h = dock_cap_depth(theme);
     let globally_active = state.active_stack.as_ref().map(|p| p.as_slice()) == Some(path);
 
     let actions = dock_tab_actions(state.show_maximize(), maximized);
@@ -239,19 +238,20 @@ pub(super) fn render_stack(state: &DockState, ctx: &mut DockRenderContext<'_>, p
     }
 
     for group in &layout.groups {
-        if group.tabs.is_empty() {
+        let group_rect = group.rect;
+        if group_rect.w <= 0.0 || group_rect.h <= 0.0 {
             continue;
         }
-        let group_w = group.tabs.iter().map(|tab| tab.rect.w).sum::<f32>();
-        let group_rect = Rect::new(group.tabs[0].rect.x, group.tabs[0].rect.y, group_w, tab_h);
-        let group_glass = ctx.draw.push_glass([group_rect.x, group_rect.y, group_rect.w, group_rect.h], 0.0, theme.chip_glass(Level::Base));
+        ctx.draw.push_scissor(group_rect);
+        let group_glass = ctx.draw.push_glass([group_rect.x, group_rect.y, group_rect.w, group_rect.h], 0.0, theme.chip_glass(Level::Window));
         ctx.draw.begin_glass_content(group_glass);
         for tab in &group.tabs {
+            let Some(visible) = tab.rect.intersection(group_rect) else { continue };
             let is_active = tab.window_id == *active;
             let stack_active_tab = is_active && globally_active;
-            let hovered = tab.rect.contains(ctx.input.pointer_x, ctx.input.pointer_y);
+            let hovered = visible.contains(ctx.input.pointer_x, ctx.input.pointer_y);
             if stack_active_tab {
-                ctx.draw.push_solid([tab.rect.x, tab.rect.y, tab.rect.w, tab.rect.h], theme.selected);
+                ctx.draw.push_solid([visible.x, visible.y, visible.w, visible.h], theme.selected);
             }
             let tint = if stack_active_tab {
                 theme.active_foreground
@@ -272,11 +272,13 @@ pub(super) fn render_stack(state: &DockState, ctx: &mut DockRenderContext<'_>, p
             if let Some(names) = ctx.control_names.as_mut() {
                 names(&select_id, DockControlName::Tab { title: &tab.label, selected: is_active, panel: active });
             }
-            ctx.input.register_hit(HitTarget { rect: select_rect, event: None, control_id: Some(select_id), kind: HitKind::Window, drag_axis: None, drag_data: None });
+            if let Some(rect) = select_rect.intersection(visible) {
+                ctx.input.register_hit(HitTarget { rect, event: None, control_id: Some(select_id), kind: HitKind::Window, drag_axis: None, drag_data: None });
+            }
             content_x = tab.rect.x + tab.rect.w - action_w * actions.len() as f32;
             for (action, icon_id) in actions.iter() {
                 let action_rect = Rect::new(content_x, control_rect.y, action_w, control_rect.h);
-                let action_hovered = action_rect.contains(ctx.input.pointer_x, ctx.input.pointer_y);
+                let action_hovered = hovered && action_rect.contains(ctx.input.pointer_x, ctx.input.pointer_y);
                 let action_tint = chrome_item_text(theme, false, action_hovered);
                 let _ = paint_dock_tab_icon(ctx, icon_id, action_rect.x + theme.padding_standard * 0.5, action_rect, action_tint);
                 let action_id = format!("dock.tab.{}.{}.{}", path_str(path), tab.window_id, action);
@@ -292,11 +294,14 @@ pub(super) fn render_stack(state: &DockState, ctx: &mut DockRenderContext<'_>, p
                         names(&action_id, name);
                     }
                 }
-                ctx.input.register_hit(HitTarget { rect: action_rect, event: None, control_id: Some(action_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
+                if let Some(rect) = action_rect.intersection(visible) {
+                    ctx.input.register_hit(HitTarget { rect, event: None, control_id: Some(action_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
+                }
                 content_x += action_w;
             }
         }
         ctx.draw.end_glass_content();
+        ctx.draw.pop_scissor();
     }
 }
 //#endregion DockFreeFunctions

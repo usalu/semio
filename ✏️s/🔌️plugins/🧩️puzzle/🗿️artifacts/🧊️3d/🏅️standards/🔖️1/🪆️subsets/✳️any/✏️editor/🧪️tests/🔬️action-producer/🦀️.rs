@@ -4,7 +4,7 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
-use semio_plugin::artifact_app_laws::{close_registered_fixture_app, dispatch_fixture_action, fixture_identity, fixture_mounted_policy, meta, new_app_with_registry, settle_history_verb, settle_registered_typed_operation, OriginalFixtureScope};
+use semio_plugin::artifact_app_laws::{close_registered_fixture_app, dispatch_fixture_action, dispatch_fixture_command, fixture_identity, fixture_mounted_policy, meta, new_app_with_registry, settle_history_verb, settle_registered_typed_operation, OriginalFixtureScope};
 use semio_plugin::{App, ArtifactApp, ArtifactEditor, EditorApp, PluginApp, VcsArtifactApp};
 use semio_s_artifact_puzzle_3d_editor::{create_puzzle3d_app, Puzzle3dPlayApp};
 
@@ -22,6 +22,14 @@ macro_rules! window_meta {
         window_meta.view_state = Some(std::sync::Arc::new(window_view()));
         window_meta
     }};
+}
+
+/// 🧭️ Dispatches one verb through the endpoint its declaration names, as the shell does: the addressed command entry for a declared command, the action entry otherwise.
+async fn dispatch_declared(app: &mut Puzzle3dMounted, verb: &str, args: Option<semio_framework_value::DslValue>, meta: &semio_plugin::ActionMeta, cx: &mut semio_plugin::StepContext<'_>, close: semio_framework_value::RetainedCloneGrant) -> Result<semio_framework::kernel::InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    match semio_framework::resolve_declared_command_address("", &create_puzzle3d_app(), None, verb) {
+        Some(address) => dispatch_fixture_command(app, &address, args, None, meta, &mut fixture_identity(), cx, close).await,
+        None => dispatch_fixture_action(app, verb, args, meta, &mut fixture_identity(), cx, close).await,
+    }
 }
 
 /// 🏗️ The registered, instance-bound app, boxed because the raw app is tens of KiB.
@@ -58,7 +66,7 @@ async fn target_volume_action_and_undo_reach_the_command_through_the_framework_d
     let before = target_volumes(&app);
     let action_meta = window_meta!("local");
     let args: semio_framework_value::DslValue = serde_json::json!({ "origin": [1.0, 2.0, 3.0] }).into();
-    dispatch_fixture_action(&mut *app, "addTargetVolume", Some(args), &action_meta, &mut fixture_identity(), scope.cx(), fixture_mounted_policy().close).await.expect("addTargetVolume is admitted through the producer");
+    dispatch_declared(&mut *app, "addTargetVolume", Some(args), &action_meta, scope.cx(), fixture_mounted_policy().close).await.expect("addTargetVolume is admitted through the producer");
     if let Err(error) = settle_registered_typed_operation(&mut *app, action_meta.instance_id, fixture_mounted_policy(), &mut fixture_identity(), scope.cx()).await {
         panic!("the edit publishes: {error:?}");
     }
@@ -78,7 +86,7 @@ async fn settlement_work_ledger_is_finite_and_progresses() {
     let action_meta = window_meta!("local");
     let args: semio_framework_value::DslValue = serde_json::json!({ "origin": [1.0, 2.0, 3.0] }).into();
     let policy = fixture_mounted_policy();
-    dispatch_fixture_action(&mut *app, "addTargetVolume", Some(args), &action_meta, &mut fixture_identity(), scope.cx(), policy.close).await.expect("admitted");
+    dispatch_declared(&mut *app, "addTargetVolume", Some(args), &action_meta, scope.cx(), policy.close).await.expect("admitted");
     let start_fuel = scope.cx().fuel_remaining();
     let start_progress = scope.cx().retained_progress();
     let mut last = (start_fuel, start_progress);

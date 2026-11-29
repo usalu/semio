@@ -932,6 +932,18 @@ impl<T: RetireOwned, const N: usize> RetireOwned for crate::list::PagedList<T, N
     fn retirement_seed(self)->Self::RetirementCursor{
         PagedListRetirement { owner: ManuallyDrop::new(self), released: false, octet_pages: false, pending:ManuallyDrop::new(None) }}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<PagedListRetirement<T, N>>()) }
+    fn retirement_cold_bytes(&self)->Option<usize>{
+        if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then(||self.allocated_bytes())}
+        if self.len()>collection::COLD_ELEMENT_SCAN{return None}
+        self.iter().try_fold(self.allocated_bytes(),|sum,element|sum.checked_add(element.retirement_cold_bytes()?))
+    }
+    fn retirement_cold_release(self)->Result<usize,Self>{
+        let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};
+        if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}
+        let mut sum=self.allocated_bytes();
+        for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}
+        Ok(sum)
+    }
     fn controlled_retirement_supported() -> bool { true }
 }
 

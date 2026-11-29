@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.structure.classic",
   "version": "1.0.0",
-  "label": "Building Structure Classic",
-  "description": "Classic structural model definition assets.",
+  "label": {
+    "native": { "en": "Building Structure Classic", "de": "Gebäudetragwerk Klassisch" },
+    "reuse": { "en": "Building Structure Classic", "de": "Gebäudetragwerk Klassisch" }
+  },
+  "description": {
+    "native": { "en": "Classic structural model definition assets.", "de": "Assets der klassischen Tragwerks-Modelldefinition." },
+    "reuse": { "en": "Classic structural model definition assets.", "de": "Assets der klassischen Tragwerks-Modelldefinition." }
+  },
   "kinds": ["transformation", "typology"]
 }

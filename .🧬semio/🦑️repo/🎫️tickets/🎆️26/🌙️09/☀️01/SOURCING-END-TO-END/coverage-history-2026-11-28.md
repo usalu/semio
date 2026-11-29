@@ -46,3 +46,11 @@ Run: `JOURNEY=history bun journey-history.ts en|de`. Logs: `🗑️generated/cov
 - Attempts 2 and 3 (`repo cargo ... test -j 2 --lib reference_chip_label`, logs `cov-hist-unit2.log` and `cov-hist-unit3.log`) were cancelled by the host memory warden at critically low memory.
 - It needs a rerun when the host is calm.
 - The behaviour is verified end to end instead: the de "use selection" step asserts the German chip name on the rebuilt wasm.
+
+## Regression after the other agent's rebuild
+My final runs (`cov-hist-final-en.log` 30 of 30, de 29 of 30 plus the isolated rerun) ran on the staged build that included my chip fix, before the other agent's rebuild.
+- The later `all-journeys/history.txt` shows `menu item undo/redo/checkoutCheckpoint/switchAlternative/exportArtifactDocument/importArtifactDocument not visible` in both languages. Save File and Open File time out waiting for a download.
+- I confirmed it with a probe on the current 6081. No window's Actions menu lists undo, redo, checkout, switch alternative, export document or import document any more. Each window offers only setGridInstanceDisplay, copy, cut, paste, clearSelection, selectAll, setSelectionMode, setInteractionGranularity, saveArtifactFile and openArtifactFile. A new per-window "Utilities" bar (`framework.window.<w>.utilityBar`, showing Select / Lasso Select) is present.
+- The manifest still declares these actions (`exportArtifactDocument` appears in the served descriptor), so they are declared but no longer rendered in any menu.
+- This is a product change outside `journey-history.ts` that I did not make or investigate further. The history journey needs the menu location of those actions to be restored, or `menu()` retargeted to wherever they now live.
+- The viewer filter step ("viewer role opens ... and filters them") still passes on the current build.

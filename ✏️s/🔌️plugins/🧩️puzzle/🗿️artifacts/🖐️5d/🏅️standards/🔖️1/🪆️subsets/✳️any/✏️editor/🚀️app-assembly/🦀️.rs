@@ -28,10 +28,10 @@ pub(super) fn puzzle5d_flag_value_argument(action: &str) -> Option<&'static str>
 
 /// 🙈️ A set-verb's definition: the explicit identity a row names (or, left empty, the live selection) and the REQUIRED
 /// boolean `flag` it sets — a missing value is refused, never defaulted.
-fn puzzle5d_flag_value_action(id: &str, identity: Vec<ActionArgDef>, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> ActionDefinition {
+fn puzzle5d_flag_value_command(id: &str, identity: Vec<ActionArgDef>, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> CommandDefinition {
     let mut args = identity;
     args.push(ActionArgDef::toggle(flag, value).required());
-    ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::Mutation).with_category("settings").with_args(args) }
+    CommandDefinition::bounded_catalog(id, label, "document", ActionKind::Mutation).with_args(args).with_in_palette(false)
 }
 
 fn puzzle5d_part_kind_arg() -> ActionArgDef {
@@ -88,14 +88,10 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .interaction(puzzle5d_interaction_definition())
             .window_kind_interactions(crate::editor::puzzle5d::entities::PUZZLE5D_BOARD_WINDOW_KIND_ID, vec![InteractionRef::new(PUZZLE5D_INTERACTION_DOMAIN)])
             .window_kind_interactions(crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID, vec![InteractionRef::new(PUZZLE5D_INTERACTION_DOMAIN)])
-            .window_kind_action_refs(crate::editor::puzzle5d::entities::PUZZLE5D_BOARD_WINDOW_KIND_ID, vec![board2d::actions::apply_board_events::reference(), board2d::actions::set_camera::reference()])
+            .window_kind_action_refs(crate::editor::puzzle5d::entities::PUZZLE5D_BOARD_WINDOW_KIND_ID, vec![board2d::actions::set_camera::reference()])
             .window_kind_action_refs(
                 crate::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID,
                 vec![
-                    world3d::actions::translate_selection::reference(),
-                    world3d::actions::rotate_selection::reference(),
-                    world3d::actions::scale_selection::reference(),
-                    world3d::actions::world_relocate::reference(),
                     world3d::actions::set_camera::reference(),
                 ],
             )
@@ -111,46 +107,46 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .keybinding("tab", "cycleBrushCandidate")
             .keybinding("shift+tab", "cycleBrushCandidateBack")
             .keybinding("f", "focusSelection")
-            .action_with(ActionDefinition::bounded_catalog("exportSnapshot", puzzle5d_localized(|l| l.export), ActionKind::Shell).with_category("file"))
-            .action_with(ActionDefinition::bounded_catalog("openImportSnapshot", puzzle5d_localized(|l| l.import), ActionKind::Shell).with_category("file"))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importSnapshot", puzzle5d_localized(|l| l.import), ActionKind::Mutation) })
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .command(CommandDefinition::bounded_catalog("exportSnapshot", puzzle5d_localized(|l| l.export), "transfer", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("openImportSnapshot", puzzle5d_localized(|l| l.import), "transfer", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("importSnapshot", puzzle5d_localized(|l| l.import), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
-            .action_with(ActionDefinition::bounded_catalog("openAddPartDialog", puzzle5d_localized(|l| l.add_part_prompt), ActionKind::Shell).with_category("create"))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("addPartKind", puzzle5d_localized(|l| l.add_part), ActionKind::Mutation).with_category("create") })
-            .mutation("addBrushPart", LocalizedLabel::native("Add Brush Part", "Pinselteil hinzufügen"))
-            .action_with(ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection"))
+            .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(CommandDefinition::bounded_catalog("openAddPartDialog", puzzle5d_localized(|l| l.add_part_prompt), "document", ActionKind::Shell))
+            .command(CommandDefinition::bounded_catalog("addPartKind", puzzle5d_localized(|l| l.add_part), "document", ActionKind::Mutation).with_in_palette(false))
+            .app_command("addBrushPart", LocalizedLabel::native("Add Brush Part", "Pinselteil hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation))
             .action_destructive("deleteSelection")
-            .action_with(ActionDefinition::bounded_catalog("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), ActionKind::Mutation).with_category("create"))
-            .action_with(ActionDefinition::bounded_catalog("setSelectionFlag", LocalizedLabel::native("Set Selection Flag", "Auswahlmarkierung festlegen"), ActionKind::Mutation).with_category("settings"))
-            .action_with(puzzle5d_flag_value_action("setSelectionHidden", vec![ActionArgDef::text("entity", LocalizedLabel::native("Entity", "Entität")), ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs"))], "hidden", LocalizedLabel::native("Set Hidden", "Verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
-            .action_with(puzzle5d_flag_value_action("setSelectionLocked", vec![ActionArgDef::text("entity", LocalizedLabel::native("Entity", "Entität")), ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs"))], "locked", LocalizedLabel::native("Set Locked", "Gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+            .command(CommandDefinition::bounded_catalog("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document", ActionKind::Mutation))
+            .command(CommandDefinition::bounded_catalog("setSelectionFlag", LocalizedLabel::native("Set Selection Flag", "Auswahlmarkierung festlegen"), "document", ActionKind::Mutation))
+            .command(puzzle5d_flag_value_command("setSelectionHidden", vec![ActionArgDef::text("entity", LocalizedLabel::native("Entity", "Entität")), ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs"))], "hidden", LocalizedLabel::native("Set Hidden", "Verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+            .command(puzzle5d_flag_value_command("setSelectionLocked", vec![ActionArgDef::text("entity", LocalizedLabel::native("Entity", "Entität")), ActionArgDef::text_list("ids", LocalizedLabel::native("Ids", "IDs"))], "locked", LocalizedLabel::native("Set Locked", "Gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
             .action_with(ActionDefinition::bounded_catalog("focusSelection", LocalizedLabel::native("Focus Selection", "Auswahl fokussieren"), ActionKind::Mutation).with_category("view"))
             .mutation("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"))
             .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
             .mutation("engagementRepeatLast", LocalizedLabel::native("Engagement Repeat Last", "Letzte Eingabe wiederholen"))
-            .mutation("patchPart", LocalizedLabel::native("Patch Part", "Teil aktualisieren"))
-            .mutation("patchGrip", LocalizedLabel::native("Patch Grip", "Griff aktualisieren"))
-            .mutation("patchFastener", LocalizedLabel::native("Patch Fastener", "Verbinder aktualisieren"))
-            .mutation("createFastener", LocalizedLabel::native("Create Fastener", "Verbinder erstellen"))
-            .mutation("deleteFastener", LocalizedLabel::native("Delete Fastener", "Verbinder löschen"))
+            .app_command("patchPart", LocalizedLabel::native("Patch Part", "Teil aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("patchGrip", LocalizedLabel::native("Patch Grip", "Griff aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("patchFastener", LocalizedLabel::native("Patch Fastener", "Verbinder aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("createFastener", LocalizedLabel::native("Create Fastener", "Verbinder erstellen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("deleteFastener", LocalizedLabel::native("Delete Fastener", "Verbinder löschen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("deleteFastener")
-            .mutation("retargetFastener", LocalizedLabel::native("Retarget Fastener", "Verbinder umhängen"))
-            .mutation("editFastener", LocalizedLabel::native("Edit Fastener", "Verbinder bearbeiten"))
-            .mutation("proximityConnect", LocalizedLabel::native("Proximity Connect", "Näherungsverbinden"))
-            .mutation("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"))
-            .mutation("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"))
-            .mutation("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"))
-            .mutation("worldRelocate", LocalizedLabel::native("Relocate Part", "Teil verlagern"))
-            .mutation("addTargetVolume", LocalizedLabel::native("Add Target Volume", "Zielvolumen hinzufügen"))
-            .action_with(ActionDefinition::bounded_catalog("deleteTargetVolume", LocalizedLabel::native("Delete Target Volume", "Zielvolumen löschen"), ActionKind::Mutation).with_category("selection"))
+            .app_command("retargetFastener", LocalizedLabel::native("Retarget Fastener", "Verbinder umhängen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("editFastener", LocalizedLabel::native("Edit Fastener", "Verbinder bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("proximityConnect", LocalizedLabel::native("Proximity Connect", "Näherungsverbinden"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("worldRelocate", LocalizedLabel::native("Relocate Part", "Teil verlagern"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("addTargetVolume", LocalizedLabel::native("Add Target Volume", "Zielvolumen hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(CommandDefinition::bounded_catalog("deleteTargetVolume", LocalizedLabel::native("Delete Target Volume", "Zielvolumen löschen"), "document", ActionKind::Mutation))
             .action_destructive("deleteTargetVolume")
-            .action_with(ActionDefinition::bounded_catalog("setTargetVolumeFlag", LocalizedLabel::native("Set Target Volume Flag", "Zielvolumen-Markierung festlegen"), ActionKind::Mutation).with_category("settings"))
-            .action_with(puzzle5d_flag_value_action("setTargetVolumeHidden", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "ID"))], "hidden", LocalizedLabel::native("Set Target Volume Hidden", "Zielvolumen verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
-            .action_with(puzzle5d_flag_value_action("setTargetVolumeLocked", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "ID"))], "locked", LocalizedLabel::native("Set Target Volume Locked", "Zielvolumen gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
-            .mutation("relocateTargetVolume", LocalizedLabel::native("Relocate Target Volume", "Zielvolumen verlagern"))
-            .mutation("applyBoardEvents", LocalizedLabel::native("Apply Board Events", "Board-Ereignisse anwenden"))
+            .command(CommandDefinition::bounded_catalog("setTargetVolumeFlag", LocalizedLabel::native("Set Target Volume Flag", "Zielvolumen-Markierung festlegen"), "document", ActionKind::Mutation))
+            .command(puzzle5d_flag_value_command("setTargetVolumeHidden", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "ID"))], "hidden", LocalizedLabel::native("Set Target Volume Hidden", "Zielvolumen verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+            .command(puzzle5d_flag_value_command("setTargetVolumeLocked", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "ID"))], "locked", LocalizedLabel::native("Set Target Volume Locked", "Zielvolumen gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+            .app_command("relocateTargetVolume", LocalizedLabel::native("Relocate Target Volume", "Zielvolumen verlagern"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("applyBoardEvents", LocalizedLabel::native("Apply Board Events", "Board-Ereignisse anwenden"), "document", semio_plugin::ActionKind::Mutation)
             .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
             .action_with(ActionDefinition::new("setCamera2d", LocalizedLabel::native("Set Camera 2D", "Kamera 2D festlegen"), ActionKind::View, "camera"))
             .action_with(ActionDefinition::new("setCamera3d", LocalizedLabel::native("Set Camera 3D", "Kamera 3D festlegen"), ActionKind::View, "camera"))
@@ -171,7 +167,7 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .view_action("closeVortexSuggestions", LocalizedLabel::native("Close Grip Suggestions", "Griff-Vorschläge schließen"))
             .view_action("hoverSuggestion", LocalizedLabel::native("Hover Suggestion", "Vorschlag überfahren"))
             .action_audience("hoverSuggestion", semio_plugin::CapabilityAudience::Input)
-            .mutation("acceptSuggestion", LocalizedLabel::native("Accept Suggestion", "Vorschlag annehmen"))
+            .app_command("acceptSuggestion", LocalizedLabel::native("Accept Suggestion", "Vorschlag annehmen"), "document", semio_plugin::ActionKind::Mutation)
             .view_action("registerBrushMesh", LocalizedLabel::native("Register Brush Mesh", "Pinsel-Mesh registrieren"))
             .view_action("setBrushPlacementContactTolerance", LocalizedLabel::native("Set Brush Placement Contact Tolerance", "Pinsel-Kontakttoleranz festlegen"))
             .view_action("setProximityRadius", LocalizedLabel::native("Set Proximity Radius", "Näherungsradius festlegen"))
@@ -279,14 +275,14 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setTargetVolumeLocked", InteractiveJobClassification::Migrated)
             .action_interactive_job("setVoxelDims", InteractiveJobClassification::Migrated)
             .action_interactive_job("worldRelocate", InteractiveJobClassification::Migrated)
-            .action_args("addPartKind", vec![puzzle5d_part_kind_arg()])
+            .command_args("addPartKind", vec![puzzle5d_part_kind_arg()])
             .dialog(
                 DialogDefinition::new(open_add_part_dialog::PUZZLE5D_ADD_PART_DIALOG, puzzle5d_localized(|l| l.add_part), semio_plugin::ActionRef::new("addPartKind"))
                     .body(puzzle5d_localized(|l| l.add_part_body))
                     .args(vec![puzzle5d_part_kind_arg().required()])
                     .submit_label(puzzle5d_localized(|l| l.add)),
             )
-            .action_args("addBrushPart", vec![
+            .command_args("addBrushPart", vec![
                 ActionArgDef::select("partKind", puzzle5d_localized(|l| l.kind), vec![ActionArgOption::new("Part", puzzle5d_localized(|l| l.part))]).default_value(&"Part"),
             ])
             .utility(board2d::utilities::select::definition(puzzle5d_localized(|l| l.select)))

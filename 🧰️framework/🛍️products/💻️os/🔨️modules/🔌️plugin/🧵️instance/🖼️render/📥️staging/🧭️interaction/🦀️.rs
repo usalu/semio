@@ -203,8 +203,30 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         for def in self.tools.registry.interactions().await {
             outlines.push(def.outline().await);
         }
+        let mut combined = combined;
+        if origin == InteractionRevalidateOrigin::DocumentChange {
+            if let Some(pruned) = self.interaction.interaction_pruned_selection.clone() {
+                for (domain, selection) in pruned {
+                    if combined.selection.get(&domain).is_none_or(|current| current.ids.is_empty()) {
+                        combined.selection.insert(domain, selection);
+                    }
+                }
+            }
+        } else {
+            self.interaction.interaction_pruned_selection = None;
+        }
+        let original_selection = combined.selection.clone();
         let topology = self.build_full_interaction_topology(&combined, origin).await?;
         let validated = protocol::validate_state(&outlines, &topology, &combined).await;
+        if origin == InteractionRevalidateOrigin::DocumentChange {
+            let lost: BTreeMap<String, protocol::DomainSelection> = original_selection.iter().filter(|(domain, selection)| !selection.ids.is_empty() && validated.selection.get(*domain).is_none_or(|kept| kept.ids.len() < selection.ids.len())).map(|(domain, selection)| (domain.clone(), selection.clone())).collect();
+            let restored = original_selection.iter().any(|(domain, selection)| !selection.ids.is_empty() && validated.selection.get(domain).is_some_and(|kept| kept.ids.len() == selection.ids.len()));
+            if !lost.is_empty() {
+                self.interaction.interaction_pruned_selection = Some(lost);
+            } else if restored {
+                self.interaction.interaction_pruned_selection = None;
+            }
+        }
         let validated = if origin == InteractionRevalidateOrigin::DocumentChange {
             let declared: Vec<String> = self.tools.registry.interactions().await.map(|def| def.id.clone()).collect();
             let (pruned, overlay, leftover_ids) = interaction_after_document_change_v1(&validated, &declared, self.interaction.interaction_leftover_selection.as_ref(), &self.interaction.interaction_leftover_ids);
@@ -416,7 +438,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let known_ids = current.ids.iter().cloned().chain(hovered_ids);
                     let topology = self.resolve_domain_universe(&def, known_ids).await?;
                     let nodes: Vec<&protocol::TopologyNode> = topology.ordered.iter().filter(|node| if scoped.is_empty() { node.granularity == active } else { scoped.contains(&node.granularity) }).collect();
-                    if let Some(first) = nodes.first() {
+                    let selectable = mode == protocol::SelectionMode::Multiple;
+                    if let Some(first) = nodes.first().filter(|_| selectable) {
                         let granularity = first.granularity.clone();
                         let ids = nodes.iter().map(|node| node.id.clone()).collect();
                         state.selection.insert(def.id.clone(), protocol::DomainSelection { granularity, ids, anchor_id: None });

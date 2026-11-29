@@ -1,6 +1,7 @@
 //! 🔍️ Architect inspection panel — the document-wide register summary.
 
 use crate::editor::architect::editor_vocabulary::ui_label;
+use crate::standards::v1::subsets::any::schema::inferences::status_summary;
 use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
 use semio_plugin::tree_item_desc;
 use semio_plugin::ui_node_list;
@@ -38,6 +39,9 @@ pub fn definition() -> PanelTabDefinition {
 /// requirement/risk/generic, keyed off the deleted `cfg.selected_ids`) are gone with it.
 pub fn render(program: &ProgramSnapshot) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     let rows = ui_node_list([
+        tree_item_desc("architect-inspection.summary.title", ui_label("Title")?, Some(program.meta.title.clone())),
+        tree_item_desc("architect-inspection.summary.project", ui_label("Project")?, Some(format!("{} ({})", program.project.client_name, program.project.code))),
+        tree_item_desc("architect-inspection.summary.entities", ui_label("Entities tracked")?, Some(status_summary(program).total_entities.to_string())),
         tree_item_desc("architect-inspection.summary.schema", ui_label("Schema")?, Some(program.schema.clone())),
         tree_item_desc("architect-inspection.summary.elements", ui_label("Elements")?, Some(program.elements.len().to_string())),
         tree_item_desc("architect-inspection.summary.stakeholders", ui_label("Stakeholders")?, Some(program.stakeholders.len().to_string())),

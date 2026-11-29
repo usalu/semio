@@ -1,6 +1,6 @@
 //! 🧰️ Exact axial boundary of a box with selected parallel edges rounded.
 
-use semio_framework_3d_brep_construction::{circular_prism::{CircularPrism,CircleSupports},primitives::{BoxGeometry,SolidPrimitive}};
+use semio_framework_3d_brep_construction::primitives::{BoxGeometry,SolidPrimitive}; use semio_framework_3d_brep_solid_boundaries::circular_prism::{CircularPrism,CircleSupports};
 use semio_framework_3d_brep_tolerance::Tol;
 use semio_framework_3d_brep_vector::{Pnt3,Vec3};
 use std::f64::consts::FRAC_PI_2;

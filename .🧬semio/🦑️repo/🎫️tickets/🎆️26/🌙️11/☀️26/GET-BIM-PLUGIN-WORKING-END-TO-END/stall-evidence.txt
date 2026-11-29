@@ -1,0 +1,8 @@
+Cycle 55 (11-28 14:15–15:14), model workspace test, exit 101, 1134 units, one failed:
+[admission] unit semio_s_artifact_bim_model_mut_any_157 waits in the broker queue (place 9 of 9): it needs about 691 MB, the 1 running unit(s) hold 736 MB of the 0 MB budget; waited 215 s
+[admission] unit semio_s_artifact_bim_model_mut_any_157 waits in the broker queue (place 8 of 9): it needs about 691 MB, the 1 running unit(s) hold 2886 MB of the 90 MB budget; waited 275 s
+[admission] unit semio_s_artifact_bim_model_mut_any_157 waits in the broker queue (place 8 of 9): it needs about 691 MB, the 1 running unit(s) hold 995 MB of the 0 MB budget; waited 305 s
+[unit-cache] semio_s_artifact_bim_model_mut_any_76: the memory broker did not admit the unit within 60 s; taking the compile slot, the broker's own bounds end the wait
+[unit-cache] stalled: the compiler of semio_s_artifact_bim_model_mut_any_157 (pid 69948) made no CPU progress for 300 s with its whole process tree and was killed; process states (pid:state) of the tree 69948:S, of its ancestors 50276:S,45277:Ss,42582:S
+error: could not compile `semio-s-artifact-bim-model-mut-any-157` (lib test)
+Concurrently: [unit-cache] Unit semio_s_artifact_bim_model_window_sheet / window_plan / window_schedule / utilities_tests needs more memory than this machine carries and no larger machine claimed it within 20 s (queue-timeout unclaimed): it compiles here alone under the memory warden. … every compile slot of this machine is held for it until it is done.

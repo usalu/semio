@@ -20,3 +20,22 @@ pub mod change_building_ns_q;
 #[path = "../✏️change-building-ns-resistance-n/🦀️.rs"]
 pub mod change_building_ns_resistance_n;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the buildings nonstructural mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum BuildingsNonstructuralMutation {
+    ChangeBuildingNsWeightN(change_building_ns_weight_n::ChangeBuildingNsWeightN),
+    ChangeBuildingNsHeightM(change_building_ns_height_m::ChangeBuildingNsHeightM),
+    ChangeBuildingNsPeriodS(change_building_ns_period_s::ChangeBuildingNsPeriodS),
+    ChangeBuildingNsQ(change_building_ns_q::ChangeBuildingNsQ),
+    ChangeBuildingNsResistanceN(change_building_ns_resistance_n::ChangeBuildingNsResistanceN),
+}

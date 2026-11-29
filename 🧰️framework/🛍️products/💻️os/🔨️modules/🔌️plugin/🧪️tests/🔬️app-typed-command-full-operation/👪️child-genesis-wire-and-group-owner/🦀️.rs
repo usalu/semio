@@ -150,3 +150,23 @@
         assert!(parent_guard < retained_install, "parent mutations must remain group-owned whenever Child output is present");
         assert!(source.contains("ArtifactToolPublicationLane::Child => None"));
     }
+
+    /// 🛟️ LAW: a typed mount keeps every original owner (command, admitted wire, cancellation lease, captured child frontier) in its pending cursor until its last fallible step passed, so no early-return exit can drop a shared original alias unretired.
+    #[test]
+    fn a_typed_mount_takes_its_original_owners_only_after_every_fallible_step() {
+        let source = instance_source();
+        let start = source.find("pub async fn start_typed_command_operation(").expect("typed mount");
+        let end = source[start..].find("self.tools.tool_operations.insert_admitted(").map(|offset| start + offset).expect("typed mount install");
+        let mount = &source[start..end];
+        let first_take = ["pending.command.take()", "pending.admission.take()", "pending.lease.take()", "pending.children.take()"].iter().map(|take| mount.find(take).expect("owner take")).min().expect("takes");
+        for take in ["pending.command.take()", "pending.admission.take()", "pending.lease.take()", "pending.children.take()"] {
+            assert_eq!(mount.matches(take).count(), 1, "{take} is taken exactly once");
+        }
+        let fallible = ["?;", "?)", "?,", ".await?"];
+        let after_takes = &mount[first_take..];
+        for line in after_takes.lines() {
+            assert!(!fallible.iter().any(|mark| line.contains(mark)), "a fallible step follows the original owner takes: {line}");
+        }
+        let before_takes = &mount[..first_take];
+        assert!(before_takes.contains("capture_typed_command_roots(") && before_takes.contains("admitted().map_err"), "the fallible captures stay ahead of the takes");
+    }

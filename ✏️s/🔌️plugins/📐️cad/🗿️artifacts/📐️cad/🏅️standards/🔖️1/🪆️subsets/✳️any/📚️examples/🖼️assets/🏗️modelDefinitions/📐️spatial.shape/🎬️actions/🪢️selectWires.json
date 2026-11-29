@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectWires",
   "version": "1.0.0",
-  "label": "SelectWires",
+  "label": {
+    "native": { "en": "Select Wires", "de": "Kantenzüge auswählen" },
+    "reuse": { "en": "Select Wires", "de": "Kantenzüge auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

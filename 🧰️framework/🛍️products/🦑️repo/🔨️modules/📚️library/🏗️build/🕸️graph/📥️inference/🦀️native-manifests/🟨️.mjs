@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, sep, join, relative, resolve } from "node:path";
 import { memoizedObservedComputationV1, memoizedFileRecord, observedSourceAnalysisV1, observedFs, observedFieldV1, jsonPointerValueV1, registerFieldExtractorV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
-import { cargoManifestProjectionV1 } from "./📐️projection/🟨️.mjs";
+import { cargoInheritedAliasesV1, cargoManifestProjectionV1, cargoWorkspaceDependenciesV1, cargoWorkspaceMarkerV1 } from "./📐️projection/🟨️.mjs";
 import { INFERENCE_LIMITS_V1 } from "../🧬️schema/🟨️.mjs";
 import { runtimeParseTomlV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {runtimeKeyV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
@@ -151,6 +151,31 @@ registerFieldExtractorV1("toml", (text, pointer) => jsonPointerValueV1(runtimePa
 /** 📐️ The part of a Cargo manifest one role depends on as a `field` row (format `cargo-manifest`, pointer = role): a reader of a dependency's manifest holds while the part that concerns it is equal, so an edit of a test target, a version, a feature or a registry dependency of that crate leaves the record of every dependent as it was. */
 registerFieldExtractorV1("cargo-manifest", (text, role) => cargoManifestProjectionV1(runtimeParseTomlV1(text), role));
 
+let parsedManifestText, parsedManifest;
+
+/** ♻️ The last manifest text this process parsed for a field: a judge probes the workspace manifest once per owner and the text is the same for all of them. */
+const parsedManifestV1 = (text) => { if (text !== parsedManifestText) { const parsed = runtimeParseTomlV1(text); parsedManifest = parsed; parsedManifestText = text; } return parsedManifest; };
+
+/** 🏛️ Whether a manifest declares a workspace (format `cargo-workspace-marker`): the walk up from a crate to its workspace reads this and nothing else of the manifests it passes. */
+registerFieldExtractorV1("cargo-workspace-marker", (text) => cargoWorkspaceMarkerV1(parsedManifestV1(text)));
+
+/** 🧲️ The workspace dependencies a crate inherits (format `cargo-workspace-dependencies`, pointer = the JSON list of its aliases): an edit of any other dependency, the members or the profiles of the workspace manifest leaves the record of every crate that does not inherit the edited alias as it was. */
+registerFieldExtractorV1("cargo-workspace-dependencies", (text, aliases) => cargoWorkspaceDependenciesV1(parsedManifestV1(text), JSON.parse(aliases)));
+
+/** 🏛️ Whether the manifest at `path` declares a workspace, read through its marker; an absent or unparsable file takes the whole-file path with its row and its refusal as before.
+ * @see ./📐️projection/🟨️.mjs */
+export function readCargoWorkspaceMarkerV1(path) {
+  try { return observedFieldV1(path, "cargo-workspace-marker", "").workspace === true; }
+  catch { return Boolean(readToml(path).workspace); }
+}
+
+/** 🧲️ The workspace dependency table of the manifest at `path` restricted to `aliases`, read through its projection; an absent or unparsable file takes the whole-file path with its row and its refusal as before.
+ * @see ./📐️projection/🟨️.mjs */
+export function readCargoWorkspaceDependenciesV1(path, aliases) {
+  try { return observedFieldV1(path, "cargo-workspace-dependencies", JSON.stringify(aliases)); }
+  catch { return cargoWorkspaceDependenciesV1(readToml(path), aliases); }
+}
+
 /** 📖️ Reads one role of a manifest through its projection (the row names the digest of that part only); an absent or unparsable file takes the whole-file path with its row and its refusal as before.
  * @see ./📐️projection/🟨️.mjs */
 export function readCargoManifestRoleV1(path, role) {
@@ -231,19 +256,21 @@ export function nativeDependencyRoots(root, workspaceRoot, tests = false, cache 
   if (!names) NATIVE_DIRECTORY_NAMES.set(closures, names = new Map());
   const spelled = (path) => { let name = names.get(path); if (name === undefined) names.set(path, name = buildPath(relative(workspaceRoot, path)) || "."); return name; };
   const read = (path, role) => memoizedObservedComputationV1(cache,role+"\0"+path,()=>readCargoManifestRoleV1(path, role));
+  const marked = (path) => memoizedObservedComputationV1(cache,"marker\0"+path,()=>readCargoWorkspaceMarkerV1(path));
+  const inherited = (path, aliases) => memoizedObservedComputationV1(cache,"inherited\0"+path+"\0"+aliases.join("\0"),()=>readCargoWorkspaceDependenciesV1(path, aliases));
   const children = function* (directory, includeTests) {
     const manifestPath = join(directory, "Cargo.toml");
     if (!existsSync(manifestPath)) throw missingManifestV1(manifestPath);
     const manifest = read(manifestPath, includeTests ? "graph-tests" : "graph");
     let workspace = directory;
     if (manifest.package?.workspace) workspace = resolve(directory, manifest.package.workspace);
-    else while (workspace !== workspaceRoot && !read(join(workspace, "Cargo.toml"), "graph")?.workspace) {
+    else while (workspace !== workspaceRoot && !marked(join(workspace, "Cargo.toml"))) {
       workspace = dirname(workspace);
       while (workspace !== workspaceRoot && !existsSync(join(workspace, "Cargo.toml"))) workspace = dirname(workspace);
       if (buildPath(relative(workspaceRoot, workspace)).startsWith("../")) throw new Error(`Native workspace escapes repository: ${directory}`);
     }
     if (buildPath(relative(workspaceRoot, workspace)).startsWith("../")) throw new Error(`Native workspace escapes repository: ${directory}`);
-    const authority = existsSync(join(workspace, "Cargo.toml")) ? read(join(workspace, "Cargo.toml"), "graph").workspace ?? {} : {};
+    const authority = existsSync(join(workspace, "Cargo.toml")) ? { dependencies: inherited(join(workspace, "Cargo.toml"), cargoInheritedAliasesV1(manifest)) } : {};
     for (const dependency of nativeDependencies(manifest, authority)) {
       if (dependency.kind === "dev-dependencies" && !includeTests) continue;
       const child = resolve(dependency.workspace ? workspace : directory, dependency.path);

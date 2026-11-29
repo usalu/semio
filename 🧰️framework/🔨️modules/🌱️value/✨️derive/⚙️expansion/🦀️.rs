@@ -164,17 +164,23 @@ fn grouped_variants(data: &syn::DataEnum) -> syn::Result<Vec<(&syn::Ident, &syn:
     }).collect()
 }
 
-/// 🧭️ Index of the group that owns the single wire tag of `source` (a `&DslValue` expression); a value no group claims falls to group 0, whose own refusal then answers it.
-fn grouped_selector(data: &syn::DataEnum, source: proc_macro2::TokenStream, value_crate: &syn::Path) -> syn::Result<proc_macro2::TokenStream> {
+/// 🧭️ Index of the group that owns the wire tag of `source`. With a declared `tag`, the root reads that object field. Otherwise, the sole object key identifies the variant. Group 0 supplies the decoder's refusal for an unclaimed value.
+fn grouped_selector(data: &syn::DataEnum, source: proc_macro2::TokenStream, tag: Option<&str>, value_crate: &syn::Path) -> syn::Result<proc_macro2::TokenStream> {
     let groups = grouped_variants(data)?;
     let claims = groups.iter().enumerate().skip(1).map(|(index, (_, ty))| quote! { if <#ty>::has_wire_variant(__key) { #index } else });
-    Ok(quote! {
-        match #source {
-            #value_crate::DslValue::Object(__entries) if __entries.len() == 1 => {
-                let __key = __entries[0].0.as_str();
-                #(#claims)* { 0usize }
+    let key = match tag {
+        Some(tag) => quote! { (#source).get(#tag).and_then(#value_crate::DslValue::as_str) },
+        None => quote! {
+            match (#source).as_object() {
+                Some([(__key, _)]) => Some(__key.as_str()),
+                _ => None,
             }
-            _ => 0usize,
+        },
+    };
+    Ok(quote! {
+        match #key {
+            Some(__key) => { #(#claims)* { 0usize } }
+            None => 0usize,
         }
     })
 }

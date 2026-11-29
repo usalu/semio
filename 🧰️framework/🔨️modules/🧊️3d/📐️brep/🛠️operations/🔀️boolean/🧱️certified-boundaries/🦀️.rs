@@ -2,6 +2,16 @@
 
 use semio_framework_value::{ValueError, ValueRefusalKind};
 
+/// 🔀 Boolean combination kind for the certified recipes and the exact boolean pipeline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BooleanOp {
+    Unite,
+    Cut,
+    Intersect,
+}
+
+semio_framework_value::artifact_retire_leaf!(BooleanOp);
+
 #[path = "🧱️orthogonal-boundary/🦀️.rs"]
 mod orthogonal_boundary;
 pub use orthogonal_boundary::{OrthogonalBoundary, OrthogonalCells, MAX_ORTHOGONAL_ENTITIES};

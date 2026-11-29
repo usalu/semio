@@ -19,9 +19,9 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
     dockLayoutStore, dockUiStateStore, panel, spawnedAppsRef, spawnedIdsRef, focusedProgram, toolRunPanelNode,
     focusedToolMeasuresByToolId, focusedTimeTravel, activeIntroduction, activeToolIdRef, toolGeneration,
     activeWindowIdRef, completeIntroductionInteraction, refreshUi, noteShellCommand, onActionRef, onActionStable,
-    frameworkDisplayTabs, frameworkMarketplaceTab, frameworkChatTab, frameworkTaskManagerTab, workbenchLeftTabs,
+    frameworkDisplayTabs, frameworkExtensionsTab, frameworkChatTab, frameworkTaskManagerTab, workbenchLeftTabs,
     detailsRightTabs, displayBottomLeftTabs, settingsBottomRightDockTab, frameworkHistoryTab, frameworkSyncTab,
-    exampleSelectElement, modeSwitcherElement, roleSwitcherElement, commandCategoryTabs, toolTabs
+    exampleSelectElement, modeSwitcherElement, commandCategoryTabs, toolTabs
   } = core;
   //#region FrameworkOsShell
   //#region 🧭️DockAssembly — default four-corner arrangement (the two middle anchors start empty save the command palette in bottom-middle) + persisted-override reconciliation + drag-and-drop wiring.
@@ -34,7 +34,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
     bottomLeft.push(...displayBottomLeftTabs);
     if (frameworkSyncTab) bottomLeft.push(frameworkSyncTab);
     const topRight: PanelTabNode[] = [...detailsRightTabs, frameworkChatTab];
-    const bottomRight: PanelTabNode[] = [settingsBottomRightDockTab, frameworkMarketplaceTab, frameworkTaskManagerTab];
+    const bottomRight: PanelTabNode[] = [settingsBottomRightDockTab, ...(frameworkExtensionsTab ? [frameworkExtensionsTab] : []), frameworkTaskManagerTab];
     if (frameworkHistoryTab) bottomRight.push(frameworkHistoryTab);
     const bottomMiddle: PanelTabNode[] = [
       ...(toolTabs.length > 0 ? [{ kind: "branch" as const, id: FRAMEWORK_CATEGORY_TOOL_ID, icon: categoryTabIcon(toolTabs, "hammer"), name: shellLabel("ui.panelToggle.tool"), order: 0, children: toolTabs }] : []),
@@ -52,7 +52,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
         "left-middle": [],
       },
     };
-  }, [commandCategoryTabs, detailsRightTabs, displayBottomLeftTabs, frameworkChatTab, frameworkDisplayTabs, frameworkMarketplaceTab, frameworkSyncTab, frameworkTaskManagerTab, frameworkHistoryTab, settingsBottomRightDockTab, toolTabs, uiLocale, workbenchLeftTabs]);
+  }, [commandCategoryTabs, detailsRightTabs, displayBottomLeftTabs, frameworkChatTab, frameworkDisplayTabs, frameworkExtensionsTab, frameworkSyncTab, frameworkTaskManagerTab, frameworkHistoryTab, settingsBottomRightDockTab, toolTabs, uiLocale, workbenchLeftTabs]);
 
   useEffect(() => {
     dispatch({ type: "SET_DOCK_OVERRIDE", value: dockLayoutStore.getSnapshot() });
@@ -62,7 +62,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
 
   const mobilePanelTabs = useMemo(() => {
     const anchorTabs = ANCHORS.flatMap((anchor) => defaultDock.anchors[anchor]);
-    if (!exampleSelectElement && !modeSwitcherElement && !roleSwitcherElement) return anchorTabs;
+    if (!exampleSelectElement && !modeSwitcherElement) return anchorTabs;
     const appTab = singleTreeLeaf({
       id: "framework.mobile.app",
       icon: shellTabIcon("smartphone"),
@@ -76,14 +76,13 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
             items: [
               ...(exampleSelectElement ? [{ id: "framework.mobile.app.example", label: "", control: exampleSelectElement }] : []),
               ...(modeSwitcherElement ? [{ id: "framework.mobile.app.modes", label: "", control: modeSwitcherElement }] : []),
-              ...(roleSwitcherElement ? [{ id: "framework.mobile.app.roles", label: "", control: roleSwitcherElement }] : []),
             ],
           },
         ],
       },
     });
     return [...anchorTabs, appTab];
-  }, [defaultDock, exampleSelectElement, modeSwitcherElement, roleSwitcherElement]);
+  }, [defaultDock, exampleSelectElement, modeSwitcherElement]);
   return { dock, defaultDock, dockLayoutStore, dispatch, dockUiStateStore, panels, panelPathMemory, treeOpenStates, noteShellCommand, hostMode, session, hostAppId, panel, hostCatalogueTabId, activeIntroduction, introductionStepIndex, appLabelsOverlay, uiTerminology, uiLocale, windowMeasuresByWindowId, extraWindowInstances, focusedToolMeasuresByToolId, activeToolIdRef, onActionStable, mobile, mobilePanelTabs, completeIntroductionInteraction, refreshHistorySnapshot, focusedProgram, mobilePanelPath, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, activeToolId, toolGeneration };
 }
 

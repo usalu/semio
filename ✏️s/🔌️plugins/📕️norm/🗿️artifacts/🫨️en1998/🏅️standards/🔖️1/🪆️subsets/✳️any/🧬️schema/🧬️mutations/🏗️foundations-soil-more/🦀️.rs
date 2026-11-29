@@ -18,3 +18,21 @@ pub mod insert_soil_layer;
 #[path = "../➖️remove-soil-layer/🦀️.rs"]
 pub mod remove_soil_layer;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the foundations soil more mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum FoundationsSoilMoreMutation {
+    ChangeSoilLayerN160(change_soil_layer_n1_60::ChangeSoilLayerN160),
+    ChangeSoilLayerFinesPercent(change_soil_layer_fines_percent::ChangeSoilLayerFinesPercent),
+    InsertSoilLayer(insert_soil_layer::InsertSoilLayer),
+    RemoveSoilLayer(remove_soil_layer::RemoveSoilLayer),
+}

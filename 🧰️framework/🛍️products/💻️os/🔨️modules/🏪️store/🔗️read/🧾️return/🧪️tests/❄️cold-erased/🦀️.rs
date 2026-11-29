@@ -11,7 +11,7 @@ use semio_framework_value_factory::OwnedValueRetirementFactory;
 use semio_framework_value_snapshot_read::{
     advance_returned_snapshot_read, artifact_retirement_box_close_step, artifact_retirement_box_demands,
     snapshot_registry_alias_close_step, snapshot_registry_alias_demands, snapshot_registry_alias_work_demand,
-    ErasedSnapshotRead, SnapshotReadRegistryAliasRetirement, SnapshotReadRegistryHandle,
+    ErasedSnapshotRead, SnapshotRead, SnapshotReadRegistryAliasRetirement, SnapshotReadRegistryHandle,
 };
 use std::sync::Arc;
 
@@ -69,6 +69,22 @@ fn cold_erased_read_returns_in_one_uncontended_step_and_refuses_a_sole_registry(
     assert_eq!(released, quote);
     assert_eq!((allocation.requested_bytes, allocation.released_bytes), heap);
     assert_eq!(Arc::strong_count(&source), strong - 1);
+    assert_eq!(registry.returned_count() as u64, law["returnedCount"].as_u64().unwrap());
+    finish_registry(registry);
+    assert_eq!(Arc::strong_count(&source), 1);
+}
+
+#[test]
+fn cold_typed_read_returns_exactly_like_the_erased_read() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let law = &fixture["coldErased"];
+    let source = Arc::new(law["source"].as_str().unwrap().as_bytes().to_vec());
+    let registry = SnapshotReadRegistryHandle::new();
+    let lease = registry.try_issue(source.clone()).unwrap_or_else(|_| panic!("cold typed read admission"));
+    let read = SnapshotRead::new(source.clone(), lease);
+    assert_eq!(read.retirement_cold_bytes(), Some(law["expectedQuote"].as_u64().unwrap() as usize));
+    let (released, allocation) = observe(|| read.retirement_cold_release().ok().expect("an uncontended typed read returns cold"));
+    assert_eq!((released, allocation.requested_bytes, allocation.released_bytes), (0, 0, 0));
     assert_eq!(registry.returned_count() as u64, law["returnedCount"].as_u64().unwrap());
     finish_registry(registry);
     assert_eq!(Arc::strong_count(&source), 1);

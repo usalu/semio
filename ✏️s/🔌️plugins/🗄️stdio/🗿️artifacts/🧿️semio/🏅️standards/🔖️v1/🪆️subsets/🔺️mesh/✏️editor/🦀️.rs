@@ -12,7 +12,7 @@ use semio_plugin::retained_command::ArtifactCommandInputs;
 use semio_plugin::retained_command::ArtifactCommandWork;
 use semio_plugin::retained_command::ArtifactCommandWorkStep;
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::ArgSchema;
 use semio_plugin::ArtifactEditor;
@@ -92,8 +92,8 @@ fn vertex_index_arg() -> ActionArgDef {
     argument
 }
 
-pub fn set_vertex_action() -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), ActionKind::Mutation).with_args(vec![
+pub fn set_vertex_command() -> CommandDefinition {
+    let mut action = CommandDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), "document", ActionKind::Mutation).with_args(vec![
         ActionArgDef::text("meshId", LocalizedLabel::native("Mesh ID", "Mesh-ID")).required(),
         ActionArgDef::text("primitiveId", LocalizedLabel::native("Primitive ID", "Primitiv-ID")).required(),
         vertex_index_arg(),
@@ -305,6 +305,7 @@ impl ArtifactEditor for SemioMeshEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.semio@v1/mesh#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.semio@v1/mesh#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY))
                 .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -379,13 +380,13 @@ pub fn create_semio_mesh_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(editing::snapshot_details_window_definition())
         .default_layout(edit::layout())
-        .action_with(set_vertex_action())
-        .action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,semio_s_artifact_stdio_contract::set_active_example_args(&[(semio_s_artifact_stdio_semio_mesh_examples::examples::cube::ID,semio_s_artifact_stdio_semio_mesh_examples::examples::cube::label())],semio_s_artifact_stdio_semio_mesh_examples::examples::cube::ID))
+        .command(set_vertex_command())
+        .command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,semio_s_artifact_stdio_contract::set_active_example_args(&[(semio_s_artifact_stdio_semio_mesh_examples::examples::cube::ID,semio_s_artifact_stdio_semio_mesh_examples::examples::cube::label())],semio_s_artifact_stdio_semio_mesh_examples::examples::cube::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,semio_plugin::InteractiveJobClassification::Migrated);
-    editing::snapshot_edit_actions_with(builder).build_definition()
+    editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest
 
@@ -409,3 +410,15 @@ fn example_picker_declares_only_the_host_load_lane(){
     assert_eq!(contract.lanes,&[semio_plugin::ArtifactToolPublicationLane::HostOnly]);
 }
 
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_semio_mesh_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::SemioMeshEditor>(&definition, &(<super::SemioMeshEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

@@ -8,7 +8,8 @@ import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_TURBULENCE, flowDetailOf, formatNumber, type Environment, type FlowField, type Language } from "@teaching/staffage";
 import { defineStaffageElement } from "@teaching/staffage-react";
-import { AirControls, type AirState } from "../../🔨️modules/🎛️viewer/🌬️air/🟦️.tsx";
+import { AirControls } from "../../🔨️modules/🎛️viewer/🌬️air/🟦️.tsx";
+import type { AirState } from "../../🔨️modules/🌊️flow/🌬️air/🟦️.ts";
 import { DIAL_MAX_MS, dialPoint, dialWind, groundBasis, windWords, type DialView } from "../../🔨️modules/🎛️viewer/🧭️wind/🟦️.tsx";
 import { Viewer } from "../../🔨️modules/🎛️viewer/🟦️.tsx";
 import { ENVIRONMENT_PRESETS, ENVIRONMENT_QUANTITIES, environmentOf } from "../../🔨️modules/🌤️environments/🟦️.ts";
@@ -284,6 +285,7 @@ describe("🔁️ what solves again and what only redraws", () => {
     await waitFor(() => expect(container.querySelector("[data-flow]")?.getAttribute("data-flow")).toBe("ready"), { timeout: LONG, interval: 50 });
     expect(wind()).toBe(`${own.windMS} ${own.windDirectionDeg}`);
     expect(screen.getByRole("form", { name: "Viewer controls" })).toBeTruthy();
+    fireEvent.click(within(container.querySelector<HTMLElement>("[data-air-section=wind]")!).getByRole("button"));
     const dial = screen.getByRole("slider", { name: "Wind direction and speed" });
     expect(dial.getAttribute("data-wind-dial")).toBe("elevation");
     fireEvent.keyDown(dial, { key: "ArrowLeft", shiftKey: true });

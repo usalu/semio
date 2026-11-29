@@ -1,15 +1,48 @@
 {
   "version": 1,
+  "warnBasisPoints": {
+    "lines": 8000,
+    "memory": 8000,
+    "estimate": 8000
+  },
   "lines": {
     "maximum": 4000,
-    "warnBasisPoints": 8500,
     "extensions": [".rs", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".py", ".go"]
   },
   "memory": {
     "ceilingMegabytes": 1536,
-    "warnBasisPoints": 8500,
     "maximumAgeDays": 7,
     "rustExtensions": [".rs", "Cargo.toml", "build.rs"]
+  },
+  "estimate": {
+    "baseMegabytes": 450,
+    "megabytesPerThousandVariants": 4700,
+    "groupedVariantBasisPoints": 10000,
+    "aggregateDerive": "Mutations",
+    "unitManifest": ["📦️packages", "🦀️rust", "Cargo.toml"],
+    "calibration": [
+      {"variants": 695, "megabytes": 3700, "source": "worker feedback wave 5 (one unit, 11/28)"},
+      {"variants": 12, "megabytes": 500, "source": "median of the 25 measured stdio mutation units, local telemetry 11/28"}
+    ]
+  },
+  "lock": {
+    "manifest": "Cargo.toml",
+    "lock": "Cargo.lock",
+    "maximumMembers": 5000,
+    "command": "repo cargo --store=shared --configuration=prototype -- generate-lockfile --manifest-path {workspace}/Cargo.toml"
+  },
+  "derive": {
+    "contract": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧬️schema/🔣️retire-cold.json",
+    "derive": "Mutations",
+    "attribute": "mutations",
+    "required": ["snapshot", "diff", "schema"],
+    "typeKeywords": ["struct", "enum", "union", "type"]
+  },
+  "telemetry": {
+    "directory": [".cache", "b", "r", "m", "components", "build-telemetry"],
+    "prefix": "units-",
+    "suffix": ".jsonl",
+    "maximumBytes": 33554432
   },
   "roots": ["🧰️framework", "✏️s"],
   "excludedSegments": ["target", "node_modules", ".cache", ".git", "dist", "🤖️generated", "🗑️generated"],

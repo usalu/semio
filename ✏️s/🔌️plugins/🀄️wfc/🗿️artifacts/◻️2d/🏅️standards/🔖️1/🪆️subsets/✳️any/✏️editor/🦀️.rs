@@ -13,6 +13,7 @@
 
 use crate::editor::wfc2d::config::{wfc2d_active_tile_id, Wfc2dConfig, Wfc2dConfigMutation};
 use crate::editor::wfc2d::modes::edit;
+use crate::editor::wfc2d::panels::artifact as artifact_panel;
 use crate::editor::wfc2d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc2d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc2d::transient::{Wfc2dTransient, Wfc2dTransientMutation};

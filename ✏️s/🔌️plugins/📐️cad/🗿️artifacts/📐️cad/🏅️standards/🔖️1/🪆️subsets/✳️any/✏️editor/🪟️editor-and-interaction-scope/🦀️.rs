@@ -47,6 +47,14 @@ static CAD_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigurationD
 impl ArtifactEditor for CadPlayApp {
     fn owned_mutation_batch_birth_bytes()->Option<usize>{Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<CadMutation>())}
     fn admit_owned_mutation_batch(values:&mut Option<Vec<CadMutation>>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<Option<(store::MemberStoreOwnedBatch,semio_framework_value::retained_clone::RetainedCloneProgress)>,semio_framework_value::ValueError>{store::MemberStoreOwnedBatch::admit(values,grant)}
+    /// 📣️ Bilingual notices of the import faults, matched by fault code.
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        cad_fault_notices()
+    }
+    /// ⏳️ Live operation controls appear in every world window; each shows only the operations its own window started.
+    fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: CAD_WORLD_BODY_KEYS.iter().map(|key| (*key).to_string()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![semio_s_artifact_cad_cad_examples::source()]
@@ -190,6 +198,9 @@ impl ArtifactEditor for CadPlayApp {
         if tool_id == "addObject" {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadAddObjectWork::new());
         }
+        if tool_id == "importCadFile" {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadImportFileWork::new());
+        }
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |request| CadRetainedCommandWork { tool_id, consumed: false })
     }
 
@@ -220,24 +231,13 @@ impl ArtifactEditor for CadPlayApp {
                 return Err(MediaError::NotImplemented);
             }
             let MediaPayload::Structured { json, .. } = &media.payload else {
-                return Err(MediaError::Payload(port.to_string(), "default document:in importer only accepts a Structured (base64 pack) payload".into()));
+                return Err(MediaError::Payload(port.to_string(), "the artifact:in importer only accepts a Structured (base64 pack) payload".into()));
             };
             let bytes = store::pack_rt::pack_value_from_base64(json).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
             let projection = <CadSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).map_err(|error| MediaError::Payload(port.to_string(), error.to_string()))?;
             return Ok(Emit { effects: vec![reset_document_effect(&projection)], ..Default::default() });
         }
-        let name = match &media.media_type.form {
-            MediaForm::Brep => "import.step",
-            _ => "import.obj",
-        };
-        let structured;
-        let payload = match &media.payload {
-            MediaPayload::Structured { json, .. } => { structured = semio_framework_value::DslValue::String(json.clone()); &structured },
-            MediaPayload::Intrinsic { value, .. } => value,
-            MediaPayload::Binary { .. } => return Err(MediaError::Payload(port.to_string(), "geometry:in requires an intrinsic or structured file payload".into())),
-        };
-        let imported = semio_s_artifact_cad_cad_io::import_cad_object_by_extension(name, payload).ok_or_else(|| MediaError::Payload(port.to_string(), "unrecognized geometry payload".into()))?;
-        cad_import_object_emit(doc, CadPaneId::Shape, "import-media", imported).map_err(|fault| MediaError::Payload(port.to_string(), fault.message))
+        cad_import_geometry_media(media, doc).map_err(|fault| MediaError::Payload(port.to_string(), fault.message))
     }
 
     /// 🎞️ `brep:out` (WORKFLOWS-END-TO-END-TYPED-PORTS port recipe): exports the cad document's current
@@ -348,12 +348,12 @@ impl ArtifactEditor for CadPlayApp {
         let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
         let Some(kind) = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str()) else { return HashMap::new() };
         let runtime = runtime_of(cfg, &CadWorldWindowTransient::default());
-        let is_de = cad_is_de_locale(view_state);
+        let locale = view_state.locale;
         let measures = match kind {
-            shape::WINDOW_KIND_ID => shape::window_measures(&runtime, is_de),
-            building::WINDOW_KIND_ID => building::window_measures(&runtime, is_de),
-            energy::WINDOW_KIND_ID => energy::window_measures(&runtime, is_de),
-            structure_classic::WINDOW_KIND_ID => structure_classic::window_measures(&runtime, is_de),
+            shape::WINDOW_KIND_ID => shape::window_measures(&runtime, locale),
+            building::WINDOW_KIND_ID => building::window_measures(&runtime, locale),
+            energy::WINDOW_KIND_ID => energy::window_measures(&runtime, locale),
+            structure_classic::WINDOW_KIND_ID => structure_classic::window_measures(&runtime, locale),
             _ => return HashMap::new(),
         };
         HashMap::from([(window_id.to_string(), measures)])

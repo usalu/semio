@@ -3,6 +3,7 @@ import {readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:f
 import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 import {guardPlanVerdictV1} from "./🏁️verdict/🟦️.ts";
+import {requestPerTargetPlansV1} from "./🎯️per-target/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {buildInvocationGraphSelectionV1} from "../../🕸️graph/🚪️admission/🟦️.ts";
@@ -125,7 +126,10 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  const began=Date.now()-5000,probe=await probeOf(root);
  if(probe.state!=="unprotected")try{(options.ports?.writeAccessReceiptV1??resident.writeAccessReceiptV1)(resident.accessDirectoryV1(root),{version:1,role:"client",pid:process.pid,state:probe.state,root,folder:probe.folder,identity:resident.consentIdentityV1()?.path??"",at:Date.now(),...launcherSha()});}catch{}
  if(probe.state==="denied"||probe.state==="waiting"){const fields={folder:probe.folder,root,identity:resident.consentIdentityV1()?.path??"repo"};throw probe.state==="denied"?refuseBuildV1("consent","graph.consent-denied",{...fields,place:(probe as {place?:string}).place??root}):refuseBuildV1("consent","graph.consent-waiting",fields);}
- const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>ask({root,implementation,identify:()=>hostImplementationV1(root,environment),targets:request.targets,agent,priority:planPriorityV1(environment),language,signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService:spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root}),...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean})=>{observe(frame);const text=frame.message?.[language]??frame.message?.en;if(text)write(text);}});
+ const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
+  const spawnService=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
+  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:()=>hostImplementationV1(root,environment),targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
+ };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;
  const askHanded=async(stalled:number):Promise<any>=>{
   let progressed=false;

@@ -9,6 +9,10 @@ use semio_s_artifact_cad_cad_modes::windows::config::addressed;
 mod add_object_work;
 pub(super) use add_object_work::CadAddObjectWork;
 
+#[path = "📥️import-file/🦀️.rs"]
+mod import_file_work;
+pub(super) use import_file_work::CadImportFileWork;
+
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
 // 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown` are admitted against the document like every object
@@ -81,7 +85,7 @@ pub(super) const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "saveCurrent",
 ];
 
-const CAD_RETAINED_COMMAND_SCHEMA: &str = "cad.scene.tool-command.v1";
+pub(super) const CAD_RETAINED_COMMAND_SCHEMA: &str = "cad.scene.tool-command.v1";
 
 pub(super) const CAD_RETAINED_RAW_BYTES: usize = 8_192;
 
@@ -91,7 +95,7 @@ pub(super) const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
 
 pub(super) const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
 
-const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+pub(super) const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "addNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "renameNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "patchCadPlayReference", lanes: &[ArtifactToolPublicationLane::Artifact] },

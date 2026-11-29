@@ -131,6 +131,11 @@ pub mod editor {
         mod component;
         pub use component::*;
         pub use semio_s_artifact_wfc_grid3d_transient::editor::grid3d::transient;
+        #[path = "."]
+        pub mod panels {
+            #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+        }
         #[path = "../../../🪟️window/🦀️.rs"]
         pub mod window;
         #[path = "."]

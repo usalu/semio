@@ -32,7 +32,7 @@ pub enum TessellationStepOutcome {
 /// ⏱️ Retained resumable tessellations keyed by `(handle, tolerance bits)`. Bounded: a new job past
 /// the ceiling evicts the least recently stepped one rather than growing without limit.
 pub(super) const TESSELLATION_JOB_CAPACITY: usize = 32;
-pub(super) type TessellationJobKey=(String,u64,u64,u64);
+pub(super) type TessellationJobKey=((String,u64),u64,u64);
 
 pub(super) struct RetainedTessellation {
     pub(super) identity:semio_os_flow_geometry::GeometryWorkIdentity,
@@ -49,7 +49,7 @@ pub(super) struct RetainedTessellation {
     pub(super) primitive_preview:Option<semio_framework_3d_brep_engine::PrimitivePreviewJob>,
     pub(super) last_step:u64,
     pub(super) retired:bool,
-    pub(super) output:Option<semio_framework_3d_brep_representation::contract::MeshTransfer>,
+    pub(super) output:Option<CachedMesh>,
     pub(super) previous_mesh:Option<CachedMesh>,
 }
 semio_framework_value::artifact_retire_struct!(RetainedTessellation {identity,source,length,source_units,geometry,admission_claim,validation_units,validation_scope,validation,validated,job,primitive_preview,last_step,retired,output,previous_mesh});
@@ -68,8 +68,8 @@ pub(super) struct TessellationJobRegistry {
 pub(super) struct TessellationCancellation {pub(super) slot:usize}
 semio_framework_value::artifact_retire_leaf!(TessellationCancellation);
 semio_framework_value::artifact_retire_struct!(TessellationJobRegistry {admission,admission_closing,source_cancellation,jobs,clock,retire_slot,closing,cancellation});
-pub(super) struct CachedMesh {pub(super) mesh:semio_framework::MeshData,pub(super) valid:bool,pub(super) revision:u64}
-semio_framework_value::artifact_retire_struct!(CachedMesh {mesh,valid,revision});
+pub(super) struct CachedMesh {pub(super) transfer:semio_framework_3d_brep_representation::contract::MeshTransfer,pub(super) valid:bool,pub(super) revision:u64}
+semio_framework_value::artifact_retire_struct!(CachedMesh {transfer,valid,revision});
 #[derive(Default)]
 pub(super) struct AuthorityClaims {pub(super) handles:HistoryFoldIndex<String,bool>,pub(super) active:bool}
 impl AuthorityClaims {

@@ -23,33 +23,33 @@ describe("checked media export lifecycle", () => {
   });
   it("binds static action metadata to one declared output and binary descriptor", () => {
     expect(EXPORT_MEDIA_FILE_ACTION_ID).toBe(declarations.actionId);
-    const app = { actions: [{ id: declarations.actionId, args: Object.entries(declarations.defaults).map(([id, value]) => ({ id, default: value })) }], windowKinds: [], io: { ports: [declarations.port] } } as unknown as AppDefinition;
+    const app = { commands: [{ id: declarations.actionId, args: Object.entries(declarations.defaults).map(([id, value]) => ({ id, default: value })) }], windowKinds: [], io: { ports: [declarations.port] } } as unknown as AppDefinition;
     const declaration = declaredMediaFileExportV1(app, EXPORT_MEDIA_FILE_ACTION_ID);
     expect(declaration).toEqual({ ...declarations.defaults, portMediaType: declarations.port.mediaType });
     expect(mediaFileDescriptorMatchesV1(declarations.descriptor, declaration!)).toBe(true);
     for (const descriptor of [{ ...declarations.descriptor, portId: "foreign" }, { ...declarations.descriptor, wire: { kind: "document", schema: "3d.mesh" } }, { ...declarations.descriptor, mediaType: { class: "twoD", form: "raster" } }]) expect(mediaFileDescriptorMatchesV1(descriptor, declaration!)).toBe(false);
     for (const filename of declarations.rejectedFilenames) {
       const invalid = structuredClone(app);
-      invalid.actions[0]!.args.find(arg => arg.id === "filename")!.default = filename;
+      invalid.commands[0]!.args.find(arg => arg.id === "filename")!.default = filename;
       expect(declaredMediaFileExportV1(invalid, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
     }
-    expect(declaredMediaFileExportV1({ ...app, actions: [...app.actions, ...app.actions] }, EXPORT_MEDIA_FILE_ACTION_ID)).toEqual(declaration);
-    const conflicting = structuredClone(app.actions[0]!);
+    expect(declaredMediaFileExportV1({ ...app, commands: [...app.commands, ...app.commands] }, EXPORT_MEDIA_FILE_ACTION_ID)).toEqual(declaration);
+    const conflicting = structuredClone(app.commands[0]!);
     conflicting.args.find(arg => arg.id === "outputPort")!.default = "other:out";
-    expect(declaredMediaFileExportV1({ ...app, actions: [...app.actions, conflicting] }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
+    expect(declaredMediaFileExportV1({ ...app, commands: [...app.commands, conflicting] }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
     expect(declaredMediaFileExportV1({ ...app, io: { ...app.io!, ports: [{ ...app.io!.ports[0]!, direction: "in" }] } }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
     expect(declaredMediaFileExportV1({ ...app, io: { ...app.io!, ports: [] } }, EXPORT_MEDIA_FILE_ACTION_ID)).toBeNull();
   });
   it("resolves mesh and current snapshot actions independently on the same app", () => {
     expect(EXPORT_SNAPSHOT_FILE_ACTION_ID).toBe(declarations.snapshot.actionId);
     const rows = [[EXPORT_MEDIA_FILE_ACTION_ID, declarations], [EXPORT_SNAPSHOT_FILE_ACTION_ID, declarations.snapshot]] as const;
-    const app = { actions: rows.map(([id, row]) => ({ id, args: Object.entries(row.defaults).map(([id, value]) => ({ id, default: value })) })), windowKinds: [], io: { ports: rows.map(([, row]) => row.port) } } as unknown as AppDefinition;
+    const app = { commands: rows.map(([id, row]) => ({ id, args: Object.entries(row.defaults).map(([id, value]) => ({ id, default: value })) })), windowKinds: [], io: { ports: rows.map(([, row]) => row.port) } } as unknown as AppDefinition;
     for (const [id, row] of rows) {
       const result = declaredMediaFileExportV1(app, id);
       expect(result).toEqual({ ...row.defaults, portMediaType: row.port.mediaType });
       expect(mediaFileDescriptorMatchesV1(row.descriptor, result!)).toBe(true);
     }
-    expect(declaredMediaFileExportV1({ ...app, actions: [app.actions[0]!] }, EXPORT_SNAPSHOT_FILE_ACTION_ID)).toBeNull();
+    expect(declaredMediaFileExportV1({ ...app, commands: [app.commands[0]!] }, EXPORT_SNAPSHOT_FILE_ACTION_ID)).toBeNull();
   });
   for (const row of declarations.deliveryCases) it(`delivery ${row.id}`, async () => {
     const declaration = { ...declarations.defaults, portMediaType: { class: "threeD" as const, form: "mesh" as const } };

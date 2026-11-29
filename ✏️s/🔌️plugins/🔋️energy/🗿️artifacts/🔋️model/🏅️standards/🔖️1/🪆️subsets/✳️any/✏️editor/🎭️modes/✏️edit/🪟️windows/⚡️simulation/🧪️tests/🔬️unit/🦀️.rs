@@ -19,7 +19,7 @@ fn view(state:ToolRunState)->RunViewFixture{
 #[test]
 fn actions_are_localized_and_registered_as_interactive() {
     let definition = definition();
-    let own: Vec<_> = crate::window_shared_action_definitions().into_iter().filter(|action| [SET_SETTINGS_ACTION_ID, SET_RESULT_FIELD_ACTION_ID, crate::editor_commands::SET_RUN_PERIOD_ACTION_ID].contains(&action.id.as_str())).collect();
+    let own: Vec<_> = crate::window_shared_command_definitions().into_iter().filter(|action| [SET_SETTINGS_ACTION_ID, SET_RESULT_FIELD_ACTION_ID, crate::editor_commands::SET_RUN_PERIOD_ACTION_ID].contains(&action.id.as_str())).collect();
     assert_eq!(own.iter().map(|action| action.id.as_str()).collect::<Vec<_>>(), [SET_SETTINGS_ACTION_ID, SET_RESULT_FIELD_ACTION_ID, crate::editor_commands::SET_RUN_PERIOD_ACTION_ID]);
     assert!(own.iter().all(|action| action.semantics.execution.interactive_job == InteractiveJobClassification::Migrated));
     assert_eq!(definition.label, LocalizedLabel::native("Energy simulation", "Energiesimulation"));
@@ -81,7 +81,7 @@ fn both_authored_languages_produce_different_text_and_the_framework_chords() {
 #[test]
 fn the_result_field_action_offers_exactly_the_published_fields_and_the_window_renders_the_current_one() {
     use crate::editor_config::ResultField;
-    let declared = crate::window_shared_action_definitions();
+    let declared = crate::window_shared_command_definitions();
     let action = declared.iter().find(|action| action.id == SET_RESULT_FIELD_ACTION_ID).expect("the editor declares set-result-field");
     assert_eq!(action.kind, ActionKind::View, "recolouring reads the document, it never mutates it");
     let arg = action.args.iter().find(|arg| arg.id == "field").expect("the field argument");

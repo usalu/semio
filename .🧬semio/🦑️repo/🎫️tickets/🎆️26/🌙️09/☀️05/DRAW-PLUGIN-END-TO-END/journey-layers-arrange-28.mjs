@@ -124,13 +124,25 @@ const reselect = async (id, other = "emblem-teal") => {
 };
 const form = async (name) => {
   await counts();
-  const execute = page.locator(`[id="${W}action.${name}.execute"]`);
-  if (!(await execute.isVisible().catch(() => false))) await page.locator(`[id="action.${name}"]`).click({ timeout: 15000 });
+  const executeSelector = `[id$=".${name}.execute"], [id$="action.${name}.execute"]`;
+  const execute = page.locator(executeSelector).first();
+  if (!(await execute.isVisible().catch(() => false))) {
+    const legacy = page.locator(`[id="action.${name}"]`);
+    if (await legacy.count()) await legacy.click({ timeout: 15000 });
+    else {
+      (report.commandSurface ??= []).push(name);
+      if (!(await page.locator('[id^="command."]').first().isVisible().catch(() => false))) await page.locator('button[id="framework.category.command"]').click({ timeout: 15000 });
+      const row = page.locator(`[id^="command."][id$=".${name}"]`).first();
+      if (!(await row.isVisible().catch(() => false))) { const category = page.locator('[id="command.category.artifact"], [id="command.category.document"]'); for (let index = 0; index < (await category.count()); index += 1) await category.nth(index).click({ timeout: 5000 }).catch(() => undefined); }
+      await row.click({ timeout: 15000 });
+    }
+  }
   await execute.waitFor({ state: "visible", timeout: 15000 });
   return execute;
 };
-const formSelect = async (name, arg, index) => { await page.locator(`[id="${W}action.${name}.arg.${arg}.input"]`).click({ timeout: 15000 }); await page.getByRole("option").nth(index).click({ timeout: 15000 }); };
-const formText = (name, arg, value) => page.locator(`[id="${W}action.${name}.arg.${arg}.input"]`).fill(value);
+const argInput = (name, arg) => page.locator(`[id$=".${name}.arg.${arg}.input"]`).first();
+const formSelect = async (name, arg, index) => { await argInput(name, arg).click({ timeout: 15000 }); await page.getByRole("option").nth(index).click({ timeout: 15000 }); };
+const formText = (name, arg, value) => argInput(name, arg).fill(value);
 const editSelection = async (operationIndex) => { const execute = await form("editSelection"); await formSelect("editSelection", "operation", operationIndex); await execute.click({ timeout: 15000 }); };
 const guarded = async (label, run) => {
   for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -177,6 +189,7 @@ const step = async (name, run) => {
   try { await run(entry); } catch (error) { entry.ok = false; entry.failure = String(error.message ?? error).slice(0, 700); }
   const fresh = report.errors.slice(errorsBefore);
   if (fresh.length) { entry.ok = false; entry.errors = fresh; }
+  if (navigations !== bootNavigations && !entry.ok) entry.reloadedDuring = "the page reloaded during this step (a peer restaged the served bundle), so the document restarted from the Demo; rerun the step";
   entry.ms = Date.now() - started;
   if (!entry.ok) { entry.notices = await notices().catch(() => []); await page.screenshot({ path: join(output, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`) }).catch(() => undefined); }
   report.results.push(entry);
@@ -233,8 +246,12 @@ try {
     await execute.click({ timeout: 15000 });
     await row("emblem-orange").click({ timeout: 15000 });
     await row("emblem-red").click({ timeout: 15000, modifiers: [mod] });
+    const lossBefore = report.selectionLoss.length;
     try {
       await until("single mode picks last", async () => (await tree()).filter((entry) => entry.selected).map((entry) => entry.id), (list) => list.length === 1 && list[0] === "emblem-red");
+      await page.locator('[id="action.selectAll"]').click({ timeout: 15000 });
+      await expectCounts("selectAll acts as multiple in Single mode", undefined, 4);
+      same("selectAll in Single mode logs no selection loss", report.selectionLoss.length, lossBefore);
     } finally {
       execute = await form("setSelectionMode");
       await formSelect("setSelectionMode", "mode", 1);
@@ -391,24 +408,29 @@ try {
     const after = await until("copy appears", ids, (list) => list.length === before.length + 1);
     const copy = after.find((id) => !before.includes(id));
     entry.copyName = await nameOf(copy);
-    check("copy named after the original", entry.copyName.startsWith("Orange Wedge"), entry.copyName);
+    check("copy named after the original with the localized suffix", entry.copyName.startsWith(locale === "de" ? "Orange Wedge Kopie" : "Orange Wedge copy"), entry.copyName);
     await pick(copy);
     await arrange("delete").click({ timeout: 15000 });
     same("copy removed", await until("copy removed", ids, (list) => list.length === before.length), before);
     await expectCounts("nothing selected after delete", undefined, 0);
   });
-  await step("21 arrange z-order", async () => {
+  await step("21 arrange z-order", async (entry) => {
     await pick("emblem-orange");
     const order = async () => (await ids()).filter((id) => ["emblem-orange", "emblem-red", "emblem-teal"].includes(id));
+    const apply = async (key, expected) => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await guarded(key, () => arrange(key).click({ timeout: 15000 }));
+        const landed = await until(key, order, (list) => JSON.stringify(list) === JSON.stringify(expected), 6000).then(() => true, () => false);
+        if (landed) return;
+        (entry.reclicks ??= []).push(key);
+      }
+      same(key, await order(), expected);
+    };
     same("start", await order(), ["emblem-orange", "emblem-red", "emblem-teal"]);
-    await guarded("bringToFront", () => arrange("bringToFront").click({ timeout: 15000 }));
-    same("front", await until("front", order, (list) => list[2] === "emblem-orange"), ["emblem-red", "emblem-teal", "emblem-orange"]);
-    await guarded("sendToBack", () => arrange("sendToBack").click({ timeout: 15000 }));
-    same("back", await until("back", order, (list) => list[0] === "emblem-orange"), ["emblem-orange", "emblem-red", "emblem-teal"]);
-    await guarded("bringForward", () => arrange("bringForward").click({ timeout: 15000 }));
-    same("forward", await until("forward", order, (list) => list[1] === "emblem-orange"), ["emblem-red", "emblem-orange", "emblem-teal"]);
-    await guarded("sendBackward", () => arrange("sendBackward").click({ timeout: 15000 }));
-    same("backward", await until("backward", order, (list) => list[0] === "emblem-orange"), ["emblem-orange", "emblem-red", "emblem-teal"]);
+    await apply("bringToFront", ["emblem-red", "emblem-teal", "emblem-orange"]);
+    await apply("sendToBack", ["emblem-orange", "emblem-red", "emblem-teal"]);
+    await apply("bringForward", ["emblem-red", "emblem-orange", "emblem-teal"]);
+    await apply("sendBackward", ["emblem-orange", "emblem-red", "emblem-teal"]);
   });
   await step("22 arrange group and ungroup", async () => {
     await pick("emblem-orange", "emblem-teal");
@@ -416,6 +438,7 @@ try {
     await arrange("group").click({ timeout: 15000 });
     const grouped = await until("group appears", async () => (await tree()).find((entry) => entry.id.split("␟").pop().startsWith("group-")), Boolean);
     const groupId = grouped.id.split("␟").pop();
+    check("the new group is named in the UI language", grouped.text.startsWith(locale === "de" ? "Gruppe" : "Group"), grouped.text);
     check("group nests the two", (await tree()).filter((entry) => entry.level === grouped.level + 1).map((entry) => entry.id).includes("emblem-orange"));
     try {
       await row(groupId).click({ timeout: 15000 });
@@ -536,11 +559,11 @@ try {
     await sleep(2500);
     const paste = page.locator('[id="action.paste"]');
     await paste.click({ timeout: 15000 });
-    const executePaste = page.locator(`[id="${W}action.paste.execute"]`);
+    const executePaste = page.locator('[id$="action.paste.execute"]');
     if (await executePaste.isVisible().catch(() => false)) await executePaste.click({ timeout: 15000 });
     await expectCounts("pane paste adds", layers + 1);
     await page.locator('[id="action.cut"]').click({ timeout: 15000 });
-    const executeCut = page.locator(`[id="${W}action.cut.execute"]`);
+    const executeCut = page.locator('[id$="action.cut.execute"]');
     if (await executeCut.isVisible().catch(() => false)) await executeCut.click({ timeout: 15000 });
     await expectCounts("pane cut removes", layers);
     await press("Mod+z");
@@ -569,8 +592,7 @@ try {
     await expectCounts("Delete removes", layers - 1, 0);
     await press("Mod+z");
     await expectCounts("undo delete", layers);
-    const restored = (await tree()).filter((entry) => entry.level === 1).pop().id.split("␟").pop();
-    await pick(restored);
+    await expectCounts("undo of a delete restores the selection", layers, 1);
     await press("Backspace");
     await expectCounts("Backspace removes", layers - 1, 0);
     await press("Mod+z");
@@ -594,8 +616,21 @@ try {
     for (const kind of ["rect", "ellipse", "line", "polygon", "text", "group", "path", "boolean"]) {
       await clearSelection();
       const layers = (await counts()).layers;
-      await page.locator(`[id="panel:framework.panel.artifact/drawing-play-layers.add.${kind}"]`).click({ timeout: 15000 });
-      entry.kinds[kind] = await until(`add ${kind}`, counts, (value) => value.layers === layers + 1 && value.selected === 1, 20000).then(() => "added").catch((error) => `fail: ${error.message.slice(0, 100)}`);
+      const addRow = page.locator(`[id="panel:framework.panel.artifact/drawing-play-layers.add.${kind}"]`);
+      if (await addRow.count()) await addRow.click({ timeout: 15000 });
+      else {
+        const execute = await form("addLayer");
+        const kindOption = { rect: "shape:rect", ellipse: "shape:ellipse", line: "shape:line", polygon: "shape:polygon", text: "text", group: "group", path: "path", boolean: "boolean" }[kind];
+        const input = argInput("addLayer", "kind");
+        if ((await input.getAttribute("role")) === "combobox") { await input.click({ timeout: 15000 }); await page.getByRole("option").nth(["shape:rect", "shape:ellipse", "shape:line", "shape:polygon", "path", "text", "image", "group", "boolean", "trace"].indexOf(kindOption)).click({ timeout: 15000 }); }
+        else await input.fill(kindOption);
+        await execute.click({ timeout: 15000 });
+      }
+      const label = { rect: ["Rectangle", "Rechteck"], ellipse: ["Ellipse", "Ellipse"], line: ["Line", "Linie"], polygon: ["Polygon", "Polygon"], text: ["Text", "Text"], group: ["Group", "Gruppe"], path: ["Path", "Pfad"], boolean: ["Boolean", "Boolean"] }[kind][locale === "de" ? 1 : 0];
+      entry.kinds[kind] = await until(`add ${kind}`, counts, (value) => value.layers === layers + 1 && value.selected === 1, 20000).then(async () => {
+        const named = await until(`named ${kind}`, async () => (await tree()).filter((row) => row.level === 1 && row.selected).map((row) => row.text), (list) => list.length === 1, 8000).catch(() => []);
+        return named[0]?.startsWith(label) ? "added" : `named ${JSON.stringify(named[0])}, expected ${label}`;
+      }).catch((error) => `fail: ${error.message.slice(0, 100)}`);
     }
     const bad = Object.entries(entry.kinds).filter(([, outcome]) => outcome !== "added").map(([kind]) => kind);
     check("kinds that did not add", bad.length === 0, bad.join(","));
@@ -614,6 +649,41 @@ try {
     entry.items = items;
     check("catalogue lists kinds", items.length >= 4, JSON.stringify(items));
     await openPanel("framework.panel.artifact");
+  });
+  await step("43 catalogue drop creates the dragged layer kind at the drop position", async () => {
+    await openPanel("framework.panel.artifact");
+    const before = (await tree()).filter((entry) => entry.level === 1).map((entry) => entry.id.split("␟").pop());
+    const target = before[1];
+    const layers = (await counts()).layers;
+    await page.evaluate(({ target, kindMime }) => {
+      const row = document.querySelector(`[id^="panel:framework.panel.artifact/"][id$="${target}"]`);
+      const rect = row.getBoundingClientRect();
+      const transfer = new DataTransfer();
+      transfer.setData(kindMime, JSON.stringify({ kind: "shape:ellipse" }));
+      for (const type of ["dragenter", "dragover", "drop"]) row.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: rect.x + 40, clientY: rect.y + 2 }));
+    }, { target, kindMime: "application/x-semio-drawing-layer-kind" });
+    await expectCounts("drop adds a layer", layers + 1);
+    const after = await until("ellipse row before the target", async () => (await tree()).filter((entry) => entry.level === 1).map((entry) => entry.id.split("␟").pop()), (list) => list.length === before.length + 1);
+    check("the new layer sits right before the drop target", after[after.indexOf(target) - 1] !== before[0] && !before.includes(after[after.indexOf(target) - 1]), JSON.stringify(after));
+    check("the new layer is named after its kind", (await nameOf(after[after.indexOf(target) - 1])).startsWith(locale === "de" ? "Ellipse" : "Ellipse"));
+  });
+  await step("44 a malformed layer drop is a refusal and the actor stays alive", async () => {
+    await openPanel("framework.panel.artifact");
+    const target = (await tree()).filter((entry) => entry.level === 1)[0].id.split("␟").pop();
+    const before = report.errors.length;
+    await page.evaluate(({ target, kindMime }) => {
+      const row = document.querySelector(`[id^="panel:framework.panel.artifact/"][id$="${target}"]`);
+      const rect = row.getBoundingClientRect();
+      const transfer = new DataTransfer();
+      transfer.setData(kindMime, JSON.stringify({ unexpected: true }));
+      for (const type of ["dragenter", "dragover", "drop"]) row.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: rect.x + 40, clientY: rect.y + 2 }));
+    }, { target, kindMime: "application/x-semio-drawing-layer-kind" });
+    await sleep(2500);
+    const fresh = report.errors.splice(before);
+    check("no worker fault or trap", !fresh.some((line) => /worker-fault|trap|guest fault/i.test(line)), fresh.join(" | ").slice(0, 300));
+    const layers = (await counts()).layers;
+    await (async () => { const row = page.locator('[id="panel:framework.panel.artifact/drawing-play-layers.add.rect"]'); if (await row.count()) return row.click({ timeout: 15000 }); const execute = await form("addLayer"); const input = argInput("addLayer", "kind"); if ((await input.getAttribute("role")) === "combobox") { await input.click({ timeout: 15000 }); await page.getByRole("option").nth(0).click({ timeout: 15000 }); } else await input.fill("shape:rect"); await execute.click({ timeout: 15000 }); })();
+    await expectCounts("the next command still runs", layers + 1);
   });
   await step("90 final health", async (entry) => {
     await counts();

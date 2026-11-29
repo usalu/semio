@@ -72,7 +72,7 @@ impl ExtensionResourceOwner for ExtensionEvaluationResources {
         Ok(RetirementDemand {copy_bytes:retirement.next_copy_byte_demand()?,capacity_bytes:retirement.next_capacity_byte_demand(copy)?,release_bytes:retirement.next_release_byte_demand()?,depth:retirement.next_depth_demand()?})
     }
     fn invoke(&mut self,capability:&str,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
-        match capability {"evaluate"=>evaluate_invoke_json(self,request,cx),_=>Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Plugin,semio_framework::FaultCode::new("extension.unknown-capability"),"unknown flow evaluation capability"))}
+        match capability {"evaluate"=>evaluate_invoke_json(self,request,cx),"evaluateCancel"=>cancel_evaluation_invoke(self.registry(),request,cx),_=>Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Plugin,semio_framework::FaultCode::new("extension.unknown-capability"),"unknown flow evaluation capability"))}
     }
 
     fn cancel_inference(&self,cancellation_id:&str)->bool{self.registry.as_ref().is_some_and(|registry|cancel_inference_evaluation(registry,cancellation_id))}

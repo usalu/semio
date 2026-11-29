@@ -1,0 +1,261 @@
+{
+ "oracleSegments": 360,
+ "tolerance": {
+  "volume": 0.002,
+  "area": 0.004
+ },
+ "cases": [
+  {
+   "id": "box-saw-through-slot",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.2,
+     2,
+     2
+    ],
+    "translate": [
+     0.4,
+     -0.5,
+     -0.5
+    ]
+   },
+   "expected": {
+    "volume": 0.7999999999999998,
+    "area": 7.199999999999999,
+    "singleVolume": 0.7999999999999998
+   }
+  },
+  {
+   "id": "box-saw-blind-notch",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.2,
+     2,
+     0.5
+    ],
+    "translate": [
+     0.4,
+     -0.5,
+     0.75
+    ]
+   },
+   "expected": {
+    "volume": 0.95,
+    "area": 6.4,
+    "singleVolume": 0.95
+   }
+  },
+  {
+   "id": "box-saw-flush-slot",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.2,
+     1,
+     0.5
+    ],
+    "translate": [
+     0.4,
+     0,
+     0.5
+    ]
+   },
+   "expected": {
+    "volume": 0.8999999999999999,
+    "area": 6.8,
+    "singleVolume": 0.8999999999999999
+   }
+  },
+  {
+   "id": "box-saw-corner-notch",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.3,
+     0.3,
+     0.3
+    ],
+    "translate": [
+     0.85,
+     0.85,
+     0.85
+    ]
+   },
+   "expected": {
+    "volume": 0.996625,
+    "area": 6,
+    "singleVolume": 0.996625
+   }
+  },
+  {
+   "id": "box-saw-edge-notch",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.3,
+     2,
+     0.3
+    ],
+    "translate": [
+     0.85,
+     -0.5,
+     0.85
+    ]
+   },
+   "expected": {
+    "volume": 0.9775,
+    "area": 5.955,
+    "singleVolume": 0.9775
+   }
+  },
+  {
+   "id": "box-saw-corner-flush",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "box",
+    "size": [
+     0.15,
+     0.15,
+     0.15
+    ],
+    "translate": [
+     0.85,
+     0.85,
+     0.85
+    ]
+   },
+   "expected": {
+    "volume": 0.996625,
+    "area": 6,
+    "singleVolume": 0.996625
+   }
+  },
+  {
+   "id": "cylinder-drill-through",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "cylinder",
+    "radius": 0.2,
+    "height": 2,
+    "translate": [
+     0.5,
+     0.5,
+     -0.5
+    ]
+   },
+   "expected": {
+    "volume": 0.8743426736515585,
+    "area": 7.005306459068963,
+    "singleVolume": 0.8743426736515585
+   }
+  },
+  {
+   "id": "cylinder-drill-blind",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "cylinder",
+    "radius": 0.2,
+    "height": 0.5,
+    "translate": [
+     0.5,
+     0.5,
+     0.75
+    ]
+   },
+   "expected": {
+    "volume": 0.9685856684128895,
+    "area": 6.314155277941461,
+    "singleVolume": 0.9685856684128895
+   }
+  },
+  {
+   "id": "cylinder-drill-flush-bottom",
+   "stock": {
+    "kind": "box",
+    "size": [
+     1,
+     1,
+     1
+    ]
+   },
+   "tool": {
+    "kind": "cylinder",
+    "radius": 0.2,
+    "height": 0.5,
+    "translate": [
+     0.5,
+     0.5,
+     0
+    ]
+   },
+   "expected": {
+    "volume": 0.9371713368257792,
+    "area": 6.628310555882923,
+    "singleVolume": 0.9371713368257794
+   }
+  }
+ ]
+}

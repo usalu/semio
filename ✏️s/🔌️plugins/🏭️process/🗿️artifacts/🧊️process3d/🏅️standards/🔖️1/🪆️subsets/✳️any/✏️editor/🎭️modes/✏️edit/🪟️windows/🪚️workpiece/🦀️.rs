@@ -121,6 +121,7 @@ struct Process3dPreviewCache {
     payload: (String, String),
     volume: Option<f64>,
     display_only: bool,
+    failure: Option<String>,
 }
 
 fn with_preview_cache<T>(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>, read: impl FnOnce(&Process3dPreviewCache) -> T) -> T {
@@ -165,26 +166,22 @@ fn display_rotation(pose: &semio_s_artifact_process_process3d_model::snapshot::P
 }
 
 fn build_preview_cache(snapshot: &Process3dSnapshot, scene: ProcessWorkingScene, resolved_up_to: Option<usize>) -> Process3dPreviewCache {
-    static REPLAY: std::sync::Mutex<Option<ProcessPreviewReplay>> = std::sync::Mutex::new(None);
-    let (mesh, volume, display_only) = match &scene.stock.solid {
+    let (mesh, volume, display_only, failure) = match &scene.stock.solid {
         WorkingSolid::ImportedMesh { mesh_url } => {
             let mesh = imported_mesh_preview(mesh_url);
             let shown = mesh.is_some();
-            (mesh, None, shown)
+            (mesh, None, shown, None)
         }
         _ => {
-            let mut replay = REPLAY.lock().ok().and_then(|mut slot| slot.take()).unwrap_or_default();
-            let preview = replay.evaluate(&scene, resolved_up_to);
-            let retired = REPLAY.lock().ok().and_then(|mut slot| slot.replace(replay));
-            drop(retired);
+            let preview = ProcessPreviewReplay::shared(|replay| replay.evaluate(&scene, resolved_up_to));
             match preview {
-                Ok((mesh, volume)) => (mesh, Some(volume), false),
-                Err(_) => (None, None, false),
+                Ok((mesh, volume)) => (mesh, Some(volume), false, None),
+                Err(error) => (None, None, false, Some(error.to_string())),
             }
         }
     };
     let payload = evaluated_preview_payload(snapshot, mesh, display_only);
-    Process3dPreviewCache { scene, resolved_up_to, payload, volume, display_only }
+    Process3dPreviewCache { scene, resolved_up_to, payload, volume, display_only, failure }
 }
 
 fn preview_payload_cached(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>) -> (String, String) {
@@ -192,8 +189,8 @@ fn preview_payload_cached(snapshot: &Process3dSnapshot, resolved_up_to: Option<u
 }
 
 /// 📐️ The replayed solid's volume, served from the same memo as the mesh.
-fn preview_readout(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>) -> (Option<f64>, bool) {
-    with_preview_cache(snapshot, resolved_up_to, |entry| (entry.volume, entry.display_only))
+fn preview_readout(snapshot: &Process3dSnapshot, resolved_up_to: Option<usize>) -> (Option<f64>, bool, Option<String>) {
+    with_preview_cache(snapshot, resolved_up_to, |entry| (entry.volume, entry.display_only, entry.failure.clone()))
 }
 //#endregion 🔖️PreviewCache
 
@@ -230,13 +227,13 @@ pub fn engagement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active
     let len = snapshot.step_payloads.len();
     let cursor = config.resolved_up_to.unwrap_or(len).min(len);
     let outcome = match preview_readout(snapshot, config.resolved_up_to) {
-        (Some(value), _) if value == 0.0 => "0.0000 m³".into(),
-        (Some(value), _) if value > 0.0 && value < 0.00005 => format!("{value:.4e} m³"),
-        (Some(value), _) => format!("{value:.4} m³"),
-        (_, true) if labels.is_de() => "Netz nur zur Anzeige".into(),
-        (_, true) => "Display-only mesh".into(),
-        (None, false) if labels.is_de() => "Vorschau fehlgeschlagen".into(),
-        (None, false) => "Preview failed".into(),
+        (Some(value), _, _) if value == 0.0 => "0.0000 m³".into(),
+        (Some(value), _, _) if value > 0.0 && value < 0.00005 => format!("{value:.4e} m³"),
+        (Some(value), _, _) => format!("{value:.4} m³"),
+        (_, true, _) if labels.is_de() => "Netz nur zur Anzeige".into(),
+        (_, true, _) => "Display-only mesh".into(),
+        (None, false, reason) if labels.is_de() => reason.map_or_else(|| "Vorschau fehlgeschlagen".into(), |reason| format!("Vorschau fehlgeschlagen: {reason}")),
+        (None, false, reason) => reason.map_or_else(|| "Preview failed".into(), |reason| format!("Preview failed: {reason}")),
     };
     WindowEngagement {
         session_active: Some(placement::is_placement_utility(active_utility)),

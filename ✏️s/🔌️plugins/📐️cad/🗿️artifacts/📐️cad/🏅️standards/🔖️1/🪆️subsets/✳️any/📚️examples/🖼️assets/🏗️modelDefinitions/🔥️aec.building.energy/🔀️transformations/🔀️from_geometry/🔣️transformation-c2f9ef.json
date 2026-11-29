@@ -2,8 +2,14 @@
   "schema": "spatial.transformation",
   "id": "from_geometry",
   "version": "1.0.0",
-  "label": "From Geometry",
-  "description": "Derives an energy object model from a spatial.shape geometry source model.",
+  "label": {
+    "native": { "en": "From Geometry", "de": "Aus Geometrie" },
+    "reuse": { "en": "From Geometry", "de": "Aus Geometrie" }
+  },
+  "description": {
+    "native": { "en": "Derives an energy object model from a spatial.shape geometry source model.", "de": "Leitet aus einem Geometrie-Quellmodell von spatial.shape ein Energieobjektmodell ab." },
+    "reuse": { "en": "Derives an energy object model from a spatial.shape geometry source model.", "de": "Leitet aus einem Geometrie-Quellmodell von spatial.shape ein Energieobjektmodell ab." }
+  },
   "source": {
     "modelDefinition": "spatial.shape"
   },

@@ -57,7 +57,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !typing.pending(){
             let buffer=args.and_then(|args|args.get(TYPING_BUFFER_ARG)).and_then(DslValue::as_str).filter(|s|!s.is_empty());
             let commit=args.and_then(|args|args.get(TYPING_COMMIT_ARG)).and_then(DslValue::as_str);
-            let view=self.tools.registry.get(action).is_some_and(|definition|definition.kind==ActionKind::View);
+            let view=self.tools.declared_action_kind(action)==Some(ActionKind::View);
             let(suppress,all)=crate::original_typing::classify_typing_dispatch(buffer.is_some(),commit,view);
             let typing_control=buffer.is_some()&&(commit.is_none()||suppress);
             let gesture=args.and_then(|args|args.get(SCRUB_GESTURE_ARG)).and_then(DslValue::as_str).is_some_and(|value|!value.is_empty());

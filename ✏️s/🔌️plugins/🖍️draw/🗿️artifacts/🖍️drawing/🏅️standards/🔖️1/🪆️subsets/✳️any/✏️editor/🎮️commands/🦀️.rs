@@ -22,6 +22,8 @@ pub mod export_document;
 pub mod import_image;
 #[path = "📥️import-svg/🦀️.rs"]
 pub mod import_svg;
+#[path = "🪂️drop-on-layer-tree/🦀️.rs"]
+pub mod drop_on_layer_tree;
 #[path = "🚚️move-layer/🦀️.rs"]
 pub mod move_layer;
 #[path = "🕹️nudge-selection/🦀️.rs"]

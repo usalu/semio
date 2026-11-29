@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {sliceAdmissionV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs";
-import {scaledOwnerWaveV1} from "../../../🕸️graph/🕰️generations/🟨️.mjs";
+import {scaledOwnerWaveV1} from "../../../🕸️graph/🕰️generations/📈️owner-wave/🟨️.mjs";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 
 const here=dirname(fileURLToPath(import.meta.url)),fixture=JSON.parse(readFileSync(join(here,"🔣️.json"),"utf8")),python=Bun.which("python3")??Bun.which("python");

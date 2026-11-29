@@ -4,6 +4,10 @@
 
 use super::*;
 #[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_doc_open::request_file_open_answer;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_surfaces::FileOpenAnswer;
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "🎞️original-picker.rs"]
 mod original_picker;
 
@@ -189,7 +193,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     {
                         if self.queue_original_media(controller_id, args.as_ref()) { continue; }
                         let controller_id = controller_id.to_string();
-                        self.settle.submit_shell_io_future(async move { { let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await; ShellIoCompletion::Import(PickedImport { opened, refusal, controller_id, import_action, args, multiple }) } });
+                        self.settle.submit_shell_io_future(async move {
+                            let FileOpenAnswer { opened, refusal } =
+                                request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+                            ShellIoCompletion::Import(PickedImport { opened, refusal, controller_id, import_action, args, multiple })
+                        });
                     }
                 }
                 semio_framework::kernel::Effect::ClipboardWrite { fragment } => {

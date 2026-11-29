@@ -27,15 +27,16 @@ fn window_identity_is_the_shared_contract() {
     let definition = definition();
     assert_eq!(definition.id, WFC_GRAPH_WINDOW);
     assert_eq!(definition.body_key, WFC_GRAPH_BODY);
-    assert_eq!(definition.actions.len(), 9);
+    assert!(definition.actions.is_empty(), "the graph verbs are whole-artifact commands");
+    assert_eq!(commands().len(), 9);
 }
 
 /// 🚦️ Every verb is `Migrated`: a `BatchOnly` verb never reaches interactive dispatch and would be
 /// dead in the pane.
 #[test]
 fn every_declared_verb_is_interactive() {
-    for action in definition().actions {
-        assert_eq!(action.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated, "{} is not interactive", action.id);
+    for command in commands() {
+        assert_eq!(command.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated, "{} is not interactive", command.id);
     }
 }
 

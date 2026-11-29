@@ -34,7 +34,7 @@ export function rowTreeActions(record: UiNodeRecord, props: Extract<Component, {
     const busy = admission?.isPending(target, action) ?? false;
     const unavailable = admission ? !admission.active : false;
     const refused = admission?.refusedBy(action);
-    return { kind: "button" as const, icon: resolveControlIconNode(action.icon, 12), title: action.label ? wireLabel(action.label) : undefined, placement: action.placement ?? "row", busy, disabled: action.disabled === true || refused !== undefined || busy || unavailable, reason: action.disabled && action.reason ? wireLabel(action.reason) : refused, onClick: () => admission ? admission.dispatch(record.id, record.key, actionIndex, rowActionAdmissionKeyV1(target, action)) : dispatchCurrentRowAction(record.id, record.key, actionIndex, context, rowActionAdmissionKeyV1(target, action)) };
+    return { kind: "button" as const, icon: resolveControlIconNode(action.icon, 12), title: action.label ? wireLabel(action.label) : undefined, placement: action.placement ?? "row", busy, disabled: action.disabled === true || refused !== undefined || busy || unavailable, reason: action.disabled && action.reason ? wireLabel(action.reason) : refused, pressed: action.pressed ?? undefined, onClick: () => admission ? admission.dispatch(record.id, record.key, actionIndex, rowActionAdmissionKeyV1(target, action)) : dispatchCurrentRowAction(record.id, record.key, actionIndex, context, rowActionAdmissionKeyV1(target, action)) };
   });
 }
 
@@ -59,6 +59,7 @@ export function TableRowActionButton({ action, name, busy, unavailable, refused,
       disabled={unavailable}
       aria-disabled={disabled ? true : undefined}
       aria-busy={busy || undefined}
+      aria-pressed={action.pressed ?? undefined}
       aria-describedby={reason ? reasonId : undefined}
       className={disabled ? "cursor-not-allowed opacity-50" : undefined}
       onClick={() => {

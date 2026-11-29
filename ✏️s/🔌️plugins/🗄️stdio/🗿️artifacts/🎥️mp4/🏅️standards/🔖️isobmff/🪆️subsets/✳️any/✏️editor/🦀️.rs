@@ -14,7 +14,6 @@ use semio_framework_2d_compute::EngineHandles;
 use semio_plugin::retained_command::{ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
 use semio_plugin::AppOperationContext;
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactOwnedToolJobFactory;
@@ -140,9 +139,9 @@ pub(crate) fn cut_range_mutations(snapshot: &Mp4Snapshot, value: &str) -> Result
     }
     Ok((start..end).map(|_| Mp4Mutation::RemoveSample(remove_sample::RemoveSample { track_index: 0, index: start })).collect())
 }
-/// ✂️ The localized `cut-frames` action: a revision-guarded range cut dispatched by the transport trim.
-pub(crate) fn cut_frames_action() -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), ActionKind::Mutation).with_args([
+/// ✂️ The localized `cut-frames` command: a revision-guarded range cut dispatched by the transport trim.
+pub(crate) fn cut_frames_command() -> semio_plugin::CommandDefinition {
+    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), "document", ActionKind::Mutation).with_args([
         ActionArgDef::document_revision("revision", semio_ui_locale::LocalizedLabel::native("Document revision", "Dokumentrevision")),
         ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Range (start-end)", "Bereich (Start-Ende)")).required(),
     ]);
@@ -336,6 +335,7 @@ impl ArtifactEditor for Mp4Editor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale, semio_s_artifact_stdio_contract::media_transport_resource(doc, "s.stdio.mp4@isobmff/*#editor"), doc.render_operation().map(|operation| semio_s_artifact_stdio_contract::window_kit_canonical_revision(operation.canonical_base_revision))).map(semio_plugin::built_to_component_tree),
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.mp4@isobmff/*#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.mp4@isobmff/*#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY))
                 .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -384,13 +384,13 @@ pub fn create_mp4_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(editing::snapshot_details_window_definition())
         .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID))
-        .action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
+        .command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(cut_frames_action());
-    editing::snapshot_edit_actions_with(builder).build_definition()
+        .command(cut_frames_command());
+    editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest
 
@@ -542,3 +542,16 @@ pub const MP4_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.mp4", standar
 //#endregion 🔖️Dialect
 }
 //#endregion 🧩️ArtifactItems11
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_mp4_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::Mp4Editor>(&definition, &(<super::Mp4Editor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

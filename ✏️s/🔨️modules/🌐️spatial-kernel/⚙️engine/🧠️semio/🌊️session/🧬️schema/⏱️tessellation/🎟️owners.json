@@ -10,6 +10,18 @@
       "volume": 24
     },
     "tolerance": 0.05,
+    "releasedSourceReuse": {"operation": 7, "generation": 1, "next": "working"},
+    "fundedOutput": {
+      "vertices": [[0, 0, 0], [2, 0, 0], [0, 3, 0], [0, 0, 4]],
+      "low": [0, 0, 0],
+      "high": [2, 3, 4],
+      "triangles": 4,
+      "indices": [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
+      "faceLabel": "face-α🧊",
+      "faceLabelBytes": 11,
+      "bufferBytes": 160,
+      "volume": 4
+    },
     "units": 1,
     "denied": {
       "maximumItems": 1,
@@ -118,6 +130,8 @@
         65536,
         64
       ],
+      "lifetimeGrant": [65536, 8388608, 16777216, 33554432, 64],
+      "lifetimeFuel": 65536,
       "clockUs": 1,
       "deadlineUs": 1000000,
       "fuel": 1

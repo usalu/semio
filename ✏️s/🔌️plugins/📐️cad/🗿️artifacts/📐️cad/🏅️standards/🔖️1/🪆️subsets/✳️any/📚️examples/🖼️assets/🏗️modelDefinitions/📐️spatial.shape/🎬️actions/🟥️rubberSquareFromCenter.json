@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.rubberSquareFromCenter",
   "version": "1.0.0",
-  "label": "BoxRubberSquareFromCenter",
+  "label": {
+    "native": { "en": "Box Rubber Square From Center", "de": "Quadrat aus Mittelpunkt als Gummiband führen" },
+    "reuse": { "en": "Box Rubber Square From Center", "de": "Quadrat aus Mittelpunkt als Gummiband führen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

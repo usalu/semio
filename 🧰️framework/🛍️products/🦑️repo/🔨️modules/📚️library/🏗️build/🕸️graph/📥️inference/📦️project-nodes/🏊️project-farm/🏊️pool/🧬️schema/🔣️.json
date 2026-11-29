@@ -49,6 +49,8 @@
         },
         "holdMeterMilliseconds": 1000,
         "footprintMilliseconds": 1000,
+        "capClassPercents": [100, 130, 170],
+        "capHeadroomPercent": 20,
         "settleFootprintMilliseconds": 5000,
         "terminateGraceMilliseconds": 2000,
         "priority": { "readFarm": 0, "fleetPool": 10 },
@@ -102,7 +104,7 @@
           "recycled": "graph: worker {worker} restarted after {megabytes} MB",
           "poolSettlement": "{settling} measuring memory, {retiring} retiring",
           "workerRefused": "graph: worker {worker} was not used because it differs from this process ({reason}); the other worker processes go on",
-          "capped": "graph: worker {worker} held {megabytes} MB while inferring {project}, above its cap of {cap} MB; it was stopped and {project} runs alone now",
+          "capped": "graph: worker {worker} held {megabytes} MB while inferring {project}, above its cap of {cap} MB; it was stopped and {project} is retried with a cap of {next} MB",
           "cappedAlone": "graph: worker {worker} held {megabytes} MB while inferring {project} alone, above its cap of {cap} MB; it was stopped",
           "overrun": "graph: project {project} needed {megabytes} MB in a worker process even when it ran alone, above the cap of {cap} MB; the process was stopped and a worker cannot infer it",
           "finished": "graph: {adopted} of {projects} projects inferred by {workers} worker processes in {seconds} s ({failed} failed, {lost} lost, {recycled} restarts)"
@@ -123,7 +125,7 @@
           "recycled": "Graph: Worker-Prozess {worker} nach {megabytes} MB neu gestartet",
           "poolSettlement": "{settling} bei der Speichermessung, {retiring} beim Beenden",
           "workerRefused": "Graph: Worker-Prozess {worker} wurde nicht verwendet, weil er von diesem Prozess abweicht ({reason}); die übrigen Worker-Prozesse arbeiten weiter",
-          "capped": "Graph: Worker-Prozess {worker} belegte {megabytes} MB beim Ableiten von {project}, über seiner Obergrenze von {cap} MB; er wurde gestoppt und {project} läuft jetzt allein",
+          "capped": "Graph: Worker-Prozess {worker} belegte {megabytes} MB beim Ableiten von {project}, über seiner Obergrenze von {cap} MB; er wurde gestoppt und {project} wird mit einer Obergrenze von {next} MB wiederholt",
           "cappedAlone": "Graph: Worker-Prozess {worker} belegte {megabytes} MB beim Ableiten von {project} allein, über seiner Obergrenze von {cap} MB; er wurde gestoppt",
           "overrun": "Graph: Projekt {project} brauchte in einem Worker-Prozess auch allein {megabytes} MB, über der Obergrenze von {cap} MB; der Prozess wurde gestoppt und ein Worker kann es nicht ableiten",
           "finished": "Graph: {adopted} von {projects} Projekten von {workers} Worker-Prozessen in {seconds} s abgeleitet ({failed} fehlgeschlagen, {lost} verloren, {recycled} Neustarts)"

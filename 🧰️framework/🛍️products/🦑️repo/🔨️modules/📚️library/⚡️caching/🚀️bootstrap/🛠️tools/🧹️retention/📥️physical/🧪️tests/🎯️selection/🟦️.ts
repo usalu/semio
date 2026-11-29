@@ -9,7 +9,7 @@ const identity=(seed:number)=>seed.toString(16).padStart(64,"0");
 
 test("a count-bound retirement only changes which generations are tried and when to stop: every removal still passes the same guards in the same order",()=>{
  expect(start).toBeGreaterThan(0);expect(end).toBeGreaterThan(start);
- const order=["requireRepositoryCacheStoreMaintenanceV1(store,workspace,\"tools\")","requireResourceLeaseCustodyV1(registry","const candidates:string[]=[]","for(const identity of candidates)","if(identity===basename(current)){kept.push(identity);continue;}","resource:protocol.owner+identity,mode:\"exclusive\"}],control,signal:control.signal,timeoutMs:0","nxToolingInstallIdentityV1(","authenticated=originalIdentity===identity","quiescentManagedToolingRetirementAllowedV1({...observation,imageExclusive:true})","if(copied&&!quiescent)return;","await rm(directory,{recursive:true})","retired.push(identity);"].map(token=>owned.indexOf(token));
+ const order=["requireRepositoryCacheStoreMaintenanceV1(store,workspace,\"tools\")","requireResourceLeaseCustodyV1(registry","const candidates:string[]=[]","for(const identity of candidates)","if(identity===basename(current)){kept.push(identity);continue;}","resource:protocol.owner+identity,mode:\"exclusive\"}],control,signal:control.signal,timeoutMs:0","nxToolingInstallIdentityV1(","authenticated=(originalIdentity===identity||quiescent&&retiredFiles.size>0&&nxToolingRetiredInstallIdentityV1(","quiescentManagedToolingRetirementAllowedV1({...observation,imageExclusive:true})","if(copied&&!quiescent)return;","await rm(directory,{recursive:true})","retired.push(identity);"].map(token=>owned.indexOf(token));
  expect(order.every(position=>position>=0),JSON.stringify(order)).toBe(true);
  expect([...order].sort((left,right)=>left-right)).toEqual(order);
  const known=["selection?:ToolingRetirementSelectionV1","if(!selection&&await available()>=request.minimumAvailableBytes)return{retired,held,kept,availableBytes:await available()};","if(selection){if(selection.identities.length>protocol.maximumCandidates||new Set(selection.identities).size!==selection.identities.length||selection.identities.some(row=>!/^[a-f0-9]{64}$/u.test(row)))throw refuseBootstrapV1(\"invalid\",\"tools.selection-bounded\",{maximum:protocol.maximumCandidates});candidates.push(...selection.identities);}else{","if(selection?.limit!==undefined&&retired.length>=selection.limit)break;await selection?.progress?.(identity,reached++,candidates.length);if(!selection&&await available()>=request.minimumAvailableBytes)break;","if(selection&&(error as NodeJS.ErrnoException).code===\"ENOENT\")return undefined;"];
@@ -36,4 +36,24 @@ test("the count-bound request is a closed, sorted-free set of identities with an
  const bad:unknown[]=[{version:1,mode:"count-bound",identities:[]},{version:1,mode:"count-bound",identities:[identity(1),identity(1)]},{version:1,mode:"count-bound",identities:["abc"]},{version:1,mode:"count-bound",identities:[identity(10).toUpperCase()]},{version:1,mode:"count-bound",identities:Array.from({length:1025},(_,index)=>identity(index+1))},{version:1,mode:"count-bound",identities:[identity(1)],limit:0},{version:1,mode:"count-bound",identities:[identity(1)],limit:1025},{version:1,mode:"count-bound",identities:[identity(1)],limit:1.5},{version:1,mode:"quiescent-generations",identities:[identity(1)]},{version:2,mode:"count-bound",identities:[identity(1)]},{version:1,mode:"count-bound",identities:[identity(1)],extra:true},{mode:"count-bound",identities:[identity(1)]}];
  for(const row of good){expect(validate(row)).toBe(true);expect(validateJsonSchemaSubset(schema.definitions.CountBoundRequest,row,schema).length).toBe(0);}
  for(const row of bad){expect(validate(row),JSON.stringify(row).slice(0,60)).toBe(false);expect(validateJsonSchemaSubset(schema.definitions.CountBoundRequest,row,schema).length>0,JSON.stringify(row).slice(0,60)).toBe(true);}
+});
+
+test("a generation published under the previous install key is authenticated for retirement only, and running or reusing a generation keeps the current key",async()=>{
+ const{createHash}=await import("node:crypto"),{nxToolingInstallIdentityV1,nxToolingRetiredInstallIdentityV1}=await import("../../../../📦️sdk/🪪️identity/🟦️.ts");
+ const environment={platform:"linux",architecture:"x64",libc:"gnu"},files=new Map<string,Uint8Array>([["package.json",Buffer.from("{}\n")],["bun.lock",Buffer.from("lock")],["patches/"+"a".repeat(64)+".patch",Buffer.from("patch")],[".semio-authorizer-source.json",Buffer.from("source")],[".semio-authorizer-compiler.json",Buffer.from("compiler")],[".semio-sdk-material.json",Buffer.from("material")]]);
+ const oracle=(tag:string,rows:readonly[string,Uint8Array][])=>{const hash=createHash("sha256").update(tag),field=(value:string|Uint8Array)=>{const bytes=Buffer.from(value);hash.update(bytes.byteLength+":").update(bytes);};for(const value of["linux","x64","gnu"])field(value);for(const[name,bytes]of rows){field(name);field(bytes);}return hash.digest("hex");};
+ expect(nxToolingRetiredInstallIdentityV1(environment,files)).toBe(oracle("nx-tooling-install-v4\0",[...files]));
+ expect(nxToolingInstallIdentityV1(environment,files)).toBe(oracle("nx-tooling-install-v5\0",[...files]));
+ expect(nxToolingRetiredInstallIdentityV1(environment,files)).not.toBe(nxToolingInstallIdentityV1(environment,files));
+ const reader=readFileSync(join(import.meta.dir,"..","..","..","..","📦️sdk","📥️source","🔗️derivative","📥️reader","🟦️.ts"),"utf8");
+ expect(reader).toContain("!(retiring&&nxToolingRetiredInstallIdentityV1(environment,legacyFiles)===identity)");
+ expect(reader).toContain("actual,body,false,false));}");
+ expect(owned).toContain("quiescent&&originalIdentity!==identity");expect(owned).toContain("withNxSdkDerivativeReaderV1(workspace,store,directory,identity,control,body,quiescent)");
+ const source=readFileSync(join(import.meta.dir,"..","..","..","..","🟦️.ts"),"utf8");expect(source).not.toContain("nxToolingRetiredInstallIdentityV1");
+});
+
+test("the prepared recovery refuses at once, before any graph read, when the quiescent retirement left less than the planned need",()=>{
+ const text=readFileSync(join(import.meta.dir,"..","..","🟦️.ts"),"utf8"),prepare=text.slice(text.indexOf("export async function prepareManagedToolingStorageV1"),text.indexOf("/** 🪪️ Reads immutable exact selected"));
+ expect(prepare).toContain("const left=await measure();if(left<BigInt(request.minimumAvailableBytes))throw refuseBuildV1(\"refused\",\"sdk.derivative-capacity\"");
+ expect(prepare.indexOf("retireQuiescentManagedToolingGenerationsV1(")).toBeLessThan(prepare.indexOf("const left=await measure()"));
 });

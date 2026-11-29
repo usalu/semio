@@ -79,7 +79,7 @@ pub(super) fn clip_intcurve_to_faces(body: &Body, ic: &IntCurve, face_a: FaceId,
     if hi.partial_cmp(&lo) != Some(std::cmp::Ordering::Greater) {
         return Vec::new();
     }
-    let periodic = ic.curve3.is_periodic() && ic.curve3.period().is_some_and(|p| (hi - lo - p).abs() < 1e-6 * p.max(1.0));
+    let periodic = ic.curve3.is_periodic() && ic.curve3.period().is_some_and(|p| (hi - lo - p).abs() < 1e-6 * p.max(1.0)) || matches!(ic.kind, semio_framework_3d_brep_intersect::IntCurveKind::Fitted { .. }) && ic.curve3.eval(lo).distance(ic.curve3.eval(hi)) <= tol * 20.0 && curve3_extent(&ic.curve3, (lo, hi)) > tol * 100.0;
     const N: usize = 64;
     let valid = |t: f64| -> bool {
         let ua = wrap_uv_for_surface(body, face_a, ic.pcurve_a.eval(t));
@@ -294,12 +294,14 @@ fn uv_probe_over_period_shifts(body: &Body, face: FaceId, uv: Pnt2, probe: impl 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn outer_boundary_curves(body: &Body, face: FaceId) -> Vec<(semio_framework_3d_brep_curve::Curve3, (f64, f64))> {
     let mut out = Vec::new();
-    let Some(outer) = body.faces.get(face).and_then(|f| f.outer) else { return out };
-    for coedge_id in body.loop_coedges(outer) {
-        let Some(coedge) = body.coedges.get(coedge_id) else { continue };
-        let Some(edge) = body.edges.get(coedge.edge) else { continue };
-        let Some(curve) = body.curves3.get(edge.curve) else { continue };
-        out.push((curve.clone(), edge.range));
+    let Some(face_data) = body.faces.get(face) else { return out };
+    for loop_id in face_data.outer.into_iter().chain(face_data.inners.iter().copied()) {
+        for coedge_id in body.loop_coedges(loop_id) {
+            let Some(coedge) = body.coedges.get(coedge_id) else { continue };
+            let Some(edge) = body.edges.get(coedge.edge) else { continue };
+            let Some(curve) = body.curves3.get(edge.curve) else { continue };
+            out.push((curve.clone(), edge.range));
+        }
     }
     out
 }

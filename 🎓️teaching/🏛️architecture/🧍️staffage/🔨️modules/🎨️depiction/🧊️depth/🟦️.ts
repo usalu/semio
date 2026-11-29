@@ -17,7 +17,7 @@ import { restShapeDepth, shapeDepth } from "../../🧮️evaluation/🟦️.ts";
 export const DEPTH_TOLERANCE_M = 0.002;
 
 const depthOf = (state: EvaluatedState, shape: Shape, viewpoint: PlanarViewpoint): { readonly now: number; readonly then: number } | null =>
-  shape.role === "ground" || state.bones[shape.bone] === undefined ? null : { now: shapeDepth(state, shape, viewpoint), then: restShapeDepth(state.asset, shape, viewpoint) };
+  shape.role === "ground" || state.bones[shape.bone] === undefined ? null : { now: shapeDepth(state, shape, viewpoint), then: restShapeDepth(state.asset, shape, viewpoint, state.representation) };
 
 /** 🎨️ The indices of `items` in paint order, farthest first: the authored order of `items` with every pair that reversed its depth against the rest pose painted the other way round.
  * Constraint cycles (three shapes that each hide the next) are broken deterministically: the unpainted shape with the lowest authored index is painted next, so equal inputs give equal orders. */

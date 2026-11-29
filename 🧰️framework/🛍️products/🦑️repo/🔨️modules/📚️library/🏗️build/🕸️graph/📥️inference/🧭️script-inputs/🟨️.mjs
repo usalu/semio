@@ -46,6 +46,7 @@ import { PROVIDER_CLOSURE_POLICY_V1, expandClosureValueV1, joinWithProviderViewV
 import { createStringTableV1 } from "../../../👁️observation/🔢️row-table/🟨️.mjs";
 import { CLOSURE_GRAPH_FACT_V1, CLOSURE_GRAPH_POLICY_V1, createClosureGraphV1, loadClosureGraphSyncV1, moduleNodeDigestV1, saveClosureGraphV1 } from "./🌳️closure-graph/🟨️.mjs";
 import { pathStampV1 } from "./🌳️closure-graph/🍃️leaves/🟨️.mjs";
+import { noteInferenceWorkV1 } from "../../🫀️work-beat/🟨️.mjs";
 import { machinePathV1 } from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 const { existsSync, statSync } = observedFs;
 
@@ -2027,7 +2028,7 @@ const FINISHED_OWNERS_V1 = new WeakMap();
 
 /** 🫧️ Releases what finished owners left behind in the cache shared by the owners, so the memory of the owner phase stays bounded: every `OWNERS_PER_RELEASE_V1` owners, or after every owner while `shrink` (the host is short of memory), the source reads, the walk nodes (the module closure graph of the cache stays: it is what every later walk looks its answer up in, and its nodes are judged by their witnesses), closure walks, command dependency memos, declared module and TypeScript program memos and workspace path names are dropped and, when `shrink`, half of the in-process closure entries, which a later owner reads again from the durable store; the shared provider designation and the generated imports stay. The interval does not wait for the footprint: a worker that ran every owner of a plan below the soft share of its grant held 4.4 GB of managed memory after 262 owners (about 15 MB left by each) while the footprint of its host read 623 MB, so only `shrink` and the spill of entries follow the footprint. Shrinking after every owner under a lasting shortage unpacked and parsed the stored entries again for each owner (two thirds of the time of a refresh in a profile). */
 export function releaseOwnerStateV1(scripts, { shrink = false, gate = footprintGateV1(), now = false } = {}) {
-  const grant = gate?.grantBytes(), share = grant > 0 ? decideFootprintV1({ footprintBytes: gate.footprintBytes(), grantBytes: grant }) : undefined;
+  const grant = gate?.grantBytes(), share = grant > 0 ? decideFootprintV1({ footprintBytes: gate.admissionBytes(), grantBytes: grant }) : undefined;
   if (share !== undefined) shrink = share === "wait";
   const finished = (FINISHED_OWNERS_V1.get(scripts) ?? 0) + 1;
   if (shrink) { scripts.files.clear(); scripts.closures.clear(); scripts.commandDependencies.clear(); scripts.groupLists?.clear(); }
@@ -2354,8 +2355,9 @@ function closureTargetOfV1({ inputsDigest, ...rest }) {
  * @see ./🧪️tests */
 export function throwIfInferenceCancelledV1(context) { context?.ownerSignal?.throwIfAborted(); context?.invocation?.control.signal.throwIfAborted(); }
 
-/** ⏳️ Delegates bounded inference work to the caller's original progress and continuation control, and is the point where the inference of an owner that grew past what the machine can give one project stops (`throwIfOwnerExceededV1`, set by the memory governor); durable progress is published at most every 200 ms so its cost never scales with the number of inferred facts. */
+/** ⏳️ Delegates bounded inference work to the caller's original progress and continuation control, counts one unit of work for the heartbeat of the graph custody (`../../🫀️work-beat`), and is the point where the inference of an owner that grew past what the machine can give one project stops (`throwIfOwnerExceededV1`, set by the memory governor); durable progress is published at most every 200 ms so its cost never scales with the number of inferred facts. */
 export async function yieldInferenceV1(context,phase,index,force=false){
+ noteInferenceWorkV1();
  context.ownerSignal?.throwIfAborted();
  footprintPulseV1();releaseIfGrownV1(closureTakeV1.getStore() !== undefined ? { every: 16, threshold: FOOTPRINT_POLICY_V1.takeReleaseGrowthBytes } : { every: 16 });
  throwIfOwnerExceededV1();

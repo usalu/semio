@@ -22,3 +22,22 @@ pub mod change_wind_face_c_s;
 #[path = "../🌬️change-wind-face-cd/🦀️.rs"]
 pub mod change_wind_face_c_d;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1991_diff::En1991Diff;
+use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+
+/// 🧩️ Dispatch for the wind face coefficients mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
+#[value(wire_variants)]
+pub enum WindFaceCoefficientsMutation {
+    ChangeWindFaceZone(change_wind_face_zone::ChangeWindFaceZone),
+    ChangeWindFaceCPe10(change_wind_face_c_pe10::ChangeWindFaceCPe10),
+    ChangeWindFaceCPe1(change_wind_face_c_pe1::ChangeWindFaceCPe1),
+    ChangeWindFaceCPi(change_wind_face_c_pi::ChangeWindFaceCPi),
+    ChangeWindFaceCS(change_wind_face_c_s::ChangeWindFaceCS),
+    ChangeWindFaceCD(change_wind_face_c_d::ChangeWindFaceCD),
+}

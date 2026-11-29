@@ -55,7 +55,7 @@ pub(super) fn sample_loop_uv(body: &Body, loop_id: LoopId, surface: &Surface, pe
             let s = k as f64 / per_edge as f64;
             let mut p = pc.eval(t0 + (t1 - t0) * s);
             if surface.is_u_periodic() {
-                if let Some(pu) = prev_u {
+                if let Some(pu) = prev_u.filter(|_| !pts.last().is_some_and(|last: &Pnt2| surface.is_degenerate_uv(last.x, last.y))) {
                     p.x = unwrap_to(pu, p.x);
                 }
                 prev_u = Some(p.x);
@@ -190,7 +190,8 @@ pub(super) fn local_point_in_solid(body: &Body, solid: SolidId, point: Pnt3, tol
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn classify_face_against_solid(body: &Body, face: FaceId, other: SolidId, tol: f64) -> Result<PointClassification, KernelError> {
     let Some(p) = interior_point_of_face(body, face, tol) else {
-        return Err(KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}"))));
+        let outline = body.faces.get(face).and_then(|f| f.outer.zip(body.surfaces.get(f.surface))).map(|(outer, surface)| sample_loop_uv(body, outer, surface, 4).iter().take(14).map(|p| format!("({:.3},{:.3})", p.x, p.y)).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+        return Err(KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}: outer loop {outline}"))));
     };
     local_point_in_solid(body, other, p, tol)
 }
@@ -272,9 +273,19 @@ fn surfaces_equal(sa: &Surface, sb: &Surface, tol: f64) -> bool {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn loop_positions(body: &Body, loop_id: LoopId) -> Vec<Pnt3> {
-    body.loop_coedges(loop_id).into_iter().filter_map(|c| body.coedge_endpoints(c)).filter_map(|(v, _)| body.vertices.get(v).map(|x| x.position)).collect()
+    body.loop_coedges(loop_id)
+        .into_iter()
+        .filter_map(|c| {
+            let (start, _) = body.coedge_endpoints(c)?;
+            let edge = body.edges.get(body.coedges.get(c)?.edge)?;
+            let middle = body.curves3.get(edge.curve)?.eval(0.5 * (edge.range.0 + edge.range.1));
+            Some([body.vertices.get(start)?.position, middle])
+        })
+        .flatten()
+        .collect()
 }
 
+/// ↔️ Whether two outer loops bound the same region: every start vertex and every edge midpoint of one lies on the other, both ways, so two pieces that merely share their corner points (a lens and the crescent beside it) are told apart by their differing edges.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn loops_coincide(body: &Body, la: LoopId, lb: LoopId, tol: f64) -> bool {
     let pa = loop_positions(body, la);
@@ -282,7 +293,7 @@ fn loops_coincide(body: &Body, la: LoopId, lb: LoopId, tol: f64) -> bool {
     if pa.is_empty() || pa.len() != pb.len() {
         return false;
     }
-    pa.iter().all(|p| pb.iter().any(|q| p.distance(*q) <= tol))
+    pa.iter().all(|p| pb.iter().any(|q| p.distance(*q) <= tol)) && pb.iter().all(|q| pa.iter().any(|p| p.distance(*q) <= tol))
 }
 // #endregion 🔖️Coincident
 // #endregion 🔖️ExactImprintEngine

@@ -8,6 +8,25 @@ const editor = "s.remodel.remodeling@1/*#editor";
 const surfaceSelector = '[data-surface-app-id][data-surface-window-id]';
 const attributes = ["data-surface-app-id", "data-surface-role", "data-surface-session-instance-id", "data-surface-window-id", "data-surface-window-kind-id", "data-surface-space-id", "data-surface-document-id"] as const;
 
+/** 🎛️ The footer Command panel row of a command: a command row is addressed `command.<owner key>.<verb>` and lives in its category tab, never in a window's Actions pane. */
+const commandRowV1 = (verb: string) => '[id^="command."][id$=".' + verb + '"]:not([id^="command.category."])';
+const commandCategoryTabsV1 = '[id^="command.category."]:not([id$=".form"]):not([id$=".list"])';
+const hexEscapeV1 = (value: string) => [...value].map(character => "\\" + character.codePointAt(0)!.toString(16) + " ").join("");
+const commandVisibleV1 = async (ui: OpenedUiV1, selector: string) => (await ui.observe(selector, [], false)).some(item => item.visible);
+
+/** 🎛️ Opens the footer Command panel and walks its category tabs until the row of `verb` is present; answers its selector, or `null` when the command is not offered. */
+async function reachCommandV1(ui: OpenedUiV1, verb: string): Promise<string | null> {
+  const row = commandRowV1(verb);
+  if (await commandVisibleV1(ui, row)) return row;
+  if (!(await commandVisibleV1(ui, commandCategoryTabsV1))) await ui.click('[id="framework.category.command"]');
+  await new Promise(resolve => setTimeout(resolve, 400));
+  for (const tab of await ui.observe(commandCategoryTabsV1, ["id"], false)) {
+    if (await commandVisibleV1(ui, row)) break;
+    if (tab.attributes.id) { await ui.click('[id="' + hexEscapeV1(tab.attributes.id) + '"]'); await new Promise(resolve => setTimeout(resolve, 300)); }
+  }
+  return (await commandVisibleV1(ui, row)) ? row : null;
+}
+
 /** 🪟 Exercises real duplicate windows and records their independently published controls. */
 export async function inspectRemodelWindowsV1(context: OpenedArtifactV1): Promise<readonly string[]> {
   const evidence: string[] = [], ui = context.a;
@@ -79,14 +98,8 @@ export async function inspectRemodelViewerV1(context: OpenedArtifactV1): Promise
   const evidence = [JSON.stringify({ phase: "viewer", actor: "B", spaceId: context.spaceId, documentId: context.documentId, scoped, a, b })];
   if (scoped) {
     try {
-      const escape = (value: string) => [...value].map(character => "\\" + character.codePointAt(0)!.toString(16) + " ").join("");
-      const window = (role: string) => '[data-slot="window"][data-active="true"]:has([data-surface-app-id="' + escape(`s.remodel.remodeling@1/*#${role}`) + '"][data-surface-space-id="' + escape(context.spaceId) + '"][data-surface-document-id="' + escape(context.documentId) + '"])';
-      for (const [ui, role] of [[context.a, "editor"], [context.b, "viewer"]] as const) {
-        const root = window(role), toggles = await ui.observe(root + ' [data-folded="true"] [id$=".engagement.toggle"]', ["id"], false);
-        for (const toggle of toggles) if (toggle.visible && toggle.attributes.id) await ui.click(root + ' [id="' + escape(toggle.attributes.id) + '"]');
-      }
-      const suffix = ' [data-slot="window-action-pane"] [id="action.exportArtifactDocument"]', editorAction = window("editor") + suffix, viewerAction = window("viewer") + suffix;
-      if ((await context.a.observe(editorAction, [], false)).some(row => row.visible) && (await context.b.observe(viewerAction, [], false)).some(row => row.visible)) {
+      const [editorAction, viewerAction] = [await reachCommandV1(context.a, "exportArtifactDocument"), await reachCommandV1(context.b, "exportArtifactDocument")];
+      if (editorAction !== null && viewerAction !== null) {
         const [left, right] = await Promise.all([context.a.download(editorAction), context.b.download(viewerAction)]);
         const original = archiveWitnessV1(left.name, left.bytes, left.mime), viewed = archiveWitnessV1(right.name, right.bytes, right.mime);
         evidence.push(JSON.stringify({ original: { sha256: original.sha256, bytes: original.bytes, members: original.members }, viewed: { sha256: viewed.sha256, bytes: viewed.bytes, members: viewed.members }, same: archiveBytesEqualV1(original.raw, viewed.raw) }));
@@ -105,14 +118,9 @@ export async function inspectRemodelColdV1(context: OpenedArtifactV1): Promise<r
     const owns = (item: typeof a[number]) => item.visible && item.attributes["data-surface-app-id"] === editor && item.attributes["data-surface-role"] === "editor" && item.attributes["data-surface-space-id"] === context.spaceId && item.attributes["data-surface-document-id"] === context.documentId && !!item.attributes["data-surface-session-instance-id"]?.trim() && !!item.attributes["data-surface-window-id"]?.trim();
     if (!a.some(owns) || !b.some(owns)) return [{ id, status: "unexecuted", evidence: ["The original and fresh editor bodies were not both bound to the actual artifact."] }];
     const window = '[data-slot="window"][data-active="true"]:has([data-surface-app-id="' + escape(editor) + '"][data-surface-space-id="' + escape(context.spaceId) + '"][data-surface-document-id="' + escape(context.documentId) + '"])';
-    for (const ui of [context.a, context.b]) {
-      const toggles = await ui.observe(window + ' [data-folded="true"] [id$=".engagement.toggle"]', ["id"], false);
-      for (const toggle of toggles) if (toggle.visible && toggle.attributes.id) await ui.click(window + ' [id="' + escape(toggle.attributes.id) + '"]');
-    }
-    const action = window + ' [data-slot="window-action-pane"] [id="action.exportArtifactDocument"]';
-    const [aAction, bAction] = await Promise.all([context.a.observe(action, [], false), context.b.observe(action, [], false)]);
-    if (!aAction.some(item => item.visible) || !bAction.some(item => item.visible)) return [{ id, status: "unexecuted", evidence: ["The document export action was not visible in both profiles."] }];
-    const [left, right] = await Promise.all([context.a.download(action), context.b.download(action)]);
+    const [aAction, bAction] = [await reachCommandV1(context.a, "exportArtifactDocument"), await reachCommandV1(context.b, "exportArtifactDocument")];
+    if (aAction === null || bAction === null) return [{ id, status: "unexecuted", evidence: ["The document export command was not offered in both profiles."] }];
+    const [left, right] = await Promise.all([context.a.download(aAction), context.b.download(bAction)]);
     const original = archiveWitnessV1(left.name, left.bytes, left.mime), reopened = archiveWitnessV1(right.name, right.bytes, right.mime);
     const same = archiveBytesEqualV1(original.raw, reopened.raw);
     return [{ id, status: coldArchiveStatusV1(original.raw, reopened.raw, original.members), evidence: [JSON.stringify({ spaceId: context.spaceId, documentId: context.documentId, a, b, original: { sha256: original.sha256, bytes: original.bytes, members: original.members }, reopened: { sha256: reopened.sha256, bytes: reopened.bytes, members: reopened.members }, same })] }];
@@ -237,16 +245,14 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     for (const toggle of toggles) if (toggle.visible && toggle.attributes.id) await ui.click(activeWindow + ' [id="' + escape(toggle.attributes.id) + '"]');
   };
   const archive = async (ui: OpenedUiV1) => {
-    await unfold(ui);
-    const action = activeWindow + ' [data-slot="window-action-pane"] [id="action.exportArtifactDocument"]';
-    if (!(await ui.observe(action, [], false)).some(item => item.visible)) return null;
+    const action = await reachCommandV1(ui, "exportArtifactDocument");
+    if (action === null) return null;
     const file = await ui.download(action);
     return archiveWitnessV1(file.name, file.bytes, file.mime);
   };
   const snapshot = async (ui: OpenedUiV1) => {
-    await unfold(ui);
-    const action = activeWindow + ' [data-slot="window-action-pane"] [id="action.exportSnapshotFile"]';
-    if (!(await ui.observe(action, [], false)).some(item => item.visible)) return null;
+    const action = await reachCommandV1(ui, "exportSnapshotFile");
+    if (action === null) return null;
     try { const file = await ui.download(action); return await snapshotWitnessV1(file.name, file.bytes, file.mime, context.signal); }
     catch (error) { context.signal.throwIfAborted(); row(stage).evidence.push("Snapshot download unavailable: " + String(error).slice(0, 500)); return null; }
   };
@@ -264,8 +270,8 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
   await unfold(context.a);
   const choose = async (id: string, actionId: string, assets: string) => {
     stage = id;
-    const target = row(id), action = activeWindow + ' [data-slot="window-action-pane"] [id="action.' + actionId + '"]';
-    if (!(await context.a.observe(action, [])).some(item => item.visible)) { target.status = "unsupported"; return; }
+    const target = row(id), action = await reachCommandV1(context.a, actionId);
+    if (action === null) { target.status = "unsupported"; return; }
     const before = await summary(context.a), beforeStreams = await streams();
     const inputs = remodelInputsV1(repoRoot, assets);
     const name = inputs[0]?.split(/[\\/]/u).at(-1) ?? "";
@@ -274,13 +280,7 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
     const archiveBefore = checkArchive ? await archive(context.a) : null;
     const alertsBefore = id === "import-corrupt" ? await context.a.observe('[role="alert"],[data-semio-transient-notice]', []) : [];
     try {
-      try { await context.a.chooseFiles(action, inputs); }
-      catch (error) {
-        context.signal.throwIfAborted();
-        const execute = activeWindow + ' [data-slot="window-action-pane"] [id$=".action.' + actionId + '.execute"]';
-        if (!(await context.a.observe(execute, [])).some(item => item.visible)) throw error;
-        await context.a.chooseFiles(execute, inputs);
-      }
+      await context.a.chooseFiles(action, inputs);
       const deadline = Date.now() + (id === "import-video" ? 120_000 : 60_000);
       const frames = id === "import-images" || id === "import-append" ? 3 : id === "import-video" ? 45 : id === "import-jpeg" ? 1 : 0;
       let progressAt = Date.now(), after = await summary(context.a), newAlert = "";
@@ -323,18 +323,11 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
   await choose("import-append", "importFrames", "import-images");
   await choose("import-video", "importVideo", "import-video");
   stage = "import-cancel";
-  const cancellation = row(stage), cancelInput = activeWindow + ' [data-slot="window-action-pane"] [id="action.importFrames"]';
-  if (context.a.cancelFilePicker && (await context.a.observe(cancelInput, [], false)).some(item => item.visible)) {
+  const cancellation = row(stage), cancelInput = context.a.cancelFilePicker ? await reachCommandV1(context.a, "importFrames") : null;
+  if (context.a.cancelFilePicker && cancelInput !== null) {
     try {
       const [beforeA, beforeB] = await Promise.all([archive(context.a), archive(context.b)]);
-      try {
-        await context.a.cancelFilePicker(cancelInput);
-      } catch (error) {
-        context.signal.throwIfAborted();
-        const execute = activeWindow + ' [data-slot="window-action-pane"] [id$=".action.importFrames.execute"]';
-        if (!(await context.a.observe(execute, [], false)).some(item => item.visible)) throw error;
-        await context.a.cancelFilePicker(execute);
-      }
+      await context.a.cancelFilePicker(cancelInput);
       const [afterA, afterB] = await Promise.all([archive(context.a), archive(context.b)]);
       const unchanged = beforeA !== null && beforeB !== null && afterA !== null && afterB !== null && archiveBytesEqualV1(beforeA.raw, beforeB.raw) && archiveBytesEqualV1(beforeA.raw, afterA.raw) && archiveBytesEqualV1(beforeB.raw, afterB.raw);
       cancellation.evidence.push(JSON.stringify({ pickerCancelled: true, unchanged, before: [beforeA?.sha256 ?? null, beforeB?.sha256 ?? null], after: [afterA?.sha256 ?? null, afterB?.sha256 ?? null] }));
@@ -348,17 +341,20 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
   stage = "run-controls-and-abort";
   const run = row(stage);
   const tool = '[data-slot="panel-tab-button"][id="tool.reconstruction"]';
-  const documentTab = '[data-slot="panel-tab-button"][id="framework.panel.document"]';
-  const reconstructionTab = '[data-slot="panel-tab-button"][id="framework.panel.document.reconstruction"]';
+  const runTab = '[data-slot="panel-tab-button"][id="remodeling.run"]';
   if (!(await context.a.observe(tool, [])).some(item => item.visible)) run.status = "unsupported";
   else {
     await context.a.click(tool);
-    if ((await context.a.observe(documentTab, [])).some(item => item.visible)) await context.a.click(documentTab);
-    if (!(await context.a.observe(reconstructionTab, [])).some(item => item.visible)) run.status = "unsupported";
+    if (!(await context.a.observe(runTab, [])).some(item => item.visible)) run.status = "unsupported";
     else {
-      await context.a.click(reconstructionTab);
-      const state = () => context.a.observe('[data-ui-node-key="remodeling-pipeline.run"]', []);
-      const result = () => context.a.observe('[data-ui-node-key="remodeling-pipeline.result"]', []);
+      await context.a.click(runTab);
+      const state = async () => {
+        const groups = await context.a.observe('[data-ui-node-key^="framework.toolRun."][data-ui-node-key$=".status"]', ["data-ui-node-key"]);
+        const newest = groups.filter(item => item.visible).at(-1);
+        const id = newest?.attributes["data-ui-node-key"]?.match(/^framework\.toolRun\.(\d+)\.status$/u)?.[1];
+        return newest && id ? [{ ...newest, text: newest.text + " run " + id }] : [];
+      };
+      const result = state;
       const waitState = async (pattern: RegExp, duration: number) => {
         const deadline = Date.now() + duration;
         let last = await state(), progressAt = Date.now();
@@ -381,22 +377,20 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
       };
       const beforeProducts = await products(context.a);
       const archiveBeforeA = await archive(context.a), archiveBeforeB = await archive(context.b);
-      if ((await context.a.observe(documentTab, [])).some(item => item.visible)) await context.a.click(documentTab);
-      if ((await context.a.observe(reconstructionTab, [])).some(item => item.visible)) await context.a.click(reconstructionTab);
+      if ((await context.a.observe(runTab, [])).some(item => item.visible)) await context.a.click(runTab);
       const runIdentity = (text: string) => text.match(/(?:run|lauf)\s+(\d+)/iu)?.[1] ?? null;
       const before = await state();
-      await context.a.press(reconstructionTab, "ControlOrMeta+Enter");
+      await context.a.press(runTab, "ControlOrMeta+Enter");
       const started = await waitState(/running|läuft|starting|startet/iu, 30_000);
       const runId = runIdentity(started.find(item => item.visible)?.text ?? "");
       const previousId = runIdentity(before.find(item => item.visible)?.text ?? "");
       run.evidence.push(JSON.stringify({ before, started, runId }));
       if (runId !== null && runId !== previousId && started.some(item => /running|läuft/iu.test(item.text))) {
-        await context.a.press(reconstructionTab, "ControlOrMeta+Alt+Enter");
+        await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
         const paused = await waitState(/paused|pausiert/iu, 15_000);
         run.evidence.push(JSON.stringify({ paused }));
         let stepped = false, resumed = false;
         if (paused.some(item => /paused|pausiert/iu.test(item.text) && runIdentity(item.text) === runId)) {
-          const runTab = '[data-slot="panel-tab-button"][id="framework.panel.document.run"]';
           if ((await context.a.observe(runTab, [])).some(item => item.visible)) {
             await context.a.click(runTab);
             const progress = () => context.a.observe('[role="progressbar"][data-ui-node-key="framework.toolRun.' + runId + '.progress"]', ["aria-valuenow", "aria-valuetext"]);
@@ -412,13 +406,13 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
             stepped = priorProgress.length > 0 && JSON.stringify(afterStep) !== JSON.stringify(priorProgress);
             run.evidence.push(JSON.stringify({ priorProgress, afterStep }));
             await context.a.press(runTab, "ControlOrMeta+Alt+Enter");
-            await context.a.click(reconstructionTab);
+            await context.a.click(runTab);
             const resumedState = await waitState(/running|läuft|complete|abgeschlossen/iu, 15_000);
             resumed = resumedState.some(item => /running|läuft/iu.test(item.text) && runIdentity(item.text) === runId);
             run.evidence.push(JSON.stringify({ resumed: resumedState }));
           }
         }
-        await context.a.press(reconstructionTab, "ControlOrMeta+.");
+        await context.a.press(runTab, "ControlOrMeta+.");
         const aborted = await waitState(/aborted|abgebrochen/iu, 30_000), abortedResult = await result();
         await new Promise(resolve => setTimeout(resolve, 5000));
         context.signal.throwIfAborted();
@@ -429,22 +423,20 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
         const receipt = (value: typeof archiveBeforeA) => value === null ? null : { sha256: value.sha256, bytes: value.bytes, parentBytes: value.parentBytes, members: value.members, mime: value.mime };
         run.evidence.push(JSON.stringify({ aborted, result: abortedResult, beforeProducts, afterAbort, peerAfterAbort, archiveBeforeA: receipt(archiveBeforeA), archiveBeforeB: receipt(archiveBeforeB), archiveAfterA: receipt(archiveAfterA), archiveAfterB: receipt(archiveAfterB), displayedProductsUnchanged, archivesUnchanged }));
         if (displayedProductsUnchanged && archivesUnchanged) run.status = "passed";
-        if ((await context.a.observe(documentTab, [])).some(item => item.visible)) await context.a.click(documentTab);
-        if ((await context.a.observe(reconstructionTab, [])).some(item => item.visible)) await context.a.click(reconstructionTab);
+        if ((await context.a.observe(runTab, [])).some(item => item.visible)) await context.a.click(runTab);
       }
       stage = "reconstruct-and-finalize";
       const final = row(stage);
       const beforeSecond = await state(), previousRun = runIdentity(beforeSecond.find(item => item.visible)?.text ?? "");
-      await context.a.press(reconstructionTab, "ControlOrMeta+Enter");
+      await context.a.press(runTab, "ControlOrMeta+Enter");
       const completed = await waitState(/complete|abgeschlossen/iu, 300_000);
       const completedId = runIdentity(completed.find(item => item.visible)?.text ?? "");
       const beforeFinalize = await products(context.a), peerBeforeFinalize = await products(context.b);
       const snapshotBefore = await snapshot(context.a);
       final.evidence.push(JSON.stringify({ completed, beforeFinalize, peerBeforeFinalize }));
       if (completedId !== null && completedId !== previousRun && completed.some(item => /complete|abgeschlossen/iu.test(item.text))) {
-        if ((await context.a.observe(documentTab, [])).some(item => item.visible)) await context.a.click(documentTab);
-        if ((await context.a.observe(reconstructionTab, [])).some(item => item.visible)) await context.a.click(reconstructionTab);
-        await context.a.press(reconstructionTab, "ControlOrMeta+Shift+Enter");
+        if ((await context.a.observe(runTab, [])).some(item => item.visible)) await context.a.click(runTab);
+        await context.a.press(runTab, "ControlOrMeta+Shift+Enter");
         const finalized = await waitState(/finalized|übernommen/iu, 30_000), finalResult = await result();
         const afterFinalize = await products(context.a), peerFinal = await products(context.b);
         const snapshotFinal = await snapshot(context.a);
@@ -454,13 +446,12 @@ export async function inspectRemodelOpenedV1(context: OpenedArtifactV1, repoRoot
         final.evidence.push(JSON.stringify({ displayedFinalization, snapshotChanged, before: snapshotBefore?.sha256 ?? null, after: snapshotFinal?.sha256 ?? null }));
         if (displayedFinalization && snapshotChanged) final.status = "passed";
         stage = "mesh-and-qc-export";
-        const exports = row(stage), actionPane = activeWindow + ' [data-slot="window-action-pane"]';
-        const meshAction = actionPane + ' [id="action.exportMediaFile"]', qcAction = actionPane + ' [id="action.exportQcReport"]';
+        const exports = row(stage);
         try {
-          await unfold(context.a);
-          const meshVisible = (await context.a.observe(meshAction, [], false)).some(item => item.visible);
-          const qcVisible = (await context.a.observe(qcAction, [], false)).some(item => item.visible);
-          if (meshVisible && qcVisible) {
+          const meshAction = await reachCommandV1(context.a, "exportMediaFile");
+          const qcAction = await reachCommandV1(context.a, "exportQcReport");
+          const meshVisible = meshAction !== null, qcVisible = qcAction !== null;
+          if (meshAction !== null && qcAction !== null) {
             const mesh = await context.a.download(meshAction), qc = await context.a.download(qcAction);
             const geometry = meshDownloadWitnessV1(mesh.name, mesh.bytes, mesh.mime), report = qcDownloadWitnessV1(qc.name, qc.bytes, qc.mime);
             const rendered = afterFinalize?.[0]?.match(/(\d+)\s+(?:vertices|eckpunkte),\s*(\d+)\s+(?:triangles|dreiecke)/iu);

@@ -79,9 +79,27 @@ fn blessing() -> bool {
     std::env::var_os("BIM_BLESS").is_some()
 }
 
+fn integral(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => match number.as_f64() {
+            Some(float) if number.is_f64() && float.fract() == 0.0 && float.abs() < 1e15 => serde_json::Value::from(float as i64),
+            _ => serde_json::Value::Number(number),
+        },
+        serde_json::Value::Array(items) => serde_json::Value::Array(items.into_iter().map(integral).collect()),
+        serde_json::Value::Object(entries) => serde_json::Value::Object(entries.into_iter().map(|(key, value)| (key, integral(value))).collect()),
+        other => other,
+    }
+}
+
+/// 🖊️ Writes a blessed fixture only on semantic drift: integral numbers are written as integer tokens and lines end in LF.
 fn bless(case: &Case, relative: &str, text: &str) {
-    let pretty = serde_json::to_string_pretty(&serde_json::from_str::<serde_json::Value>(text).expect("blessed text is JSON")).expect("pretty JSON");
-    std::fs::write(fixture_root().join(&case.dir).join(relative), format!("{pretty}\n")).expect("blessed fixture is written");
+    let path = fixture_root().join(&case.dir).join(relative);
+    let committed = std::fs::read_to_string(&path).ok();
+    if committed.as_deref().is_some_and(|existing| json(existing) == json(text)) {
+        return;
+    }
+    let pretty = serde_json::to_string_pretty(&integral(serde_json::from_str(text).expect("blessed text is JSON"))).expect("pretty JSON");
+    std::fs::write(path, format!("{pretty}\n")).expect("blessed fixture is written");
 }
 
 /// 📸️ The committed before snapshot.

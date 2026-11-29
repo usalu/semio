@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-cad",
-    "label": "Stdio CAD",
+    "label": {
+      "native": { "en": "Stdio CAD", "de": "Stdio CAD" },
+      "reuse": { "en": "Stdio CAD", "de": "Stdio CAD" }
+    },
     "version": "0.1.0",
     "apps": [
       {

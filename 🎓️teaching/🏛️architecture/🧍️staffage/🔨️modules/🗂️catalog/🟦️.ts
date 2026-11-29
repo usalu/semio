@@ -17,7 +17,7 @@ import { evaluate, flattenGeometry } from "../🧮️evaluation/🟦️.ts";
 import { exportIssues, loftShapeIssues, volumeIssues, weightIssues } from "./🧊️volume/🟦️.ts";
 import { POWER_TOLERANCE_W, totalPowerW } from "../🌡️thermal/⚡️power/🟦️.ts";
 import { analyticRules } from "./🧊️volumes/🧱️rules/🟦️.ts";
-import { copyMesh, repeatMaps } from "./🧊️volumes/🌓️silhouette/🟦️.ts";
+import { copyMesh, repeatMaps } from "../🧊️volume/🥽️posed/🟦️.ts";
 import { qualityOf } from "../🧊️volume/⏱️job/🟦️.ts";
 import { compareRepresentations } from "../🖨️representation/🪞️copies/🟦️.ts";
 import { DEFAULT_PRINT_PROFILE, measureSuitability, measureSymbolSuitability } from "../🖨️representation/🟦️.ts";
@@ -175,13 +175,14 @@ const SHAPE_KIND_FIELDS: Readonly<Record<Shape["kind"], { readonly required: rea
   path: { required: ["d"], optional: [] },
   member: { required: ["from", "to", "section"], optional: [] },
   loft: { required: ["sections"], optional: ["weights"] },
+  body: { required: ["of"], optional: [] },
 };
 
 /** 🛃️ The members of one shape: exactly those the schema defines for its kind (`followTip` exists for capsule, rect and poly only, `closed` for poly only), none missing, none unknown, none `null`. */
 function shapeFieldIssues(shape: Shape, path: string, add: (path: string, code: string, en: string, de: string) => void): void {
   const entry = shape as unknown as Readonly<Record<string, unknown>>;
   const kind = SHAPE_KIND_FIELDS[shape.kind];
-  if (kind === undefined) return add(path, "shape-field", `Shape "${shape.id}" has the kind ${JSON.stringify(shape.kind)}, which is none of capsule, ellipse, rect, poly, path, member and loft.`, `Form "${shape.id}" hat die Art ${JSON.stringify(shape.kind)}, die keine von capsule, ellipse, rect, poly, path, member und loft ist.`);
+  if (kind === undefined) return add(path, "shape-field", `Shape "${shape.id}" has the kind ${JSON.stringify(shape.kind)}, which is none of capsule, ellipse, rect, poly, path, member, loft and body.`, `Form "${shape.id}" hat die Art ${JSON.stringify(shape.kind)}, die keine von capsule, ellipse, rect, poly, path, member, loft und body ist.`);
   const allowed = new Set([...SHAPE_REQUIRED, ...SHAPE_OPTIONAL, ...kind.required, ...kind.optional]);
   for (const key of Object.keys(entry)) {
     if (!allowed.has(key)) add(`${path}.${key}`, "shape-field", `Shape "${shape.id}" of kind ${shape.kind} has the member "${key}", which it does not define.`, `Form "${shape.id}" der Art ${shape.kind} hat das Mitglied "${key}", das sie nicht kennt.`);
@@ -411,6 +412,22 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
         loftShapeIssues(shape, sp, add);
         if (shape.weights) weightIssues({ id: shape.id, weights: shape.weights }, sp, bones, add);
       }
+      if (shape.kind === "body") {
+        if (shape.solid !== undefined) add(sp, "body-solid", `Body shape "${shape.id}" sets solid; it is itself the body and has no planar geometry.`, `Körperform "${shape.id}" setzt solid; sie ist selbst der Körper und hat keine ebene Geometrie.`);
+        const scale = /^representations\.(\d+)\./u.exec(path)?.[1];
+        const volume = scale === undefined ? undefined : (asset.volumes as Partial<Record<string, { readonly status: string; readonly body?: readonly VolumeSolid[] }>> | undefined)?.[scale];
+        if (scale === undefined) add(sp, "body-in-symbol", `Symbol shape "${shape.id}" is a body shape; a symbol has no volume to be drawn from and draws planar shapes only.`, `Symbolform "${shape.id}" ist eine Körperform; ein Symbol hat kein Volumen, aus dem sie gezeichnet werden könnte, und zeichnet nur ebene Formen.`);
+        else if (Array.isArray(shape.of)) {
+          const solids = new Map((volume?.status === "authored" ? volume.body ?? [] : []).map((solid) => [solid.id, solid]));
+          for (const id of duplicates(shape.of)) add(`${sp}.of`, "body-of-repeated", `Body shape "${shape.id}" names the solid "${id}" more than once.`, `Körperform "${shape.id}" nennt den Körper "${id}" mehrfach.`);
+          shape.of.forEach((id, k) => {
+            const solid = solids.get(id);
+            if (solid === undefined) add(`${sp}.of[${k}]`, "body-of", `Body shape "${shape.id}" names the solid "${id}", which the body of the volume 1:${scale} does not have.`, `Körperform "${shape.id}" nennt den Körper "${id}", den der Körper des Volumens 1:${scale} nicht hat.`);
+            else if (solid.bone !== shape.bone) add(`${sp}.of[${k}]`, "body-of-bone", `Body shape "${shape.id}" on bone "${shape.bone}" names the solid "${id}" of bone "${solid.bone}"; a body shape is the solids of its own bone.`, `Körperform "${shape.id}" am Knochen "${shape.bone}" nennt den Körper "${id}" des Knochens "${solid.bone}"; eine Körperform ist die Körper ihres eigenen Knochens.`);
+          });
+          if (shape.of.length === 0) add(`${sp}.of`, "body-of", `Body shape "${shape.id}" names no solid.`, `Körperform "${shape.id}" nennt keinen Körper.`);
+        }
+      }
       if (shape.solid !== undefined) {
         if (followTip) add(sp, "solid-follow-tip", `Shape "${shape.id}" sets both solid and followTip.`, `Form "${shape.id}" setzt sowohl solid als auch followTip.`);
         if (shape.solid.kind === "revolved") {
@@ -575,9 +592,13 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
   });
   for (const gap of uncoveredDenominators(asset)) add(`representations.${gap.border}.validRange`, "valid-range-gap", `No drawing covers 1:${gap.from}…1:${gap.to}: the valid ranges of the authored representations must cover the bands of the authored presets (${gap.required.map(([from, to]) => `1:${from}…1:${to}`).join(", ")}) without a hole; redraw the band so it prints over its whole range instead of narrowing it.`, `Keine Zeichnung deckt 1:${gap.from}…1:${gap.to} ab: die Gültigkeitsbereiche der gezeichneten Darstellungen müssen die Bänder der gezeichneten Vorgaben (${gap.required.map(([from, to]) => `1:${from}…1:${to}`).join(", ")}) lückenlos abdecken; das Band neu zeichnen, damit es über seinen ganzen Bereich druckt, statt ihn einzuengen.`, { from: gap.from, to: gap.to, border: gap.border });
   const coarseFirst = authoredReps.slice().sort((p, q) => q.denominator - p.denominator);
+  const bodyOf = (denominator: ScaleDenominator): readonly VolumeSolid[] => {
+    const volume = (asset.volumes as Partial<Record<string, { readonly status: string; readonly body?: readonly VolumeSolid[] }>> | undefined)?.[String(denominator)];
+    return volume?.status === "authored" ? volume.body ?? [] : [];
+  };
   for (let i = 0; i < coarseFirst.length; i++)
     for (let j = i + 1; j < coarseFirst.length; j++) {
-      const similarity = compareRepresentations(coarseFirst[i]!, coarseFirst[j]!);
+      const similarity = compareRepresentations(coarseFirst[i]!, coarseFirst[j]!, bodyOf);
       if (similarity.kind !== "distinct") add(`representations.${coarseFirst[i]!.denominator}`, "representation-copied", `The drawing 1:${coarseFirst[i]!.denominator} is a copy of 1:${coarseFirst[j]!.denominator} (${similarity.kind}: ${similarity.sharedShapes} of ${similarity.coarseShapes} shapes identical); every scale must be redrawn.`, `Die Zeichnung 1:${coarseFirst[i]!.denominator} ist eine Kopie von 1:${coarseFirst[j]!.denominator} (${similarity.kind}: ${similarity.sharedShapes} von ${similarity.coarseShapes} Formen identisch); jeder Maßstab muss neu gezeichnet werden.`);
     }
   phase(2, "Drawings checked", "Zeichnungen geprüft");
@@ -596,7 +617,7 @@ export function validateAsset(source: Asset, context: AssetContext = {}): readon
     checkShapes(`${path}.geometry.elevation`, symbol.geometry.elevation, hatchIds, symbol.pens as unknown as Record<string, number | null>);
     checkShapes(`${path}.geometry.front`, geometry.front ?? [], hatchIds, symbol.pens as unknown as Record<string, number | null>);
     checkShapes(`${path}.geometry.plan`, geometry.plan ?? [], hatchIds, symbol.pens as unknown as Record<string, number | null>);
-    if (symbol.semantics === "true-extent" && PLANAR_VIEWPOINTS.every((viewpoint) => (geometry[viewpoint] ?? []).length > 0) && !out.some((issue) => issue.code.startsWith("rig-") || issue.code === "duplicate-id")) {
+    if (symbol.semantics === "true-extent" && PLANAR_VIEWPOINTS.every((viewpoint) => (geometry[viewpoint] ?? []).length > 0 && geometry[viewpoint]!.every((shape) => shape.kind !== "body")) && !out.some((issue) => issue.code.startsWith("rig-") || issue.code === "duplicate-id")) {
       const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "symbol", symbol: symbol.id });
       viewExtentIssues(path, "symbol-extent", `symbol "${symbol.id}"`, state);
       const side = viewExtent(state, "elevation");

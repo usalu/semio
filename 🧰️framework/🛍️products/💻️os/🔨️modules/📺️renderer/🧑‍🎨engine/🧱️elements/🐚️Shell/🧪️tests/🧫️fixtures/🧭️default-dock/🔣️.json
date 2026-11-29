@@ -42,7 +42,6 @@
             { "id": "framework.settings.conflicts", "trees": ["framework.settings.conflicts.tree"] }
           ]
         },
-        { "id": "framework.marketplace", "trees": ["framework.marketplace.tree"] },
         { "id": "os.task-manager", "trees": ["os.task-manager.tree"] },
         { "id": "framework.panel.history", "trees": ["framework.panel.history.tree"] }
       ],
@@ -73,8 +72,8 @@
     }
   },
   "mobilePanelTabs": {
-    "$comment": "📱️ React's mobilePanelTabs flattens every anchor's ROOT tabs in anchorOrder, then appends the synthetic framework.mobile.app leaf when the navbar's example/mode/role clusters have no room. This fixture app declares neither an example nor a second mode, so that leaf is absent.",
-    "ids": ["fixture.workbench", "fixture.details", "framework.chat", "framework.settings", "framework.marketplace", "os.task-manager", "framework.panel.history", "framework.category.command", "framework.category.display", "fixture.display", "s-sync-status"]
+    "$comment": "📱️ React's mobilePanelTabs flattens every anchor's ROOT tabs in anchorOrder, then appends the synthetic framework.mobile.app leaf for the example and mode controls. This fixture app declares neither an example nor a second mode, so that leaf is absent.",
+    "ids": ["fixture.workbench", "fixture.details", "framework.chat", "framework.settings", "os.task-manager", "framework.panel.history", "framework.category.command", "framework.category.display", "fixture.display", "s-sync-status"]
   },
   "chromeBands": {
     "$comment": "🧭️ Which SIDE of the navbar and footer each chrome-hosted anchor's folded root tab row occupies, and in which direction it reads. React's navbarItems (🏛️ShellHost/🟦️.tsx:10087-10100) open with top-left at the leading edge, then a fill, then top-right, then the ms-auto Fullscreen cluster; footerItems (:10613-10635) run bottom-left leading, bottom-middle `centered: true`, a fill, the presence pill, then bottom-right at the trailing edge. Every band reads left-to-right in the anchor's own declared tab order. `top-middle` is the one declared divergence: React carries it inside the centred logo/example/mode/role group, which this renderer still left-packs, so it heads the trailing band here — unobservable while the default dock leaves that anchor empty.",

@@ -452,7 +452,7 @@
       "role": "plugin",
       "manifest": {
         "pluginId": "portable",
-        "label": "Portable",
+        "label": { "native": { "en": "Portable", "de": "Portabel" }, "reuse": { "en": "Portable", "de": "Portabel" } },
         "version": "0.1.0",
         "apps": [],
         "examples": []

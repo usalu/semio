@@ -79,7 +79,7 @@ const ORACLE="import json,sys\nd=json.load(sys.stdin)\nout=[]\nfor p in d['order
 test("one refused retirement keeps its image and reports why, and the images after it are still retired; the outcomes equal an independent Python model",async()=>{
  const order=["rust","dependencies","graph","products","tools"],oversize=["rust","dependencies","graph","products"],script:Record<string,string>={rust:"retired",dependencies:"throw:Live link /w/node_modules points into the Native image /w/.cache/b/d; retiring it would break every tool that resolves through the link",graph:"busy",products:"retired",tools:"retired"};
  const log:string[]=[],ports:OversizeRetirementPortsV1={oversize:partition=>oversize.includes(partition),dismantle:async partition=>{log.push("dismantle "+partition);if(script[partition]!.startsWith("throw:"))throw Error(script[partition]!.slice(6));return script[partition]==="busy"?"busy":"done";},regrow:async partition=>{log.push("regrow "+partition);return script[partition]!;}};
- const rows=await retireOversizeImagesV1({partitions:order,ports});
+ const rows=await retireOversizeImagesV1({partitions:order,mode:"foreground",ports});
  const run=spawnSync("python3",["-I","-c",ORACLE],{input:JSON.stringify({order,oversize,script}),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  expect(rows.map(row=>[row.partition,row.result])).toEqual(JSON.parse(run.stdout));
@@ -89,5 +89,17 @@ test("one refused retirement keeps its image and reports why, and the images aft
 
 test("a cancelled pass stops at once with the cancellation and does not report it as a refusal",async()=>{
  const control=new AbortController(),ports:OversizeRetirementPortsV1={oversize:()=>true,dismantle:async()=>{control.abort();throw Error("aborted");},regrow:async()=>"retired"};
- await expect(retireOversizeImagesV1({partitions:["a","b"],ports,signal:control.signal})).rejects.toThrow("aborted");
+ await expect(retireOversizeImagesV1({partitions:["a","b"],mode:"foreground",ports,signal:control.signal})).rejects.toThrow("aborted");
+});
+
+test("idle oversize retirement never requests a writer drain under pressure",async()=>{
+ const cases=[{mode:"idle",pressureDrain:180000,expected:0},{mode:"foreground",pressureDrain:180000,expected:180000}] as const;
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; rows=json.load(sys.stdin); db=sqlite3.connect(':memory:'); print(json.dumps([db.execute(\"select case when ?='idle' then 0 else ? end\",(row['mode'],row['pressureDrain'])).fetchone()[0] for row in rows]))"],{input:JSON.stringify(cases),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(cases.map(row=>row.expected));
+ for(const row of cases){
+  const waits:number[]=[];
+  await retireOversizeImagesV1({partitions:["rust"],mode:row.mode,ports:{oversize:()=>true,pressureDrain:()=>row.pressureDrain,
+   dismantle:async(_partition,wait)=>{waits.push(wait);return"done";},regrow:async(_partition,wait)=>{waits.push(wait);return"retired";}}});
+  expect(waits).toEqual([row.expected,row.expected]);
+ }
 });

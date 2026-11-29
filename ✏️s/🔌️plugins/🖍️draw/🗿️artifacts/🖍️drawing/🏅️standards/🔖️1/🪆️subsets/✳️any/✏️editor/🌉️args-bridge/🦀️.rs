@@ -64,7 +64,7 @@ fn override_edit(action: &str, edit: &mut DslValue, value: DslValue) -> Result<(
     Ok(())
 }
 
-/// 🎯️ Resolves a manifest action and decodes its arguments using the generated command enum.
+/// 🎯️ Resolves a manifest action and decodes its arguments using the generated command enum. The layer tree has ONE drop verb, `dropOnLayerTree`, whose `layerId` and `kind` are the two halves of a declared union and decode empty when absent; `moveLayer` and `dropLayerKind` decode strictly.
 pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<DrawingCommand, Fault> {
     if !DrawingCommand::TOOL_JOB_IDS.contains(&action) {
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("The drawing editor has no command for action '{action}'")));
@@ -85,6 +85,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
     let default_text = |value: &str| DslValue::String(value.into());
     match action {
         "addLayer" | "dropLayerKind" => { entries.entry("kind".into()).or_insert_with(|| default_text("path")); }
+        "dropOnLayerTree" => { for field in ["layer_id", "kind"] { entries.entry(field.into()).or_insert_with(|| default_text("")); } }
         "exportDocument" => { entries.entry("format".into()).or_insert_with(|| default_text(super::export_document::DEFAULT_EXPORT_FORMAT)); }
         "combineBoolean" => { entries.entry("operation".into()).or_insert_with(|| default_text("union")); }
         "patchLayer" | "patchLayers" | "loadDocumentJson" => {
@@ -113,7 +114,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
     let defaults = match action {
         "editSelection" | "combineBoolean" => Some(("ids", DslValue::Array(Vec::new()))),
         "patchLayers" => Some(("layer_ids", DslValue::Array(Vec::new()))),
-        "dropLayerKind" | "moveLayer" => Some(("drop_position", default_text("after"))),
+        "dropLayerKind" | "moveLayer" | "dropOnLayerTree" => Some(("drop_position", default_text("after"))),
         _ => None,
     };
     if let Some((field, value)) = defaults {

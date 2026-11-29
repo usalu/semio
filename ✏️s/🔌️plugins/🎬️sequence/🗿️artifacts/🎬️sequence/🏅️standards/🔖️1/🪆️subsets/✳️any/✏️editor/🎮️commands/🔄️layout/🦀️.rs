@@ -1,7 +1,6 @@
 //! 🔄️ Sequence play app commands — auto-layout (`reorganize`) and its flow-direction setting.
 
 use semio_plugin::{NoConfig, NoConfigMutation};
-use crate::editor::sequence::modes::edit::windows::main::config::current;
 use crate::editor::sequence::host::host_from_host_snapshot;
 use crate::editor::sequence::editor_vocabulary::{sequence_edit_emit, sequence_host_snapshot_from_children, sequence_scene_edit};
 use crate::mutations::SequenceMutation;
@@ -13,6 +12,8 @@ use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️Orientation
 /// 🌳️ Converts the main window's persisted orientation into the DAG kernel's layout axis.
+pub const DEFAULT_ORIENTATION: &str = "leftRight";
+
 pub fn orientation_from_config(value: &str) -> DagLayoutOrientation {
     match value {
         "topBottom" => DagLayoutOrientation::TopBottom,
@@ -27,10 +28,12 @@ pub mod reorganize {
 
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "reorganize")]
-    pub struct Reorganize {}
+    pub struct Reorganize {
+        pub orientation: Option<String>,
+    }
 
-    pub fn handle(_payload: &Reorganize, doc: &ArtifactView<'_, SequenceSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<SequenceMutation, NoConfigMutation>, Fault> {
-        let orientation = orientation_from_config(&current(cfg).orientation);
+    pub fn handle(payload: &Reorganize, doc: &ArtifactView<'_, SequenceSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<SequenceMutation, NoConfigMutation>, Fault> {
+        let orientation = orientation_from_config(payload.orientation.as_deref().unwrap_or(DEFAULT_ORIENTATION));
         let live = sequence_host_snapshot_from_children(doc.snapshot, &doc.children)?;
         let mut host = neural_engine::ColdOwner::new(host_from_host_snapshot(&live));
         let _ = host.reorganize(&DagLayoutOptions { orientation, ..DagLayoutOptions::default() });

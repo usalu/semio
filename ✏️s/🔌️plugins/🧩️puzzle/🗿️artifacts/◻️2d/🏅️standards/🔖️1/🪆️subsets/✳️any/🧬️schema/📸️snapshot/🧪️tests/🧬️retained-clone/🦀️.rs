@@ -31,6 +31,12 @@ fn settle_clone<T: RetainedClone, C: RetainedCloneCursor<T>>(cursor: &mut C, byt
     panic!("Puzzle2d clone retained owners after granted close");
 }
 
+fn demanded_turn_grant<T: RetainedClone, C: RetainedCloneCursor<T>>(cursor: &C, source: semio_framework_value::RetainedCloneRef<'_, T>, limit: RetainedCloneGrant) -> RetainedCloneGrant {
+    let demand = cursor.advance_demands(source, limit.maximum_copy_bytes, 4096).unwrap();
+    assert!(demand.copy_bytes <= limit.maximum_copy_bytes && demand.capacity_bytes <= limit.maximum_capacity_bytes && demand.release_bytes <= limit.maximum_release_bytes && demand.depth <= limit.maximum_depth, "clone turn demand {demand:?} exceeds the exact grants {limit:?}");
+    RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: limit.maximum_depth }
+}
+
 fn settle_snapshot<T: RetireOwned>(snapshot: T, bytes: usize) {
     let (retirement,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ControlledRetirement::new(snapshot));
     assert!(!allocation.overflowed);assert_eq!(allocation.requested_bytes,0);assert_eq!(allocation.released_bytes,0);
@@ -78,10 +84,9 @@ fn history_edit_puzzle2d_retained_snapshot_clone_preserves_native_ownership_and_
         let mut completed = false;
         let mut totals = [0usize; 4];
         for turn in 0usize..1_000_000 {
-            let turn_grant = match turn % 3 { 0 => RetainedCloneGrant::one_capacity_turn(grant.maximum_capacity_bytes, grant.maximum_depth), 1 => RetainedCloneGrant::one_payload_turn(grant.maximum_copy_bytes, grant.maximum_depth), _ => RetainedCloneGrant::one_release_turn(grant.maximum_release_bytes, grant.maximum_depth) };
+            let turn_grant = demanded_turn_grant(&cursor, source.borrow(), grant);
             let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, source.borrow(), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, turn_grant));
             let step=result.unwrap();
-            if turn < 8 || turn == 999_999 { eprintln!("[DEBUG] snapshot clone {journey} turn={turn} step={step:?} turn_grant={turn_grant:?} demand={:?}", cursor.advance_demands(source.borrow(), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096)); }
             let progress = step.progress();
             totals[0] += progress.copied_items; totals[1] += progress.copied_bytes; totals[2] += progress.retained_capacity_bytes; totals[3] += progress.released_bytes;
             if journey == "largeNodes" && ((turn >= 1023 && (turn + 1).is_power_of_two()) || turn == 999999) {  }
@@ -144,10 +149,9 @@ fn history_edit_puzzle2d_borrowed_mutations_clone_every_authored_leaf_with_exact
             assert_eq!(result.unwrap().progress(),RetainedCloneProgress::default());assert_eq!(allocation.requested_bytes,0);assert_eq!(allocation.released_bytes,0);
             let mut complete = false;
             for turn in 0..1_000_000 {
-                let turn_grant = match turn % 3 { 0 => RetainedCloneGrant::one_capacity_turn(grant.maximum_capacity_bytes, grant.maximum_depth), 1 => RetainedCloneGrant::one_payload_turn(grant.maximum_copy_bytes, grant.maximum_depth), _ => RetainedCloneGrant::one_release_turn(grant.maximum_release_bytes, grant.maximum_depth) };
+                let turn_grant = demanded_turn_grant(&cursor, authority.borrow(&original), grant);
                 let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, turn_grant));
                 let step=result.unwrap();
-                if turn < 6 || turn == 999_999 { eprintln!("[DEBUG] mutation clone turn={turn} step={step:?} turn_grant={turn_grant:?} demand={:?}", cursor.advance_demands(authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096)); }
                 assert!(!allocation.overflowed);assert!(allocation.requested_bytes<=step.progress().retained_capacity_bytes,"native borrowed mutation allocation requests {} exceed admitted capacity {}",allocation.requested_bytes,step.progress().retained_capacity_bytes);
                 assert!(allocation.released_bytes<=step.progress().released_bytes,"native clone released unadmitted layout bytes: {allocation:?}");
             assert!(step.progress().fits(turn_grant));

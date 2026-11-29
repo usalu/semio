@@ -5,7 +5,7 @@ use semio_s_artifact_stdio_pdf_editor_document::{
     IMPORT, INSERT, INSERT_OPERATOR, REPLACE, WIRE_BYTES, PngDecodeWork, PngInput, PngInvocation,
     PngPickerWork, PngTarget, import_rows, png_invocation,
 };
-pub use semio_s_artifact_stdio_pdf_editor_document::{CONTRACT, admits_png_action as admits, png_actions as actions};
+pub use semio_s_artifact_stdio_pdf_editor_document::{CONTRACT, admits_png_action as admits, png_commands as commands};
 use semio_framework_value::DslValue;
 use semio_plugin::__job::{OriginalTurnFailure, StepContext};
 use semio_plugin::retained_command::ArtifactCommandWork;

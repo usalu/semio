@@ -2,8 +2,14 @@
   "schema": "spatial.transformation",
   "id": "classic",
   "version": "1.0.0",
-  "label": "Structure Classic",
-  "description": "Derives structure classic typology objects from spatial.shape geometry.",
+  "label": {
+    "native": { "en": "Structure Classic", "de": "Tragwerk Klassisch" },
+    "reuse": { "en": "Structure Classic", "de": "Tragwerk Klassisch" }
+  },
+  "description": {
+    "native": { "en": "Derives structure classic typology objects from spatial.shape geometry.", "de": "Leitet Objekte der klassischen Tragwerkstypologie aus der Geometrie von spatial.shape ab." },
+    "reuse": { "en": "Derives structure classic typology objects from spatial.shape geometry.", "de": "Leitet Objekte der klassischen Tragwerkstypologie aus der Geometrie von spatial.shape ab." }
+  },
   "source": {
     "modelDefinition": "spatial.shape"
   },

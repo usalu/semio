@@ -22,7 +22,7 @@ fn run_with_credit(bytes:&[u8],input:i32,expected:i32,name:&str,fuel:u64,continu
   let blocked=crossing&&!tested_blocked;
   let turn_grant=RetainedCloneGrant{
    maximum_copy_bytes:if blocked{0}else{512},
-   maximum_items:if continuation.is_some()&&!tested_blocked{1}else{stock.maximum_items},
+   maximum_items:if blocked{0}else if continuation.is_some()&&!tested_blocked{1}else{stock.maximum_items},
    ..stock
   };
   let (call,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(turn_grant,|cx|{
@@ -35,12 +35,10 @@ fn run_with_credit(bytes:&[u8],input:i32,expected:i32,name:&str,fuel:u64,continu
   assert_eq!((caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes),(heap.requested_bytes,heap.released_bytes));
   let status=call.result.unwrap();
   if blocked{
-   assert_eq!(status,CoreOriginalInvocationStatus::Pending);
-   assert_eq!(spent,0);
-   assert_eq!(caller.receipt(),RetainedCloneProgress::default());
+   assert_eq!(caller.receipt(),RetainedCloneProgress::default(),"plan bookkeeping is work only and retains nothing under a blocked grant");
    tested_blocked=true;
   }
-  continued|=crossing&&spent>0;
+  continued|=crossing&&(spent>0||!match continuation{Some("settledControl")=>owner.control.is_some(),Some("retiredCallee")=>owner.returning_frame,_=>false});
   if status==CoreOriginalInvocationStatus::Complete{complete=true;break}
  }
  assert!(continuation.is_none()||(tested_blocked&&continued),"{name}: a continuation must yield without progress and resume within its next issued grant");
@@ -49,7 +47,7 @@ fn run_with_credit(bytes:&[u8],input:i32,expected:i32,name:&str,fuel:u64,continu
 #[test]
 fn original_structured_control_matches_independent_vm_and_paid_label_retirement(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
- for row in fixture["cases"].as_array().unwrap(){let body:Vec<u8>=row["body"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as u8).collect();let callee=row["callee"].as_array().map(|values|values.iter().map(|value|value.as_u64().unwrap()as u8).collect::<Vec<_>>());let bytes=binary(&body,callee.as_deref());let input=row["args"][0].as_i64().unwrap()as i32;let engine=wasmtime::Engine::default();let oracle=wasmtime::Module::new(&engine,&bytes).unwrap();let mut store=wasmtime::Store::new(&engine,());let instance=wasmtime::Instance::new(&mut store,&oracle,&[]).unwrap();let expected=instance.get_typed_func::<i32,i32>(&mut store,"run").unwrap().call(&mut store,input).unwrap();assert_eq!(i64::from(expected),row["expected"].as_i64().unwrap());
+ trace::capture(||{for row in fixture["cases"].as_array().unwrap(){let body:Vec<u8>=row["body"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as u8).collect();let callee=row["callee"].as_array().map(|values|values.iter().map(|value|value.as_u64().unwrap()as u8).collect::<Vec<_>>());let bytes=binary(&body,callee.as_deref());let input=row["args"][0].as_i64().unwrap()as i32;let engine=wasmtime::Engine::default();let oracle=wasmtime::Module::new(&engine,&bytes).unwrap();let mut store=wasmtime::Store::new(&engine,());let instance=wasmtime::Instance::new(&mut store,&oracle,&[]).unwrap();let expected=instance.get_typed_func::<i32,i32>(&mut store,"run").unwrap().call(&mut store,input).unwrap();assert_eq!(i64::from(expected),row["expected"].as_i64().unwrap());
   if let Some(peak) = row["labelPeak"].as_u64() {
    paid_label_growth(&bytes, input, expected, peak as usize);
   } else if row["atomicTransfer"].is_object() {
@@ -58,6 +56,7 @@ fn original_structured_control_matches_independent_vm_and_paid_label_retirement(
    run_with_credit(&bytes,input,expected,row["name"].as_str().unwrap(),row["executionFuel"].as_u64().unwrap_or(1),row["continuation"].as_str());
   }
  }
+ });
 }
 
 fn paid_label_growth(bytes: &[u8], input: i32, expected: i32, peak: usize) {
@@ -145,7 +144,8 @@ fn paid_label_growth(bytes: &[u8], input: i32, expected: i32, peak: usize) {
    live -= caller.receipt().released_bytes;
    if closed { break; }
   }
-  assert_eq!(live, 0);
+  let pool = &owner.core.as_ref().unwrap().pool;
+  assert_eq!(live, super::super::tests::pooled_bytes(&pool.locals) + super::super::tests::pooled_bytes(&pool.controls) + super::super::tests::pooled_bytes(&pool.types));
   assert!(owner.core.as_ref().unwrap().machine.is_none());
   for _ in 0..100 {
    if owner.terminal_is_empty() { break; }

@@ -1,0 +1,42 @@
+{
+  "boxes": {
+    "100": [
+      "desk-leg-fl",
+      "desk-leg-fr",
+      "desk-leg-bl",
+      "desk-leg-br",
+      "desk-rail-l",
+      "desk-rail-r",
+      "desk-rail-back",
+      "desk-rail-front"
+    ]
+  },
+  "lofts": {
+    "50": [
+      "shirt"
+    ]
+  },
+  "outlines": {
+    "50": {
+      "elevation": [
+        "fingers-proximal-l=index-proximal-l+middle-proximal-l+ring-proximal-l+little-proximal-l@prism=1,fit=1",
+        "fingers-middle-l=index-middle-l+middle-middle-l+ring-middle-l+little-middle-l@prism=1,fit=1",
+        "fingers-distal-l=index-distal-l+middle-distal-l+ring-distal-l+little-distal-l@prism=1,fit=1"
+      ]
+    }
+  },
+  "notes": {
+    "50": {
+      "silhouette": {
+        "en": "The shirt is drawn as the loft of the body, the same sections in the three views; the three finger rows of the side elevation as the outlines of the four fingers of each row.",
+        "de": "Das Hemd ist als der Loft des Körpers gezeichnet, dieselben Schnitte in den drei Ansichten; die drei Fingerreihen der Seitenansicht als Umrisse der vier Finger jeder Reihe."
+      }
+    },
+    "100": {
+      "silhouette": {
+        "en": "The four legs and the four rails of the desk frame are drawn as the boxes of the body, the same prism in the three views.",
+        "de": "Die vier Beine und die vier Zargen des Tischgestells sind als die Quader des Körpers gezeichnet, dasselbe Prisma in den drei Ansichten."
+      }
+    }
+  }
+}

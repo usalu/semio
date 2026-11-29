@@ -47,6 +47,9 @@ pub struct ToolRunTraceKeys {
 }
 
 impl ToolRunTraceKeys {
+    /// 🪞️ The bit of a derived view key (a twin of a primary key on another window): such keys never reserve allocator space, so ranges handed out later stay clear of the derived key space.
+    pub const DERIVED_KEY_BIT: u64 = 1 << 62;
+
     /// 🔢️ The first key neither upserted by this run nor allocated.
     pub fn next(&self) -> u64 {
         self.next.load(std::sync::atomic::Ordering::SeqCst)
@@ -59,6 +62,9 @@ impl ToolRunTraceKeys {
     }
 
     pub fn observe(&self, key: u64) {
+        if key & Self::DERIVED_KEY_BIT != 0 {
+            return;
+        }
         self.next.fetch_max(key.saturating_add(1), std::sync::atomic::Ordering::SeqCst);
     }
 }

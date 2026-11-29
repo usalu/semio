@@ -47,3 +47,21 @@ pub use semio_s_artifact_norm_en1998_mut_accelerograms::{change_accelerogram_bui
 pub use semio_s_artifact_norm_en1998_mut_buildings_overturning::{change_building_ot_base_x_m, change_building_ot_base_y_m, change_building_tiedown_nm};
 
 pub use semio_s_artifact_norm_en1998_mut_buildings_more::{change_building_t1_method, change_building_t1_given_s, change_building_ct, insert_member, remove_member};
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the buildings mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum BuildingsMutation {
+    ChangeBuildingPlanRegular(change_building_plan_regular::ChangeBuildingPlanRegular),
+    ChangeBuildingName(change_building_name::ChangeBuildingName),
+    ChangeBuildingPlanWidthM(change_building_plan_width_m::ChangeBuildingPlanWidthM),
+    ChangeBuildingPlanLengthM(change_building_plan_length_m::ChangeBuildingPlanLengthM),
+}

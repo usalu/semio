@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.setCubeHeightFromFootprint",
   "version": "1.0.0",
-  "label": "BoxSetCubeHeightFromFootprint",
+  "label": {
+    "native": { "en": "Box Set Cube Height From Footprint", "de": "Würfelhöhe aus der Grundfläche setzen" },
+    "reuse": { "en": "Box Set Cube Height From Footprint", "de": "Würfelhöhe aus der Grundfläche setzen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -1,4 +1,5 @@
 /** 🕰️ Document history, measure history, session undo and redo, and undo routing. */
+import { localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { VertexRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { preciseSpatialKernelMath } from "@semio-tech/s-spatial-kernel-ts/preview";
 import type { ArtifactTestDependencies } from "../../../🎒️test-dependencies/🟦️.ts";
@@ -30,11 +31,11 @@ export async function registerHistoryTests(vitest: NonNullable<ImportMeta["vites
       const d1 = M.meshFaceModelDiff(mesh, "a");
       const inv1 = applyModelDiff(g, d1);
       const res1: InteractionResponse = { ok: true, errors: [], warnings: [], infos: [], diff: d1, data: null, archiveContext: null };
-      h.record({ id: "m1", interactionId: "c", label: "A", result: res1, backwardsDiff: inv1 });
+      h.record({ id: "m1", interactionId: "c", label: localizedLabel("A", "A"), result: res1, backwardsDiff: inv1 });
       const d2 = M.meshFaceModelDiff(mesh, "b");
       const inv2 = applyModelDiff(g, d2);
       const res2: InteractionResponse = { ok: true, errors: [], warnings: [], infos: [], diff: d2, data: null, archiveContext: null };
-      h.record({ id: "m2", interactionId: "c", label: "B", result: res2, backwardsDiff: inv2 });
+      h.record({ id: "m2", interactionId: "c", label: localizedLabel("B", "B"), result: res2, backwardsDiff: inv2 });
       expect(Object.keys(g.faces).length).toBe(2);
       expect(h.entries().map((m) => m.id)).toEqual(["m1", "m2"]);
       const doc = { model: g, nodes: [] as ShapeNode[] };
@@ -158,7 +159,7 @@ export async function registerHistoryTests(vitest: NonNullable<ImportMeta["vites
       hist.record({
         id: "seed",
         interactionId: "x",
-        label: "seed",
+        label: localizedLabel("seed", "seed"),
         result: { ok: true, errors: [], warnings: [], infos: [], diff: d0, data: null, archiveContext: null },
         backwardsDiff: inv0,
       });

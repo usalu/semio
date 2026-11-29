@@ -1,20 +1,25 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawn,spawnSync} from "node:child_process";
-import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import {stretchedBudgetMillisecondsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import door from "../../🚪️door/🔣️.json" with {type:"json"};
 import selection from "../../⌨️command/🧭️selection/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {landOverlayBaseV1,landSlotOverrunV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,landSlotStateV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
-import {landBindDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1,landFailedTestNamesV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
+import {landOverlayBaseV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
+import {landBuildOverlayV1,landBindDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1,landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
 import {landResultProblemsV1,landRunV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
+import {landRemoveOverlayV1} from "../🔬️gates/🟦️.ts";
+import {landBatchPlanV1,landBatchV1,type LandPlanStageV1,type LandPlanVerdictV1} from "../🧺️batch/🟦️.ts";
+import {landBareResolverV1,landChangedLiveV1,landClosureV1,landRecheckScopeV1,landSnapshotV1} from "../🔁️recheck/🟦️.ts";
+import {landRemoteFleetV1,type LandRemoteOutcomeV1,type LandRemotePortV1} from "../🛰️remote/🟦️.ts";
 
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -30,10 +35,10 @@ const mini=(directory:string,overrides:Partial<Record<string,unknown>>={}):{root
  write(root,"package.json","{}");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
  write(root,"landings.md","# landings\n");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",slot:true}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},...overrides} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},...overrides} as unknown as LandPolicyV1;
  return {root,limits,cache,stage};
 };
-const stub:LandFlowPortsV1={bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};
+const stub:LandFlowPortsV1={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};
 const request=(stage:string,options:Partial<ReturnType<typeof landArgumentsV1>>={},mode:"land"|"check"|"rollback"="land",id?:string)=>({mode,directory:stage,id,options:{...landArgumentsV1(["x"]),lane:"T1",title:"Test landing",wave:"Wave T",...options},language:"en" as const,environment:{} as NodeJS.ProcessEnv});
 const stageEdit=(env:{root:string;stage:string;limits:LandPolicyV1},edits:Record<string,string|null>)=>{
  for(const [file,content] of Object.entries(edits)){
@@ -42,18 +47,21 @@ const stageEdit=(env:{root:string;stage:string;limits:LandPolicyV1},edits:Record
   write(join(env.stage,"tree"),file,content);
  }
 };
-const inSlot=()=>new Date(2026,10,27,12,3,0).getTime(),outOfSlot=()=>new Date(2026,10,27,12,30,0).getTime();
+const inSlot=()=>new Date(2026,10,27,12,3,0).getTime(),outOfSlot=()=>new Date(2026,10,27,12,37,0).getTime();
+const readOf=(paths:readonly string[],etaMs:number|null=null)=>({id:"pid 7",command:"graph read",closure:new Set(paths),etaMs});
 
 test("the policy, the stage and the result satisfy their closed schema under the in-repo validator and under Ajv, and both reject the same mutations",()=>{
  const check=validator("Policy");
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
  expect(validateLandDocumentV1("Policy",policy)).toEqual([]);
  expect(readLandPolicyV1()).toBe(policy as never);
- const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noAreas:value=>{delete value.areas;},badMinute:value=>{value.slot.startMinute=60;},badLimit:value=>{value.limits.maximumEntries=0;},badArea:value=>{value.fallbackArea="Nope";},badOffload:value=>{value.gates.offloadEnvironment.X=1;}};
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noAreas:value=>{delete value.areas;},badMinute:value=>{value.cadence.fixed.windowMinutes=61;},badEvery:value=>{value.cadence.fixed.everyMinutes=7;},badClass:value=>{value.areas[0].cadence="hourly";},badLimit:value=>{value.limits.maximumEntries=0;},badArea:value=>{value.fallbackArea="Nope";},badOffload:value=>{value.gates.offloadEnvironment.X=1;}};
  for(const [name,mutate] of Object.entries(mutations)){const copy=JSON.parse(JSON.stringify(policy));mutate(copy);expect(check(copy),name).toBe(false);expect(validateLandDocumentV1("Policy",copy).length,name).toBeGreaterThan(0);}
  const stage={version:1,id:"a1",lane:"L",title:"t",bases:{"a/b.ts":"0".repeat(64),"c.ts":null},deletes:[]};
  expect(validator("Stage")(stage)).toBe(true);expect(validateLandDocumentV1("Stage",stage)).toEqual([]);
- for(const bad of [{...stage,id:"-x"},{...stage,bases:{"a":"zz"}},{...stage,extra:1}]){expect(validator("Stage")(bad)).toBe(false);expect(validateLandDocumentV1("Stage",bad).length).toBeGreaterThan(0);}
+ const ordered={...stage,after:["s-one","s-two"]};
+ expect(validator("Stage")(ordered)).toBe(true);expect(validateLandDocumentV1("Stage",ordered)).toEqual([]);
+ for(const bad of [{...stage,id:"-x"},{...stage,bases:{"a":"zz"}},{...stage,extra:1},{...stage,title:"t".repeat(201)},{...stage,after:["s-one","s-one"]},{...stage,after:["-x"]},{...stage,after:"s-one"}]){expect(validator("Stage")(bad)).toBe(false);expect(validateLandDocumentV1("Stage",bad).length).toBeGreaterThan(0);}
 });
 
 test("every message exists in English and German with the same placeholders, and the usage names every mode",()=>{
@@ -79,30 +87,19 @@ test("the operations catalogue, the front door and the command selection declare
  expect(selection.graph.freeVerbs).toContain("land");
 });
 
-test("an area is the first folder below a build or caching root, tests and documents are never slot-bound, manifests always are",()=>{
+test("an area is the first folder below a build or caching root, tests and documents have no cadence class, manifests the class of their basename",()=>{
  const B="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/",C="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/";
- expect(landAreaOfV1(B+"🕸️graph/🟦️.ts")).toEqual({area:"graph",slot:true});
- expect(landAreaOfV1(B+"🌐️remote-execution/🚀️offload/x.ts")).toEqual({area:"remote-execution",slot:true});
- expect(landAreaOfV1(C+"🦀️cargo/🟦️.ts")).toEqual({area:"caching-cargo",slot:true});
- expect(landAreaOfV1("🧰️framework/🔨️modules/🏃️process/🚦️ready/🟦️.ts")).toEqual({area:"process",slot:true});
- expect(landAreaOfV1(B+"🕸️graph/🧪️tests/🟦️.ts")).toEqual({area:"graph",slot:false});
- expect(landAreaOfV1(B+"🕸️graph/README.md").slot).toBe(false);
- expect(landAreaOfV1("some/Cargo.toml")).toEqual({area:"other",slot:true});
- expect(landAreaOfV1("some/other/file.ts")).toEqual({area:"other",slot:false});
-});
-
-test("the slot is open in minutes 0 to 10 and names the next opening otherwise",()=>{
- expect(landSlotStateV1(new Date(2026,10,27,12,3,0))).toMatchObject({open:true,next:"now"});
- expect(landSlotStateV1(new Date(2026,10,27,12,10,59))).toMatchObject({open:true});
- expect(landSlotStateV1(new Date(2026,10,27,12,11,0))).toMatchObject({open:false,next:"13:00"});
- expect(landSlotStateV1(new Date(2026,10,27,23,40,0))).toMatchObject({open:false,next:"00:00"});
-});
-
-test("a landing that began in the slot may finish in the overrun but not one that began outside it",()=>{
- const at=(minute:number)=>new Date(2026,10,27,12,minute,0).getTime();
- expect(landSlotOverrunV1(at(5),at(24))).toBe(true);
- expect(landSlotOverrunV1(at(5),at(27))).toBe(false);
- expect(landSlotOverrunV1(at(20),at(21))).toBe(false);
+ expect(landAreaOfV1(B+"🕸️graph/🟦️.ts")).toEqual({area:"graph",cadence:"closure"});
+ expect(landAreaOfV1(B+"🌐️remote-execution/🚀️offload/x.ts")).toEqual({area:"remote-execution",cadence:"closure"});
+ expect(landAreaOfV1(C+"🦀️cargo/🟦️.ts")).toEqual({area:"caching-cargo",cadence:"closure"});
+ expect(landAreaOfV1(C+"🚀️bootstrap/📜️script.ts")).toEqual({area:"caching-bootstrap",cadence:"fixed"});
+ expect(landAreaOfV1(C+"🚀️bootstrap/🧪️tests/🟦️.ts").cadence).toBeUndefined();
+ expect(landAreaOfV1("🧰️framework/🔨️modules/🏃️process/🚦️ready/🟦️.ts")).toEqual({area:"process",cadence:"closure"});
+ expect(landAreaOfV1(B+"🕸️graph/🧪️tests/🟦️.ts")).toEqual({area:"graph",cadence:undefined});
+ expect(landAreaOfV1(B+"🕸️graph/README.md").cadence).toBeUndefined();
+ expect(landAreaOfV1("some/Cargo.toml")).toEqual({area:"other",cadence:"fixed"});
+ expect(landAreaOfV1(B+"🕸️graph/package.json").cadence).toBe("fixed");
+ expect(landAreaOfV1("some/other/file.ts")).toEqual({area:"other",cadence:undefined});
 });
 
 test("staging records the base, drops unchanged files and carries new files and deletions",scratch(directory=>{
@@ -176,7 +173,7 @@ test("a temporary debug line in a written file under a checked root refuses the 
  expect(skipped.status).toBe("checked");expect(asked).toBe(0);expect(skipped.gates.find(row=>row.id==="bench")!.status).toBe("skipped");
  const breach=await landRunV1(env.root,request(env.stage,{bench:true,outage:true}),{...stub,bench:async()=>{asked++;return {passed:false,lines:["fleet-status: breach"]};},cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(breach.status).toBe("failed");expect(asked).toBe(1);expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
-}));
+}),stretchedBudgetMillisecondsV1(360_000));
 
 test("a failing declared test fails the gate even when it fails the same way on the live tree, names the failing tests in English and German, and never runs the live tree as a baseline",scratch(async directory=>{
  const env=mini(directory);
@@ -258,7 +255,7 @@ test("a landing in the slot applies atomically, records a rollback point, append
  write(env.root,"lib/graph/a.ts","import {b} from \"./b.ts\";\nexport const a=b;\n");write(env.root,"lib/graph/b.ts","export const b=1;\n");
  stageEdit(env,{"lib/graph/b.ts":"export const b=2;\nexport const c=3;\n","lib/graph/new.ts":"export const n=1;\n"});
  const notices:string[]=[],result=await landRunV1(env.root,request(env.stage),{...stub,cacheDirectory:env.cache,now:inSlot,notice:line=>notices.push(line)},env.limits);
- expect(result.status,result.reason).toBe("landed");expect(result.areas).toEqual(["graph"]);expect(result.slot).toMatchObject({bound:true,open:true});
+ expect(result.status,result.reason).toBe("landed");expect(result.areas).toEqual(["graph"]);expect(result.admission).toMatchObject({bound:true,open:true,waiting:[]});
  expect(read(env.root,"lib/graph/b.ts")).toBe("export const b=2;\nexport const c=3;\n");expect(existsSync(join(env.root,"lib/graph/new.ts"))).toBe(true);
  expect(readdirSync(join(env.root,"locks")).filter(name=>name.startsWith("landing.lock."))).toEqual([]);
  expect(landGenerationV1(join(env.root,"locks"),"graph",env.limits)%2).toBe(0);expect(landGenerationV1(join(env.root,"locks"),"graph",env.limits)).toBeGreaterThan(0);
@@ -283,32 +280,49 @@ test("a rollback refuses when a landed file changed afterwards",scratch(async di
  expect(read(env.root,"lib/a.ts")).toBe("export const a=3;\n");
 }));
 
-test("outside the slot a slot-bound landing is queued without --outage, lands with it, and test-only files land any time",scratch(async directory=>{
- const env=mini(directory);
+test("a closure-bound landing is queued while a running read holds a staged path in its closure and lands with --outage, a manifest follows the fixed window, test-only files land any time",scratch(async directory=>{
+ const env=mini(directory),busy={...stub,running:async()=>[readOf(["lib/a.ts"],outOfSlot()+600000)]};
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/t.ts","export const t=1;\n");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
- const queued=await landRunV1(env.root,request(env.stage,{noWait:true}),{...stub,cacheDirectory:env.cache,now:outOfSlot},env.limits);
- expect(queued.status).toBe("queued");expect(queued.slot).toMatchObject({bound:true,open:false,next:"13:00"});
- expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");expect(read(env.root,"locks/landing.slot-queue")).toContain("T1");
- const outage=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,cacheDirectory:env.cache,now:outOfSlot},env.limits);
+ const queued=await landRunV1(env.root,request(env.stage,{noWait:true}),{...busy,cacheDirectory:env.cache,now:outOfSlot},env.limits);
+ expect(queued.status).toBe("queued");expect(queued.admission).toMatchObject({bound:true,open:false,waiting:[{id:"pid 7",command:"graph read",paths:1}]});
+ expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");expect(read(env.root,"locks/landing.admission-queue")).toContain("pid 7");
+ const outage=await landRunV1(env.root,request(env.stage,{outage:true}),{...busy,cacheDirectory:env.cache,now:outOfSlot},env.limits);
  expect(outage.status).toBe("landed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
  const second=mini(join(directory,"second"));
  write(second.root,"lib/🧪️tests/t.ts","export const t=1;\n");
  stageEdit(second,{"lib/🧪️tests/t.ts":"export const t=2;\n"});
- const test_only=await landRunV1(second.root,request(second.stage),{...stub,cacheDirectory:second.cache,now:outOfSlot},second.limits);
- expect(test_only.status).toBe("landed");expect(test_only.slot.bound).toBe(false);
+ const test_only=await landRunV1(second.root,request(second.stage),{...busy,cacheDirectory:second.cache,now:outOfSlot},second.limits);
+ expect(test_only.status).toBe("landed");expect(test_only.admission.bound).toBe(false);
+ const third=mini(join(directory,"third"));
+ write(third.root,"lib/package.json","{}\n");stageEdit(third,{"lib/package.json":"{\"a\":1}\n"});
+ const manifest=await landRunV1(third.root,request(third.stage,{noWait:true}),{...stub,cacheDirectory:third.cache,now:outOfSlot},third.limits);
+ expect(manifest.status).toBe("queued");expect(manifest.admission).toMatchObject({bound:true,open:false,next:"12:45",waiting:[]});
+ const open=await landRunV1(third.root,request(third.stage),{...stub,cacheDirectory:third.cache,now:inSlot},third.limits);
+ expect(open.status,open.reason).toBe("landed");
 }));
 
-test("without --no-wait the landing waits for the slot, checks again once it is open and then lands",scratch(async directory=>{
+test("a landing that waits names the running read and its expected end, is admitted when the read ends, and checks again only what changed",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
- let clock=outOfSlot(),checks=0;
- const sleeps:number[]=[],notices:string[]=[];
- const result=await landRunV1(env.root,request(env.stage),{...stub,typecheck:async()=>{checks++;return {passed:true,lines:[]};},cacheDirectory:env.cache,now:()=>clock,sleep:async milliseconds=>{sleeps.push(milliseconds);clock+=milliseconds;},notice:line=>notices.push(line)},env.limits);
- expect(result.status,result.reason).toBe("landed");expect(sleeps.length).toBeGreaterThan(1);expect(checks).toBe(2);
- expect(notices.some(line=>line.includes("Waiting for the landing slot"))).toBe(true);expect(notices.some(line=>line.includes("slot is open"))).toBe(true);
- expect(new Date(clock).getMinutes()).toBeLessThanOrEqual(10);
+ let clock=outOfSlot(),checks=0,sleeps=0;
+ const notices:string[]=[],eta=clock+90000;
+ const result=await landRunV1(env.root,request(env.stage),{...stub,running:async()=>sleeps<2?[readOf(["lib/a.ts"],eta)]:[],typecheck:async()=>{checks++;return {passed:true,lines:[]};},cacheDirectory:env.cache,now:()=>clock,sleep:async milliseconds=>{sleeps++;clock+=milliseconds;},notice:line=>notices.push(line)},env.limits);
+ expect(result.status,result.reason).toBe("landed");expect(sleeps).toBe(2);expect(checks,"no live file the checks depend on changed: the verdicts stand").toBe(1);
+ expect(notices.some(line=>line.includes("Waiting for pid 7 (graph read) to finish, expected end "+new Date(eta).toTimeString().slice(0,5))),notices.join("\n")).toBe(true);
+ expect(notices.some(line=>line.includes("Admitted: the running reads ended"))).toBe(true);expect(notices.some(line=>line.includes("earlier verdicts stand"))).toBe(true);
+ expect(result.admission).toMatchObject({bound:true,open:true,waiting:[]});
+ const limit=mini(join(directory,"limit")),slow={...stub,running:async()=>[readOf(["lib/a.ts"])]};
+ write(limit.root,"lib/a.ts","export const a=1;\n");stageEdit(limit,{"lib/a.ts":"export const a=2;\n"});
+ let at=outOfSlot();const waited:string[]=[];
+ const forced=await landRunV1(limit.root,request(limit.stage),{...slow,cacheDirectory:limit.cache,now:()=>at,sleep:async milliseconds=>{at+=milliseconds;},notice:line=>waited.push(line)},limit.limits);
+ expect(forced.status,forced.reason).toBe("landed");expect(at-outOfSlot()).toBeGreaterThanOrEqual(limit.limits.cadence.closure.maximumWaitMinutes*60000);expect(at-outOfSlot()).toBeLessThan((limit.limits.cadence.closure.maximumWaitMinutes+1)*60000);
+ expect(waited.some(line=>line.includes("the maximum wait passed"))).toBe(true);
+ const unknown=mini(join(directory,"unknown"));
+ write(unknown.root,"lib/a.ts","export const a=1;\n");stageEdit(unknown,{"lib/a.ts":"export const a=2;\n"});
+ const fixed=await landRunV1(unknown.root,request(unknown.stage,{noWait:true}),{...stub,running:async()=>undefined,cacheDirectory:unknown.cache,now:outOfSlot},unknown.limits);
+ expect(fixed.status).toBe("queued");expect(fixed.admission).toMatchObject({open:false,next:"12:45",waiting:[]});
 }));
 
 test("a held lock is waited for, queued and then refused naming its owner; a stale lock is reported, never stolen; locks are taken in alphabetical order",scratch(async directory=>{
@@ -482,6 +496,15 @@ test("binding a second root never alters the links of the generation the live ch
  expect(lstatSync(join(overlay,"node_modules")).isSymbolicLink()).toBe(false);
 }));
 
+test("the overlay holds the folders that the source capture walks as real folders and links only what no capture reads, so real Cargo in the overlay is not refused for a linked folder",scratch(async directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay");
+ write(live,"🧰️framework/pkg/a.ts","export const a=1;\n");write(live,".storybook/main.ts","export default {};\n");write(live,".cargo/config.toml","[build]\n");
+ await landBuildOverlayV1(live,overlay,{entries:[],bytes:new Map()} as never,{},readLandPolicyV1());
+ expect(lstatSync(join(overlay,".storybook")).isSymbolicLink(),"the capture refuses a linked folder").toBe(false);
+ expect(read(overlay,".storybook/main.ts")).toBe("export default {};\n");
+ expect(lstatSync(join(overlay,".cargo")).isSymbolicLink()).toBe(true);
+}));
+
 test("a test bound to the live workspace is deferred past the overlay, runs on the live tree after the apply, and a red there rolls the landing back",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
@@ -489,11 +512,12 @@ test("a test bound to the live workspace is deferred past the overlay, runs on t
  const bound=async()=>({passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d",bound:true}]});
  const calls:string[]=[];
  const green=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>{calls.push(req.overlay===env.root?"live":"overlay");return req.overlay===env.root?{passed:true,lines:[]}:bound();},cacheDirectory:env.cache,now:inSlot},env.limits);
- expect(green.status).toBe("landed");expect(calls).toEqual(["overlay","live","live"]);expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
+ expect(green.status).toBe("landed");expect(calls).toEqual(["overlay","live"]);expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
  expect(green.gates.find(row=>row.id==="tests")!.detail.join("\n")).toContain("bound to the live workspace");
  rmSync(env.stage,{recursive:true,force:true});stageEdit(env,{"lib/a.ts":"export const a=3;\n"});
- const red=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>req.overlay===env.root?{passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]}:bound(),cacheDirectory:env.cache,now:inSlot},env.limits);
- expect(red.status).toBe("failed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
+ const redCalls:string[]=[];
+ const red=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>{redCalls.push(req.overlay===env.root?"live":"overlay");return req.overlay===env.root?{passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]}:bound();},cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(redCalls).toEqual(["overlay","live"]);expect(red.status).toBe("failed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
 }));
 
 
@@ -528,8 +552,8 @@ test("a failing test file that does not exist on the live tree is not run there:
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
  write(env.stage,"tree/lib/🧪️tests/🟦️.ts","x");
  const calls:string[]=[];
- const result=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{calls.push(req.overlay===env.root?"live":"overlay");return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
- expect(result.status).toBe("failed");expect(calls).toEqual(["overlay"]);
+ const result=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{if(env.limits.gates.suiteLaw.tests.includes(req.files[0]!))return {passed:true,lines:[]};calls.push(req.overlay===env.root?"live":"overlay");return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(result.status).toBe("failed");expect(calls).toEqual(["overlay"]);expect(result.gates.find(entry=>entry.id==="suite-law")!.status).toBe("passed");
 }));
 
 
@@ -538,7 +562,7 @@ test("the tests of the overlay get the live machine state declared (the one indi
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
  const seen:{overlay:boolean;state:string|undefined}[]=[];
- await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{seen.push({overlay:req.overlay!==env.root,state:req.state});return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d",bound:req.overlay!==env.root}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
+ await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>{seen.push({overlay:req.overlay!==env.root,state:req.state});return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d",bound:req.overlay!==env.root}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(seen[0]).toEqual({overlay:true,state:join(realpathSync(env.root),".cache")});expect(seen[1]).toEqual({overlay:false,state:undefined});
 }));
 
@@ -547,4 +571,431 @@ test("the dangling-import scan sees every string-literal dynamic import, also a 
  expect(landSpecifiersV1(text)).toEqual(["../a.ts","../b.ts","../c.json","../e.ts"]);
  write(directory,"deep/a/b/🟦️.ts","export const x=async()=>import(`../../../8/missing.ts`);export const y=async()=>import(\"../../../6/missing.ts\");");
  expect(landDanglingImportsV1(directory,["deep/a/b/🟦️.ts"]).map(row=>row.specifier)).toEqual(["../../../8/missing.ts","../../../6/missing.ts"]);
+}));
+
+const patient=()=>{let clock=0;return {now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;}};};
+const verdict=(own:Partial<Extract<LandRemoteOutcomeV1,{kind:"verdict"}>>={}):LandRemoteOutcomeV1=>({kind:"verdict",worker:"g1-m06",seconds:3.5,passed:true,lines:[],...own});
+const refuseLocal=(label:string)=>async()=>{throw Error("ran locally: "+label);};
+const remoteEnv=(directory:string)=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","import {a} from \"../a.ts\";\nvoid a;\n");
+ stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
+ return env;
+};
+
+test("the typecheck and the declared test files go to idle fleet workers, in parallel, and the verdict names the worker; nothing runs here",scratch(async directory=>{
+ const env=remoteEnv(directory),asked:string[]=[],notices:string[]=[];let flight=0,peak=0;
+ const remote:LandRemotePortV1=async call=>{asked.push(call.gate.kind+":"+call.gate.paths.join(","));flight++;peak=Math.max(peak,flight);await Promise.resolve();flight--;return verdict();};
+ const result=await landRunV1(env.root,request(env.stage,{},"check"),{bench:stub.bench,rust:stub.rust,typecheck:refuseLocal("typecheck"),tests:refuseLocal("tests"),remote,cacheDirectory:env.cache,notice:line=>notices.push(line)},env.limits);
+ expect(result.status,result.reason).toBe("checked");
+ expect(asked.sort()).toEqual(["tests:lib/🧪️tests/🟦️.ts","typecheck:lib/a.ts"]);
+ expect(peak,"both gates were in flight together").toBe(2);
+ for(const id of ["typecheck","tests"]){expect(result.gates.find(row=>row.id===id)!.detail[0]).toContain("ran on g1-m06");expect(result.gates.find(row=>row.id===id)!.ran).toEqual({kind:"fleet",detail:"g1-m06"});}
+ expect(validator("Result")(result),JSON.stringify(validator("Result").errors?.[0])).toBe(true);
+ expect(renderLandResultV1(result,"en")).toContain("ran on fleet worker g1-m06");expect(renderLandResultV1(result,"de")).toContain("lief auf Flottenrechner g1-m06");
+ expect(result.gates.every(row=>row.status!=="failed")).toBe(true);
+}));
+
+test("when no worker verifies a gate it runs here and says so; a red remote test fails the gate by name, whatever the worker is",scratch(async directory=>{
+ const env=remoteEnv(directory),notices:string[]=[];let local=0;
+ const none:LandRemotePortV1=async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"all busy"});
+ const green=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,typecheck:async()=>{local++;return {passed:true,lines:[]};},tests:async()=>{local++;return {passed:true,lines:[]};},remote:none,cacheDirectory:env.cache,notice:line=>notices.push(line)},env.limits);
+ expect(green.status).toBe("checked");expect(local).toBe(2);expect(notices.some(line=>line.includes("no fleet worker verified it")&&line.includes("all busy"))).toBe(true);
+ for(const id of ["typecheck","tests"])expect(green.gates.find(row=>row.id===id)!.ran).toEqual({kind:"local",detail:"no-idle-machine"});
+ expect(renderLandResultV1(green,"en")).toContain("ran on this machine (no fleet worker: no-idle-machine)");expect(renderLandResultV1(green,"de")).toContain("lief auf diesem Rechner (kein Flottenrechner: no-idle-machine)");
+ expect(validator("Result")(green),JSON.stringify(validator("Result").errors?.[0])).toBe(true);
+ const unasked=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,cacheDirectory:env.cache},env.limits);
+ expect(unasked.gates.find(row=>row.id==="typecheck")!.ran).toEqual({kind:"local",detail:""});expect(renderLandResultV1(unasked,"en")).toContain("  ran on this machine\n");
+ const red:LandRemotePortV1=async call=>call.gate.kind==="typecheck"?verdict():verdict({passed:false,lines:["x"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["reads 36 < 50"],detail:"d"}]});
+ const failed=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,remote:red,cacheDirectory:env.cache},env.limits);
+ expect(failed.status).toBe("failed");
+ expect(failed.gates.find(row=>row.id==="tests")!.detail.join("\n")).toContain("reads 36 < 50");
+ expect(failed.gates.find(row=>row.id==="typecheck")!.status).toBe("passed");
+}));
+
+test("a local time limit that fires is not a red: the fleet is asked again, and without a worker the gate is reported not verified with what was running, in both languages",scratch(async directory=>{
+ const env=remoteEnv(directory),timeout=()=>Object.assign(Error("The compiler took longer than 600 s"),{code:"timeout"});
+ const sequence:LandRemoteOutcomeV1[]=[{kind:"unavailable",reason:"no-idle-machine",detail:"busy"},verdict({worker:"g1-m12"})],notices:string[]=[];
+ const again:LandRemotePortV1=async call=>call.gate.kind==="typecheck"?sequence.shift()!:verdict();
+ const saved=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,typecheck:async()=>{throw timeout();},remote:again,cacheDirectory:env.cache,notice:line=>notices.push(line)},env.limits);
+ expect(saved.status,saved.reason).toBe("checked");
+ expect(saved.gates.find(row=>row.id==="typecheck")!.detail[0]).toContain("g1-m12");
+ expect(notices.some(line=>line.includes("asking the fleet again"))).toBe(true);
+ const never:LandRemotePortV1=async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"busy"});
+ for(const remote of [never,undefined]){
+  const stuck=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,typecheck:async()=>{throw timeout();},...remote?{remote}:{},cacheDirectory:env.cache},env.limits);
+  const row=stuck.gates.find(gate=>gate.id==="typecheck")!;
+  expect(stuck.status).toBe("failed");expect(row.status,"never a plain red").toBe("unverified");
+  expect(row.detail[0]).toContain("typecheck: lib/a.ts");expect(row.detail.join(" ")).toContain("600 s");
+  expect(validator("Result")(stuck),JSON.stringify(validator("Result").errors?.[0])).toBe(true);
+  expect(renderLandResultV1(stuck,"en")).toContain("typecheck: NOT VERIFIED, host budget");
+  expect(renderLandResultV1(stuck,"de")).toContain("typecheck: NICHT GEPRÜFT, Hostbudget");
+  expect(renderLandResultV1(stuck,"en")).not.toContain("typecheck: FAILED");
+ }
+}));
+
+test("the recheck selects the gates by the import closure of the live files that changed, and keeps the other verdicts",scratch(async directory=>{
+ const root=join(directory,"live");
+ write(root,"lib/a.ts","import {b} from \"./b.ts\";\nexport const a=b;\n");write(root,"lib/b.ts","export const b=1;\n");write(root,"lib/c.ts","export const c=1;\n");
+ write(root,"lib/t1.ts","import {a} from \"./a.ts\";\nvoid a;\n");write(root,"lib/t2.ts","import {c} from \"./c.ts\";\nvoid c;\n");
+ expect(landClosureV1(root,["lib/t1.ts"])).toEqual(["lib/a.ts","lib/b.ts","lib/t1.ts"]);
+ const inputs={typecheck:landClosureV1(root,["lib/a.ts"]),"test:lib/t1.ts":landClosureV1(root,["lib/t1.ts"]),"test:lib/t2.ts":landClosureV1(root,["lib/t2.ts"]),rust:["*"]};
+ const changeset={stage:{version:1,id:"s",lane:"L",title:"",bases:{},deletes:[]},entries:[],bytes:new Map()} as never;
+ const snapshot=landSnapshotV1(root,changeset,inputs,[]);
+ expect(landChangedLiveV1(root,snapshot)).toEqual([]);
+ expect([...landRecheckScopeV1(snapshot,[]).stale]).toEqual([]);
+ write(root,"lib/zzz.ts","export const z=1;\n");
+ expect(landChangedLiveV1(root,snapshot),"a file outside every closure is no input").toEqual([]);
+ write(root,"lib/c.ts","export const c=2;\n");
+ const changed=landChangedLiveV1(root,snapshot);
+ expect(changed).toEqual(["lib/c.ts"]);
+ expect([...landRecheckScopeV1(snapshot,changed).stale].sort()).toEqual(["bench","rust","test:lib/t2.ts","tests"]);
+ write(root,"lib/b.ts","export const b=2;\n");
+ expect([...landRecheckScopeV1(snapshot,landChangedLiveV1(root,snapshot)).stale].sort()).toEqual(["bench","dangling-imports","rust","test:lib/t1.ts","test:lib/t2.ts","tests","typecheck"].sort());
+}));
+
+test("the closure follows package names and tsconfig aliases to the files of the checkout, from the overlay and from the live tree, and a changed package file rechecks the importing gates",scratch(async directory=>{
+ const root=join(directory,"live"),overlay=join(directory,"overlay");
+ write(root,"tsconfig.json","{\n // aliases\n \"compilerOptions\":{/* paths */\"paths\":{\"@lib/*\":[\"./lib/pkg/*\"],\"@exact\":[\"./lib/exact.ts\"],},},\n}\n");
+ write(root,"lib/app.ts","import {u} from \"@lib/util\";\nimport {e} from \"@exact\";\nimport {c} from \"@ws/core\";\nimport {x} from \"@ws/core/extra\";\nimport {test} from \"bun:test\";\nimport {readFileSync} from \"node:fs\";\nimport pad from \"left-pad\";\nvoid [u,e,c,x,test,readFileSync,pad];\n");
+ write(root,"lib/pkg/util.ts","export const u=1;\n");write(root,"lib/exact.ts","export const e=1;\n");write(root,"lib/unrelated.ts","export const n=1;\n");
+ write(root,"packages/core/package.json",JSON.stringify({name:"@ws/core",type:"module",exports:{".":"./src/index.ts","./extra":"./src/extra.ts"}}));
+ write(root,"packages/core/src/index.ts","import {d} from \"./deep.ts\";\nexport const c=d;\n");write(root,"packages/core/src/deep.ts","export const d=1;\n");write(root,"packages/core/src/extra.ts","export const x=1;\n");
+ mkdirSync(join(root,"node_modules","@ws"),{recursive:true});symlinkSync(join(root,"packages","core"),join(root,"node_modules","@ws","core"),"junction");
+ write(root,"node_modules/left-pad/package.json",JSON.stringify({name:"left-pad",main:"index.js"}));write(root,"node_modules/left-pad/index.js","module.exports=1;\n");
+ const every=["lib/app.ts","lib/exact.ts","lib/pkg/util.ts","packages/core/src/deep.ts","packages/core/src/extra.ts","packages/core/src/index.ts"];
+ expect(landClosureV1(root,["lib/app.ts"]),"aliases, exact aliases, workspace packages with their exports; no builtin, no registry package").toEqual(every);
+ write(overlay,"lib/app.ts",read(root,"lib/app.ts")+"export const staged=1;\n");
+ symlinkSync(join(root,"node_modules"),join(overlay,"node_modules"),"junction");write(overlay,"tsconfig.json",read(root,"tsconfig.json"));
+ expect(landClosureV1(overlay,["lib/app.ts"],root),"the overlay holds neither the package nor the alias targets: they are read from the live tree").toEqual(every);
+ const changeset={stage:{version:1,id:"s",lane:"L",title:"",bases:{},deletes:[]},entries:[{path:"lib/app.ts",op:"write",base:null,after:null,area:"x"}],bytes:new Map()} as never;
+ const inputs={typecheck:landClosureV1(overlay,["lib/app.ts"],root),"test:lib/other.ts":landClosureV1(root,["lib/unrelated.ts"])};
+ const snapshot=landSnapshotV1(root,changeset,inputs,[]);
+ expect(landChangedLiveV1(root,snapshot)).toEqual([]);
+ write(root,"lib/unrelated.ts","export const n=2;\n");
+ expect([...landRecheckScopeV1(snapshot,landChangedLiveV1(root,snapshot)).stale].sort()).toEqual(["bench","test:lib/other.ts","tests"]);
+ write(root,"packages/core/src/deep.ts","export const d=2;\n");
+ expect(landChangedLiveV1(root,snapshot)).toContain("packages/core/src/deep.ts");
+ expect([...landRecheckScopeV1(snapshot,landChangedLiveV1(root,snapshot)).stale],"a live change in a package imported by name rechecks the type check").toContain("typecheck");
+ expect(landBareResolverV1([root])(join(root,"lib/app.ts"),"left-pad"),"a registry package is no input").toBeUndefined();
+ expect(landBareResolverV1([root])(join(root,"lib/app.ts"),"@lib/missing"),"an alias without a file").toBeUndefined();
+}));
+
+test("between check and apply only the gates whose inputs changed run again: an unrelated live edit rechecks nothing, a changed import rechecks the type check",scratch(async directory=>{
+ for(const [index,[file,expected,line]] of ([["lib/z.ts",1,"earlier verdicts stand"],["lib/b.ts",2,"checking again: bench, dangling-imports, typecheck"]] as const).entries()){
+  const env=mini(join(directory,"case"+index));
+  write(env.root,"lib/a.ts","import {b} from \"./b.ts\";\nexport const a=b;\n");write(env.root,"lib/b.ts","export const b=1;\n");write(env.root,"lib/z.ts","export const z=1;\n");
+  stageEdit(env,{"lib/a.ts":"import {b} from \"./b.ts\";\nexport const a=b+1;\n"});
+  let clock=outOfSlot(),checks=0,waits=0;const notices:string[]=[];
+  const result=await landRunV1(env.root,request(env.stage),{...stub,running:async()=>waits===0?[readOf(["lib/a.ts"])]:[],typecheck:async()=>{checks++;return {passed:true,lines:[]};},cacheDirectory:env.cache,now:()=>clock,sleep:async milliseconds=>{waits++;write(env.root,file,"export const touched="+clock+";\n"+(file==="lib/b.ts"?"export const b=1;\n":""));clock+=milliseconds;},notice:line=>notices.push(line)},env.limits);
+  expect(result.status,result.reason).toBe("landed");expect(checks,file).toBe(expected);expect(notices.some(entry=>entry.includes(line)),notices.join("\n")).toBe(true);
+ }
+}));
+
+test("the fleet port ships the delta by digest, runs the typecheck on one worker and each test file on its own at most the declared number at once, and answers unavailable for every fleet fault and for the mode never",scratch(async directory=>{
+ const env=remoteEnv(directory),calls:{file:string;kind:string;entries:string[];held:string[]}[]=[];let flight=0,peak=0;
+ const offload=(async(input:any)=>{
+  calls.push({file:input.file,kind:input.overlay.value.gate.kind,entries:input.overlay.value.entries.map((row:any)=>row.path+":"+row.op),held:[...input.overlay.bytes.keys()]});
+  flight++;peak=Math.max(peak,flight);await new Promise(done=>setTimeout(done,1));flight--;
+  const tests=input.overlay.value.gate.kind==="tests",fail=input.file.endsWith("red.ts");
+  return {kind:"done",origin:"g1-m0"+(calls.length%3),exitCode:fail?1:0,seconds:1,stderr:"",streamed:false,result:tests?{files:[{file:input.file,status:fail?"failed":"passed",error:"(fail) bad case [1.0ms]"}]}:{kind:"typecheck",exitCode:0,tail:"clean"}};
+ }) as never;
+ const changeset=landChangesetV1(env.stage,env.limits),fleet=landRemoteFleetV1(env.root,{},{offload},env.limits),language="en" as const;
+ const typecheck=await fleet({gate:{kind:"typecheck",paths:["lib/a.ts"]},changeset,language});
+ expect(typecheck).toMatchObject({kind:"verdict",passed:true,lines:["clean"]});
+ expect(calls[0]).toMatchObject({kind:"typecheck",file:"lib/a.ts",entries:["lib/a.ts:write"]});expect(calls[0]!.held).toEqual([landHashV1(new TextEncoder().encode("export const a=2;\n"))]);
+ calls.length=0;peak=0;
+ const files=Array.from({length:10},(_,index)=>`lib/${index===7?"red":"t"+index}.ts`),many=await fleet({gate:{kind:"tests",paths:files},changeset,language});
+ expect(calls).toHaveLength(10);expect(calls.every(call=>call.entries.length===1)).toBe(true);
+ expect(peak).toBeGreaterThan(1);expect(peak).toBeLessThanOrEqual(env.limits.gates.remote.parallel);
+ expect(many).toMatchObject({kind:"verdict",passed:false});
+ expect(many.kind==="verdict"?many.failures!.map(row=>row.file+"="+row.names.join(",")):[]).toEqual(["lib/red.ts=bad case"]);
+ const local=landRemoteFleetV1(env.root,{},{offload:(async()=>({kind:"local",reason:"no-idle-machine",detail:"all busy"})) as never,...patient()},env.limits);
+ expect(await local({gate:{kind:"typecheck",paths:["lib/a.ts"]},changeset,language})).toEqual({kind:"unavailable",reason:"no-idle-machine",detail:"all busy"});
+ expect(await local({gate:{kind:"tests",paths:files},changeset,language})).toMatchObject({kind:"unavailable",reason:"no-idle-machine"});
+ const thrown=landRemoteFleetV1(env.root,{},{offload:(async()=>{throw Error("store down");}) as never},env.limits);
+ expect(await thrown({gate:{kind:"typecheck",paths:["lib/a.ts"]},changeset,language})).toMatchObject({kind:"unavailable",reason:"fault",detail:"store down"});
+ let asked=0;
+ const never=landRemoteFleetV1(env.root,{[env.limits.gates.remote.variable]:"never"},{offload:(async()=>{asked++;return {};}) as never},env.limits);
+ expect(await never({gate:{kind:"typecheck",paths:["lib/a.ts"]},changeset,language})).toMatchObject({kind:"unavailable",reason:"disabled"});expect(asked).toBe(0);
+}));
+
+const batchOf=(directories:readonly string[],options:Partial<ReturnType<typeof landArgumentsV1>>={})=>({directories,template:{options:{...landArgumentsV1(["x"]),lane:"T1",wave:"Wave T",...options},language:"en" as const,environment:{} as NodeJS.ProcessEnv}});
+const sibling=(env:{root:string;limits:LandPolicyV1},directory:string,name:string,edits:Record<string,string|null>)=>{const stage=join(directory,name);stageEdit({root:env.root,limits:env.limits,stage},edits);return stage;};
+
+test("a batch applies the green file-disjoint changesets together, each with its own rollback point and landings entry, and leaves out red, overlapping and surplus ones with the reason",scratch(async directory=>{
+ const env=mini(directory,{cadence:{...policy.cadence,batch:{maximumChangesets:3,maximumRuns:12}}});
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/b/y.ts","export const y=1;\n");write(env.root,"lib/c.ts","export const c=1;\n");write(env.root,"lib/e.ts","export const e=1;\n");
+ const one=sibling(env,directory,"s-one",{"lib/a.ts":"export const a=2;\n"}),two=sibling(env,directory,"s-two",{"lib/b/y.ts":"export const y=2;\n"}),same=sibling(env,directory,"s-same",{"lib/a.ts":"export const a=3;\n"}),red=sibling(env,directory,"s-red",{"lib/c.ts":"import {m} from \"./missing.ts\";\nexport const c=m;\n"}),extra=sibling(env,directory,"s-extra",{"lib/e.ts":"export const e=2;\n"});
+ const notices:string[]=[],result=await landBatchV1(env.root,batchOf([one,two,same,red,extra]),{...stub,cacheDirectory:env.cache,now:inSlot,notice:line=>notices.push(line)},env.limits);
+ expect(result.status,result.reason).toBe("landed");expect(result.landed).toEqual(["s-one","s-two"]);
+ expect(result.left.map(row=>row.id+":"+row.reason)).toEqual(["s-same:overlap","s-red:red","s-extra:limit"]);expect(result.left[1]!.detail).toContain("dangling-imports");
+ expect(result.runs).toEqual([{ids:["s-one","s-two","s-red"],passed:false},{ids:["s-one"],passed:true},{ids:["s-one","s-two"],passed:true}]);
+ expect(validateLandDocumentV1("BatchResult",result)).toEqual([]);expect(validator("BatchResult")(result)).toBe(true);
+ expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");expect(read(env.root,"lib/b/y.ts")).toBe("export const y=2;\n");expect(read(env.root,"lib/c.ts")).toBe("export const c=1;\n");expect(read(env.root,"lib/e.ts")).toBe("export const e=1;\n");
+ const landed=result.results.filter(row=>row.status==="landed");expect(landed.map(row=>row.id)).toEqual(["s-one","s-two"]);expect(new Set(landed.map(row=>row.rollback)).size).toBe(2);
+ for(const row of landed){expect(row.landings).toBe(true);expect(landResultProblemsV1(row)).toEqual([]);expect(existsSync(join(env.cache,"rollback",row.rollback,"rollback.json"))).toBe(true);}
+ const entries=read(env.root,"landings.md");expect(entries.match(/## Wave T T1/gu)?.length).toBe(2);expect(entries).toContain(landed[0]!.rollback);expect(entries).toContain(landed[1]!.rollback);
+ expect(readdirSync(join(env.root,"locks")).filter(name=>name.startsWith("landing.lock."))).toEqual([]);expect(notices.some(line=>line.includes("Admitted"))).toBe(true);
+ const back=await landRunV1(env.root,request(one,{},"rollback",landed[0]!.rollback),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(back.status,back.reason).toBe("rolled-back");expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");expect(read(env.root,"lib/b/y.ts")).toBe("export const y=2;\n");
+}));
+
+test("a batch waits once for the union of its paths, and a failing apply rolls the ones already applied back so nothing of the batch stays",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/b/y.ts","export const y=1;\n");
+ const one=sibling(env,directory,"s-one",{"lib/a.ts":"export const a=2;\n"}),two=sibling(env,directory,"s-two",{"lib/b/y.ts":"export const y=2;\n"});
+ let clock=outOfSlot(),sleeps=0;const notices:string[]=[];
+ const waited=await landBatchV1(env.root,batchOf([one,two]),{...stub,running:async()=>sleeps<1?[readOf(["lib/b/y.ts"])]:[],cacheDirectory:env.cache,now:()=>clock,sleep:async milliseconds=>{sleeps++;clock+=milliseconds;},notice:line=>notices.push(line)},env.limits);
+ expect(waited.status,waited.reason).toBe("landed");expect(sleeps).toBe(1);expect(notices.filter(line=>line.includes("Waiting for pid 7"))).toHaveLength(1);
+ const queued=sibling(env,directory,"s-next",{"lib/a.ts":"export const a=5;\n"});
+ const held=await landBatchV1(env.root,batchOf([queued],{noWait:true}),{...stub,running:async()=>[readOf(["lib/a.ts"])],cacheDirectory:env.cache,now:outOfSlot},env.limits);
+ expect(held.status).toBe("queued");expect(held.admission).toMatchObject({open:false,waiting:[{id:"pid 7"}]});expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
+ const second=mini(join(directory,"second"));
+ write(second.root,"lib/a.ts","export const a=1;\n");write(second.root,"lib/b/y.ts","export const y=1;\n");
+ const first=sibling(second,join(directory,"second"),"s-one",{"lib/a.ts":"export const a=2;\n"}),next=sibling(second,join(directory,"second"),"s-two",{"lib/b/y.ts":"export const y=2;\n"});
+ let renames=0;
+ const failed=await landBatchV1(second.root,batchOf([first,next]),{...stub,cacheDirectory:second.cache,now:inSlot,apply:{rename:(from,to)=>{if(to.endsWith("b/y.ts")&&++renames===1)throw Error("disk full");renameSync(from,to);}}},second.limits);
+ expect(failed.status).toBe("failed");expect(failed.landed).toEqual([]);expect(failed.reason).toContain("disk full");expect(failed.reason).toContain("1 landed");
+ expect(read(second.root,"lib/a.ts")).toBe("export const a=1;\n");expect(read(second.root,"lib/b/y.ts")).toBe("export const y=1;\n");
+ expect(read(second.root,"landings.md")).not.toMatch(/## Wave T T1: s-/u);expect(readdirSync(join(second.root,"locks")).filter(name=>name.startsWith("landing.lock."))).toEqual([]);
+}));
+
+test("the command lands a batch of stage folders, prints each result and the totals, and refuses a batch without folders",scratch(async directory=>{
+ const env=mini(directory),notices:string[]=[],lines:string[]=[];
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/b/y.ts","export const y=1;\n");
+ const one=sibling(env,directory,"s-one",{"lib/a.ts":"export const a=2;\n"}),two=sibling(env,directory,"s-two",{"lib/b/y.ts":"export const y=2;\n"});
+ const base={directory:env.root,policy:env.limits,notice:(line:string)=>notices.push(line),run:{...stub,cacheDirectory:env.cache,now:inSlot}};
+ expect(await runLandCliV1(env.root,["batch",one,two,"--lane","T1","--wave","Wave T"],{},line=>lines.push(line),base)).toBe(0);
+ expect(lines.join("\n")).toContain("Batch: 2 of 2 changeset(s) landed together; left out: -");
+ expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");expect(read(env.root,"lib/b/y.ts")).toBe("export const y=2;\n");
+ expect(await runLandCliV1(env.root,["batch"],{},()=>{},base)).toBe(2);
+}));
+
+
+const needs=(stage:string,after:readonly string[])=>{const file=join(stage,"stage.json");writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),after}));};
+const danglingImport="import {m} from \"./missing.ts\";\nexport const m2=m;\n";
+
+test("a batch judges each stage on the overlay of the stages before it: a stage that imports a file of an earlier stage lands with it in one gate run, a stage that needs a left-out stage is left out with it, and a stage that names a stage listed after it is refused",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a=1;\n");
+ const one=sibling(env,directory,"s-one",{"lib/n.ts":"export const n=1;\n"}),two=sibling(env,directory,"s-two",{"lib/a.ts":"import {n} from \"./n.ts\";\nexport const a=n;\n"});
+ needs(two,["s-one"]);
+ const alone=await landRunV1(env.root,request(two,{},"check"),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(alone.status,"judged alone it dangles").toBe("failed");expect(alone.gates.find(row=>row.id==="dangling-imports")!.status).toBe("failed");
+ const landed=await landBatchV1(env.root,batchOf([one,two]),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(landed.status,landed.reason).toBe("landed");expect(landed.landed).toEqual(["s-one","s-two"]);expect(landed.left).toEqual([]);
+ expect(landed.runs).toEqual([{ids:["s-one","s-two"],passed:true}]);
+ expect(read(env.root,"lib/a.ts")).toContain("import {n}");expect(read(env.root,"lib/n.ts")).toBe("export const n=1;\n");
+ expect(validator("BatchResult")(landed),JSON.stringify(validator("BatchResult").errors?.[0])).toBe(true);
+ const second=join(directory,"b"),other=mini(second);
+ write(other.root,"lib/d.ts","export const d=1;\n");
+ const bad=sibling(other,second,"s-bad",{"lib/bad.ts":danglingImport}),need=sibling(other,second,"s-need",{"lib/need.ts":"import {m2} from \"./bad.ts\";\nexport const k=m2;\n"}),fine=sibling(other,second,"s-fine",{"lib/d.ts":"export const d=2;\n"});
+ needs(need,["s-bad"]);
+ const result=await landBatchV1(other.root,batchOf([bad,need,fine]),{...stub,cacheDirectory:other.cache,now:inSlot},other.limits);
+ expect(result.status,result.reason).toBe("landed");expect(result.landed).toEqual(["s-fine"]);
+ expect(result.left.map(row=>row.id+":"+row.reason)).toEqual(["s-bad:red","s-need:dependency"]);expect(result.left[1]!.detail).toContain("s-bad");
+ expect(result.runs.map(row=>row.ids.join("+")+"="+row.passed)).toEqual(["s-bad+s-need+s-fine=false","s-bad=false","s-fine=true"]);
+ expect(existsSync(join(other.root,"lib/bad.ts"))).toBe(false);expect(read(other.root,"lib/d.ts")).toBe("export const d=2;\n");
+ const third=join(directory,"c"),ordered=mini(third);
+ write(ordered.root,"lib/e.ts","export const e=1;\n");
+ const early=sibling(ordered,third,"s-early",{"lib/e.ts":"export const e=2;\n"}),late=sibling(ordered,third,"s-late",{"lib/f.ts":"export const f=1;\n"});
+ needs(early,["s-late"]);
+ const refused=await landBatchV1(ordered.root,batchOf([early,late]),{...stub,cacheDirectory:ordered.cache,now:inSlot},ordered.limits);
+ expect(refused.landed).toEqual(["s-late"]);expect(refused.left).toMatchObject([{id:"s-early",reason:"order"}]);expect(refused.left[0]!.detail).toContain("s-late");
+}));
+
+test("a batch leaves out a stage with an invalid or missing stage.json with a typed reason in English and German, and lands the rest",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/b.ts","export const b=1;\n");
+ const fine=sibling(env,directory,"s-fine",{"lib/a.ts":"export const a=2;\n"}),broken=sibling(env,directory,"s-broken",{"lib/b.ts":"export const b=2;\n"}),bare=join(directory,"s-bare");
+ const file=join(broken,"stage.json");writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),title:"t".repeat(300)}));mkdirSync(bare);
+ const english=await landBatchV1(env.root,batchOf([broken,fine,bare]),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(english.status,english.reason).toBe("landed");expect(english.landed).toEqual(["s-fine"]);
+ expect(english.left.map(row=>row.id+":"+row.reason)).toEqual(["s-broken:invalid","s-bare:invalid"]);
+ expect(english.left[0]!.detail).toContain("is invalid");expect(english.left[1]!.detail).toContain("No staged changeset");
+ expect(english.results.map(row=>row.status)).toEqual(["refused","landed","refused"]);
+ expect(validator("BatchResult")(english),JSON.stringify(validator("BatchResult").errors?.[0])).toBe(true);
+ expect(read(env.root,"lib/b.ts")).toBe("export const b=1;\n");
+ const lines:string[]=[];
+ write(env.root,"lib/c.ts","export const c=1;\n");
+ const next=sibling(env,directory,"s-next",{"lib/c.ts":"export const c=2;\n"});
+ const base={directory:env.root,policy:env.limits,notice:()=>{},run:{...stub,cacheDirectory:env.cache,now:inSlot}};
+ expect(await runLandCliV1(env.root,["batch",broken,next,"--lang=de","--lane","T1","--wave","Wave T"],{},line=>lines.push(line),base)).toBe(0);
+ expect(lines.join("\n")).toContain("s-broken: seine stage.json ist ungültig (Der vorbereitete Änderungssatz");expect(lines.join("\n")).toContain("1 von 2");
+}));
+
+test("a batch rebases stale bases like a single landing when asked, and leaves a stale stage out otherwise",scratch(async directory=>{
+ if(spawnSync("git",["--version"]).status!==0)return;
+ const env=mini(directory),original=Array.from({length:12},(_,index)=>"line "+index).join("\n")+"\n";
+ write(env.root,"lib/a.txt",original);write(env.root,"lib/z.txt","z\n");
+ const mine=sibling(env,directory,"s-mine",{"lib/a.txt":original.replace("line 1\n","line 1 mine\n")}),other=sibling(env,directory,"s-other",{"lib/z.txt":"z2\n"});
+ write(env.root,"lib/a.txt",original.replace("line 10\n","line 10 theirs\n"));
+ const stale=await landBatchV1(env.root,batchOf([mine,other]),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(stale.landed).toEqual(["s-other"]);expect(stale.left).toMatchObject([{id:"s-mine",reason:"stale"}]);expect(stale.left[0]!.detail).toContain("lib/a.txt");
+ const notices:string[]=[],merged=await landBatchV1(env.root,batchOf([mine],{rebase:true}),{...stub,cacheDirectory:env.cache,now:inSlot,notice:line=>notices.push(line)},env.limits);
+ expect(merged.status,merged.reason).toBe("landed");expect(merged.landed).toEqual(["s-mine"]);
+ expect(read(env.root,"lib/a.txt")).toContain("line 1 mine");expect(read(env.root,"lib/a.txt")).toContain("line 10 theirs");expect(notices.some(line=>line.includes("lib/a.txt"))).toBe(true);
+}));
+
+const mulberry=(seed:number)=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
+
+test("the batch plan equals the independent one-by-one oracle on 400 seeded cases and needs about log2 of the stages in gate runs per left-out stage",async()=>{
+ const random=mulberry(204),cases=Array.from({length:400},()=>{
+  const count=1+Math.floor(random()*14),keys=Array.from({length:count},(_,index)=>"k"+index),pick=():string=>keys[Math.floor(random()*count)]!;
+  const stages=keys.map((key,index)=>({key,after:keys.slice(0,index).filter(()=>random()<0.18)})),poison=Array.from({length:Math.floor(random()*3)},pick),bound=Array.from({length:Math.floor(random()*2)},pick),pairs=Array.from({length:Math.floor(random()*3)},()=>[pick(),pick()]);
+  return {stages,poison,pairs,bound};
+ });
+ const judgeOf=(row:typeof cases[number])=>async(keys:readonly string[]):Promise<LandPlanVerdictV1>=>{const held=new Set(keys);return [...held].some(key=>row.poison.includes(key))||row.pairs.some(pair=>pair.every(key=>held.has(key)))?{passed:false,reason:"red"}:[...held].some(key=>row.bound.includes(key))?{passed:false,reason:"bound-tests"}:{passed:true};};
+ const actual=await Promise.all(cases.map(row=>landBatchPlanV1(row.stages as LandPlanStageV1[],judgeOf(row),1000)));
+ const python=spawnSync("python3",["--version"],{encoding:"utf8"});
+ if(python.status===0){
+  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️batch-plan.py")],{input:JSON.stringify({cases}),encoding:"utf8",maxBuffer:64*1024*1024});
+  expect(run.status,run.stderr).toBe(0);
+  const expected=JSON.parse(run.stdout) as {kept:string[];left:Record<string,"red"|"bound-tests"|"dependency"|"budget">}[];
+  actual.forEach((plan,index)=>{
+   expect(plan.kept,"case "+index).toEqual(expected[index]!.kept);
+   expect(Object.fromEntries(plan.left.map(row=>[row.key,row.reason])),"case "+index).toEqual(expected[index]!.left);
+   for(const row of plan.left.filter(item=>item.reason==="dependency"))expect(cases[index]!.stages.find(stage=>stage.key===row.key)!.after.includes(row.needs!)&&plan.left.some(other=>other.key===row.needs),"case "+index+" names a left-out stage it needs").toBe(true);
+  });
+ }
+ actual.forEach((plan,index)=>{const count=cases[index]!.stages.length,culprits=plan.left.filter(row=>row.reason==="red"||row.reason==="bound-tests").length;expect(plan.runs,"case "+index).toBeLessThanOrEqual((culprits+1)*(1+Math.ceil(Math.log2(Math.max(2,count)))));});
+ const keys=Array.from({length:16},(_,index)=>"k"+index),single=await landBatchPlanV1(keys.map(key=>({key,after:[]})),async held=>held.includes("k11")?{passed:false,reason:"red"}:{passed:true},1000);
+ expect(single.kept).toEqual(keys.filter(key=>key!=="k11"));expect(single.runs,"one cause of sixteen stages").toBeLessThanOrEqual(6);
+});
+
+test("the batch plan spends at most the declared gate runs: a spent budget keeps the longest prefix known green and leaves the rest out, a run is never repeated, and cancelling stops the search",async()=>{
+ const keys=Array.from({length:8},(_,index)=>"k"+index),stages=keys.map(key=>({key,after:[]})),asked:string[]=[],poison=new Set(["k2","k6"]);
+ const judge=async(held:readonly string[]):Promise<LandPlanVerdictV1>=>{asked.push(held.join(","));return held.some(key=>poison.has(key))?{passed:false,reason:"red"}:{passed:true};};
+ const plan=await landBatchPlanV1(stages,judge,3);
+ expect(plan.runs).toBe(3);expect(plan.kept).toEqual(["k0","k1"]);expect(plan.left.map(row=>row.key+":"+row.reason)).toEqual(["k2:budget","k3:budget","k4:budget","k5:budget","k6:budget","k7:budget"]);
+ asked.length=0;
+ const full=await landBatchPlanV1(stages,judge,100);
+ expect(new Set(asked).size,"no run is repeated").toBe(asked.length);expect(full.kept).toEqual(["k0","k1","k3","k4","k5","k7"]);
+ let calls=0;
+ await expect(landBatchPlanV1(stages,judge,100,()=>{if(++calls>1)throw Error("cancelled");})).rejects.toThrow("cancelled");
+});
+
+test("a gate waits a bounded declared time for an idle worker, names what it waits for, ends at once when cancelled, and takes the checkout it runs in as the workspace root",scratch(async directory=>{
+ const env=remoteEnv(directory),changeset=landChangesetV1(env.stage,env.limits),rule=env.limits.gates.remote,asked={root:[] as (string|undefined)[]};
+ const answer=(busy:()=>boolean,reason="no-idle-machine")=>(async(input:any)=>{asked.root.push(input.environment.SEMIO_WORKSPACE_ROOT);return busy()?{kind:"local",reason,detail:"No other machine has headroom"}:{kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{kind:"typecheck",exitCode:0,tail:"clean"}};}) as never;
+ const gate={kind:"typecheck" as const,paths:["lib/a.ts"]};
+ let busy=3,clock=1000;const sleeps:number[]=[],notices:string[]=[];
+ const fleet=landRemoteFleetV1(env.root,{},{offload:answer(()=>busy-->0),now:()=>clock,sleep:async milliseconds=>{sleeps.push(milliseconds);clock+=milliseconds;}},env.limits);
+ expect(await fleet({gate,changeset,language:"en",notice:line=>notices.push(line)})).toMatchObject({kind:"verdict",worker:"g1-m09",passed:true});
+ expect(sleeps).toEqual([1,2,3].map(()=>rule.pollSeconds*1000));expect(notices).toHaveLength(3);
+ expect(notices[0]).toBe(`typecheck: waiting for an idle fleet worker (0 of at most ${rule.waitSeconds} s; no-idle-machine: No other machine has headroom); Ctrl-C cancels`);
+ expect(notices[2]).toContain(`(${2*rule.pollSeconds} of at most`);
+ expect(asked.root.every(value=>value===env.root),"no variable: the checkout the command runs in").toBe(true);
+ const german:string[]=[];busy=1;
+ await fleet({gate,changeset,language:"de",notice:line=>german.push(line)});
+ expect(german[0]).toContain("warte auf einen freien Flottenrechner");
+ asked.root.length=0;
+ await landRemoteFleetV1(env.root,{SEMIO_WORKSPACE_ROOT:"/declared"},{offload:answer(()=>false)},env.limits)({gate,changeset,language:"en"});
+ expect(asked.root).toEqual(["/declared"]);
+ clock=0;sleeps.length=0;notices.length=0;
+ const always=landRemoteFleetV1(env.root,{},{offload:answer(()=>true,"queue-timeout"),now:()=>clock,sleep:async milliseconds=>{sleeps.push(milliseconds);clock+=milliseconds;}},env.limits);
+ expect(await always({gate,changeset,language:"en",notice:line=>notices.push(line)})).toMatchObject({kind:"unavailable",reason:"queue-timeout"});
+ expect(sleeps.reduce((sum,value)=>sum+value,0),"bounded by the declared wait").toBeLessThanOrEqual(rule.waitSeconds*1000);
+ expect(sleeps.reduce((sum,value)=>sum+value,0)).toBeGreaterThan((rule.waitSeconds-rule.pollSeconds)*1000-1);expect(notices).toHaveLength(sleeps.length);
+ sleeps.length=0;
+ const other=landRemoteFleetV1(env.root,{},{offload:answer(()=>true,"no-endpoint"),now:()=>clock,sleep:async milliseconds=>{sleeps.push(milliseconds);}},env.limits);
+ expect(await other({gate,changeset,language:"en"})).toMatchObject({kind:"unavailable",reason:"no-endpoint"});expect(sleeps,"only a busy fleet is waited for").toEqual([]);
+ const controller=new AbortController();let given:AbortSignal|undefined;
+ const cancelled=landRemoteFleetV1(env.root,{},{offload:answer(()=>true),now:()=>0,sleep:async(_milliseconds,signal)=>{given=signal;controller.abort();throw Error("aborted");}},env.limits);
+ expect(await cancelled({gate,changeset,language:"en",signal:controller.signal})).toMatchObject({kind:"unavailable",reason:"cancelled"});expect(given).toBe(controller.signal);
+}));
+
+const document=(files:readonly Record<string,unknown>[])=>JSON.stringify({version:1,status:"passed",files},null,2).split("\n");
+
+test("a test file with unmet declared needs is not verified: neither passed nor failed, named with what is missing",()=>{
+ const rows=landTestRowsV1({files:[{file:"a.ts",status:"passed"},{file:"n.ts",status:"skipped",error:"rust, memory-headroom",unverified:[{kind:"tool",id:"rust"}]},{file:"f.ts",status:"failed",error:"x",tail:"(fail) t one [3ms]\n(fail) t two"},{file:"b.ts",status:"failed",tail:"must be a real directory, not a symbolic link"}]},policy);
+ expect(rows.notVerified).toEqual([{file:"n.ts",missing:"rust, memory-headroom"}]);
+ expect(rows.failures.map(row=>[row.file,row.names,row.bound])).toEqual([["f.ts",["t one","t two"],false],["b.ts",[],true]]);
+ expect(rows.lines.length).toBe(2);expect(rows.lines.join("\n")).not.toContain("n.ts");
+});
+
+test("the test run of the gates runs every file once, stops a file that waits for a capacity grant past the declared bound with the wait named, never stops a file that runs long, and keeps not-verified files apart",scratch(async directory=>{
+ const calls:string[]=[],run=(async(_root:string,args:readonly string[],_environment:NodeJS.ProcessEnv,write:(line:string)=>void)=>{
+  const file=args.at(-1)!;calls.push(file);
+  if(file==="stuck.ts"){process.stderr.write("[capacity] waiting 12s for cargo-orchestration: memory pressure is raised\n");return new Promise<number>(()=>{});}
+  if(file==="slow.ts"){process.stderr.write("[capacity] waiting 0s for cargo-orchestration\n[capacity] admitted cargo-orchestration: 1 job(s)\n");await new Promise(accept=>setTimeout(accept,120));}
+  for(const line of document([file==="n.ts"?{file,status:"skipped",error:"memory-headroom",unverified:[{kind:"condition",id:"memory-headroom"}]}:{file,status:"passed"}]))write(line);
+  return 0;
+ }) as unknown as NonNullable<Parameters<typeof landTestFilesV1>[1]>["run"];
+ const outcome=await landTestFilesV1({overlay:directory,files:["ok.ts","n.ts","slow.ts","stuck.ts","later.ts"]},{run,grantWaitMs:30});
+ expect(calls).toEqual(["ok.ts","n.ts","slow.ts","stuck.ts","later.ts"]);
+ expect(outcome.passed).toBe(false);expect(outcome.failures).toEqual([]);
+ expect(outcome.notVerified).toEqual([{file:"n.ts",missing:"memory-headroom"}]);
+ expect(outcome.expired?.map(row=>row.file)).toEqual(["stuck.ts"]);expect(outcome.expired![0]!.holder).toContain("waiting 12s for cargo-orchestration");
+ const only=await landTestFilesV1({overlay:directory,files:["n.ts"]},{run,grantWaitMs:30});
+ expect(only.passed).toBe(true);expect(only.notVerified?.length).toBe(1);
+}));
+
+test("not verified files are shown in the gate lines, kept in the result record and written to the landings entry in both languages",scratch(async directory=>{
+ for(const language of ["en","de"] as const){
+  const env=mini(join(directory,language));
+  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
+  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
+  const result=await landRunV1(env.root,{...request(env.stage,{outage:true}),language},{...stub,tests:async()=>({passed:true,lines:[],notVerified:[{file:"lib/🧪️tests/🟦️.ts",missing:"memory-headroom"}]}),cacheDirectory:env.cache,now:inSlot},env.limits);
+  expect(result.status,result.reason).toBe("landed");
+  const gate=result.gates.find(row=>row.id==="tests")!;
+  expect(gate.status).toBe("passed");expect(gate.notVerified).toEqual(["lib/🧪️tests/🟦️.ts"]);expect(gate.detail.join("\n")).toContain("memory-headroom");
+  expect(landResultProblemsV1(result)).toEqual([]);
+  expect(read(env.root,"landings.md")).toContain(language==="en"?"tests passed (not verified: lib/🧪️tests/🟦️.ts)":"tests passed (nicht verifiziert: lib/🧪️tests/🟦️.ts)");
+ }
+}));
+
+const busy=(code:string)=>Object.assign(Error(code),{code});
+
+test("removing an overlay retries a refusal the policy lists, reports the last refusal instead of throwing, and agrees with the Python model",async()=>{
+ const cases=[
+  {id:"gone at once",attempts:4,codes:["EBUSY"],script:["ok"]},
+  {id:"late child leaves",attempts:4,codes:["EBUSY","ENOTEMPTY"],script:["EBUSY","ENOTEMPTY","ok"]},
+  {id:"never leaves",attempts:3,codes:["EBUSY"],script:["EBUSY"]},
+  {id:"unlisted code",attempts:5,codes:["EBUSY"],script:["EINVAL"]},
+  {id:"listed then unlisted",attempts:5,codes:["EBUSY","EPERM"],script:["EPERM","EINVAL"]},
+  {id:"single attempt",attempts:1,codes:["EBUSY"],script:["EBUSY"]},
+  {id:"leaves on the last attempt",attempts:3,codes:["EBUSY"],script:["EBUSY","EBUSY","ok"]},
+  {id:"leaves one attempt too late",attempts:3,codes:["EBUSY"],script:["EBUSY","EBUSY","EBUSY","ok"]}
+ ];
+ const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️overlay-removal.py")],{input:JSON.stringify({cases}),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const model=JSON.parse(run.stdout) as {result:string|null;calls:number;sleeps:number}[];
+ expect(model.length).toBe(cases.length);
+ for(const [index,row] of cases.entries()){
+  let calls=0;const pauses:number[]=[];
+  const limits={...policy,overlay:{...policy.overlay,removal:{...policy.overlay.removal,attempts:row.attempts,retryCodes:row.codes}}} as LandPolicyV1;
+  const outcome=await landRemoveOverlayV1("overlay",{remove:()=>{const step=row.script[Math.min(calls++,row.script.length-1)]!;if(step!=="ok")throw busy(step);},sleep:async milliseconds=>{pauses.push(milliseconds);}},limits);
+  expect({result:outcome??null,calls,sleeps:pauses.length},row.id).toEqual(model[index]!);
+  expect(pauses.every(milliseconds=>milliseconds===policy.overlay.removal.retryMilliseconds),row.id).toBe(true);
+ }
+});
+
+test("a late child that holds the overlay busy never turns a known verdict into a crash: the run reports the leftover in both languages and returns its verdict",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a:number=1;\n");
+ stageEdit(env,{"lib/a.ts":"export const a:number=2;\n"});
+ const notices:string[]=[];let refusals=0,child=true;
+ const held=(path:string)=>{if(!child||!existsSync(path)){rmSync(path,{recursive:true,force:true});return;}refusals++;throw busy("EBUSY");};
+ const ports:LandFlowPortsV1={...stub,cacheDirectory:env.cache,now:inSlot,notice:line=>notices.push(line),remove:held,sleep:async()=>{}};
+ const red=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...ports,typecheck:async()=>({passed:false,lines:["lib/a.ts: boom"]})},env.limits);
+ expect(red.status).toBe("failed");
+ expect(refusals).toBe(env.limits.overlay.removal.attempts);
+ expect(notices.filter(line=>line.includes("EBUSY")&&line.includes("overlay")).length).toBe(1);
+ child=false;
+ const green=await landRunV1(env.root,request(env.stage,{outage:true},"check"),ports,env.limits);
+ expect(green.status,JSON.stringify(green.gates)).toBe("checked");
+ for(const language of CATALOG_LANGUAGES_V1)expect(textV1(texts as never,"overlay.left",language,{directory:"d",code:"EBUSY"})).toContain("EBUSY");
+ expect(readdirSync(join(env.cache,"overlay")).filter(name=>name.endsWith(".lock"))).toEqual([]);
+}));
+
+test("an overlay that stays busy before a run refuses that run by name instead of crashing it",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a:number=1;\n");
+ stageEdit(env,{"lib/a.ts":"export const a:number=2;\n"});
+ const overlay=join(directory,"overlay");mkdirSync(overlay,{recursive:true});
+ const changeset=landChangesetV1(env.stage,env.limits);
+ const error=await landBuildOverlayV1(env.root,overlay,changeset,{remove:()=>{throw busy("EBUSY");},sleep:async()=>{}},env.limits).then(()=>undefined,failure=>failure as Error&{key?:string;code?:string;values?:Record<string,unknown>});
+ expect(error?.key).toBe("land.overlay.stuck");expect(error?.code).toBe("refused");expect(error?.values).toEqual({directory:overlay,code:"EBUSY"});
 }));

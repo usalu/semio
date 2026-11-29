@@ -29,18 +29,18 @@ fn original_page_transfer_keeps_exact_backing_ledger_and_independent_json_under_
  }
 }
 
-/// 🤝️ LAW: a shared operation ledger is released exactly once, by its last holder under that holder's own receipt; a holder that is not last releases nothing and names the handoff, so the caller that was charged for the ledger can reconcile its close against the holder that frees it.
+/// 🤝️ LAW: a shared operation ledger is released exactly once, by its last holder under that holder's own receipt; a holder that is not last releases nothing and its typed receipt is `HandedOff` with the bytes the last holder owes, the last holder's is `Released` with exactly those bytes.
 #[test]
 fn a_shared_operation_ledger_hands_its_release_to_the_last_holder_and_names_the_handoff(){
  let mut bank=PayloadCase::new(OperationId(7603),Generation(4));let mut builder=bank.initialize(JobPayloadStream::Preview);
  let payload=bank.finish(&mut builder);let(ledger,mut bank)=bank.into_ledger();
  let mut first=Some(bank.alias(&ledger));let mut last=Some(ledger);
- let handoff=payload_pages_and_ledger::shared_ledger_handoff_bytes;
- let before=handoff();let(_,heap)=observe(||bank.close_ledger(&mut first));
+ let mut receipt=LedgerCloseReceipt::Absent;
+ let(_,heap)=observe(||bank.close_ledger_receipted(&mut first,&mut receipt));
  assert_eq!(heap.released_bytes,0,"a holder that is not last releases nothing");
- let owed=handoff()-before;assert!(owed>0,"the handoff names the release the last holder owes");
- let before=handoff();let(_,heap)=observe(||bank.close_ledger(&mut last));
- assert_eq!(heap.released_bytes,owed,"the last holder releases the ledger under its own receipt");
- assert_eq!(handoff(),before,"the last holder hands nothing off");
+ let LedgerCloseReceipt::HandedOff{bytes:owed}=receipt else{panic!("a non-last holder hands off, got {receipt:?}")};assert!(owed>0);
+ let(_,heap)=observe(||bank.close_ledger_receipted(&mut last,&mut receipt));
+ assert_eq!(receipt,LedgerCloseReceipt::Released{bytes:owed},"the last holder releases exactly what the first handed off");
+ assert_eq!(heap.released_bytes,owed,"and frees exactly those bytes");
  drop(payload);
 }

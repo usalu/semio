@@ -69,4 +69,5 @@ fn a_hidden_storey_is_an_unpressed_toggle() {
 #[test]
 fn the_chrome_is_localised() {
     assert_eq!(measures_of(&config::BimViewerWorldWindowConfig::default(), Locale::De)[1]["label"], "Geschosse");
+    assert_eq!(measures_of(&config::BimViewerWorldWindowConfig::default(), Locale::De)[0]["label"], "Projektion");
 }

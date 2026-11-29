@@ -35,6 +35,7 @@ pub fn inverse<Op: From<RotateSelection> + From<MoveObject> + From<ReplaceAttrac
         let Some(attraction) = base.attractions.iter().find(|attraction| attraction.id == entry.id) else { continue };
         steps.push(replace_attraction_geometry(ReplaceAttractionGeometry { id: attraction.id.clone(), new_gap: attraction.gap, new_shift: attraction.shift, new_rise: attraction.rise, new_rotation: attraction.rotation, new_turn: attraction.turn, new_tilt: attraction.tilt, new_x: attraction.x, new_y: attraction.y }));
     }
+    steps.reverse();
     Ok(steps)
 }
 //#endregion 🔖️Inverse

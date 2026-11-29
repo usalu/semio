@@ -120,49 +120,69 @@ const flowSession = async (browser: Browser, step: string, file: string, acts: A
 const flow = async (browser: Browser, step: string, file: string, acts: Act[], oracleMode: string, invalid: Act[], title: string) => {
   for (const mode of ["all", "undo", "redo"] as const) await flowSession(browser, step, file, acts, oracleMode, invalid, title, mode);
 };
-async function objpane(browser: Browser) {
-  const pane = await session(browser, "en-US", "objpane");
+async function objpane(browser: Browser, language: "en" | "de" = "en") {
+  const german = language === "de";
+  const title = german ? "de Object pane" : "Object pane";
+  const pane = await session(browser, german ? "de-DE" : "en-US", `objpane-${language}`);
+  const width = german ? "Breite" : "Width";
+  const height = german ? "Höhe" : "Height";
+  const annotation = german ? "Anmerkung" : "Annotation";
   try {
-    await pane.open(fix("ann-doc.pdf"));
+    const opened = await pane.open(fix("ann-doc.pdf"));
+    if (!opened.notice.includes("file-opened")) throw new Error(opened.notice);
     await wait(pane, 2500);
     const before = await annRows(pane);
+    const changedRows = async (previous: number) => {
+      const deadline = Date.now() + 12_000;
+      let current = await annRows(pane);
+      while (current === previous && Date.now() < deadline) {
+        await wait(pane, 150);
+        current = await annRows(pane);
+      }
+      return current;
+    };
     const results: Record<string, number> = {};
     let count = before;
-    for (const label of ["Add note", "Add highlight", "Add underline", "Add strike-out", "Add squiggly underline", "Add freehand stroke"]) {
+    for (const label of german ? ["Notiz hinzufügen", "Hervorhebung hinzufügen", "Unterstreichung hinzufügen", "Durchstreichung hinzufügen", "Wellenlinie hinzufügen", "Freihandlinie hinzufügen"] : ["Add note", "Add highlight", "Add underline", "Add strike-out", "Add squiggly underline", "Add freehand stroke"]) {
       const button = pane.page.getByRole("button", { name: label, exact: true }).first();
       const present = await button.count();
       if (present > 0) await button.click();
-      await wait(pane, 1500);
-      const now = await annRows(pane);
+      const now = present ? await changedRows(count) : count;
       results[label] = present === 0 ? -1 : now - count;
       count = now;
     }
-    const link = pane.page.getByRole("textbox", { name: /^Add link/ }).first();
+    const link = pane.page.getByRole("textbox", { name: german ? /^Link hinzufügen/ : /^Add link/ }).first();
     await link.fill("https://example.test/pane");
     await link.press("Enter");
-    await wait(pane, 1500);
-    results["Add link"] = (await annRows(pane)) - count;
-    verdicts.push({ step: "Object pane: Add note, highlight, underline, strike-out, squiggly, freehand stroke and Add link each add one annotation", pass: Object.values(results).every(delta => delta === 1), evidence: { results } });
-    const row = pane.page.getByRole("button", { name: /^Annotation: Note body/ }).first();
+    results["Add link"] = (await changedRows(count)) - count;
+    verdicts.push({ step: `${title}: Add note, highlight, underline, strike-out, squiggly, freehand stroke and Add link each add one annotation`, pass: Object.values(results).every(delta => delta === 1), evidence: { results } });
+    const row = pane.page.getByRole("button", { name: new RegExp(`^${annotation}: Note body`) }).first();
     await row.click();
-    await wait(pane, 2500);
+    const selectedText = pane.page.locator('[id*="pdf.object"] input[aria-label="Text"]').first();
+    await selectedText.waitFor({ state: "visible", timeout: 12_000 }).catch(() => undefined);
     const labels = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="pdf.object"] input')].map(e => e.getAttribute("aria-label") ?? ""));
-    const heading = (await pane.text()).includes("Select an object on the page.");
-    verdicts.push({ step: "Object pane: selecting an annotation shows its fields", pass: !heading && ["Text", "X", "Y", "Width", "Height"].every(name => labels.some(label => label === name)), evidence: { stillEmptyPrompt: heading, labels } });
+    const heading = (await pane.text()).includes(german ? "Wählen Sie ein Objekt auf der Seite." : "Select an object on the page.");
+    verdicts.push({ step: `${title}: selecting an annotation shows its fields`, pass: !heading && ["Text", "X", "Y", width, height].every(name => labels.some(label => label === name)), evidence: { stillEmptyPrompt: heading, labels } });
     const field = async (name: string, value: string) => { const input = pane.page.locator(`[id*="pdf.object"] input[aria-label="${name}"]`).first(); await input.fill(value); await input.press("Enter"); await wait(pane, 1500); };
     if (!heading) {
       await field("Text", "Pane note");
-      await field("X", "120"); await field("Y", "620"); await field("Width", "24"); await field("Height", "24");
-      const colorNames = labels.filter(label => /^(Red|Green|Blue|Fill|Stroke|Color)/.test(label));
-      verdicts.push({ step: "Object pane: Text, X/Y/Width/Height commit; the Text layer row shows the new text", pass: (await pane.text()).includes("Annotation: Pane note"), evidence: { colorNames } });
-      const borderLabel = labels.find(label => /border/i.test(label));
+      await field("X", "120"); await field("Y", "620"); await field(width, "24"); await field(height, "24");
+      const colorNames = labels.filter(label => /^(Red|Green|Blue|Rot|Grün|Blau)$/.test(label));
+      verdicts.push({ step: `${title}: Text, X/Y/Width/Height commit; the Text layer row shows the new text`, pass: (await pane.text()).includes(`${annotation}: Pane note`), evidence: { colorNames } });
+      const borderLabel = labels.find(label => /border|rahmenbreite/i.test(label));
       if (borderLabel) await field(borderLabel, "3");
-      for (const name of colorNames.slice(0, 3)) await field(name, name.startsWith("Red") ? "1" : "0");
+      for (const name of colorNames.slice(0, 3)) await field(name, /^(Red|Rot)$/.test(name) ? "1" : "0");
     }
-    const saved = await pane.save("objpane.pdf");
+    const saved = await pane.save(`objpane-${language}.pdf`);
     const checked = oracle("pane", saved.path, heading ? "buttons" : "present");
-    verdicts.push({ step: "Object pane: saved file shows the authored annotations and the committed fields", pass: checked.ok, evidence: { oracle: checked.output } });
-    verdicts.push({ step: "Object pane (en): no console errors", pass: pane.faults.length === 0, evidence: { faults: pane.faults.slice(0, 6) } });
+    verdicts.push({ step: `${title}: saved file shows the authored annotations and the committed fields`, pass: checked.ok, evidence: { oracle: checked.output } });
+    const reopened = await pane.open(saved.path);
+    const note = pane.page.getByRole("button", { name: new RegExp(`^${annotation}: Pane note`) }).first();
+    await note.waitFor({ state: "visible" });
+    const resaved = await pane.save(`objpane-${language}-reopened.pdf`);
+    const reopenedCheck = oracle("pane", resaved.path, "present");
+    verdicts.push({ step: `${title}: reopened annotation and resaved geometry pass both readers`, pass: reopened.notice.includes("file-opened") && reopenedCheck.ok, evidence: { notice: reopened.notice, oracle: reopenedCheck.output } });
+    verdicts.push({ step: `${title} (${language}): no console errors`, pass: pane.faults.length === 0, evidence: { faults: pane.faults.slice(0, 6) } });
   } finally { await pane.context.close(); }
 }
 const optional = async (browser: Browser) => {
@@ -268,7 +288,7 @@ const batches: [string, string, Act[], string, Act[], string][] = [
   ["fontref", "res-font-reference.pdf", [["set-font-reference", { object: "helv", text: "truetype", extra: "pdf:s.stdio.font.truetype:sha256:aceb7945f25f1fd3fa18aedc1ad4bcd34c3fcf3ed04dd6acf2bcb6da5d419845" }]], "font-reference", [], "font program reference"],
   ["mesh", "res-mesh.pdf", meshActs, "mesh", meshInvalid, "mesh reference"],
 ];
-const handlers: Record<string, (browser: Browser) => Promise<void>> = { create, "create-de": browser => create(browser, "de"), de, objpane, optional };
+const handlers: Record<string, (browser: Browser) => Promise<void>> = { create, "create-de": browser => create(browser, "de"), de, objpane, "objpane-de": browser => objpane(browser, "de"), optional };
 for (const [name, file, acts, oracleMode, invalid, label] of batches) {
   for (const language of ["en", "de"]) {
     const step = language === "en" ? name : `${name}-de`;

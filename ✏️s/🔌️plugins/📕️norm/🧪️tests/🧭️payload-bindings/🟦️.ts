@@ -1,7 +1,7 @@
 /** 🎒️ Every native editor binding emits the complete key vocabulary of its canonical payload schema. */
 import { expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
 import fixture from "./🧫️cases/🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -10,7 +10,12 @@ const root = join(import.meta.dir, "../../🗿️artifacts");
 function files(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
-    return entry.isDirectory() ? ["🧪️tests", "📦️packages", "node_modules", "target"].includes(entry.name) ? [] : files(path) : path.endsWith(".rs") && path.includes("🧭️edit-rules") || entry.name === "🔣️.json" && path.includes("/🧬️mutations/") ? [path] : [];
+    if (entry.isDirectory()) {
+      return ["🧪️tests", "📦️packages", "node_modules", "target"].includes(entry.name) ? [] : files(path);
+    }
+    const editRule = entry.name.endsWith(".rs") && directory.includes("🧭️edit-rules");
+    const mutation = entry.name === "🔣️.json" && path.includes(`${sep}🧬️mutations${sep}`);
+    return editRule || mutation ? [path] : [];
   });
 }
 const sourceFiles = files(root);

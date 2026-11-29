@@ -1,12 +1,33 @@
 /** 🔎️ The interaction repl engagement and search tests. */
+import { localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import type { InteractionReplEngagementInputs } from "../../../🧾️repl-model/🟦️.tsx";
+import type { CadReplEngagementText } from "../../../🗣️labels/🟦️.ts";
 import type { ReplTestKit } from "../🧰️repl-test-kit/🟦️.tsx";
 
 /** 🧭 Registers the interaction repl engagement and search builder tests. */
 export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
   const { WINDOW_SEARCH_USER, buildInteractionReplEngagement, buildInteractionReplSearch, describe, expect, it, uiDataLabel } = kit;
   describe("buildInteractionReplEngagement / buildInteractionReplSearch", () => {
+    const english: CadReplEngagementText = {
+      resolve: (label) => label.native.en,
+      interactionInput: "Interaction input",
+      step: (state) => `Step: ${state}`,
+      selected: (count) => `${count} selected`,
+      responseOk: "OK",
+      responseError: "Error",
+      responseErrors: (count) => `Error (${count})`,
+    };
+    const german: CadReplEngagementText = {
+      resolve: (label) => label.native.de,
+      interactionInput: "Interaktionseingabe",
+      step: (state) => `Schritt: ${state}`,
+      selected: (count) => `${count} ausgewählt`,
+      responseOk: "OK",
+      responseError: "Fehler",
+      responseErrors: (count) => `Fehler (${count})`,
+    };
     const baseInputs: InteractionReplEngagementInputs = {
+      text: english,
       showEngagement: true,
       boundInteractionSession: true,
       interactionId: "primitive.box",
@@ -15,8 +36,8 @@ export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
       lastResponseErrorCount: 0,
       selectionCount: 0,
       cmdLine: "",
-      transitions: [{ eventKind: "confirm", key: "c", label: "Confirm" }],
-      interactions: [{ id: "primitive.box", key: "b", label: "Box" }],
+      transitions: [{ eventKind: "confirm", key: "c", label: localizedLabel("Confirm", "Bestätigen") }],
+      interactions: [{ id: "primitive.box", key: "b", label: localizedLabel("Box", "Quader") }],
       onTransition: () => {},
       onStartInteraction: () => {},
       onInputChange: () => {},
@@ -41,6 +62,13 @@ export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
       expect(spec?.status?.map((row) => row.content)).toEqual(["Step: First Corner", "2 selected", "OK"]);
       spec?.options?.[0]?.onPress?.();
       expect(transitionRuns).toEqual(["c"]);
+    });
+
+    it("words the status row and the transitions in the viewer's language", () => {
+      const spec = buildInteractionReplEngagement({ ...baseInputs, text: german, selectionCount: 2, lastResponseOk: false, lastResponseErrorCount: 1 });
+      expect(spec?.options?.[0]?.label).toBe("CBestätigen");
+      expect(spec?.status?.map((row) => row.content)).toEqual(["Schritt: First Corner", "2 ausgewählt", "Fehler (1)"]);
+      expect(buildInteractionReplSearch({ ...baseInputs, text: german, boundInteractionSession: false, interactionId: "" })?.possibles?.map((row) => row.label)).toEqual(["Quader"]);
     });
 
     it("lists active session action input and possibles", () => {

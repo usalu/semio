@@ -1,5 +1,7 @@
 //! 🗃️ The closed runtime app fleet of the generation3d editor surface: one crate per app so the app machinery of the composition is never instantiated in a single compilation unit.
 
+#![recursion_limit = "256"]
+
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::plugin_app_close_prelude::*;
 

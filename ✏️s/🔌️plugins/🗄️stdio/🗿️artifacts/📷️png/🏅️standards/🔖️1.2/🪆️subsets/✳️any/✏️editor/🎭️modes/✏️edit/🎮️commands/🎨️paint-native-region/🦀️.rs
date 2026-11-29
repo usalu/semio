@@ -7,7 +7,7 @@ use crate::schema::mutations::{PaintNativeSamplesMutation, PngMutation};
 use crate::schema::snapshot::PngSnapshot;
 use semio_framework_job::InteractiveJobCloseStep;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedWorkCapacity};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, ArgSchema, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
+use semio_plugin::{ActionArgDef, ActionKind, CommandDefinition, ArgSchema, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
 use semio_ui_locale::LocalizedLabel;
 
 pub const INDEXED_ACTION_ID: &str = "paint-index-region";
@@ -92,18 +92,18 @@ fn sample_arg(id: &'static str, en: &'static str, de: &'static str, default: u32
     integer_arg(id, en, de, 0.0, u16::MAX as f64, default)
 }
 
-fn action(id: &'static str, en: &'static str, de: &'static str, samples: Vec<ActionArgDef>) -> ActionDefinition {
+fn command(id: &'static str, en: &'static str, de: &'static str, samples: Vec<ActionArgDef>) -> CommandDefinition {
     let mut args = region_args(); args.extend(samples);
-    ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args)
+    CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args)
 }
 
-pub fn actions() -> Vec<ActionDefinition> {
+pub fn commands() -> Vec<CommandDefinition> {
     vec![
-        action(INDEXED_ACTION_ID, "Paint Palette Index Region", "Palettenindexbereich malen", vec![sample_arg("index", "Palette index", "Palettenindex", 0)]),
-        action(GRAYSCALE_ACTION_ID, "Paint Grayscale Region", "Graustufenbereich malen", vec![sample_arg("gray", "Gray sample", "Grauwert", 0)]),
-        action(GRAYSCALE_ALPHA_ACTION_ID, "Paint Grayscale Alpha Region", "Graustufen-Alpha-Bereich malen", vec![sample_arg("gray", "Gray sample", "Grauwert", 0), sample_arg("alpha", "Alpha sample", "Alphawert", u8::MAX.into())]),
-        action(RGB_ACTION_ID, "Paint Native RGB Region", "Nativen RGB-Bereich malen", vec![sample_arg("red", "Red sample", "Rotwert", 0), sample_arg("green", "Green sample", "Grünwert", 0), sample_arg("blue", "Blue sample", "Blauwert", 0)]),
-        action(RGBA_ACTION_ID, "Paint Native RGBA Region", "Nativen RGBA-Bereich malen", vec![sample_arg("red", "Red sample", "Rotwert", 0), sample_arg("green", "Green sample", "Grünwert", 0), sample_arg("blue", "Blue sample", "Blauwert", 0), sample_arg("alpha", "Alpha sample", "Alphawert", u8::MAX.into())]),
+        command(INDEXED_ACTION_ID, "Paint Palette Index Region", "Palettenindexbereich malen", vec![sample_arg("index", "Palette index", "Palettenindex", 0)]),
+        command(GRAYSCALE_ACTION_ID, "Paint Grayscale Region", "Graustufenbereich malen", vec![sample_arg("gray", "Gray sample", "Grauwert", 0)]),
+        command(GRAYSCALE_ALPHA_ACTION_ID, "Paint Grayscale Alpha Region", "Graustufen-Alpha-Bereich malen", vec![sample_arg("gray", "Gray sample", "Grauwert", 0), sample_arg("alpha", "Alpha sample", "Alphawert", u8::MAX.into())]),
+        command(RGB_ACTION_ID, "Paint Native RGB Region", "Nativen RGB-Bereich malen", vec![sample_arg("red", "Red sample", "Rotwert", 0), sample_arg("green", "Green sample", "Grünwert", 0), sample_arg("blue", "Blue sample", "Blauwert", 0)]),
+        command(RGBA_ACTION_ID, "Paint Native RGBA Region", "Nativen RGBA-Bereich malen", vec![sample_arg("red", "Red sample", "Rotwert", 0), sample_arg("green", "Green sample", "Grünwert", 0), sample_arg("blue", "Blue sample", "Blauwert", 0), sample_arg("alpha", "Alpha sample", "Alphawert", u8::MAX.into())]),
     ]
 }
 

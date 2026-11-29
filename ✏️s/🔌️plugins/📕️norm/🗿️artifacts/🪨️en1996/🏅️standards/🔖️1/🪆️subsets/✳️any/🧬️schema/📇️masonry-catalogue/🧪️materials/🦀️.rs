@@ -57,18 +57,18 @@ fn m03(c: &Case) -> R {
     let raw = base + 0.4 * sigma.max(0.0);
     let cap = f_vlt_mpa(c.annex, c.group(), fb / 1e6, sigma / 1e6) * 1e6;
     let fvk = raw.min(cap);
-    let mut basis = vec!["m03.fvk0"];
+    let mut basis = vec!["ndp.en1996.m03.fvk0"];
     if c.de() {
-        basis.extend(["m03.fvlt-de", "fvlt.de-k", match c.group() {
-            UnitGroup::Group1 => "fvlt.de-share.g1",
-            UnitGroup::Group2 => "fvlt.de-share.g2",
-            UnitGroup::Group3 | UnitGroup::Group4 => "fvlt.de-share.g34",
+        basis.extend(["ndp.en1996.m03.fvlt-de", "ndp.en1996.fvlt.de-k", match c.group() {
+            UnitGroup::Group1 => "ndp.en1996.fvlt.de-share.g1",
+            UnitGroup::Group2 => "ndp.en1996.fvlt.de-share.g2",
+            UnitGroup::Group3 | UnitGroup::Group4 => "ndp.en1996.fvlt.de-share.g34",
         }]);
     } else {
-        basis.extend(["m03.fvk-cap-en", "fvlt.f-b-factor"]);
+        basis.extend(["ndp.en1996.m03.fvk-cap-en", "ndp.en1996.fvlt.f-b-factor"]);
     }
     if unfilled {
-        basis.push("m03.head-joint");
+        basis.push("ndp.en1996.m03.head-joint");
     }
     Ok(vec![
         Outcome::info(QuantityKind::Stress, "fvk0", "initial shear strength f_vk0", "Haftscherfestigkeit f_vk0", fvk0, format!("f_vk0={} for {mortar_class:?}", pa(fvk0))).basis(&basis),

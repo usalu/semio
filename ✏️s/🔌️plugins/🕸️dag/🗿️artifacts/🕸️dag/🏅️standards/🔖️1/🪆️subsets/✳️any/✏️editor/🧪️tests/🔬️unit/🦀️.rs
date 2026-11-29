@@ -240,8 +240,12 @@ async fn the_manifest_stitches_every_taxonomy_node() {
 async fn every_declared_action_is_registered() {
     let definition = create_dag_app();
     let dispatchable: Vec<String> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window).into_iter().map(|action| action.id.clone())).collect();
-    for command in ["addNode", "removeNode", "deleteSelection", "nodeGraphEdit", "connectMediaPorts", "disconnect", "moveMediaNode", "renameDagNode", "patchDagNodes", "nodeGraphViewport", "graphPointerDown"] {
-        assert!(dispatchable.iter().any(|id| id == command), "registry declares {command}; dispatchable: {dispatchable:?}");
+    for action in ["nodeGraphEdit", "moveMediaNode", "nodeGraphViewport", "graphPointerDown"] {
+        assert!(dispatchable.iter().any(|id| id == action), "registry declares {action}; dispatchable: {dispatchable:?}");
+    }
+    for command in ["addNode", "removeNode", "deleteSelection", "connectMediaPorts", "disconnect", "renameDagNode", "patchDagNodes", "setActiveExample"] {
+        assert!(definition.commands.iter().any(|declared| declared.id == command), "registry declares command {command}");
+        assert!(!dispatchable.iter().any(|id| id == command), "{command} is a whole-artifact command, not a window action");
     }
 }
 
@@ -423,6 +427,9 @@ fn every_retained_tool_id_is_migrated_contracted_and_served_by_one_factory() {
         for action in window.actions.iter().filter(|action| DAG_RETAINED_TOOL_IDS.contains(&action.id.as_str())) {
             assert_eq!(action.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "{} is retained but not Migrated", action.id);
         }
+    }
+    for command in definition.commands.iter().filter(|command| DAG_RETAINED_TOOL_IDS.contains(&command.id.as_str())) {
+        assert_eq!(command.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated, "{} is retained but not Migrated", command.id);
     }
 }
 

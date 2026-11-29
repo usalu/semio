@@ -93,6 +93,16 @@ class FramePurity(unittest.TestCase):
         self.assertEqual(strip(forward), strip(backward))
 
 
+class CaptureMotion(unittest.TestCase):
+    def test_every_layered_overview_of_the_capture_app_pans_without_motion(self):
+        """🧲 A frame is a still of its packet: a pointer follow that eases the camera in real paint time makes mid-transition frames depend on how often the browser painted before the capture, so every overview of the capture app sets `reducedMotion="always"` and its `camera` is painted at once. @see 🧱️elements/🥞️LayeredOverview/🟦️.tsx"""
+        source = (Path(__file__).resolve().parents[2] / "🌐️browser" / "🟦️.tsx").read_text(encoding="utf-8")
+        overviews = [part.split("/>", 1)[0] for part in source.split("<LayeredOverview")[1:]]
+        self.assertTrue(overviews)
+        for overview in overviews:
+            self.assertIn('reducedMotion="always"', overview)
+
+
 @unittest.skipUnless(os.environ.get("SEMIO_TEST_BROWSER"), "real browser pixel check: set SEMIO_TEST_BROWSER=1 (heavy; queue it)")
 class BrowserFramePurity(unittest.TestCase):
     def test_frame_rendered_alone_equals_the_same_frame_inside_forward_reverse_and_shuffled_batches(self):
@@ -107,15 +117,16 @@ class BrowserFramePurity(unittest.TestCase):
             render.frame_batch(requests, SETTINGS)
             return {t: (work / f"{tag}-{t}.png").read_bytes() for t in order}
 
-        forward = pixels(samples, "fwd")
-        backward = pixels(list(reversed(samples)), "rev")
-        shuffled = pixels([samples[i] for i in (3, 0, 5, 2, 4, 1)], "shuf")
-        for t in samples:
-            alone = pixels([t], f"one{t}")[t]
-            with self.subTest(t=t):
-                self.assertEqual(alone, forward[t])
-                self.assertEqual(alone, backward[t])
-                self.assertEqual(alone, shuffled[t])
+        with importlib.import_module(PACKAGE + ".🖼️posters.🧪️tests.🧰️synthetic.🐍️").captured():
+            forward = pixels(samples, "fwd")
+            backward = pixels(list(reversed(samples)), "rev")
+            shuffled = pixels([samples[i] for i in (3, 0, 5, 2, 4, 1)], "shuf")
+            for t in samples:
+                alone = pixels([t], f"one{t}")[t]
+                with self.subTest(t=t):
+                    self.assertEqual(alone, forward[t])
+                    self.assertEqual(alone, backward[t])
+                    self.assertEqual(alone, shuffled[t])
 
 
 if __name__ == "__main__":

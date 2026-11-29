@@ -94,3 +94,22 @@ test("a real worker killed after its first completed owners leaves the ledger an
   expect(probed).toBeLessThan(6);
  }finally{box.done();}
 });
+
+test("an aborted read flushes the owners recorded since the last flush, and 64 recorded owners flush without waiting for the interval",async()=>{
+ const box=sandbox(),time=clock(),controller=new AbortController();
+ try{
+  const first=await openOwnerVouchV1({feed:feedOf([]),root:box.root,file:box.file,key:"k",insensitive:false,now:time.now,signal:controller.signal});
+  first.record(digest("a"));first.record(digest("b"));
+  expect(existsSync(box.file)).toBe(false);
+  controller.abort(new Error("cut"));
+  const second=await openOwnerVouchV1({feed:feedOf([]),root:box.root,file:box.file,key:"k",insensitive:false});
+  expect(second.counts().vouched).toBe(2);
+  rmSync(box.file);
+  const many=await openOwnerVouchV1({feed:feedOf([]),root:box.root,file:box.file,key:"k",insensitive:false,now:time.now});
+  for(let at=0;at<63;at++)many.record(digest("o"+at));
+  expect(existsSync(box.file)).toBe(false);
+  many.record(digest("o63"));
+  expect(existsSync(box.file)).toBe(true);
+  expect((await openOwnerVouchV1({feed:feedOf([]),root:box.root,file:box.file,key:"k",insensitive:false})).counts().vouched).toBe(64);
+ }finally{box.done();}
+});

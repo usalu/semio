@@ -6,14 +6,16 @@
  * @see ../📐️geometry/🟦️.ts — positions and drags
  * @see ../../📍️placed/🟦️.tsx — the figure
  */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { formatNumber } from "@teaching/staffage";
 import type { Asset, PlanarViewpoint } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🟦️.ts";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
 import type { Placement, Playground } from "../../💾️persistence/🟦️.ts";
+import { figureAir, type AirView, type FigureAir } from "../../🌊️flow/🌬️air/🟦️.ts";
 import { PlacedFigure } from "../../📍️placed/🟦️.tsx";
 import type { Row } from "../../🔎️search/🟦️.ts";
+import { PlacedFlow } from "../🌊️flow/🟦️.tsx";
 import { linePosition } from "../🧱️compose/🟦️.ts";
 import { PAD_PX, dragPosition, extentM, hitBox } from "../📐️geometry/🟦️.ts";
 
@@ -30,7 +32,7 @@ export function planTurn(yawDeg: number, mirrored: boolean): string {
   return `rotate(${-yawDeg}deg)${mirrored ? " scaleY(-1)" : ""}`;
 }
 
-function Placed(props: { readonly placement: Placement; readonly row: Row | undefined; readonly xM: number; readonly zM: number; readonly selected: boolean; readonly reaction: Reaction | null; readonly playful: boolean; readonly pg: Playground; readonly viewpoint: PlanarViewpoint; readonly sizes: StageSizes; readonly clock: StaffageClock; readonly timelineS: number; readonly onTimeline: boolean; readonly interactive: boolean; readonly onSelect: () => void; readonly onKey: (event: ReactKeyboardEvent) => void; readonly onDown: (event: ReactPointerEvent) => void; readonly onMove: (event: ReactPointerEvent) => void; readonly onUp: (event: ReactPointerEvent) => void; readonly onCancel: (event: ReactPointerEvent) => void }): ReactElement {
+function Placed(props: { readonly placement: Placement; readonly row: Row | undefined; readonly xM: number; readonly zM: number; readonly selected: boolean; readonly reaction: Reaction | null; readonly playful: boolean; readonly pg: Playground; readonly viewpoint: PlanarViewpoint; readonly sizes: StageSizes; readonly clock: StaffageClock; readonly timelineS: number; readonly onTimeline: boolean; readonly interactive: boolean; readonly flowAir: FigureAir | null; readonly flowTheme: "light" | "dark"; readonly onSelect: () => void; readonly onKey: (event: ReactKeyboardEvent) => void; readonly onDown: (event: ReactPointerEvent) => void; readonly onMove: (event: ReactPointerEvent) => void; readonly onUp: (event: ReactPointerEvent) => void; readonly onCancel: (event: ReactPointerEvent) => void }): ReactElement {
   const { placement, row, xM, zM, selected, reaction, playful, pg, viewpoint, sizes, interactive } = props;
   const { language, t } = useArchive();
   const hop = useRef<HTMLDivElement>(null);
@@ -49,9 +51,10 @@ function Placed(props: { readonly placement: Placement; readonly row: Row | unde
   }, [reaction, placement.id, playful]);
   return (
     <>
-      <div ref={hop} className="pointer-events-none absolute inset-0" style={{ transformOrigin: `${xPx}px ${groundPx}px`, zIndex: order }} data-near={order}>
-        {asset === undefined ? null : <div className="pointer-events-none absolute inset-0" data-plan-turn={viewpoint === "plan" ? "" : undefined} data-yaw-deg={viewpoint === "plan" ? placement.yawDeg : undefined} data-flipped={viewpoint === "plan" ? placement.mirrored : undefined} style={viewpoint === "plan" ? { transformOrigin: `${xPx}px ${groundPx}px`, transform: planTurn(placement.yawDeg, placement.mirrored) } : undefined}><PlacedFigure asset={asset} selection={placement.pick} clock={props.clock} offsetS={placement.offsetS} {...(props.onTimeline ? { track: { input: placement, timelineS: props.timelineS } } : {})} view={pg.view} viewpoint={viewpoint} scale={pg.scale} language={language} pxPerMm={sizes.pxPerMm} xPx={xPx} groundPx={groundPx} mirrored={placement.mirrored} label={title} /></div>}
-        <span ref={pat} aria-hidden="true" className="absolute h-1.5 w-12 -translate-x-1/2 rounded-[50%] bg-current opacity-0" style={{ left: xPx, top: groundPx - 3 }} />
+      {asset === undefined || props.flowAir === null ? null : <PlacedFlow asset={asset} placement={placement} pg={pg} viewpoint={viewpoint} clock={props.clock} timelineS={props.timelineS} pxPerMm={sizes.pxPerMm} xPx={xPx} groundPx={groundPx} air={props.flowAir} theme={props.flowTheme} language={language} />}
+      <div ref={hop} className="pointer-events-none absolute" style={{ left: xPx, top: groundPx, zIndex: order }} data-near={order}>
+        {asset === undefined ? null : <div className="pointer-events-none absolute left-0 top-0" data-plan-turn={viewpoint === "plan" ? "" : undefined} data-yaw-deg={viewpoint === "plan" ? placement.yawDeg : undefined} data-flipped={viewpoint === "plan" ? placement.mirrored : undefined} style={viewpoint === "plan" ? { transform: planTurn(placement.yawDeg, placement.mirrored) } : undefined}><PlacedFigure asset={asset} selection={placement.pick} clock={props.clock} offsetS={placement.offsetS} {...(props.onTimeline ? { track: { input: placement, timelineS: props.timelineS } } : {})} view={pg.view} viewpoint={viewpoint} scale={pg.scale} language={language} pxPerMm={sizes.pxPerMm} xPx={0} groundPx={0} mirrored={placement.mirrored} label={title} /></div>}
+        <span ref={pat} aria-hidden="true" className="absolute -top-[3px] left-0 h-1.5 w-12 -translate-x-1/2 rounded-[50%] bg-current opacity-0" />
       </div>
       {interactive ? (
         <button
@@ -87,12 +90,20 @@ export function PlanarStage(props: {
   readonly playful: boolean;
   readonly clock: StaffageClock;
   readonly timelineS: number;
+  /** 🌬️ The air of the thermal view: each placement solves and draws its flow under it; `null` shows none (not the thermal view, or a page that is only a preview). */
+  readonly air: AirView | null;
+  readonly flowTheme: "light" | "dark";
   readonly onSelect: (id: string) => void;
   readonly onKey: (placement: Placement) => (event: ReactKeyboardEvent) => void;
   readonly onDrop: (placement: Placement, position: { readonly xM?: number; readonly zM?: number }) => void;
 }): ReactElement {
   const { pg, viewpoint, byId, sizes, interactive, selected, reaction, playful } = props;
   const { t, language } = useArchive();
+  const airKey = JSON.stringify(props.air);
+  const flowAirs = useMemo(() => new Map(pg.placements.flatMap((placement) => {
+    const asset = byId.get(placement.asset)?.asset;
+    return asset === undefined || props.air === null ? [] : [[placement.id, figureAir(asset, props.air)] as const];
+  })), [pg.placements, byId, airKey]);
   const [drag, setDrag] = useState<{ readonly id: string; readonly xM?: number; readonly zM?: number } | null>(null);
   const gesture = useRef<{ readonly id: string; readonly pointerId: number; readonly startX: number; readonly startY: number; readonly xM: number; readonly zM: number; moved: boolean } | null>(null);
   const { acrossM, downM } = extentM(viewpoint, pg);
@@ -142,12 +153,12 @@ export function PlanarStage(props: {
       <div aria-hidden="true" className="absolute font-mono text-[0.65rem] opacity-80" style={{ left: PAD_PX, top: viewpoint === "plan" ? PAD_PX + downM * sizes.metrePx + 2 : sizes.groundPx + 2 }}>
         {Array.from({ length: Math.floor(acrossM) + 1 }, (_, metre) => (
           <span key={metre} className="absolute -translate-x-1/2 border-l border-current pl-px" style={{ left: metre * sizes.metrePx, height: metre % 5 === 0 ? 10 : 5 }}>
-            {metre % 5 === 0 ? <span className="relative left-1 top-2.5 whitespace-nowrap">{formatNumber(viewpoint === "front" ? metre - acrossM / 2 : metre, 0, language)} m</span> : null}
+            {metre % 5 === 0 ? <span className="absolute left-0 top-2.5 -translate-x-1/2 whitespace-nowrap">{formatNumber(viewpoint === "front" ? metre - acrossM / 2 : metre, 0, language)} m</span> : null}
           </span>
         ))}
       </div>
       {pg.placements.map((placement) => (
-        <Placed key={placement.id} placement={placement} row={byId.get(placement.asset)} xM={drag?.id === placement.id && drag.xM !== undefined ? drag.xM : placement.xM} zM={drag?.id === placement.id && drag.zM !== undefined ? drag.zM : placement.zM} selected={selected === placement.id} reaction={reaction} playful={playful} pg={pg} viewpoint={viewpoint} sizes={sizes} clock={props.clock} timelineS={props.timelineS} onTimeline={interactive} interactive={interactive} onSelect={() => props.onSelect(placement.id)} onKey={props.onKey(placement)} onDown={down(placement)} onMove={move} onUp={up} onCancel={cancel} />
+        <Placed key={placement.id} placement={placement} row={byId.get(placement.asset)} xM={drag?.id === placement.id && drag.xM !== undefined ? drag.xM : placement.xM} zM={drag?.id === placement.id && drag.zM !== undefined ? drag.zM : placement.zM} selected={selected === placement.id} reaction={reaction} playful={playful} pg={pg} viewpoint={viewpoint} sizes={sizes} clock={props.clock} timelineS={props.timelineS} flowAir={flowAirs.get(placement.id) ?? null} flowTheme={props.flowTheme} onTimeline={interactive} interactive={interactive} onSelect={() => props.onSelect(placement.id)} onKey={props.onKey(placement)} onDown={down(placement)} onMove={move} onUp={up} onCancel={cancel} />
       ))}
     </div>
   );

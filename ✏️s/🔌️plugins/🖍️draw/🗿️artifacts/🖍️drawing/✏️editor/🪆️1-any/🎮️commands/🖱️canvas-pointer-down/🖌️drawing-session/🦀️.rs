@@ -14,6 +14,8 @@ pub struct DrawingInteractionSnapshot {
 /// 🧪️ `app_commands!` dispatch context — the canvas tool, the preview tick counter, the current selections, the Canvas
 /// window's state, the committed base of this dispatch and the retained hit-test and trace jobs.
 pub struct DrawingSession {
+    /// 🗣️ The label set of the locale the command was dispatched under, naming the layers it creates.
+    pub labels: &'static semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels,
     pub identity_cancel:Option<semio_framework_job::CancelToken>,
     pub identity_checkpoints:u64,
     /// 🛠️ The canvas tool driving pointer gestures (ephemeral tool state, never history).
@@ -224,6 +226,7 @@ impl DrawingSession {
     /// 🚀️ A session at rest for `active_utility_id`, its canvas tool minting from `authoring_seed`.
     pub fn new(active_utility_id: &str, authoring_seed: &str) -> Self {
         Self {
+            labels: &semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN,
             tool: DrawingTool::start(active_utility_id, authoring_seed),
             identity_cancel:None,identity_checkpoints:0,
             preview_seq: 0,

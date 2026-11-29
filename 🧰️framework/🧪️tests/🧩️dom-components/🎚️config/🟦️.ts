@@ -17,7 +17,7 @@ export default defineConfig({
     name: "@semio-tech/framework-dom",
     environment: "jsdom",
     env: { SEMIO_TEST_ARTIFACT_DIR: repoTestArtifactEnvironment(repoRoot, "framework-dom").SEMIO_TEST_ARTIFACT_DIR! },
-    include: ["../../🔨️modules/🖱️ui/**/🧪️tests/🧩️component/🟦️.ts", "../../🔨️modules/🖱️ui/**/🧪️tests/🧩️component/**/🟦️.tsx"],
+    include: ["../../🔨️modules/🖱️ui/**/🧪️tests/🧩️component/🟦️.ts", "../../🔨️modules/🖱️ui/**/🧪️tests/🧩️component/*.tsx", "../../🔨️modules/🖱️ui/**/🧪️tests/🧩️component/*-tests/🟦️.tsx"],
     setupFiles: [resolve(root, "../../🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts")],
     passWithNoTests: false,
   },

@@ -104,10 +104,61 @@ pub(super) fn plane_cone(plane: &Frame3, cone: &Frame3, half_angle: f64, tol: f6
     }
     let angle_n_axis = cos_theta.clamp(-1.0, 1.0).acos();
     let gamma = std::f64::consts::FRAC_PI_2 - angle_n_axis;
+    if (cone.origin - plane.origin).dot(n).abs() <= tol {
+        return Ok(plane_cone_through_apex(plane, cone, half_angle, axis, n, tol));
+    }
     if gamma <= half_angle + tol {
         return Ok(general_marching(&Surface::Plane { frame: *plane }, &cone_surf, tol));
     }
     plane_cone_ellipse(plane, cone, half_angle, axis, n, tol)
+}
+
+/// 🏄 A plane through the apex of a cone and steeper than its generatrices cuts it in two straight generatrices: in the plane's principal axes `e1` (the cone axis projected into the plane) and `e2`, a direction `cos φ·e1 + sin φ·e2` lies on the cone when `A + C·tan φ + B·tan² φ = 0`; each root is one ruling, oriented along the nappe the surface carries and anchored one unit down it, because the apex has no azimuth for the p-curve fit to read.
+// 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+fn plane_cone_through_apex(plane: &Frame3, cone: &Frame3, half_angle: f64, axis: Vec3, n: Vec3, tol: f64) -> Vec<IntCurve> {
+    let cone_surf = Surface::Cone { frame: *cone, half_angle };
+    let plane_surf = Surface::Plane { frame: *plane };
+    let Some(e1) = (axis - n * axis.dot(n)).normalized() else { return general_marching(&plane_surf, &cone_surf, tol) };
+    let e2 = n.cross(e1);
+    let k2 = half_angle.tan().powi(2);
+    let quad = |v: Vec3| {
+        let local = cone.to_local_vector(v);
+        local.x * local.x + local.y * local.y - k2 * local.z * local.z
+    };
+    let cross = |u: Vec3, v: Vec3| {
+        let (lu, lv) = (cone.to_local_vector(u), cone.to_local_vector(v));
+        2.0 * (lu.x * lv.x + lu.y * lv.y - k2 * lu.z * lv.z)
+    };
+    let (a, b, c) = (quad(e1), quad(e2), cross(e1, e2));
+    let mut angles: Vec<f64> = Vec::new();
+    if b.abs() <= 1e-12 {
+        angles.push(std::f64::consts::FRAC_PI_2);
+        if c.abs() > 1e-12 {
+            angles.push((-a / c).atan());
+        }
+    } else {
+        let discriminant = c * c - 4.0 * a * b;
+        if discriminant < 0.0 {
+            return Vec::new();
+        }
+        let root = discriminant.sqrt();
+        angles.extend([(-c + root) / (2.0 * b), (-c - root) / (2.0 * b)].map(f64::atan));
+        angles.dedup_by(|x, y| (*x - *y).abs() < 1e-12);
+    }
+    angles
+        .into_iter()
+        .filter_map(|phi| {
+            let direction = e1 * phi.cos() + e2 * phi.sin();
+            let oriented = if direction.dot(axis) < 0.0 { direction * -1.0 } else { direction };
+            let mut ruling = finish_intcurve(Curve3::Line { origin: cone.origin + oriented, dir: oriented }, &plane_surf, &cone_surf, tol);
+            ruling.domain.min = -1.0;
+            let local = cone.to_local_vector(oriented);
+            let azimuth = local.y.atan2(local.x).rem_euclid(std::f64::consts::TAU);
+            ruling.pcurve_b = Curve2::Line { origin: Pnt2::new(azimuth, local.z), dir: Vec2::new(0.0, local.z) };
+            ruling.kind = IntCurveKind::Exact;
+            Some(ruling)
+        })
+        .collect()
 }
 
 /// 🏄 The bounded oblique cone section: substituting the plane's own principal axes (`e1` = axis

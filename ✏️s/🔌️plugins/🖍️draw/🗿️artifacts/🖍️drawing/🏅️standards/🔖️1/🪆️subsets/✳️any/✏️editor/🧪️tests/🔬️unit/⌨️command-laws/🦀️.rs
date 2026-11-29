@@ -60,8 +60,9 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast {}),
         DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}),
         DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast {}),
-        DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,index:None}),
+        DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,insert_index:None}),
         DrawingCommand::ImportSvg(import_svg::ImportSvg {payload:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>".into(),name:Some("Drawing.svg".into())}),
+        DrawingCommand::DropOnLayerTree(drop_on_layer_tree::DropOnLayerTree { layer_id: "layer-1".into(), kind: "".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() }),
     ]
 }
 
@@ -81,6 +82,49 @@ fn drawing_action_bridge_round_trips_every_command() {
             .unwrap_or_else(|fault| panic!("cannot decode {action}: {fault:?}"));
         assert_eq!(decoded, expected);
     }
+}
+
+/// 🧲️ The layer tree's ONE drop verb `dropOnLayerTree` decodes both halves of its union (a catalogue `kind` or a `layerId`, each with the other empty), while `moveLayer` stays strict and requires `layerId`.
+#[test]
+fn the_layer_tree_drop_verb_decodes_its_union_and_move_layer_stays_strict() {
+    use semio_framework_value::DslValue;
+    let text = |value: &str| DslValue::String(value.into());
+    let kind_drop = DslValue::object([("kind".to_string(), text("shape:ellipse")), ("targetId".to_string(), text("layer-1")), ("dropPosition".to_string(), text("before"))]);
+    let decoded = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("dropOnLayerTree", Some(&kind_drop)).expect("catalogue drop decodes");
+    assert_eq!(decoded, DrawingCommand::DropOnLayerTree(drop_on_layer_tree::DropOnLayerTree { layer_id: "".into(), kind: "shape:ellipse".into(), target_id: "layer-1".into(), drop_position: "before".into() }));
+    let move_drop = DslValue::object([("layerId".to_string(), text("layer-2")), ("targetId".to_string(), text("layer-1")), ("dropPosition".to_string(), text("after"))]);
+    let decoded = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("dropOnLayerTree", Some(&move_drop)).expect("row drop decodes");
+    assert_eq!(decoded, DrawingCommand::DropOnLayerTree(drop_on_layer_tree::DropOnLayerTree { layer_id: "layer-2".into(), kind: "".into(), target_id: "layer-1".into(), drop_position: "after".into() }));
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("moveLayer", Some(&kind_drop)).is_err(), "moveLayer requires layerId");
+}
+
+/// 🧭️ A drop that names both or neither of `layerId` and `kind` is refused by the handler as a typed fault.
+#[test]
+fn the_layer_tree_drop_handler_requires_exactly_one_of_layer_id_and_kind() {
+    let document = semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot::default();
+    let both = drop_on_layer_tree::DropOnLayerTree { layer_id: "a".into(), kind: "path".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() };
+    let neither = drop_on_layer_tree::DropOnLayerTree { layer_id: "".into(), kind: "".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() };
+    for payload in [both, neither] {
+        let history = semio_plugin::HistoryView::empty();
+        let view = ArtifactView::new(&document, &history);
+        let config = semio_plugin::ConfigView { snapshot: &NoConfig {}, window: None };
+        let mut session = semio_s_artifact_draw_drawing_editor_tool::DrawingSession::default();
+        let fault = drop_on_layer_tree::handle(&payload, &view, &config, &mut session).err().expect("a drop naming both or neither is refused");
+        assert_eq!(fault.code.0, "app.command.invalid-args");
+    }
+}
+
+/// 🛡️ A malformed `moveLayer` payload (no `layerId`) is refused by the decode as a typed fault; the framework settles that fault as a reply for the one action (see the framework birth-refusal law), and the next well formed action decodes.
+#[test]
+fn a_malformed_move_layer_payload_is_a_typed_decode_fault_and_the_next_action_decodes() {
+    use semio_framework_value::DslValue;
+    let text = |value: &str| DslValue::String(value.into());
+    let malformed = DslValue::object([("targetId".to_string(), text("layer-1")), ("dropPosition".to_string(), text("after"))]);
+    let fault = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("moveLayer", Some(&malformed)).expect_err("a payload without layerId is refused");
+    assert_eq!(fault.code.0, "app.command.invalid-args");
+    let valid = DslValue::object([("kind".to_string(), text("path"))]);
+    let next = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("addLayer", Some(&valid)).expect("the next command decodes");
+    assert_eq!(next.command_id(), "addLayer");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -147,7 +191,20 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "edit-selection",
         "edit-path",
         "edit-fill",
+        "delete-selection",
+        "nudge-selection-left",
+        "nudge-selection-left-fast",
+        "nudge-selection-right",
+        "nudge-selection-right-fast",
+        "nudge-selection-up",
+        "nudge-selection-up-fast",
+        "nudge-selection-down",
+        "nudge-selection-down-fast",
+        "import-image",
+        "import-svg",
+        "drop-on-layer-tree",
     ];
+    assert_eq!(every_command().len(), expected_keywords.len(), "every command row needs its wire keyword, or the zip below silently skips it");
     for (command, keyword) in every_command().into_iter().zip(expected_keywords) {
         let printed = command.print_op();
         assert!(printed.starts_with(keyword), "expected '{printed}' to start with '{keyword}'");

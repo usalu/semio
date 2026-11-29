@@ -26,7 +26,7 @@ use semio_plugin::UiAssemblyResult;
 use semio_ui_locale::Label;
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
-use semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::overrides::{render_rows, rows};
+use semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::overrides::{render_sections, rows, section_id, SECTION_ROWS};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::placed;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ComponentOverride;
 use semio_plugin::{ui_node_list, PanelTreeBuilder, ViewModel};
@@ -46,8 +46,9 @@ fn labels(locale: Locale) -> &'static BimLabels {
 
 fn text(snapshot: &ModelSnapshot, locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let nodes = render_rows(snapshot, "bim-properties", "c-table", labels(locale));
-    let node = PanelTreeBuilder::new("bim-properties").and_then(|builder| builder.section("bim-properties.overrides", None, true, ui_node_list(nodes)?)).and_then(PanelTreeBuilder::build).expect("the rows build");
+    let sections = render_sections(snapshot, "bim-properties", "c-table", labels(locale));
+    assert!(sections.iter().all(|nodes| nodes.len() <= SECTION_ROWS), "no section outgrows its fixed list");
+    let node = PanelTreeBuilder::new("bim-properties").and_then(|builder| sections.into_iter().enumerate().try_fold(builder, |builder, (position, nodes)| builder.section(section_id("bim-properties", position), None, true, ui_node_list(nodes)?))).and_then(PanelTreeBuilder::build).expect("the rows build");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }
 

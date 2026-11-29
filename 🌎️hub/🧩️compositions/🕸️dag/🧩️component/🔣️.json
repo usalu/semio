@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "dag",
-    "label": "DAG",
+    "label": {
+      "native": { "en": "DAG", "de": "DAG" },
+      "reuse": { "en": "DAG", "de": "DAG" }
+    },
     "version": "0.1.0",
     "apps": [
       {

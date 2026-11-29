@@ -286,6 +286,11 @@
      "type": "string",
      "pattern": "^[A-Za-z0-9:._-]{1,128}$",
      "description": "The lease owner token the requesting command runs under (its `SEMIO_LEASE_OWNER`, for example the token of one try of a readiness stage): the script processes the service starts for this request carry it, so whoever reaps by that token stops its own work and never the work of another client. The service itself never carries a token, and a request without one starts processes without one. Requests with different owners never share a load."
+    },
+    "batch": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{8,32}$",
+     "description": "The token of one command that asks for its targets as separate plans: plans with the same batch share the one read of their slice (capture, owner reads, owner table) and a plan the service queues behind its in-flight limit reuses it for a short while after it ended; plans without a batch share a read only while it runs. Requests of different batches never share a read. See `🕸️graph/🤝️read-share`."
     }
    }
   },
@@ -1777,7 +1782,7 @@
     "idleShutdownMilliseconds": 1800000,
     "supersededGraceMilliseconds": 60000,
     "supersededIdleConnectionMilliseconds": 300000,
-    "predecessorWaitMilliseconds": 60000,
+    "predecessorWaitMilliseconds": 7200000,
     "handoverFlushMilliseconds": 2000,
     "reload": {
      "checkMilliseconds": 30000,
@@ -1831,7 +1836,8 @@
     "slicePlanGuard": {
      "reserveMegabytes": 2048,
      "ceilingBasisPoints": 6000,
-     "settleWaitMilliseconds": 5000
+     "settleWaitMilliseconds": 5000,
+     "holdMilliseconds": 300000
     },
     "sliceRestartExitCode": 75,
     "sliceRestartBackoffMilliseconds": [250, 1000, 4000, 12000, 30000],
@@ -2134,6 +2140,8 @@
       "host-stalled": "The plan was cancelled: the slice load made no progress for {minutes} minutes; the service keeps running, try again later.",
       "host-graph-plan-too-heavy": "The project graph could not be read on this machine yet: the plan stage {stage} (during {operation}) grew to {megabytes} MB, more than the {limit} MB this machine gives a plan, and only {available} MB of memory were available (at least {reserve} MB are kept in reserve) after it gave back what it could. It was stopped before the host ran short of memory. Nothing is wrong with your tree; run the command again when a machine with free memory serves the graph, or read the graph on a larger machine.",
       "host-graph-plan-settled": "graph: plan stage {stage} settled from {from} to {to} MB",
+      "host-graph-plan-held": "graph: the slice worker holds {megabytes} MB, over the {limit} MB a plan may take, and only {available} MB of memory is free (reserve {reserve} MB); it is paused, not restarted, and continues where it stopped as soon as the memory is back (at most {seconds} s)",
+      "host-graph-plan-resumed": "graph: the paused slice worker continues where it stopped after {seconds} s ({reason})",
       "host-graph-memory-refused": "The project graph could not be read on this machine yet: {key} needs {need} MB, but one project is granted {granted} MB here and {free} MB were free after {seconds} s, so the read was refused before the host ran short of memory. Nothing is wrong with your tree; run the command again later, or let the fleet infer it.",
       "host-lease-refused": "The project graph could not be read on this machine yet: it waited {seconds} s for {requested} ({mode}) while holding {held}, and the lease is held by process {holderPid} ({holderCommand}) for {holderSeconds} s. That process is a cache image operation of this machine (a maintenance, a retirement or a publication); nothing is wrong with the graph. Wait until it has ended and run the command again; the lease status names the holder.",
       "host-lease-refused-unregistered": "The project graph could not be read on this machine yet: it waited {seconds} s for {requested} ({mode}) while holding {held}, and the lease is held by no process of the lease registry (a process of older code on this machine, or a claim queue ahead of this read). Nothing is wrong with the graph. Wait until the holder has ended and run the command again; the lease status names every holder it knows.",
@@ -2282,6 +2290,8 @@
       "host-stalled": "Der Plan wurde abgebrochen: das Laden des Ausschnitts machte {minutes} Minuten lang keinen Fortschritt; der Dienst läuft weiter, versuche es später erneut.",
       "host-graph-plan-too-heavy": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: die Plan-Stufe {stage} (während {operation}) ist auf {megabytes} MB gewachsen, mehr als die {limit} MB, die diese Maschine einem Plan gibt, und nur {available} MB Speicher waren verfügbar (mindestens {reserve} MB bleiben in Reserve), nachdem er zurückgegeben hat, was er konnte. Sie wurde gestoppt, bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl erneut aus, sobald ein Rechner mit freiem Speicher den Graphen bereitstellt, oder lies den Graphen auf einem größeren Rechner.",
       "host-graph-plan-settled": "Graph: Plan-Stufe {stage} beruhigt von {from} auf {to} MB",
+      "host-graph-plan-held": "Graph: Der Slice-Worker belegt {megabytes} MB, mehr als die {limit} MB eines Plans, und nur {available} MB Speicher sind frei (Reserve {reserve} MB); er wird angehalten, nicht neu gestartet, und setzt dort fort, wo er stand, sobald der Speicher wieder frei ist (höchstens {seconds} s)",
+      "host-graph-plan-resumed": "Graph: Der angehaltene Slice-Worker setzt nach {seconds} s dort fort, wo er stand ({reason})",
       "host-graph-memory-refused": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: {key} braucht {need} MB, aber ein Projekt erhält hier {granted} MB und nach {seconds} s waren {free} MB frei; das Lesen wurde abgelehnt, bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl später erneut aus, oder lass die Flotte es ableiten.",
       "host-lease-refused": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: er wartete {seconds} s auf {requested} ({mode}), während er {held} hielt, und die Lease wird von Prozess {holderPid} ({holderCommand}) seit {holderSeconds} s gehalten. Dieser Prozess ist eine Cache-Image-Operation dieses Rechners (eine Wartung, eine Stilllegung oder eine Veröffentlichung); am Graphen ist nichts falsch. Warten, bis sie beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt den Halter.",
       "host-lease-refused-unregistered": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: er wartete {seconds} s auf {requested} ({mode}), während er {held} hielt, und die Lease wird von keinem Prozess der Lease-Registrierung gehalten (ein Prozess mit älterem Code auf diesem Rechner oder eine Warteschlange vor dieser Leseanfrage). Am Graphen ist nichts falsch. Warten, bis der Halter beendet ist, und den Befehl erneut ausführen; der Lease-Status nennt jeden Halter, den er kennt.",

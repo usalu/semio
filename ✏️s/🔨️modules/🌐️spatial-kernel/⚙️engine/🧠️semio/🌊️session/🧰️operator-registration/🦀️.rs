@@ -1,10 +1,12 @@
 //! 🧰️ Operator helpers: dictionaries, channel specs, schemas, registration and cold deconstruction.
 
-use super::*;
+use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, EvalError, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value, VALUE_TYPE_GEOMETRY, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_VECTOR};
+use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, GeometryKind};
+use semio_framework_3d_brep_representation::contract::{ParamDomain, PointClassification, Vec3};
+use semio_framework_value::ValueType;
+use std::collections::{BTreeMap, BTreeSet};
 
 // #region 🔖️Helpers
-
-/// 🔓️ Read-only kernel access borrows the original retained owner and refuses contention without parking.
 
 pub fn kind_label(kind: GeometryKind) -> &'static str {
     match kind {
@@ -434,24 +436,22 @@ fn scoped_brep_source(input: &Dictionary) -> Result<(GeometryHandle, u32), EvalE
     found.map(|index| (GeometryHandle(captured), index)).ok_or_else(|| EvalError::InvalidInput("selected source geometry no longer exists in its collection".into()))
 }
 
-/// 🧊️ Synchronous deconstruction for callers without a retained evaluation context.
-pub fn deconstruct_geometry(capture: &SessionCapture, input: &Dictionary) -> Result<Dictionary, EvalError> {
-    capture.with_kernel(|kernel| {
-        let (shape, source_index) = scoped_brep_source(input)?;
-        let topology = kernel.deconstruct(&shape).map_err(|error| map_kernel_error(&error))?;
-        let selected_edges = selected_topology(kernel,input,"edgeLabels",&topology.edges)?;
-        let selected_faces = selected_topology(kernel,input,"faceLabels",&topology.faces)?;
-        Ok(Dictionary::new()
-            .insert(neural_engine::produced_channel_id("brep"), Value::Dictionary(geometry_dict(kernel, &shape)?))
-            .insert("vertex", Value::Dictionary(topology_list("vertex", topology.vertices)))
-            .insert("edge", Value::Dictionary(topology_list("edge", topology.edges)))
-            .insert("face", Value::Dictionary(topology_list("face", topology.faces)))
-            .insert("shell", Value::Dictionary(topology_list("shell", topology.shells)))
-            .insert("selectedEdges", Value::Dictionary(topology_list("edge", selected_edges)))
-            .insert("selectedFaces", Value::Dictionary(topology_list("face", selected_faces)))
-            .insert("sourceIndex", Value::Dictionary(number_dictionary(f64::from(source_index))))
-            .insert("errors", Value::Dictionary(Dictionary::with_schema("list"))))
-    })
+/// 🧊️ Projects a borrowed kernel's deconstruction and selection into the operator result.
+pub fn deconstruct_geometry_with_kernel(kernel: &mut Brep, input: &Dictionary) -> Result<Dictionary, EvalError> {
+    let (shape, source_index) = scoped_brep_source(input)?;
+    let topology = kernel.deconstruct(&shape).map_err(|error| map_kernel_error(&error))?;
+    let selected_edges = selected_topology(kernel, input, "edgeLabels", &topology.edges)?;
+    let selected_faces = selected_topology(kernel, input, "faceLabels", &topology.faces)?;
+    Ok(Dictionary::new()
+        .insert(neural_engine::produced_channel_id("brep"), Value::Dictionary(geometry_dict(kernel, &shape)?))
+        .insert("vertex", Value::Dictionary(topology_list("vertex", topology.vertices)))
+        .insert("edge", Value::Dictionary(topology_list("edge", topology.edges)))
+        .insert("face", Value::Dictionary(topology_list("face", topology.faces)))
+        .insert("shell", Value::Dictionary(topology_list("shell", topology.shells)))
+        .insert("selectedEdges", Value::Dictionary(topology_list("edge", selected_edges)))
+        .insert("selectedFaces", Value::Dictionary(topology_list("face", selected_faces)))
+        .insert("sourceIndex", Value::Dictionary(number_dictionary(f64::from(source_index))))
+        .insert("errors", Value::Dictionary(Dictionary::with_schema("list"))))
 }
 
 pub fn topology_output(code: &str, abbreviation: &str, name: &str, schema: &str) -> ChannelSpec {

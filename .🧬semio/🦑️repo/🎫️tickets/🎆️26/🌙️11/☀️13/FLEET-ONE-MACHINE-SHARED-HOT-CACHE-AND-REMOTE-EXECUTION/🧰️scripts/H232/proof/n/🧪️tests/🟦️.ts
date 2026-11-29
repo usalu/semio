@@ -1,0 +1,455 @@
+import {expect,test} from "bun:test";
+import Ajv from "ajv";
+import {spawnSync} from "node:child_process";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {dirname,join,posix as unix,relative,resolve,sep} from "node:path";
+import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {testFileChildEnvironmentV1} from "../🏃️run/🟦️.ts";
+import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import {discoverProcessTestFilesV1} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+import policy from "../🔣️.json" with {type:"json"};
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import texts from "../📖️texts/🔣️.json" with {type:"json"};
+import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import catalogue from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json" with {type:"json"};
+import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,renderTestFileResultV1,resolveTestFilesV1,routeTestFilesV1,testFileArgumentsV1,testFileBunCountsV1,testFileEnvelopeArgumentsV1,testFileOptionNamesV1,testFileOracleArgumentsV1,testFileOracleOwnerV1,testFileResultV1,testFileTailV1,testFileWantsPythonV1,validateTestFileDocumentV1} from "../🟦️.ts";
+import {TEST_FILE_TEXTS_V1} from "../📖️texts/🟦️.ts";
+import {providedTestEnvironmentV1} from "../🏃️run/🟦️.ts";
+import storageSchema from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🧬️schema/🔣️.json" with {type:"json"};
+import {isAbsolute} from "node:path";
+import {validateJsonSchemaSubset} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {runTestFileCliV1} from "../⌨️command/🟦️.ts";
+import {readTestFileVitestOwnersV1,testFileVitestDeclarationsV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
+
+const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
+const ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions,validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
+const python=(args:readonly string[],input:unknown):unknown=>{
+ const result=spawnSync(requireTestToolV1("python"),[oracle,...args],{encoding:"utf8",input:JSON.stringify(input),maxBuffer:1<<28});
+ expect(result.status,result.stderr).toBe(0);
+ return JSON.parse(result.stdout);
+};
+const refusal=(run:()=>unknown):string|undefined=>{try{run();return undefined;}catch(error){return String((error as {key?:string}).key).replace(/^test-file\./u,"");}};
+const here="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/🧫️fixtures";
+process.env.SEMIO_TEST_FILE_OFFLOAD="never";
+const run=async(args:readonly string[])=>{const lines:string[]=[],code=await runTestFileCliV1(root,args,{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});return {code,json:JSON.parse(lines.join("\n")) as ReturnType<typeof testFileResultV1>};};
+
+test("the policy satisfies its closed schema under the in-repo validator and under Ajv, and both reject the same mutations",()=>{
+ const check=validator("Policy");
+ expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
+ expect(validateTestFileDocumentV1("Policy",policy)).toEqual([]);
+ expect(readTestFilePolicyV1()).toBe(policy as never);
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},noTables:value=>{value.tables=[];},badTable:value=>{value.tables[0].project="nope";},badLimit:value=>{value.limits.maximumFiles=0;},noOracle:value=>{delete value.oracle;},badOracle:value=>{value.oracle.command="Check!";},badMode:value=>{value.defaultBuildMode="debug";},missing:value=>{delete value.scrub;},badProvider:value=>{value.providers[0].provider="nope";},noProviders:value=>{delete value.providers;}};
+ for(const [name,mutate] of Object.entries(mutations)){
+  const copy=JSON.parse(JSON.stringify(policy));mutate(copy);
+  expect(check(copy),name+" ajv").toBe(false);
+  expect(validateTestFileDocumentV1("Policy",copy).length,name+" in-repo").toBeGreaterThan(0);
+  expect(()=>readTestFilePolicyV1(copy),name).toThrow();
+ }
+ for(const row of policy.tables){expect(existsSync(join(root,row.root)),row.id).toBe(true);expect(existsSync(join(root,row.table)),row.id).toBe(true);}
+ expect(existsSync(join(root,policy.launcherScript))).toBe(true);
+ for(const row of policy.providers){
+  expect(existsSync(join(root,row.root)),row.root).toBe(true);
+  expect(policy.tables.some(table=>row.root.startsWith(table.root+"/")||table.root.startsWith(row.root+"/")),"a provider root lies outside every suite table: "+row.root).toBe(false);
+  const files=discoverProcessTestFilesV1(join(root,row.root));expect(files.length,row.root).toBeGreaterThan(0);
+ }
+});
+
+test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
+ const neutral=["run.start"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
+ expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");
+ for(const [key,leaf] of Object.entries(texts.messages)){
+  const names=placeholdersV1(leaf.en),values=Object.fromEntries(names.map(name=>[name,"v"+name]));
+  for(const language of CATALOG_LANGUAGES_V1){const text=textV1(TEST_FILE_TEXTS_V1.catalog,key,language,values);for(const name of names)expect(text,key+" "+language).toContain("v"+name);}
+  expect([...placeholdersV1(leaf.de)].sort(),key).toEqual([...names].sort());
+  expect(leaf.en===leaf.de,key).toBe(neutral.includes(key));
+  expect(code.includes(JSON.stringify(key)),key+" is unused").toBe(true);
+ }
+ for(const match of code.matchAll(/(?:refuseTestFileV1\(\s*"[a-z]+"\s*,|testFileTextV1\(\s*[A-Za-z]+\s*,)\s*("(?:[^"\\]|\\.)*")/gu))expect(keys,match[1]).toContain(JSON.parse(match[1]!));
+});
+
+test("the argument vectors parse as the corpus says, and the independent Python reading agrees on every one",()=>{
+ const vectors=corpus.arguments as readonly {id:string;args:string[];expected?:Record<string,unknown>;refusal?:string}[],oracleRows=python(["arguments"],vectors.map(row=>row.args)) as Record<string,unknown>[];
+ for(const [at,row] of vectors.entries()){
+  const parsed=row.refusal===undefined?testFileArgumentsV1(row.args):undefined,failed=refusal(()=>testFileArgumentsV1(row.args));
+  expect(failed,row.id).toBe(row.refusal);
+  if(row.expected!==undefined)expect({...parsed,language:parsed!.language??null},row.id).toEqual(row.expected as never);
+  expect(oracleRows[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
+ }
+ expect(refusal(()=>testFileArgumentsV1(Array.from({length:policy.limits.maximumFiles+1},(_,at)=>"f"+at+".ts")))).toBe("files.too-many");
+ expect(testFileOptionNamesV1()).toEqual({valued:["--lang"],plain:["--json","--bail","--dry-run"]});
+});
+
+test("the catalogue row of the operation names exactly the options the parser accepts and a synopsis that starts with its name",()=>{
+ const row=catalogue.operations.find(operation=>operation.name==="test-file") as {name:string;requires:string;synopsis:string;dryRun:boolean;progress:boolean;cancellable:boolean;flags:string[]}|undefined;
+ expect(row,"catalogue row").toBeDefined();
+ const accepted=testFileOptionNamesV1(),names=[...accepted.plain].sort(),declared=[...(row?.flags??[])].sort();
+ expect(declared).toEqual(names);
+ expect(row?.synopsis.startsWith("test-file ")).toBe(true);
+ expect(row?.requires).toBe("none");
+ expect([row?.dryRun,row?.progress,row?.cancellable]).toEqual([true,true,true]);
+ for(const flag of names)expect((catalogue.flags as {name:string;operations?:string[]}[]).find(entry=>entry.name===flag)?.operations,flag).toContain("test-file");
+});
+
+test("every test file of the three suite tables routes to the same suites as the independent Python reading",()=>{
+ const tables=readTestFileTablesV1(root),files=policy.tables.flatMap(row=>discoverProcessTestFilesV1(join(root,row.root)).map(file=>row.root+"/"+file));
+ expect(files.length).toBeGreaterThan(500);
+ const theirs=python(["routes",root,join(import.meta.dir,"..","🔣️.json")],files) as Record<string,"helper"|{table:string|null;suite:string}[]>,helpers=files.filter(file=>theirs[file]==="helper"),tests=files.filter(file=>theirs[file]!=="helper");
+ expect(helpers.length,"the tables declare helpers").toBeGreaterThan(0);
+ for(const file of helpers.slice(0,10))expect(refusal(()=>routeTestFilesV1(root,[file],tables,undefined,process.platform,()=>"")),file).toBe("file.helper");
+ const routes=routeTestFilesV1(root,tests,tables,undefined,process.platform,()=>""),mine=new Map<string,string[]>();
+ for(const row of routes)mine.set(row.file,[...(mine.get(row.file)??[]),(row.table??"null")+":"+row.suite]);
+ const differing=tests.filter(file=>JSON.stringify([...(mine.get(file)??[])].sort())!==JSON.stringify((theirs[file] as {table:string|null;suite:string}[]).map(row=>(row.table??"null")+":"+row.suite).sort()));
+ expect(differing.slice(0,5)).toEqual([]);
+});
+
+test("the corpus routes land on the suite, strictness, launcher and Python binding their tables declare, and an unowned file runs plain",()=>{
+ const tables=readTestFileTablesV1(root),expected=Object.fromEntries((corpus.routes as {id:string;file:string}[]).map(row=>[row.id,routeTestFilesV1(root,[row.file],tables,undefined,"darwin")]));
+ expect(expected["build-file-in-tree"]!.map(row=>row.table+":"+row.suite)).toEqual(["build:build-test-file"]);
+ expect(expected["build-door"]![0]).toMatchObject({mode:"suite",table:"build",owner:"build",python:false,launcher:null,runsOnHost:true});
+ expect(expected["caching-suite-table"]![0]).toMatchObject({mode:"suite",table:"caching",owner:"cache"});
+ expect(expected["process-routing"]![0]).toMatchObject({mode:"suite",table:"process",owner:"process"});
+ expect(expected["plain-law"]).toEqual([expect.objectContaining({mode:"plain",table:null,suite:"plain",python:true,typecheck:"none",budgetMs:policy.plain.budgetMs})]);
+ const fake=new Map([["build",{version:1 as const,codeSuites:[],helpers:[],suites:[{id:"strict",budgetMs:1000,typecheck:"strict-indexed" as const,files:["x/🧪️tests/🟦️.ts"],tools:["python"],platforms:["win32" as const],fileLaunchers:{"x/🧪️tests/🟦️.ts":"genuine"}}]}]]);
+ const row=routeTestFilesV1(root,[policy.tables[0]!.root+"/x/🧪️tests/🟦️.ts"],fake as never,undefined,"darwin",()=>"")[0]!;
+ expect(row).toMatchObject({mode:"suite",suite:"strict",typecheck:"strict-indexed",python:true,launcher:"genuine",runsOnHost:false});
+ expect(testFileWantsPythonV1("const x = 1")).toBe(false);
+ expect(testFileWantsPythonV1("requireTestToolV1(\"python\")")).toBe(true);
+});
+
+test("files resolve against the caller's directory first and the checkout second, and refuse missing, outside, non-regular and non-test paths",()=>{
+ const base=mkdtempSync(join(tmpdir(),"test-file-")),outside=mkdtempSync(join(tmpdir(),"test-file-outside-"));
+ try{
+  mkdirSync(join(base,"pkg","🧪️tests"),{recursive:true});writeFileSync(join(base,"pkg","🧪️tests","a.ts"),"");writeFileSync(join(base,"pkg","note.md"),"");writeFileSync(join(outside,"o.ts"),"");symlinkSync(join(outside,"o.ts"),join(base,"pkg","link.ts"));
+  expect(resolveTestFilesV1(base,join(base,"pkg"),["🧪️tests/a.ts"])).toEqual(["pkg/🧪️tests/a.ts"]);
+  expect(resolveTestFilesV1(base,outside,["pkg/🧪️tests/a.ts",join(base,"pkg","🧪️tests","a.ts")])).toEqual(["pkg/🧪️tests/a.ts"]);
+  expect(refusal(()=>resolveTestFilesV1(base,base,["pkg/nope.ts"]))).toBe("file.missing");
+  expect(refusal(()=>resolveTestFilesV1(base,base,[join(outside,"o.ts")]))).toBe("file.outside");
+  expect(refusal(()=>resolveTestFilesV1(base,base,["pkg/link.ts"]))).toBe("file.outside");
+  expect(refusal(()=>resolveTestFilesV1(base,base,["pkg"]))).toBe("file.not-file");
+  expect(refusal(()=>resolveTestFilesV1(base,base,["pkg/note.md"]))).toBe("file.not-test");
+ }finally{rmSync(base,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
+});
+
+test("bun's counts are those of the last summary, a missing summary yields none, and a tail keeps whole last lines",()=>{
+ expect(testFileBunCountsV1("bun test\n\n 9 pass\n 1 fail\n 452 expect() calls\nRan 10 tests across 1 file.")).toEqual({pass:9,fail:1});
+ expect(testFileBunCountsV1(" 2 pass\n 0 fail\n 3 pass\n 1 fail\n")).toEqual({pass:3,fail:1});
+ expect(testFileBunCountsV1(" 4 pass\n")).toEqual({pass:4,fail:0});
+ expect(testFileBunCountsV1("nothing here")).toBeUndefined();
+ expect(testFileTailV1("a\nb\nc\nd",5)).toBe("c\nd");
+ expect(testFileTailV1("short",50)).toBe("short");
+});
+
+test("a result and a plan satisfy their schemas under both validators, render in both languages and the verdict follows the failures",()=>{
+ const rows=[{file:"a.ts",mode:"suite" as const,table:"build",suite:"s",status:"passed" as const,seconds:1.2,pass:3,fail:0},{file:"b.ts",mode:"plain" as const,table:null,suite:"plain",status:"failed" as const,seconds:0.4,pass:0,fail:1,error:"boom",tail:"x"},{file:"c.ts",mode:"suite" as const,table:"build",suite:"s",status:"skipped" as const,seconds:0},{file:"d.ts",mode:"suite" as const,table:"build",suite:"s",status:"not-run" as const,seconds:0}];
+ const result=testFileResultV1(rows,2,true),check=validator("Result");
+ expect(result.status).toBe("failed");
+ expect(result.counts).toEqual({passed:1,failed:1,skipped:1,notRun:1});
+ expect(check(result),JSON.stringify(check.errors?.[0])).toBe(true);
+ expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
+ expect(testFileResultV1(rows.slice(0,1),1,false).status).toBe("passed");
+ for(const mutate of [(value:any)=>{value.status="maybe";},(value:any)=>{value.files[0].seconds=-1;},(value:any)=>{value.counts.passed="1";},(value:any)=>{delete value.bail;},(value:any)=>{value.files[0].status="done";}]){
+  const copy=JSON.parse(JSON.stringify(result));mutate(copy);
+  expect(check(copy)).toBe(false);
+  expect(validateTestFileDocumentV1("Result",copy).length).toBeGreaterThan(0);
+ }
+ const english=renderTestFileResultV1(result,"en"),german=renderTestFileResultV1(result,"de");
+ expect(english).toContain("FAILED  b.ts");
+ expect(german).toContain("FEHLGESCHLAGEN  b.ts");
+ expect(english).toContain("\n  error: boom");
+ expect(german).toContain("\n  Fehler: boom");
+ expect(english).toContain("SKIPPED (not passed)");
+ expect(english).not.toEqual(german);
+ const plan={version:1 as const,files:[{file:"a.ts",mode:"suite" as const,table:"build",suite:"s",owner:"build",typecheck:"strict" as const,budgetMs:300000,python:true,launcher:"g",runsOnHost:false}]},planCheck=validator("Plan");
+ expect(planCheck(plan),JSON.stringify(planCheck.errors?.[0])).toBe(true);
+ expect(validateTestFileDocumentV1("Plan",plan)).toEqual([]);
+ expect(renderTestFilePlanV1(plan,"en")).toContain("managed Python, launcher g, skipped on this host");
+ expect(renderTestFilePlanV1(plan,"de")).toContain("verwaltetes Python, Starter g, auf diesem Rechner übersprungen");
+});
+
+test("the JSON verdict goes to its own channel when the environment names a file: nothing reaches the standard output, the file is whole, and a failing file exits 1 with a failed verdict in the file",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-test-file-verdict-")),channel=join(directory,"nested","verdict.json"),lines:string[]=[],call=(file:string,environment:NodeJS.ProcessEnv)=>runTestFileCliV1(root,["--json",file],{...process.env,SEMIO_LANGUAGE:"en",...environment},line=>{lines.push(line);},{notice:()=>{}});
+ try{
+  expect(await call(here+"/🟢️passing/🟦️.ts",{[policy.result.variable]:channel})).toBe(0);
+  expect(lines,"the verdict never travels on the standard output").toEqual([]);
+  const verdict=JSON.parse(readFileSync(channel,"utf8"));
+  expect(validateTestFileDocumentV1("Result",verdict)).toEqual([]);
+  expect(verdict.status).toBe("passed");
+  expect(existsSync(channel+".part")).toBe(false);
+  expect(await call(here+"/🔴️failing/🟦️.ts",{[policy.result.variable]:channel})).toBe(1);
+  expect(JSON.parse(readFileSync(channel,"utf8")).status).toBe("failed");
+  expect(await call(here+"/🟢️passing/🟦️.ts",{})).toBe(0);
+  expect(JSON.parse(lines.join("\n")).status,"without the variable the verdict is the standard output").toBe("passed");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a dry run prints the plan and runs nothing, in JSON and in text, and a refusal exits 2 with the text in the resolved language",async()=>{
+ const lines:string[]=[],notices:string[]=[],file=here+"/🟢️passing/🟦️.ts",call=(args:string[],language:string)=>runTestFileCliV1(root,args,{...process.env,SEMIO_LANGUAGE:language},line=>{lines.push(line);},{notice:line=>{notices.push(line);}});
+ expect(await call(["--dry-run","--json",file],"en")).toBe(0);
+ expect(validateTestFileDocumentV1("Plan",JSON.parse(lines[0]!))).toEqual([]);
+ expect(JSON.parse(lines[0]!).files[0]).toMatchObject({mode:"suite",table:"build",suite:"build-test-file"});
+ expect(await call(["--dry-run",file],"de")).toBe(0);
+ expect(lines[1]).toContain("Typprüfung none");
+ expect(await call(["--dry-run"],"de")).toBe(2);
+ expect(notices[0]).toContain("Erwartet: repo test-file");
+ expect(await call(["--dry-run","nope.ts"],"en")).toBe(2);
+ expect(notices[1]).toContain("No such file: nope.ts");
+});
+
+test("files run one by one as their suite runner runs them: a passing and a failing fixture give a passed and a failed row with counts and the failure's tail, bail leaves the rest unrun, and the sequential envelopes do not interfere",async()=>{
+ const passing=here+"/🟢️passing/🟦️.ts",failing=here+"/🔴️failing/🟦️.ts";
+ const both=await run(["--json",passing,failing]);
+ expect(both.code).toBe(1);
+ expect(validateTestFileDocumentV1("Result",both.json)).toEqual([]);
+ expect(both.json.files.map(row=>[row.status,row.suite])).toEqual([["passed","build-test-file"],["failed","build-test-file"]]);
+ expect(both.json.files[0]).toMatchObject({pass:1,fail:0});
+ expect(both.json.files[1]!.tail).toContain("the failing fixture fails on purpose");
+ expect(both.json.files[1]!.error).toContain("build-test-file");
+ expect(both.json.counts).toEqual({passed:1,failed:1,skipped:0,notRun:0});
+ const bailed=await run(["--json","--bail",failing,passing]);
+ expect(bailed.code).toBe(1);
+ expect(bailed.json.files.map(row=>row.status)).toEqual(["failed","not-run"]);
+ expect(bailed.json.bail).toBe(true);
+ const ok=await run(["--json",passing]);
+ expect(ok.code).toBe(0);
+ expect(ok.json.status).toBe("passed");
+},600000);
+
+test.skipIf(process.platform==="win32")("cancelling a run with SIGINT ends it with exit code 130, prints no result and leaves no test child behind",async()=>{
+ const sleeping=join(root,here,"😴️sleeping","🟦️.ts"),driver=join(root,here,"🚀️drive","🟦️.ts"),child=Bun.spawn([process.execPath,driver,root,"--json",sleeping],{stdout:"pipe",stderr:"pipe",env:{...process.env,SEMIO_LANGUAGE:"en"}});
+ const decoder=new TextDecoder(),reader=child.stderr.getReader();
+ let seen="";
+ while(!seen.includes("[test-file] 1/1")){const chunk=await reader.read();if(chunk.done)break;seen+=decoder.decode(chunk.value);}
+ await Bun.sleep(4000);
+ child.kill("SIGINT");
+ const code=await child.exited,output=await new Response(child.stdout).text();
+ expect(code).toBe(130);
+ expect(output).toBe("");
+ if(process.platform!=="win32")expect(spawnSync("pgrep",["-f",sleeping],{encoding:"utf8"}).status).toBe(1);
+},120000);
+
+test("a file below a provider root runs the plain route and the provider supplies the Cargo preparation custody storage of the checkout it is given, the one the project scripts' contract targets run under: valid under the storage schema in both validators and inside that checkout's own cache and lease partitions",async()=>{
+ const file=policy.providers[0]!.root+"/🧪️tests/🟦️.ts",route=routeTestFilesV1(root,[file],readTestFileTablesV1(root))[0]!;
+ expect(route.mode).toBe("plain");
+ const checkout=mkdtempSync(join(tmpdir(),"tf-provider-")),provided=await providedTestEnvironmentV1(policy.providers[0]!.provider,checkout),value=JSON.parse(provided.SEMIO_CARGO_PREPARATION_STORAGE!);
+ try{
+  expect(Object.keys(provided)).toEqual(["SEMIO_CARGO_PREPARATION_STORAGE"]);
+  expect(new Ajv({strict:false}).compile(storageSchema)(value)).toBe(true);
+  expect(validateJsonSchemaSubset(storageSchema,value)).toEqual([]);
+  expect(value.version).toBe(1);
+  for(const key of ["directory","leaseDirectory","program"]){expect(isAbsolute(value[key]),key).toBe(true);expect(value[key].startsWith(checkout+"/"),key).toBe(true);}
+  expect(value.directory.startsWith(join(checkout,".cache")),"the storage lies in the checkout's cache partition").toBe(true);
+  expect(value.program.endsWith("📜️script.ts")).toBe(true);
+ }finally{rmSync(checkout,{recursive:true,force:true});}
+});
+
+test("a file that outlives the deadline of its envelope is a failed row with the deadline as its error, not a crash of the run, and the rest of the run goes on",async()=>{
+ const shortPolicy={...policy,plain:{...policy.plain,budgetMs:1000},elapsedSlackMs:0} as never,sleeping=here+"/😴️sleeping/🟦️.ts",passing=here+"/🟢️passing/🟦️.ts",tables=new Map() as ReturnType<typeof readTestFileTablesV1>;
+ const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),routes=routeTestFilesV1(root,[sleeping,passing],tables);
+ const result=await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{policy:shortPolicy,tables,notice:()=>{}});
+ expect(result.files.map(row=>row.status)).toEqual(["failed","passed"]);
+ expect(result.files[0]!.error).toContain("deadline");
+ expect(result.status).toBe("failed");
+},120000);
+
+test("a file is born under the declared selection of its suite's own contract target: the arguments are the neutral run of `test-<suite>` of the table's project, the capabilities declare exactly that launch, a third-party schema validator admits them, and the process project declares the target",async()=>{
+ const tables=readTestFileTablesV1(root),{createBuildBootstrapCapabilitiesV1}=await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts"),callerSchema=(await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📥️caller.json")).default,admits=ajv.compile(callerSchema as never),processTargets=Object.keys((JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🏃️process/📋️project.json"),"utf8")) as {targets:Record<string,unknown>}).targets);
+ const environment={...process.env,SEMIO_BUILD_MODE:"prototype",SEMIO_WORKSPACE_ROOT:root} as NodeJS.ProcessEnv;delete environment.SEMIO_SCRIPT_CAPABILITIES;
+ for(const id of ["build-door","caching-suite-table","process-routing"]){
+  const route=routeTestFilesV1(root,[(corpus.routes as {id:string;file:string}[]).find(row=>row.id===id)!.file],tables,undefined,"darwin")[0]!,owner=policy.tables.find(row=>row.id===route.table)!,args=testFileEnvelopeArgumentsV1(owner.project,route.suite);
+  expect(args).toEqual(["run",owner.project+":test-"+route.suite]);
+  if(route.table==="process")expect(processTargets).toContain("test-"+route.suite);
+  const capabilities=await createBuildBootstrapCapabilitiesV1(root,args,environment) as unknown as {selection:string[];arguments:string[];launches:string[][]};
+  expect(capabilities.selection).toEqual(["repo",...args]);
+  expect(capabilities.arguments).toEqual(["repo",...args]);
+  expect(capabilities.launches[0]).toEqual(["repo",...args]);
+  expect(admits(capabilities),JSON.stringify(admits.errors?.slice(0,2))).toBe(true);
+ }
+},120000);
+
+test("a suite row's declared nested launches reach every file under both runners and admit exactly their own argument shape: the same fixture sees its launch admitted when the row declares it and refused when it does not, under the suite runner and under `repo test-file`, and no other shape is ever admitted",async()=>{
+ const {readProcessTestTableV1,processTestSuiteLaunchesV1}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts"),{runProcessTestSuiteV1}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{withProcessTestOutputV1}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts"),{testFileNarrowedSuiteV1}=await import("../🟦️.ts");
+ const owner=policy.tables.find(row=>row.id==="build")!,tableRoot=join(root,owner.root),fixture="🔬️test-file/🧪️tests/🧫️fixtures/🚀️launches/🟦️.ts",manifest="🔬️test-file/🧪️tests/🧫️fixtures/🚀️launches/Cargo.toml";
+ const launch={command:"cargo" as const,arguments:["--store=shared","--configuration=release","--","check","--manifest-path"],paths:[manifest]},expected=["repo","cargo",...launch.arguments,join(tableRoot,manifest)];
+ const row=(launches:boolean)=>({id:"build-test-file",budgetMs:300000,typecheck:"none" as const,files:[fixture],...(launches?{launches:[launch]}:{})}),tableOf=(launches:boolean)=>readProcessTestTableV1({version:1,suites:[row(launches)],codeSuites:[],helpers:[]});
+ expect(processTestSuiteLaunchesV1(row(true),tableRoot)).toEqual([expected]);
+ expect(processTestSuiteLaunchesV1(row(false),tableRoot)).toEqual([]);
+ expect(processTestSuiteLaunchesV1(testFileNarrowedSuiteV1(tableOf(true).suites[0]!,fixture),tableRoot)).toEqual([expected]);
+ const suites=(await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json")).default as any,accepts=ajv.compile({$schema:suites.$schema,definitions:suites.definitions,$ref:"#/definitions/Table"} as never),declaredTable=JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🔣️.json"),"utf8"));
+ expect(accepts(tableOf(true)),JSON.stringify(accepts.errors?.[0])).toBe(true);expect(accepts(declaredTable),JSON.stringify(accepts.errors?.[0])).toBe(true);
+ expect(declaredTable.suites.filter((suite:any)=>suite.launches).map((suite:any)=>suite.id).sort()).toEqual(["component-reclaim","native-artifacts","native-component-closure","native-component-failures","native-component-jobs","native-component-real","native-component-retry","native-component-seal","native-component-streaming","native-queued-cancellation"]);
+ for(const suite of declaredTable.suites)for(const entry of suite.launches??[])for(const path of entry.paths)expect(existsSync(join(root,"🧰️framework/🔨️modules/🏃️process",path)),path).toBe(true);
+ const bad=JSON.parse(JSON.stringify(tableOf(true)));
+ for(const mutate of [(value:any)=>{value.suites[0].launches[0].command="run";},(value:any)=>{value.suites[0].launches[0].extra=1;},(value:any)=>{value.suites[0].launches[0].paths=[1];},(value:any)=>{value.suites[0].launches=[];},(value:any)=>{delete value.suites[0].launches[0].arguments;}]){const copy=JSON.parse(JSON.stringify(bad));mutate(copy);expect(()=>readProcessTestTableV1(copy)).toThrow();}
+ const environment={...process.env,SEMIO_BUILD_MODE:"prototype",SEMIO_WORKSPACE_ROOT:root} as NodeJS.ProcessEnv;for(const name of policy.strip)delete environment[name];
+ const bySuite=async(launches:boolean)=>{
+  process.env.SEMIO_FIXTURE_LAUNCH=launches?"declared":"undeclared";
+  const table=tableOf(launches),capabilities=await createBuildBootstrapCapabilitiesV1(root,testFileEnvelopeArgumentsV1(owner.project,"build-test-file"),environment);let failure:unknown;
+  try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"law",maximumElapsedMilliseconds:400000},capabilities,Date.now()),invocation=>withProcessTestOutputV1(root,owner.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout:root,table,suite:"build-test-file",owner:owner.owner,output,environment:{...environment,SEMIO_FIXTURE_LAUNCH:process.env.SEMIO_FIXTURE_LAUNCH}})));}catch(error){failure=error;}
+  return failure;
+ };
+ const byFile=async(launches:boolean)=>{
+  process.env.SEMIO_FIXTURE_LAUNCH=launches?"declared":"undeclared";
+  const tables=new Map([["build",tableOf(launches)],...[...readTestFileTablesV1(root)].filter(([id])=>id!=="build")]),routes=routeTestFilesV1(root,[owner.root+"/"+fixture],tables,undefined,"darwin");
+  const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts");
+  return (await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{tables,notice:()=>{}})).files[0]!;
+ };
+ try{
+  expect(await bySuite(true)).toBeUndefined();
+  expect((await byFile(true)).status).toBe("passed");
+  expect(await bySuite(false)).toBeUndefined();
+  expect((await byFile(false)).status).toBe("passed");
+ }finally{delete process.env.SEMIO_FIXTURE_LAUNCH;}
+},900000);
+
+test("a Python oracle runs with the check arguments its own usage declares, found from its directory upwards, and a module runs as the oracle that owns it, as the independent Python reading agrees on every vector",()=>{
+ const vectors=corpus.oracleArguments as readonly {id:string;file:string;text:string;exists:string[];expected?:string[];refusal?:string}[],base=resolve("/checkout"),theirs=python(["oracle-arguments",join(import.meta.dir,"..","🔣️.json")],vectors.map(row=>({file:row.file,text:row.text,exists:row.exists}))) as unknown[];
+ const absolute=(path:string)=>resolve(base,path),relativeOf=(path:string)=>relative(base,path).split(sep).join("/");
+ for(const [at,row] of vectors.entries()){
+  const exists=(path:string)=>row.exists.includes(relativeOf(path)),failed=refusal(()=>testFileOracleArgumentsV1(base,row.file,row.text,undefined,exists));
+  expect(failed,row.id).toBe(row.refusal);
+  if(row.expected!==undefined)expect(testFileOracleArgumentsV1(base,row.file,row.text,undefined,exists),row.id).toEqual(row.expected.map((value,index)=>index===0?value:absolute(value)));
+  expect(theirs[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
+ }
+ const owners=corpus.oracleOwners as readonly {id:string;file:string;entries:string[];expected?:string;refusal?:string}[],owned=python(["oracle-owners"],owners.map(row=>({file:row.file,entries:row.entries}))) as unknown[];
+ for(const [at,row] of owners.entries()){
+  const read=(path:string)=>row.entries.includes(path)?"if __name__ == \"__main__\": pass":"x=1";
+  expect(refusal(()=>testFileOracleOwnerV1(row.file,read)),row.id).toBe(row.refusal);
+  if(row.expected!==undefined)expect(testFileOracleOwnerV1(row.file,read),row.id).toBe(row.expected);
+  expect(owned[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
+ }
+});
+
+test("Python oracles route as oracles to the owning entry point, run under the locked workspace interpreter with their declared arguments: a passing and a failing oracle give a passed and a failed row with the failure's tail, and bail leaves the rest unrun",async()=>{
+ const passing=here+"/🐍️passing/🐍️.py",failing=here+"/🐍️failing/🐍️.py",tables=new Map() as ReturnType<typeof readTestFileTablesV1>,routes=routeTestFilesV1(root,[passing,passing,failing],tables);
+ expect(routes.map(row=>[row.file,row.mode,row.suite,row.python,row.table])).toEqual([[passing,"oracle","python",true,null],[failing,"oracle","python",true,null]]);
+ expect(validateTestFileDocumentV1("Plan",{version:1,files:routes})).toEqual([]);
+ const both=await run(["--json",passing,failing]);
+ expect(both.code).toBe(1);
+ expect(validateTestFileDocumentV1("Result",both.json)).toEqual([]);
+ expect(both.json.files.map(row=>[row.status,row.mode,row.suite])).toEqual([["passed","oracle","python"],["failed","oracle","python"]]);
+ expect(both.json.files[1]!.tail).toContain("the failing oracle disagrees on purpose");
+ expect(both.json.files[1]!.error).toContain("test-file-oracle");
+ const bailed=await run(["--json","--bail",failing,passing]);
+ expect(bailed.json.files.map(row=>row.status)).toEqual(["failed","not-run"]);
+},600000);
+
+test.skipIf(process.platform==="win32")("cancelling a run of a Python oracle with SIGINT ends it with exit code 130, prints no result and leaves no oracle child behind",async()=>{
+ const sleeping=join(root,here,"🐍️sleeping","🐍️.py"),driver=join(root,here,"🚀️drive","🟦️.ts"),child=Bun.spawn([process.execPath,driver,root,"--json",sleeping],{stdout:"pipe",stderr:"pipe",env:{...process.env,SEMIO_LANGUAGE:"en"}});
+ const decoder=new TextDecoder(),reader=child.stderr.getReader();
+ let seen="";
+ while(!seen.includes("[test-file] 1/1")){const chunk=await reader.read();if(chunk.done)break;seen+=decoder.decode(chunk.value);}
+ await Bun.sleep(4000);
+ child.kill("SIGINT");
+ const code=await child.exited,output=await new Response(child.stdout).text();
+ expect(code).toBe(130);
+ expect(output).toBe("");
+ expect(spawnSync("pgrep",["-f",sleeping],{encoding:"utf8"}).status).toBe(1);
+},120000);
+
+/** 📨️ The same file gets an identical envelope from `repo test-file` and from the suite runner under the orchestrator of `repo test`: the Original budget is the orchestrator's (unbounded unless `SEMIO_ORCHESTRATOR_BUDGET_MS` declares one), never the budget of the suite row, which only funds the tests of the file and the deadline guard of the run. */
+test("identical envelope: a file run by test-file and by the suite runner under the orchestrator is born with the same Original budget, whatever the suite row declares",async()=>{
+ const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),{nxBootstrapEnvelopeV1}=await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts"),{runProcessTestSuiteV1,processTestCheckoutV1,withProcessTestOutputV1}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{issueRepositoryScriptProvidersV1}=await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🔌️providers/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts");
+ const fixture=here+"/📨️envelope/🟦️.ts",tables=new Map() as ReturnType<typeof readTestFileTablesV1>,saved={budget:process.env.SEMIO_ORCHESTRATOR_BUDGET_MS,expect:process.env.SEMIO_TEST_ENVELOPE_EXPECT};
+ try{
+  for(const budget of [undefined,"7200000"]){
+   if(budget===undefined)delete process.env.SEMIO_ORCHESTRATOR_BUDGET_MS;else process.env.SEMIO_ORCHESTRATOR_BUDGET_MS=budget;
+   const orchestrator=nxBootstrapEnvelopeV1(root,["nx","run","x:y"],Object.fromEntries(Object.entries(process.env).filter(([name])=>!["SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_POLICY","SEMIO_SCRIPT_CAPABILITIES"].includes(name))),Date.now());
+   expect(orchestrator.policy.maximumElapsedMilliseconds).toBe(budget===undefined?0:Number(budget));
+   process.env.SEMIO_TEST_ENVELOPE_EXPECT=JSON.stringify({maximumElapsedMilliseconds:orchestrator.policy.maximumElapsedMilliseconds});
+   const routes=routeTestFilesV1(root,[fixture],tables),viaTestFile=await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{policy:policy as never,tables,notice:()=>{}});
+   expect(viaTestFile.files.map(row=>row.status),String(viaTestFile.files[0]?.error)+String(viaTestFile.files[0]?.tail)).toEqual(["passed"]);
+   const row={id:"plain",budgetMs:1000,typecheck:"none" as const,files:["📨️envelope/🟦️.ts"]},table={version:1 as const,suites:[row],codeSuites:[],helpers:[]},tableRoot=resolve(root,dirname(fixture)),checkout=processTestCheckoutV1(tableRoot,root),environment={...process.env,SEMIO_WORKSPACE_ROOT:checkout} as NodeJS.ProcessEnv;
+   issueRepositoryScriptProvidersV1(environment);
+   const capabilities=await createBuildBootstrapCapabilitiesV1(checkout,testFileEnvelopeArgumentsV1(policy.plain.project,row.id),environment);
+   let ran=false;
+   await withScriptProcessEnvelope(createScriptProcessEnvelope(orchestrator.policy,capabilities,Date.now()),async invocation=>{await withProcessTestOutputV1(checkout,policy.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table:{...table,suites:[{...row,files:["🟦️.ts"]}]},suite:row.id,owner:policy.plain.owner,output,environment}));ran=true;});
+   expect(ran).toBe(true);
+  }
+ }finally{
+  if(saved.budget===undefined)delete process.env.SEMIO_ORCHESTRATOR_BUDGET_MS;else process.env.SEMIO_ORCHESTRATOR_BUDGET_MS=saved.budget;
+  if(saved.expect===undefined)delete process.env.SEMIO_TEST_ENVELOPE_EXPECT;else process.env.SEMIO_TEST_ENVELOPE_EXPECT=saved.expect;
+ }
+},300000);
+
+test("a test child never sees the machine state directory the runner needs: an overlay run declares it for the tool layer, but private test roots must not be redirected onto the live state",()=>{
+ const name=MACHINE_STATE_PROTOCOL_V1.environment;
+ expect(policy.childScrub).toEqual([name]);
+ const child=testFileChildEnvironmentV1({[name]:"/live/.cache",SEMIO_LANGUAGE:"en",PATH:"/bin"});
+ expect(child).toEqual({SEMIO_LANGUAGE:"en",PATH:"/bin"});
+ expect(testFileChildEnvironmentV1({PATH:"/bin"})).toEqual({PATH:"/bin"});
+});
+
+test("the policy declares how a project names its Vitest configs, and the project schema admits exactly that declaration",()=>{
+ const check=validator("Policy"),copy=JSON.parse(JSON.stringify(policy));
+ expect(policy.vitest).toMatchObject({id:"vitest",projectFile:"📋️project.json",declaration:"vitestConfigs"});
+ delete copy.vitest;expect(check(copy)).toBe(false);
+ copy.vitest={...policy.vitest,projectLocations:[]};expect(check(copy)).toBe(false);
+ const projectSchema=JSON.parse(readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json"),"utf8")),validate=ajv.compile(projectSchema.properties.metadata.properties.semio.properties.vitestConfigs);
+ expect(validate((["{projectRoot}/🎚️config/🟦️.ts","{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"])),JSON.stringify(validate.errors?.[0])).toBe(true);
+ for(const bad of [[],["🎚️config/🟦️.ts"],["{projectRoot}/🎚️config/*.ts"],["{projectRoot}/🎚️config/🟦️.json"],"{projectRoot}/🟦️.ts"])expect(validate(bad),JSON.stringify(bad)).toBe(false);
+ expect(policy.vitest.projectLocations).toContain(".");
+ expect(()=>readTestFilePolicyV1({...policy,vitest:{...policy.vitest,projectFile:"a/b.json"}})).toThrow();
+});
+
+test("a Vitest selection includes exactly the files Python's glob selects for the same patterns, including patterns that climb out of the config root",()=>{
+ const include=["a/*/🟦️.ts","b/**/x.ts","../../c/*.ts","e/🟦️.tsx","🛍️layout/🟦️.ts"],files=["a/m/🟦️.ts","a/m/n/🟦️.ts","a/🟦️.ts","b/x.ts","b/p/q/x.ts","b/p/y.ts","../../c/k.ts","../../c/k/j.ts","e/🟦️.tsx","e/🟦️.ts","🛍️layout/🟦️.ts","🛍️layout/z/🟦️.ts"],theirs=python(["glob-selection"],{include,files}) as boolean[];
+ const mine=files.map(file=>testFileVitestSelectsV1({root:"w/r",include,exclude:[]},unix.normalize(unix.join("w/r",file))));
+ expect(mine).toEqual(theirs);
+ expect(theirs.filter(Boolean).length).toBeGreaterThan(5);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["./🟦️.ts","b/**"],exclude:["b/skip/**"]},"w/r/🟦️.ts")).toBe(true);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["b/**"],exclude:["b/skip/**"]},"w/r/b/skip/x.ts")).toBe(false);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["**"],exclude:[]},"w/r")).toBe(false);
+});
+
+test("a file is owned by the Vitest config a project above it declares and that includes it: read from the project file alone, loaded once per config, refused when the declaration cannot be honoured",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"test-file-vitest-"));
+ try{
+  const put=(file:string,text:string)=>{mkdirSync(dirname(join(base,file)),{recursive:true});writeFileSync(join(base,file),text);},package_="mod/📦️packages/🟦️typescript",config="../../🧪️tests/🎚️config/🟦️.ts";
+  put(package_+"/📋️project.json",JSON.stringify({name:"@t/mod",metadata:{semio:{vitestConfigs:["{projectRoot}/"+config]}}}));
+  put("mod/🧪️tests/🎚️config/🟦️.ts","");put("mod/a/🧪️tests/🟦️.ts","");put("mod/b/🟦️.ts","");put("other/🧪️tests/🟦️.ts","");put("other/📋️project.json",JSON.stringify({name:"@t/other"}));
+  const loads:string[]=[],load=async(checkout:string,project:string,name:string)=>{loads.push(checkout===base?project+"|"+name:"wrong checkout");return {root:package_,include:["../../a/🧪️tests/🟦️.ts","../../a/**/🟨️.ts"],exclude:[]};};
+  const owners=await readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts","mod/b/🟦️.ts","other/🧪️tests/🟦️.ts","mod/a/🧪️tests/🟦️.ts".replace("a/","c/")],policy as never,load);
+  expect(Object.fromEntries(owners)).toEqual({"mod/a/🧪️tests/🟦️.ts":{root:package_,config}});
+  expect(loads).toEqual([package_+"|"+config]);
+  expect(testFileVitestDeclarationsV1(base,"mod/a/🧪️tests/🟦️.ts",policy as never).map(row=>row.project)).toEqual([package_]);
+  expect(testFileVitestDeclarationsV1(base,"other/🧪️tests/🟦️.ts",policy as never)).toEqual([]);
+  const fail=async(run:()=>Promise<unknown>)=>{try{await run();return undefined;}catch(error){return String((error as {key?:string}).key).replace(/^test-file\./u,"");}};
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,async()=>{throw Error("boom\nsecond");}))).toBe("vitest.config-invalid");
+  put(package_+"/📋️project.json",JSON.stringify({name:"@t/mod",metadata:{semio:{vitestConfigs:["{projectRoot}/🎚️absent/🟦️.ts"]}}}));
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,load))).toBe("vitest.config-missing");
+  put(package_+"/📋️project.json","{");
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,load))).toBe("vitest.project-invalid");
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a file a declared Vitest config includes routes to vitest with that config, a suite table still outranks it, and every other file keeps its route",()=>{
+ const tables=readTestFileTablesV1(root),panel="✏️s/🧪️tests/🏘️plugin-composition/🗺️gismap-inference-panel/🟦️.tsx",owner={root:"✏️s/🧪️tests/🏘️plugin-composition",config:"🎚️renderer-contract/🟦️.ts"},owners=new Map([[panel,owner],[policy.tables[0]!.root+"/🧪️tests/🟦️.ts",owner]]);
+ const [route]=routeTestFilesV1(root,[panel],tables,undefined,"darwin",()=>"",owners);
+ expect(route).toEqual({file:panel,mode:"vitest",table:null,suite:"vitest",owner:"test-file",typecheck:"none",budgetMs:policy.vitest.budgetMs,python:false,launcher:null,runsOnHost:true,vitestRoot:owner.root,vitestConfig:owner.config});
+ expect(validateTestFileDocumentV1("Plan",{version:1,files:[route]})).toEqual([]);
+ expect(renderTestFilePlanV1({version:1,files:[route!]},"en")).toContain("vitest vitest, typecheck none");
+ expect(renderTestFilePlanV1({version:1,files:[route!]},"de")).toContain("Vitest-Konfiguration "+owner.root+"/"+owner.config);
+ expect(routeTestFilesV1(root,[panel],tables,undefined,"darwin",()=>"")[0]).toMatchObject({mode:"plain",suite:"plain"});
+ const tabled=policy.tables[0]!.root+"/🔬️test-file/🧪️tests/🟦️.ts";
+ expect(routeTestFilesV1(root,[tabled],tables,undefined,"darwin",()=>"",new Map([[tabled,owner]]))[0]).toMatchObject({mode:"suite",table:"build"});
+});
+
+test("the project's own declaration routes the gismap composition files that its renderer config includes to Vitest and leaves the Bun laws plain, as the project's test target runs them",async()=>{
+ const base="✏️s/🧪️tests/🏘️plugin-composition",files=[base+"/🗺️gismap-inference-panel/🟦️.tsx",base+"/🗺️gismap-mounted-probe/🟦️.ts",base+"/🛍️layout-canvas-catalogue/🟦️.ts",base+"/🗺️gismap-shell-history-route/🟦️.ts","✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript/🧪️tests/🪶️sqlite/🟦️.ts"];
+ const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
+ expect(files.map(file=>owners.get(file)?.config)).toEqual(["🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts",undefined,undefined]);
+ expect(owners.get(files[0]!)?.root).toBe(base);
+ const lines:string[]=[],code=await runTestFileCliV1(root,["--dry-run","--json",...files.slice(0,4)],{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});
+ expect(code).toBe(0);
+ const plan=JSON.parse(lines[0]!) as {files:{file:string;mode:string;vitestConfig?:string}[]};
+ expect(validateTestFileDocumentV1("Plan",plan)).toEqual([]);
+ expect(plan.files.map(row=>row.mode)).toEqual(["vitest","vitest","vitest","plain"]);
+});
+
+test("every component test of the OS renderer is owned by the DOM Vitest config the OS package declares, so `repo test-file` runs it in a DOM instead of plain bun",async()=>{
+ const elements="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements",files=[elements+"/🛠️ShellHelpers/🧪️tests/🧩️component/🟦️.ts",elements+"/🔎️ShellSearch/🧪️tests/🧩️component/🟦️.tsx"];
+ const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
+ for(const file of files)expect(owners.get(file)).toEqual({root:"🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript",config:"../../🧪️tests/🧩️dom-components/🎚️config/🟦️.ts"});
+});

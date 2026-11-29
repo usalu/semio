@@ -381,7 +381,7 @@ export class GenerateScript extends BundleScript {
     console.log(`plugin registry catalog refreshed (${entries.length} plugin crates, ${playgrounds.length} playgrounds, ${frameworkPackages.length} framework packages) -> ${outDir}`);
     if (diagnostics.length) {
       console.warn(`plugin registry withheld ${diagnostics.length} plugin(s) until re-described (see 🤖️generated/${REGISTRY_DIAGNOSTICS_FILE}):`);
-      for (const row of diagnostics) console.warn(`  - ${row.pluginId}: ${row.code === "stale-channel" ? `descriptor app channel ${JSON.stringify(row.descriptorChannel)} ≠ host ${row.hostChannel}` : `runtime dependency ${row.dependency} is withheld`}`);
+      for (const row of diagnostics) console.warn(`  - ${row.pluginId}: ${row.code === "stale-channel" ? `descriptor app channel ${JSON.stringify(row.descriptorChannel)} ≠ host ${row.hostChannel}` : row.code === "invalid-descriptor" ? `invalid descriptor: ${row.detail}` : `runtime dependency ${row.dependency} is withheld`}`);
     }
   }
 }

@@ -74,10 +74,31 @@ fn change_native_instance_custody(identity:u64,hash:[u8;32],held:&mut bool,acqui
 
 /// 🧩️ ONE compiled component per staged build, for the life of the process, keyed by the [Design notes](README.md#source-notes-72).
 #[cfg(not(target_arch = "wasm32"))]
-fn compiled_components() -> &'static Mutex<HashMap<[u8; 32], CompiledParent>> {
-    static COMPILED: OnceLock<Mutex<HashMap<[u8; 32], CompiledParent>>> = OnceLock::new();
-    COMPILED.get_or_init(|| Mutex::new(HashMap::new()))
+fn compiled_components() -> &'static Mutex<PackageHashMap<CompiledParent>> {
+    static COMPILED: OnceLock<Mutex<PackageHashMap<CompiledParent>>> = OnceLock::new();
+    COMPILED.get_or_init(Default::default)
 }
+
+/// 🔑️ A package hash is already a uniform digest, so a poll-hot lookup folds its leading eight bytes instead of rehashing 32 bytes through SipHash.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+struct PackageHashFold(u64);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::hash::Hasher for PackageHashFold {
+    fn finish(&self) -> u64 { self.0 }
+    fn write(&mut self, bytes: &[u8]) {
+        if let Some(head) = bytes.first_chunk::<8>() {
+            self.0 ^= u64::from_le_bytes(*head);
+        } else {
+            bytes.iter().for_each(|byte| self.0 = self.0.rotate_left(8) ^ u64::from(*byte));
+        }
+    }
+    fn write_usize(&mut self, _length: usize) {}
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+type PackageHashMap<T> = HashMap<[u8; 32], T, std::hash::BuildHasherDefault<PackageHashFold>>;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
@@ -541,3 +562,6 @@ impl CompileFlight {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "🧪️tests/publication.rs"]
 mod publication_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "🧪️tests/origin-lookup.rs"]
+mod origin_lookup_tests;

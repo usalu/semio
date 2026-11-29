@@ -160,3 +160,10 @@ include!("🧭️layer-and-camera-laws/🦀️.rs");
 include!("🔁️wire-and-action-bridge-laws/🦀️.rs");
 
 include!("🏔️mounted-boot-laws/🦀️.rs");
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = semio_app().await;
+    let json = render(&mut app, "raster.play.layers").await;
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}

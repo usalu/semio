@@ -1,0 +1,132 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs
+@@ -328,14 +328,19 @@
+                 .use_when(["change the fill colour", "make the fill a gradient", "add a gradient stop", "set the fill opacity", "remove the fill"])
+                 .with_args([semio_plugin::ActionArgDef::text("layerId", LocalizedLabel::native("Layer", "Ebene")).required(), semio_plugin::ActionArgDef::json_text("edit", LocalizedLabel::native("Fill Edit", "Füllungsbearbeitung")).required()]))
+             .action_interactive_job("editFill", semio_plugin::InteractiveJobClassification::Migrated)
+-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation))
++            .command(
++                semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation)
++                    .describe(LocalizedLabel::native(
++                        "Deletes the selection in one undoable step: the selected layers (a selected group takes its children with it), or, while node editing is armed in the focused canvas window, the selected anchors and handles of the selected paths. Locked or hidden layers refuse the whole deletion.",
++                        "Löscht die Auswahl in einem rückgängig machbaren Schritt: die ausgewählten Ebenen (eine ausgewählte Gruppe nimmt ihre Kinder mit) oder, solange im fokussierten Leinwandfenster die Knotenbearbeitung aktiv ist, die ausgewählten Anker und Griffe der ausgewählten Pfade. Gesperrte oder ausgeblendete Ebenen verweigern die ganze Löschung.",
++                    ))
++                    .use_when(["delete the selected layers", "delete the selected nodes", "remove the selection"]))
+             
+ }
+ 
+ /// 🪵️ The manifest slice 2 of 5 of `create_drawing_app`: its builder calls.
+ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
+-    builder.action_audience("deleteSelection", semio_plugin::CapabilityAudience::Input)
+-            .action_interactive_job("deleteSelection", semio_plugin::InteractiveJobClassification::Migrated)
++    builder.action_interactive_job("deleteSelection", semio_plugin::InteractiveJobClassification::Migrated)
+             .action_with(semio_plugin::ActionDefinition::bounded_catalog("nudgeSelectionLeft", LocalizedLabel::native("Nudge Left", "Auswahl nach links verschieben"), ActionKind::Mutation))
+             .action_audience("nudgeSelectionLeft", semio_plugin::CapabilityAudience::Input)
+             .action_interactive_job("nudgeSelectionLeft", semio_plugin::InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs
+@@ -6,6 +6,7 @@
+ #[allow(unused_imports)] use semio_plugin::{ArtifactView,ConfigView,Emit,Fault,NoConfig,NoConfigMutation};
+ #[allow(unused_imports)] use std::collections::{BTreeMap,BTreeSet};
+ #[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::delete_selection::*;
++#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_interaction::drawing_active_utility;
+ use semio_s_artifact_draw_drawing_geometry::editing::PathPoint;
+ 
+ fn paths()->DrawingSnapshot {
+@@ -68,3 +69,40 @@
+     let mut after=before.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}assert!(after.layers.is_empty());
+     for utility in ["editNodes","pen","shapeRect"] {assert!(plan(&before,utility,&ids,&[]).unwrap().artifact_mutations.is_empty());}
+ }
++
++/// ⌫️ One flat `deleteSelection` verb follows the armed utility, as the keyboard and the command panel always did: node editing deletes the selected points, the select family deletes the selected layers, the drawing utilities delete nothing.
++#[test]
++fn delete_follows_the_armed_utility() {
++    let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
++    let nodes=plan(&before,"editNodes",&ids,&selected).unwrap();
++    assert!(!nodes.artifact_mutations.is_empty()&&nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))),"editNodes deletes the selected anchor and keeps its path");
++    for utility in ["selectDirect","selectMarquee","selectLasso","transformMove"] {
++        let layers=plan(&before,utility,&ids,&selected).unwrap();
++        assert_eq!(layers.artifact_mutations.len(),2,"{utility} deletes both selected layers");
++        assert!(layers.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
++    }
++    for utility in ["pen","shapeRect","shapeEllipse","shapeLine","shapePolygon","trace"] {
++        assert!(plan(&before,utility,&ids,&selected).unwrap().artifact_mutations.is_empty(),"{utility} deletes nothing, as before");
++    }
++}
++
++/// 🪟️ Two canvas windows with different armed utilities: the command reads the utility of the window the call addresses (the view's `window_id`, else its focused window), so the same selection deletes points through one window's view and layers through the other's.
++#[test]
++fn two_windows_with_different_armed_utilities_delete_different_things() {
++    use semio_plugin::ViewModel;
++    let view=|addressed:&str|ViewModel {
++        window_id:Some(addressed.into()),focused_window_id:Some(addressed.into()),
++        active_utility_by_window_id:[("nodes".to_string(),Some("editNodes".to_string())),("select".to_string(),Some("selectDirect".to_string()))].into(),
++        ..ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)
++    };
++    assert_eq!(drawing_active_utility(&view("nodes")),"editNodes");
++    assert_eq!(drawing_active_utility(&view("select")),"selectDirect");
++    let focused_only=ViewModel {window_id:None,focused_window_id:Some("nodes".into()),..view("select")};
++    assert_eq!(drawing_active_utility(&focused_only),"editNodes","a call without an addressed window follows the focused window");
++    let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
++    let through_nodes=plan(&before,drawing_active_utility(&view("nodes")),&ids,&selected).unwrap();
++    let through_select=plan(&before,drawing_active_utility(&view("select")),&ids,&selected).unwrap();
++    assert!(through_nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))));
++    assert_eq!(through_select.artifact_mutations.len(),2);
++    assert!(through_select.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs
+@@ -278,5 +278,21 @@
+         assert_eq!(app.snapshot().unwrap(), after);
+         artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+         assert!(app.close_terminal_is_empty(), "{utility}: interrupted gesture and document owners retire completely");
++    }
++}
++
++/// 🪪️ An id is declared once: `deleteSelection` is a command of the `document` category and no action of the app carries a command's id.
++#[semio_framework_async_macros::async_test]
++async fn delete_selection_is_a_document_command_and_no_id_is_both_command_and_action() {
++    let definition = create_drawing_app();
++    let action_ids: std::collections::BTreeSet<&str> = definition.actions.iter().map(|action| action.id.as_str()).collect();
++    for command in &definition.commands {
++        assert!(!action_ids.contains(command.id.as_str()), "{} is declared as a command and as an action", command.id);
+     }
++    let delete = definition.commands.iter().find(|command| command.id == "deleteSelection").expect("deleteSelection is a command");
++    assert_eq!(delete.category, "document");
++    for key in ["delete", "backspace"] {
++        let binding = definition.keybindings.iter().find(|binding| binding.keys == key).expect("the key stays bound");
++        assert_eq!(binding.action.action, "deleteSelection");
++    }
+ }
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/journey-tools-keyboard-28.mjs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/journey-tools-keyboard-28.mjs
+@@ -338,6 +338,29 @@
+ });
+ await deleteWith("Delete removes selection", "Delete");
+ await deleteWith("Backspace removes selection", "Backspace");
++await record("Delete under editNodes deletes the selected node and keeps the layer", async () => {
++  const b0 = (await state()).layers;
++  await useUtility("pen"); for (const p of [[0.72, 0.55], [0.82, 0.55], [0.82, 0.65]]) await click(p);
++  await key("Enter");
++  const made = await waitState(s => s.layers === b0 + 1); await sleep(1500);
++  const d0 = await canvasDigest();
++  await useUtility("editNodes"); await click([0.82, 0.55]); await sleep(800);
++  await key("Delete"); await sleep(2500);
++  const after = await state(), d1 = await canvasDigest();
++  await focusCanvas(); await page.keyboard.press(`${MOD}+z`); await sleep(2500);
++  const d2 = await canvasDigest();
++  return { ok: made.ok && after.layers === b0 + 1 && d1 !== d0 && d2 !== d1, detail: { created: made.ok, layers: after.layers, geometryChanged: d1 !== d0, undoReverted: d2 !== d1 } };
++});
++await record("the deleteSelection command from the command panel deletes the selected layers", async () => {
++  const b0 = (await state()).layers;
++  await drawRect([0.7, 0.12], [0.78, 0.2]); await waitState(s => s.layers === b0 + 1); await sleep(1500);
++  await drawRect([0.8, 0.12], [0.88, 0.2]); const two = await waitState(s => s.layers === b0 + 2); await sleep(1500);
++  await useUtility("selectMarquee"); await drag([0.68, 0.1], [0.9, 0.22], 12);
++  const sel = await waitState(s => s.selected === 2);
++  const execute = await openCommandForm("deleteSelection"); await execute.click({ timeout: 15000 });
++  const r = await waitState(s => s.layers === b0);
++  return { ok: two.ok && sel.ok && r.ok, detail: { before: b0, selected: sel.s?.selected, after: r.s?.layers } };
++});
+ await record("mod+z undo restores deleted layers", async () => {
+   const b = (await state()).layers; await focusCanvas(); await page.keyboard.press(`${MOD}+z`);
+   const r = await waitState(s => s.layers > b);

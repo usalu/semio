@@ -16,10 +16,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [[test]]
-name = "cad_editor_unit"
-path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
-
-[[test]]
 name = "cad_pane_smoke"
 path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🦀️.rs"
 

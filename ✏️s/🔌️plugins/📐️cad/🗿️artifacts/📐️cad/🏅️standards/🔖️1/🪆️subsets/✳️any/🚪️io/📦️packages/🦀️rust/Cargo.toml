@@ -34,6 +34,7 @@ semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-play = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+semio-s-artifact-stdio-dwg-read = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }

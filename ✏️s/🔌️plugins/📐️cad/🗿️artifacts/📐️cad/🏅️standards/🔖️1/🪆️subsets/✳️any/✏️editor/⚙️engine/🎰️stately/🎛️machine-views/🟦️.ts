@@ -1,6 +1,7 @@
 /** 🎛️ The stately machine spec and the transition, state, machine and catalog views the stately engine publishes. */
 
 import type { MachineSpec, StatechartEvent } from "@semio-tech/framework/machine";
+import type { LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 
 /** 🎭️ The one wire-level event kind every compiled `StatelyMachineSpec` reacts to; rows for
  * different `spec.machine` `(state, event)` pairs are disambiguated purely by guard, not by event
@@ -29,7 +30,7 @@ export interface SpatialStatelyMachineTransitionView {
   readonly guard: string | null;
   readonly transient: boolean;
   readonly key?: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
 }
 
 /** 📊️ Serializable state node summary. */
@@ -43,7 +44,7 @@ export interface SpatialStatelyMachineStateView {
 export interface SpatialStatelyMachineView {
   readonly interactionId: string;
   readonly interactionVersion: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly hostKey: string;
   readonly initial: string;
   readonly states: readonly SpatialStatelyMachineStateView[];

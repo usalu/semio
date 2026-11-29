@@ -60,7 +60,7 @@ fn read_resource_on_an_unknown_artifact_is_not_found_not_fabricated() {
 fn prepare_action_on_an_unknown_capability_is_not_found_not_a_panic() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
     let workspace = folder_test_workspace(dir.path().to_path_buf(), Vec::new());
-    let prepare_error = workspace.prepare_action("cad.editor.translateSelection", serde_json::json!({}), None).expect_err("unknown capability in an empty catalog");
+    let prepare_error = workspace.prepare_action("cad.editor.cmd.translateSelection", serde_json::json!({}), None).expect_err("unknown capability in an empty catalog");
     assert_eq!(prepare_error.code, GatewayErrorCode::NotFound);
 }
 

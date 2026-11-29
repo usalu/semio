@@ -1,0 +1,54 @@
+{
+  "title": "Overlay Shell Panels on Windows and Controls",
+  "emoji": "🖼️",
+  "status": "closed",
+  "description": "Keep underlying windows and toggle geometry stable when opening panels.",
+  "summary": "Shell panels overlay windows and controls at all eight anchors. Mobile keeps the canvas mounted and inert under its open panel. All 17 focused DOM tests passed.",
+  "goal": "🎯runningframework🎯runningproducts🎯runningos",
+  "sessions": [
+    "ab08adcc-720e-41da-91ea-23ea34f6ffb5"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 00:19:09",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "prompt": "Keep underlying windows and toggle geometry stable when opening panels."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 00:23:08",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Shell panels overlay windows and controls at all eight anchors. Mobile keeps the canvas mounted and inert under its open panel. All 17 focused DOM tests passed.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧪️tests/footer-chips.test.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧪️tests/panel-overlay.cases.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🧊️shell-components-3/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/OVERLAY-SHELL-PANELS-ON-WINDOWS-AND-CONTROLS/overlay.md"
+        }
+      ]
+    }
+  ]
+}

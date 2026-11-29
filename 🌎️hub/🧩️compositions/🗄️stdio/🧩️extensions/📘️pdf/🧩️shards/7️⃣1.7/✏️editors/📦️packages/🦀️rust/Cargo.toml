@@ -21,6 +21,8 @@ path = "../../🦀️.rs"
 semio-framework-pack = { path = "../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 # 🧩️ Composition Dependencies
 semio-s-artifact-stdio-pdf = { workspace = true }
+semio-hub-stdio-pdf17-base-editor-apps = { path = "../../🗂️base-a-e-h/📦️packages/🦀️rust" }
+semio-hub-stdio-pdf17-profile-editor-apps = { path = "../../🗂️ua-vt-x/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }

@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "structure.solidfem.solidelement",
   "version": "1.0.0",
-  "label": "Solid Element",
-  "description": "Derived structural element represented with solid mesh.",
+  "label": {
+    "native": { "en": "Solid Element", "de": "Volumenelement" },
+    "reuse": { "en": "Solid Element", "de": "Volumenelement" }
+  },
+  "description": {
+    "native": { "en": "Derived structural element represented with solid mesh.", "de": "Abgeleitetes Tragwerkselement, als Volumennetz dargestellt." },
+    "reuse": { "en": "Derived structural element represented with solid mesh.", "de": "Abgeleitetes Tragwerkselement, als Volumennetz dargestellt." }
+  },
   "actions": ["structure.solidfem.constructSolidElementFrom2PointsAndHeight", "structure.solidfem.constructSolidElementFromCurveAndHeight", "structure.solidfem.constructSolidElementFromSurface"],
   "interactions": ["structure.solidfem.constructSolidElement"],
   "primitiveKinds": ["solid"]

@@ -470,7 +470,7 @@ class Beat2_Lueftungsweg(Scene):
             outside.move_to(np.array([-5.7, y_mid, 0.0]))
             return inside, outside
 
-        label_in_w, label_out_w = zone_labels("warm", "kalt", P_ORANGE, WINTER_COLOR)
+        label_in_w, label_out_w = zone_labels(tr("warm", "warm"), tr("cold", "kalt"), P_ORANGE, WINTER_COLOR)
         label_in_s, label_out_s = zone_labels(tr("cool", "kühl"), tr("hot", "heiß"), P_CYAN, SUMMER_COLOR)
 
         def lvl(theta: float) -> float:

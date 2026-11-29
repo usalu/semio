@@ -28,6 +28,7 @@
 
 use crate::editor::bitmap::commands::{pin_solution, set_active_example};
 use crate::editor::bitmap::modes::edit;
+use crate::editor::bitmap::panels::artifact as artifact_panel;
 use crate::editor::bitmap::modes::edit::tools::fill as fill_tool;
 use crate::editor::bitmap::modes::edit::windows::input::utilities::brush::{bitmap_brush_pointer_stroke, BitmapBrush, BitmapBrushPointer, BrushToolRequest, BITMAP_PAINT_STROKE_VERB};
 use semio_framework_tool_machine::{GesturePhase, ToolAbortReason};
@@ -40,7 +41,7 @@ use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
@@ -90,7 +91,7 @@ pub use artifact_editor::*;
 /// window kind, which is exactly what the shell's app-wide undeclared-action gate asks for —
 /// the navbar picker and the boot announcement dispatch it from whichever pane is focused.
 pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
-    Editor::builder(WFC_BITMAP_DIALECT)
+    let builder = Editor::builder(WFC_BITMAP_DIALECT)
         .document(["semio", "wfc", "bitmap"])
         .artifact_kind(crate::artifact_kind())
         .icon_id("image")
@@ -98,14 +99,18 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
         .default_mode_id(edit::WFC_BITMAP_MODE_EDIT)
         .utility(input::utilities::brush::definition())
         .window_kind_def(input::definition())
-        .window_kind_def(output::definition())
+        .window_kind_def(output::definition());
+    let builder = input::commands().into_iter().chain(output::commands()).fold(builder, |builder, command| builder.command(command));
+    builder
         .default_layout(edit::layout())
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction())
         .tool(fill_tool::definition())
         .mode_tools(edit::WFC_BITMAP_MODE_EDIT, vec![::semio_framework_async::poll::resolve_ready(ToolRef::new(fill_tool::TOOL_ID))])
-        .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Load Example", "Beispiel laden"), ActionKind::Mutation, "panel-left"))
+        .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Load Example", "Beispiel laden"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_destructive("remove-palette-color")
-        .action_args(
+        .command_args(
             "setActiveExample",
             vec![ActionArgDef::select(
                 "exampleId",
@@ -119,10 +124,10 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
             .default_value(&set_active_example::BITMAP_EXAMPLE_BOOT_ID)],
         )
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
-        .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new(pin_solution::PIN_SOLUTION_ACTION_ID, LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation, "check") })
+        .command(CommandDefinition { in_palette: false, ..CommandDefinition::new(pin_solution::PIN_SOLUTION_ACTION_ID, LocalizedLabel::native("Pin Solution", "Lösung anheften"), "document", "check", ActionKind::Mutation) })
         .action_destructive("pin-preview")
         .action_destructive(pin_solution::PIN_SOLUTION_ACTION_ID)
-        .action_args(
+        .command_args(
             pin_solution::PIN_SOLUTION_ACTION_ID,
             vec![
                 ActionArgDef::text("pixels", LocalizedLabel::native("Solved Pixels", "Gelöste Pixel")).required(),

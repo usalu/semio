@@ -391,6 +391,8 @@ impl<const N: usize> RetireOwned for PagedUtf8<N> {
         self.into_retained_chunks().retirement_seed()
     }
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<crate::retirement::PagedListRetirement<String, N>>()) }
+    fn retirement_cold_bytes(&self) -> Option<usize> { self.chunks.retirement_cold_bytes() }
+    fn retirement_cold_release(self) -> Result<usize, Self> { let byte_len = self.len(); self.into_retained_chunks().retirement_cold_release().map_err(|chunks| Self::from_retained_chunks_cloned(chunks, byte_len)) }
     fn controlled_retirement_supported() -> bool { true }
 }
 

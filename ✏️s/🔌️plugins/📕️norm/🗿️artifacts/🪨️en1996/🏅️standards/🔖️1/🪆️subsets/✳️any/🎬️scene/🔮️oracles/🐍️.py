@@ -23,15 +23,13 @@ def mesh_volume(entity):
 
 
 def opening_area(wall):
-    total = sum(o["width"] for o in wall["openings"])
-    gap = max((wall["length"] - total) / (len(wall["openings"]) + 1), 0.0)
-    cursor, area = gap, 0.0
+    area = 0.0
     for o in wall["openings"]:
-        x0, x1 = min(cursor, wall["length"]), min(cursor + o["width"], wall["length"])
+        x0 = min(max(o["position"], 0.0), wall["length"])
+        x1 = min(x0 + o["width"], wall["length"])
         z0 = min(max(o["sill"], 0.0), wall["height"])
         z1 = min(max(o["sill"] + o["height"], 0.0), wall["height"])
         area += max(x1 - x0, 0.0) * max(z1 - z0, 0.0)
-        cursor += o["width"] + gap
     return area
 
 
@@ -82,10 +80,9 @@ def main():
             check(abs(top - load["bearingLength"]) < 1e-9, f"{zone['entity']['id']}: top width {top}")
             check(abs(mid - (load["bearingLength"] + wall["height"] / math.sqrt(3.0))) < 1e-9, f"{zone['entity']['id']}: mid width {mid}")
 
+    bearing_loads = {f"{wall['id']}-{load['id']}": (wall, load) for wall in walls.values() for load in wall["concentrated"]}
     for diagram in data["diagrams"]:
         kind, _, wall_id = diagram["id"].partition(":")
-        if kind == "beta":
-            wall_id, lc_id, c_id = wall_id.split(":")
         wall = walls.get(wall_id)
         series = {s["data"]["id"]: s["data"] for s in diagram["series"]}
         rows = {len(c["values"]) for c in diagram["tableTwin"]["columns"]}
@@ -108,7 +105,7 @@ def main():
                 ratios = [b["y"] / a["y"] for a, b in zip(curves["fk-m50"], curves["fk-m100"]) if b["y"] < 0.79 * b["x"]]
                 check(all(abs(r - ratios[0]) < 1e-6 for r in ratios), f"{diagram['id']}: f_m exponent not constant")
         if kind == "beta":
-            load = next(c for c in wall["concentrated"] if c["id"] == f"{lc_id}-{c_id}")
+            wall, load = bearing_loads[wall_id]
             ratio = load["ab"] / load["aEf"]
             for q in series["beta"]["points"]:
                 check(abs(q["y"] - beta(q["x"], ratio)) < 1e-9, f"{diagram['id']}: beta at a1/H {q['x']}")

@@ -3,6 +3,7 @@ import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { Expr } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { ModelDiff, SpatialKernel, SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { modelDefinitionActionCatalog } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { type LocalizedLabel, parseLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 
 // #region 📦️🎬️actions
 // #region 🧮️ActionRegistry
@@ -45,7 +46,7 @@ export interface ActionSpec {
   readonly schema: "spatial.action";
   readonly id: string;
   readonly version: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
   readonly args?: Record<string, unknown>;
   readonly parameters?: Record<string, ActionParameterSpec>;
   readonly variables?: readonly { readonly name: string; readonly value: Expr }[];
@@ -55,7 +56,7 @@ export interface ActionSpec {
 /** 🧩️ Registerable spatial action spec (`id` is stable registry key). */
 export interface ActionDef<TParams = Record<string, unknown>, TData = unknown> {
   readonly id: string;
-  readonly label?: string;
+  readonly label?: LocalizedLabel;
   readonly spec?: ActionSpec;
   readonly run?: ActionFn<TParams, TData>;
 }
@@ -93,6 +94,7 @@ export function parseActionSpec(raw: unknown): ActionSpec | null {
   if (hasExecutableActionField(r)) return null;
   if (r.schema !== "spatial.action") return null;
   if (typeof r.id !== "string" || r.id.length === 0 || typeof r.version !== "string") return null;
+  if (r.label !== undefined && parseLocalizedLabel(r.label) === null) return null;
   if (r.args !== undefined && (!r.args || typeof r.args !== "object" || Array.isArray(r.args))) return null;
   if (!Array.isArray(r.steps) || r.steps.length === 0 || !r.steps.every(isActionStepSpec)) return null;
   const variables = r.variables;

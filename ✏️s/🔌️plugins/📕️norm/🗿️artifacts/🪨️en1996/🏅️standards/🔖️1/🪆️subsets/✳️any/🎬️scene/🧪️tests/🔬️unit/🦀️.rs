@@ -90,7 +90,8 @@ fn the_openings_are_cut_out_of_the_three_zones() {
     let total: f64 = ["zone-bottom", "zone-mid", "zone-top"].iter().map(|z| volume(&entity(&scene, &format!("{}:{z}", wall.id)).geometry)).sum();
     assert!((total - expected).abs() < 1e-9, "zones {total} vs wall {expected}");
     assert!(matches!(entity(&scene, "wall-openings:opening-win-1").geometry, scene::Geometry::Plate(_)));
-    assert!(matches!(entity(&scene, "wall-openings:lintel-win-1").geometry, scene::Geometry::Solid(_)));
+    let (member_scene, _) = scene_of(&En1996Snapshot::members_wall_example(), &[]);
+    assert!(matches!(entity(&member_scene, "wall-members:lintel-lintel-1").geometry, scene::Geometry::Solid(_)));
     assert_eq!(entity(&scene, "wall-openings:opening-win-1").appearance.role, scene::MaterialRole::Glass);
     assert_eq!(entity(&scene, "wall-openings:opening-door-1").appearance.role, scene::MaterialRole::Neutral);
 }
@@ -111,14 +112,20 @@ fn zone_colours_follow_the_station_utilisation_of_the_compression_checks() {
     let (scene, report) = scene_of(&document, &[]);
     let wall = &document.walls[0];
     let lc = &wall.load_cases[0].id;
-    let combined = check(&report, &format!("en1996.6.1.2.compression.{}.{lc}", wall.id)).utilization;
+    let compression = check(&report, &format!("en1996.6.1.2.compression.{}.{lc}", wall.id));
+    let combined = compression.utilization;
     let mid = check(&report, &format!("en1996.6.1.2.compression.mid.{}.{lc}", wall.id)).utilization;
     let ratio = |zone: &str| entity(&scene, &format!("{}:{zone}", wall.id)).utilisation.as_ref().expect("zone binding").ratio;
     let worst = ratio("zone-top").max(ratio("zone-mid")).max(ratio("zone-bottom"));
     assert!((worst - combined).abs() < 1e-9 * combined.max(1.0), "worst zone {worst} vs check {combined}");
     assert!((ratio("zone-mid") - mid).abs() < 1e-9 * mid.max(1.0), "mid zone {} vs check {mid}", ratio("zone-mid"));
-    assert!(ratio("zone-bottom") > ratio("zone-top"), "self-weight accumulates downwards");
-    assert_eq!(entity(&scene, &format!("{}:zone-top", wall.id)).appearance.channel, scene::ColourChannel::Utilisation);
+    assert_eq!(compression.stations.len(), 3);
+    for (zone, station) in ["zone-bottom", "zone-mid", "zone-top"].into_iter().zip(&compression.stations) {
+        assert!((ratio(zone) - station.utilization).abs() < 1e-9);
+        let channel = &entity(&scene, &format!("{}:{zone}", wall.id)).appearance.channel;
+        assert!(matches!(channel, scene::ColourChannel::Fields { active, .. } if active == "wall-phi"));
+    }
+    assert!(compression.stations[0].values[0].value > compression.stations[2].values[0].value, "self-weight increases axial demand towards the base");
 }
 
 #[test]
@@ -155,7 +162,7 @@ fn a_failing_wall_gets_error_style_hatch_and_failure_glyphs() {
     let wall = entity(&scene, "wall-weak");
     assert_eq!(wall.appearance.style, scene::StyleState::Error);
     assert_eq!(wall.appearance.hatch, Some(scene::Hatch::Diagonal));
-    assert!(scene.annotations.iter().any(|a| matches!(a, scene::Annotation::FailureGlyph { .. })));
+    assert!(scene.annotations.iter().any(|a| matches!(a, scene::Annotation::FailureGlyph { at, .. } if at.id == "wall-weak:zone-mid")));
 }
 
 #[test]
@@ -203,13 +210,22 @@ fn the_bond_pattern_has_offset_courses_and_flags_invalid_overlap() {
 
 #[test]
 fn the_bond_pattern_respects_the_unit_budget() {
+    use scene::projection::{ChangedSet, Evaluation, SceneProjector, ViewOptions};
     let mut document = compliant();
-    let template = document.walls[0].clone();
-    document.walls = (0..200).map(|i| model::MasonryWall { id: format!("w{i}"), ..template.clone() }).collect();
-    let (scene, _) = scene_of(&document, &[]);
-    let with_units = scene.entities.iter().filter(|e| e.entity.id.ends_with(":units")).count();
-    assert!(with_units > 0 && with_units < 200, "{with_units} walls got unit geometry");
-    assert!(scene.entities.iter().filter(|e| e.entity.id.ends_with(":mortar")).count() == 200);
+    let template = model::MasonryWall { unit_length_m: 0.025, unit_height_m: 0.05, ..document.walls[0].clone() };
+    document.walls = (0..4).map(|index| model::MasonryWall { id: format!("w{index}"), ..template.clone() }).collect();
+    let mut projector = SceneProjector::new(Kit::<En1996Kit>::default());
+    let evaluation = Evaluation::default();
+    let view = ViewOptions::none();
+    let initial = projector.project(&KitDoc { snapshot: &document, placements: &[], view }, &evaluation, &ProjectionContext::new(1, Lod::Lod1)).expect("initial bond scene");
+    let with_units = |scene: &StructuralScene| scene.entities.iter().filter(|e| e.entity.id.ends_with(":units")).map(|e| e.entity.id.clone()).collect::<Vec<_>>();
+    assert_eq!(with_units(&initial), ["w0:units", "w1:units"]);
+    document.walls[0].unit_length_m = 0.005;
+    document.walls[0].unit_height_m = 0.005;
+    let changed = ChangedSet::of(["w0"]);
+    let (updated, _) = projector.project_delta(&KitDoc { snapshot: &document, placements: &[], view }, &changed, &evaluation, &ProjectionContext::new(2, Lod::Lod1)).expect("bond scene after edit");
+    assert_eq!(with_units(&updated), ["w1:units", "w2:units"]);
+    assert_eq!(updated.entities.iter().filter(|e| e.entity.id.ends_with(":mortar")).count(), 4);
 }
 
 #[test]
@@ -236,7 +252,7 @@ fn laterally_loaded_walls_show_wind_pressure_and_yield_regions_by_support() {
         let mut document = compliant();
         document.walls[0].support_sides = sides;
         let (scene, _) = scene_of(&document, &[]);
-        assert_eq!(scene.entities.iter().filter(|e| e.entity.id.starts_with("wall-north:yield-")).count(), regions);
+        assert_eq!(scene.entities.iter().filter(|e| e.entity.id.starts_with("wall-north:yield-") && matches!(e.geometry, scene::Geometry::Surface(_))).count(), regions);
         assert!(matches!(entity(&scene, "wall-north:wind-ulsinz").geometry, scene::Geometry::Load(scene::LoadGlyph::Pressure { .. })));
         assert_eq!(scene.entities.iter().filter(|e| e.entity.id.contains(":support-left") || e.entity.id.contains(":support-right")).count(), usize::from(sides) - 2);
     }
@@ -280,7 +296,10 @@ fn every_advertised_handle_exists_and_writes_a_known_leaf() {
     for e in &scene.entities {
         assert!(e.handles.iter().all(|h| ids.contains(h)), "{} advertises unknown handle", e.entity.id);
     }
-    assert!(all.iter().all(|h| h.writes.iter().all(|w| (w.path.starts_with("walls[id=") || w.path.starts_with("placements[id=")) && w.path.contains('.'))));
+    for write in all.iter().flat_map(|handle| &handle.writes) {
+        let (collection, leaf) = write.path.split_once("[id=").expect("row write with stable ID");
+        assert!(ENTITY_KINDS.iter().any(|kind| kind.collection == collection) && leaf.contains("]."), "{}", write.path);
+    }
     assert!(all.iter().all(|h| h.accessible_name.en.len() > 2 && h.accessible_name.de.len() > 2));
     for tag in ["length", "height", "thickness", "sides"] {
         assert!(ids.contains(&format!("wall-openings:{tag}")), "missing wall handle {tag}");
@@ -311,7 +330,8 @@ fn handles_write_the_current_value_at_their_anchor() {
     let document = rich();
     let wall = &document.walls[0];
     let selection: Vec<_> = ["wall-openings:opening-win-1", "wall-openings:slab-top", "wall-openings:resultant-top", "wall-openings:resultant-bottom", "wall-openings:conc-ulsinz-beam-B"].iter().map(|id| scene::EntityRef::new(scene::EntityKind::Group, *id, "walls[id=wall-openings]")).collect();
-    let all = handles(&document, &[], &selection);
+    let placement = Placement { entity_id: wall.id.clone(), origin: scene::Vec3::new(7.25, -3.5, 2.0), yaw: 0.7 };
+    let all = handles(&document, &[placement], &selection);
     assert_handle_laws(&all);
     let at = |id: &str| all.iter().find(|h| h.id == id).unwrap_or_else(|| panic!("handle {id}"));
     let write = |id: &str| {
@@ -334,7 +354,9 @@ fn derived_scene_ids_resolve_to_their_registry_row() {
     let document = rich();
     assert_eq!(entity_kind_of(&document, "wall-openings").map(|k| k.collection), Some("walls"));
     assert_eq!(entity_kind_of(&document, "wall-openings:zone-mid").map(|k| k.collection), Some("walls"));
-    assert_eq!(entity_kind_of(&document, "wall-openings:lintel-win-1").map(|k| k.collection), Some("openings"));
+    assert_eq!(entity_kind_of(&document, "wall-openings:opening-win-1").map(|k| k.collection), Some("openings"));
+    let members = En1996Snapshot::members_wall_example();
+    assert_eq!(entity_kind_of(&members, "wall-members:lintel-lintel-1").map(|k| k.collection), Some("lintels"));
     assert_eq!(entity_kind_of(&document, "wall-openings:conc-ulsinz-beam-B").map(|k| k.collection), Some("concentrated"));
     assert_eq!(entity_kind_of(&document, "nothing"), None);
 }
@@ -461,7 +483,7 @@ fn golden_scene_matches_committed_bytes() {
 
 fn walls_json(document: &En1996Snapshot) -> String {
     let wall = |w: &model::MasonryWall| {
-        let openings: Vec<String> = w.openings.iter().map(|o| format!("{{\"id\":\"{}\",\"width\":{},\"height\":{},\"sill\":{}}}", o.id, o.width_m, o.height_m, o.sill_height_m)).collect();
+        let openings: Vec<String> = w.openings.iter().map(|o| format!("{{\"id\":\"{}\",\"position\":{},\"width\":{},\"height\":{},\"sill\":{}}}", o.id, o.position_m, o.width_m, o.height_m, o.sill_height_m)).collect();
         let loads: Vec<String> = w.load_cases.iter().flat_map(|lc| lc.concentrated.iter().map(move |c| {
             let (ab, a_ef, _) = profile::bearing_terms(w, c);
             format!("{{\"id\":\"{}-{}\",\"bearingLength\":{},\"ab\":{ab},\"aEf\":{a_ef},\"a1\":{}}}", lc.id, c.id, c.bearing_length_m, c.distance_a1_m)
@@ -542,7 +564,7 @@ fn the_fire_track_binds_the_tabulated_thickness_demand_of_every_class() {
     let wall = &document.walls[0];
     let field = fields.iter().find(|f| f.id == "fire-demand@90").expect("R90");
     let scene::FieldSamples::Vertex { values } = &field.samples else { panic!("vertex") };
-    assert!((values[0] - 0.138_75 / 0.365).abs() < 1e-12, "tabulated 0.13875 m at mu_fi 0.7 over t = 0.365 m");
+    assert!((values[0] - 0.150 / wall.thickness_m).abs() < 1e-12, "tabulated 150 mm over the authored wall thickness");
     assert!((tracks::fire_demand(wall, 90) - 0.150 / 0.365).abs() < 1e-12);
     assert!(scene.layers.iter().any(|l| l.id == "fire" && l.visible));
 }
@@ -584,7 +606,9 @@ fn the_bracing_diagram_distributes_the_storey_shear_by_stiffness() {
     let diagram = all.iter().find(|d| d.id == "bracing:document").expect("bracing diagram");
     assert_eq!(diagram.markers.len(), 2);
     let shares = &diagram.table_twin.columns.iter().find(|c| c.unit == "N" && c.header.en == "Share V_i").expect("shares").values;
-    assert!((shares.iter().sum::<f64>() - 40_000.0).abs() < 1.0, "shares carry the storey shear: {shares:?}");
+    let direct = &diagram.table_twin.columns.iter().find(|c| c.unit == "N" && c.header.en == "Direct share").expect("direct shares").values;
+    assert!((direct.iter().sum::<f64>() - 40_000.0).abs() < 1.0, "direct shares carry the storey shear: {direct:?}");
+    assert!(shares.iter().zip(direct).all(|(total, direct)| total > direct), "accidental torsion adds to the design envelope: {shares:?}");
     assert!(diagram.markers.iter().all(|m| m.binding.as_ref().is_some_and(|b| b.path.ends_with(".planXM"))));
     assert!(diagrams(&compliant(), &report_of(&compliant()), None).iter().all(|d| d.id != "bracing:document"));
 }
@@ -771,6 +795,11 @@ fn the_stress_field_loads_the_side_of_the_eccentric_resultant_and_grows_with_the
     let mut document = compliant();
     document.walls[0].eccentricity_top_m = 0.0;
     document.walls[0].eccentricity_bottom_m = 0.0;
+    document.walls[0].slab_bearing_depth_m = document.walls[0].thickness_m;
+    for case in &mut document.walls[0].load_cases {
+        case.slab_span_m = 0.0;
+        case.q_p_wind_pa = 0.0;
+    }
     let (front_small, back_small) = stress_extremes(&document, "zone-top");
     document.walls[0].eccentricity_top_m = 0.08;
     document.walls[0].eccentricity_bottom_m = 0.08;
@@ -798,7 +827,7 @@ fn the_yield_regions_carry_the_normalised_mechanism_displacement_and_follow_the_
         let mut document = compliant();
         document.walls[0].height_m = height;
         let (scene, _) = scene_of(&document, &[]);
-        let regions: Vec<_> = scene.entities.iter().filter(|e| e.entity.id.starts_with("wall-north:yield-")).collect();
+        let regions: Vec<_> = scene.entities.iter().filter(|e| e.entity.id.starts_with("wall-north:yield-") && matches!(e.geometry, scene::Geometry::Surface(_))).collect();
         assert!(!regions.is_empty());
         for region in regions {
             let scene::ColourChannel::Fields { fields, .. } = &region.appearance.channel else { panic!("fields") };
@@ -1053,7 +1082,7 @@ fn gauges_write_the_current_value_move_by_steps_and_the_dragged_document_re_proj
     assert!([30.0, 60.0, 90.0, 120.0, 180.0, 240.0].contains(&dragged), "{dragged}");
     let ids: Vec<&String> = all.iter().map(|h| &h.id).collect();
     assert_eq!(ids.len(), ids.iter().collect::<BTreeSet<_>>().len(), "duplicate handle ids");
-    assert!(all.iter().any(|h| h.id.contains("gauge-lc-")), "load case gauges");
+    assert!(all.iter().any(|h| h.id.contains(":lc-") && h.id.contains("-gauge-") && h.writes.iter().any(|write| write.path.contains(".loadCases[id="))), "load case gauges");
     let conc = handles::build(&document, &layout, &format!("{}:conc-{}-beam-B", wall.id, wall.load_cases[0].id));
     for tag in ["position", "bearing-length", "gauge-force", "gauge-bearing-area", "gauge-distance-a1"] {
         assert!(conc.iter().any(|h| h.id.ends_with(&format!(":{tag}"))), "concentrated {tag}");

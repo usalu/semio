@@ -144,7 +144,7 @@ function Tabs({ className, value, defaultValue, onValueChange, orientation = "ho
 
   return (
     <TabsContext.Provider value={context}>
-      <div {...props} ref={setRootRef} id={id} dir={dir} data-slot="tabs" data-orientation={orientation} data-shared-border-frame="" data-shared-border-edges="top right bottom left" className={cn("relative flex flex-col gap-0", className)}>
+      <div {...props} ref={setRootRef} id={id} dir={dir} data-slot="tabs" data-orientation={orientation} data-shared-border-frame="" data-shared-border-edges="top right bottom left" className={cn("relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0", className)}>
         {children}
       </div>
     </TabsContext.Provider>
@@ -185,7 +185,7 @@ function TabsList({ className, ref, children, ...props }: TabsListProps) {
       data-tabs-chip=""
       data-glass-chip=""
       data-level={level}
-      className={cn("text-muted-foreground absolute z-[2] inline-flex items-stretch justify-center p-0", context.orientation === "horizontal" ? "start-0 top-0 h-large w-fit max-w-full" : "start-0 top-0 flex-col", glassClass, className)}
+      className={cn("text-muted-foreground relative z-[2] inline-flex min-h-0 min-w-0 max-h-full max-w-full items-stretch place-self-start overflow-auto p-0 [grid-area:1/1]", context.orientation === "horizontal" ? "h-large w-fit" : "w-fit flex-col", glassClass, className)}
     >
       <SurfaceScope level={level} fill="glass">{children}</SurfaceScope>
     </div>
@@ -274,7 +274,7 @@ function TabsContent({ className, value, id, ref, style, ...props }: TabsContent
   const triggerId = context.triggerIds.get(value) ?? context.associationId("trigger", value);
   React.useEffect(() => context.registerId("content", value, contentId), [contentId, context.registerId, value]);
   if (!selected) return null;
-  return <div {...props} {...sharedBorderlessBoxProps} ref={ref} id={contentId} role="tabpanel" aria-labelledby={triggerId} tabIndex={0} data-slot="tabs-content" data-state="active" className={cn("flex-1", className)} style={{ ...(context.orientation === "horizontal" ? { paddingBlockStart: `var(${TABS_CLEARANCE}, 0px)` } : { paddingInlineStart: `var(${TABS_CLEARANCE}, 0px)` }), ...style }} />;
+  return <div {...props} {...sharedBorderlessBoxProps} ref={ref} id={contentId} role="tabpanel" aria-labelledby={triggerId} tabIndex={0} data-slot="tabs-content" data-state="active" className={cn("min-h-0 min-w-0 flex-1 [grid-area:1/1]", className)} style={{ ...(context.orientation === "horizontal" ? { paddingBlockStart: `var(${TABS_CLEARANCE}, 0px)` } : { paddingInlineStart: `var(${TABS_CLEARANCE}, 0px)` }), ...style }} />;
 }
 
 export { Tabs, TabsContent, TabsList, TabsTrigger };

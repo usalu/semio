@@ -8,10 +8,11 @@ import{dirname,join}from"node:path";
 import{fileURLToPath,pathToFileURL}from"node:url";
 import{GRAPH_FARM_POLICY_V1,choosePoolV1,createFarmV1}from"../../🏊️pool/🟨️.mjs";
 import{farmHeldV1}from"../../🟨️.mjs";
+import{testPythonV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{FOOTPRINT_POLICY_V1}from"../../../../../../🧠️memory/🦶️footprint/🟨️.mjs";
 import{PLAN_STAGE_POLICY_V1}from"../../../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 
-const here=dirname(fileURLToPath(import.meta.url)),worker=join(here,"..","..","👷️worker","🟨️.mjs"),service=pathToFileURL(join(here,"🧫️fixtures","🟨️.mjs")).href;
+const here=dirname(fileURLToPath(import.meta.url)),python=testPythonV1(),oracle=join(here,"🐍️.py"),worker=join(here,"..","..","👷️worker","🟨️.mjs"),service=pathToFileURL(join(here,"🧫️fixtures","🟨️.mjs")).href;
 const farm=(options:Record<string,unknown>={})=>createFarmV1({entry:worker,service,session:{identity:"law"},workers:2,megabytes:100000,environment:{...process.env},accept:(identity:unknown)=>identity==="law",policy:{...GRAPH_FARM_POLICY_V1,holdRecheckMilliseconds:20},...options} as never);
 type Window={start:number;end:number};
 const overlap=(rows:Window[])=>Math.max(...rows.map(({start})=>rows.filter(row=>row.start<=start&&start+25<row.end).length));
@@ -45,6 +46,31 @@ test("the farm holds when the tree plus the child it would admit passes the hard
  expect(farmHeldV1({grantBytes:()=>undefined} as never,allowance,{bytes:()=>9999*MiB} as never)).toBe(false);
  expect(GRAPH_FARM_POLICY_V1.holdMeterMilliseconds).toBeLessThan(5000);expect(GRAPH_FARM_POLICY_V1.holdMeterMilliseconds).toBeGreaterThan(0);
 });
+
+
+test("a read whose parent stands above its rebuild grant does not hold the children the host booked: the funded rule agrees with the independent model on every row, the tree rule held every one of them",async()=>{
+ expect(python,"python3 is required for the independent model").toBeTruthy();
+ const MiB=1048576,rule=fixture.funded,allowance=PLAN_STAGE_POLICY_V1.farmWorkerPeakMegabytes["project-farm"];
+ expect(rule.hardPercent,"the model reads the declared hard share").toBe(FOOTPRINT_POLICY_V1.hardPercent);expect(rule.allowanceMegabytes,"the model reads the declared child").toBe(allowance);
+ const ran=Bun.spawnSync([python!,"-I",oracle,join(here,"🔣️.json")]);expect(ran.exitCode,ran.stderr.toString()).toBe(0);const model=JSON.parse(ran.stdout.toString()),gate={grantBytes:()=>rule.grantMegabytes*MiB};
+ expect(model.length).toBe(rule.cases.length);
+ for(const[at,row]of rule.cases.entries()){
+  const tree=(row.parentMegabytes+row.childrenMegabytes)*MiB,meter={bytes:()=>tree},parent={bytes:()=>row.parentMegabytes*MiB};
+  expect(farmHeldV1(gate as never,allowance,meter as never,undefined,{megabytes:row.workers*row.workerMegabytes,parent} as never),row.name).toBe(model[at].funded);
+  expect(farmHeldV1(gate as never,allowance,meter as never),row.name+" (tree rule)").toBe(model[at].tree);
+ }
+ expect(model.filter((row:{tree:boolean;funded:boolean})=>row.tree&&!row.funded).length,"rows the tree rule held and the funded rule frees").toBeGreaterThanOrEqual(4);
+ expect(model.filter((row:{funded:boolean})=>row.funded).length,"rows that stay held").toBeGreaterThanOrEqual(2);
+});
+
+test("the farm of a parent above its grant runs its children side by side under the funded rule and one after the other under the tree rule",async()=>{
+ const MiB=1048576,allowance=PLAN_STAGE_POLICY_V1.farmWorkerPeakMegabytes["project-farm"],gate={grantBytes:()=>3072*MiB},tree={bytes:()=>6122*MiB},parent={bytes:()=>6122*MiB};
+ const before=farm({workers:4,hold:()=>farmHeldV1(gate as never,allowance,tree as never)}),serial=await run(before,8);await before.close();
+ const after=farm({workers:4,hold:()=>farmHeldV1(gate as never,allowance,tree as never,undefined,{megabytes:4*1536,parent} as never)}),parallel=await run(after,8);await after.close();
+ expect(serial.length).toBe(8);expect(parallel.length).toBe(8);
+ expect(overlap(serial),"tree rule: the parent alone is above the grant, one child at a time").toBe(1);
+ expect(overlap(parallel),"funded rule: the children run side by side").toBeGreaterThanOrEqual(2);
+},120000);
 
 
 for(const vector of fixture.selection)test(`the native farm ranks the ${vector.name} by actual dispatch eligibility`,async()=>{

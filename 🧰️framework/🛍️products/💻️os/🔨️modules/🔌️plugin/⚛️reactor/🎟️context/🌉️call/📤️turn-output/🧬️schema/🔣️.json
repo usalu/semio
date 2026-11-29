@@ -18,15 +18,16 @@
     },
     "batchedRetirement": {
       "type": "object",
-      "required": ["uiPatches"],
+      "required": ["uiPatches", "maximumBatchedTurns"],
       "additionalProperties": false,
       "properties": {
-        "uiPatches": { "type": "array" }
+        "uiPatches": { "type": "array" },
+        "maximumBatchedTurns": { "type": "integer", "minimum": 1 }
       }
     },
     "batchedEncoding": {
       "type": "object",
-      "required": ["expectedBytes", "tinyGrantItems", "cancelAfterTurns", "minimumTurnReduction"],
+      "required": ["expectedBytes", "tinyGrantItems", "cancelAfterTurns", "minimumTurnReduction", "maximumBatchedTurns"],
       "additionalProperties": false,
       "properties": {
         "expectedBytes": { "type": "integer", "minimum": 1 },
@@ -37,7 +38,8 @@
           "uniqueItems": true,
           "items": { "type": "integer", "minimum": 0 }
         },
-        "minimumTurnReduction": { "type": "integer", "minimum": 2 }
+        "minimumTurnReduction": { "type": "integer", "minimum": 2 },
+        "maximumBatchedTurns": { "type": "integer", "minimum": 1 }
       }
     },
     "states": {

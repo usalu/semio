@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "imperative-extension-text",
-    "label": "Imperative Text",
+    "label": {
+      "native": {
+        "en": "Imperative Text",
+        "de": "Imperativ Text"
+      },
+      "reuse": {
+        "en": "Imperative Text",
+        "de": "Imperativ Text"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

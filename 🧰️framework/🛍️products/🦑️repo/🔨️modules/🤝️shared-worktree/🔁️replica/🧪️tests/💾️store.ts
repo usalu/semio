@@ -17,7 +17,8 @@ const wrap=(op:string)=>async(...args:unknown[])=>{
  return (originals as unknown as Record<string,(...inner:unknown[])=>unknown>)[op]!(...args);
 };
 mock.module("node:fs/promises",()=>({...originals,...Object.fromEntries(["stat","open"].map(op=>[op,wrap(op)]))}));
-const {closeReplicaV1,followOnceV1,homedOriginsV1,joinV1,openReplicaV1,publishOnceV1,relayOnceV1,seedV1,walkLocalV1}=await import("../🟦️.ts");
+const {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,walkLocalV1}=await import("../🟦️.ts");
+const {homedOriginsV1,relayOnceV1}=await import("../🛰️relay/🟦️.ts");
 
 const scratch:string[]=[];
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`replica-store-${label}-`));scratch.push(path);return path;};

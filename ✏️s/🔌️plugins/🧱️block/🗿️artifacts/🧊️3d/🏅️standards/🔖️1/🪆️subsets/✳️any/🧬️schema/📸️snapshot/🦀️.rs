@@ -286,6 +286,16 @@ pub struct Block3dWindowView {
     pub spacing: f64,
 }
 
+/// 🪟 The default arrangement of a window view.
+fn default_arrangement() -> String {
+    "overlap".into()
+}
+
+/// 🪟 The default spacing of a window view.
+fn default_spacing() -> f64 {
+    8.0
+}
+
 impl Block3dWindowView {
     /// 🪟 Builds a default view record for one window id.
     pub fn for_window(window_id: impl Into<String>) -> Self {
@@ -330,3 +340,6 @@ pub mod binary_snapshot;
 pub mod text_snapshot;
 #[path = "../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs"]
 pub mod sqlite_snapshot;
+
+#[path = "../♻️retirement/🦀️.rs"]
+pub mod retirement;

@@ -101,8 +101,18 @@ export function loadedImplementationRecordedFactV1(kind, path, fact) {
   return data === undefined || JSON.stringify(data) === JSON.stringify(fact) ? fact : data;
 }
 
+/** 🔎️ A process that finishes on its loaded code holds a fact about a data file it read while its modules loaded (policy, schema, registry) exactly when the fact is the one it loaded, never by a read of the file on disk: the recording side already names the loaded fact, so a peer's edit of the file must not make that very fact stale, or the read repeats the same stale rows and ends with the restart code, losing the whole owner pass each time.
+ * @see ./🧪️tests/🔒️loaded-implementation/🟦️.ts */
+function loadedDataAnswerV1(kind, path, fact) {
+  if (!finishOnLoadedImplementationV1Enabled || (kind !== "file" && kind !== "analysis") || fact === null || typeof fact !== "object" || fact.error !== undefined) return undefined;
+  const data = loadedDataFactsV1.get(loadedDataKeyV1(kind, path, fact));
+  return data !== undefined && JSON.stringify(data) === JSON.stringify(fact) ? true : undefined;
+}
+
 /** 🔎️ A pinned implementation observation holds exactly when it names the digest the process loaded. */
 function loadedImplementationAnswerV1(kind, path, fact) {
+  const data = loadedDataAnswerV1(kind, path, fact);
+  if (data !== undefined) return data;
   if (!implementationPinnedV1()) return undefined;
   const loaded = loadedImplementationFactV1(kind, path, fact);
   return loaded === undefined ? undefined : fact.sha256 === loaded.sha256;

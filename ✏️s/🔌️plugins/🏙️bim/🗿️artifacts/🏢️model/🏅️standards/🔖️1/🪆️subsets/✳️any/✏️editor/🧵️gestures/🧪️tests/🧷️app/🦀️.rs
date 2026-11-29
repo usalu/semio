@@ -6,10 +6,13 @@ use semio_ui_locale::Locale;
 
 const WINDOW: &str = "bim-plan";
 
+/// 🥞️ The stack of the thread a mounted gesture test runs on: the unoptimised frames of the 115-tool app construction and its mounted turns overflowed the 8 MiB default (cycle 52), 32 MiB held every test of the file (cycle 54). Virtual memory, committed lazily.
+const MOUNTED_APP_STACK_BYTES: usize = 32 * 1024 * 1024;
+
 fn on_a_big_stack<F: std::future::Future<Output = ()>>(test: impl FnOnce() -> F + Send + 'static) {
     std::thread::Builder::new()
         .name("bim-gesture-app".into())
-        .stack_size(std::env::var("BIM_STACK_MB").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(32) * 1024 * 1024)
+        .stack_size(MOUNTED_APP_STACK_BYTES)
         .spawn(move || {
             let mut future = std::pin::pin!(test());
             let mut context = std::task::Context::from_waker(std::task::Waker::noop());
@@ -222,20 +225,4 @@ fn an_offset_previews_in_the_window_transient_and_its_closing_click_writes_one_u
         history_verb(&mut app, "undo").await;
         assert_eq!(app.snapshot().expect("snapshot").walls.len(), 4, "one row undoes it");
     });
-}
-
-#[test]
-fn debug_stack_probe() {
-    let phase: usize = std::env::var("BIM_PHASE").ok().and_then(|v| v.parse().ok()).unwrap_or(99);
-    let mb: usize = std::env::var("BIM_STACK_MB").ok().and_then(|v| v.parse().ok()).unwrap_or(2);
-    std::thread::Builder::new().name("probe".into()).stack_size(mb * 1024 * 1024).spawn(move || {
-        match phase {
-            1 => {}
-            2 => { let _ = semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::definition(); }
-            3 => { let _ = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::definition(); let _ = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::definition(); let _ = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::definition(); let _ = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::definition(); let _ = semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::definition(); let _ = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::definition(); }
-            4 => { let _ = semio_s_artifact_bim_model_bim::editor::bim::create_bim_app(); }
-            5 => { let d = semio_s_artifact_bim_model_bim::editor::bim::create_bim_app(); let _ = semio_plugin::AppActionRegistry::from_definition(&d); }
-            _ => {}
-        }
-    }).unwrap().join().unwrap();
 }

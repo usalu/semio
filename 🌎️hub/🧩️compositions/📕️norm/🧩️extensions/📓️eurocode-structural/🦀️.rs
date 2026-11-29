@@ -1,6 +1,7 @@
 //! 📓️ Norm Eurocode Structural plugin — Eurocode concrete, steel and composite structures (EN 1992, EN 1993, EN 1994).
 
 #![allow(async_fn_in_trait)]
+#![recursion_limit = "256"]
 
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};

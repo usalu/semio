@@ -33,6 +33,14 @@ export function resolveTreeDropPosition(event: React.DragEvent<HTMLElement>): Tr
   return "inside";
 }
 
+/** 🧲️ The `application/x-semio-*` payload MIME a drag carries besides this tree's own row-reorder MIME (a palette row of another panel), or `undefined`. */
+export function treeForeignDropMime(types: readonly string[], rowReorderMime: string): string | undefined {
+  if (types.includes(rowReorderMime)) return undefined;
+  return types.find((kind) => kind.startsWith("application/x-semio-") && kind !== TREE_SECTION_REORDER_MIME_KIND && kind !== CATALOGUE_DRAG_MIME);
+}
+
+const TREE_SECTION_REORDER_MIME_KIND = "application/x-semio-tree-section-reorder";
+
 /** 🔀️ True when a drag carries only internal tree reorder data (not palette payloads). */
 export function isTreeReorderDragEvent(event: React.DragEvent): boolean {
   const types = [...event.dataTransfer.types];

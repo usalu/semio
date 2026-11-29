@@ -2,6 +2,7 @@
 import { focusActiveSearchInput, queryWindowSearchInput, reactHostPort, type EngagementControl, type EngagementSpec, type SearchSpec, type KeyboardEvent } from "@semio-tech/ui-react";
 import { type Vec3 } from "@semio-tech/cad-engine-ts/registry";
 import { interactionLengthEntryForState, interactionScalarEntryForState, interactionControlForState, interactionInNumericEntryState, interactionNumericEntryApplyEvent, parseNumericCommandLine } from "../../../🎬️actions/🎰️interaction-state/🟦️.ts";
+import { useCadReplEngagementText } from "../../🗣️labels/🟦️.ts";
 import { createSpatialPickEvent } from "../../🧲️geometry-targets/🧬️geometry-index/🟦️.ts";
 import { buildEngagementControlFromResolved, buildInteractionReplEngagement, buildInteractionReplSearch, type InteractionReplEngagementInputs, replInteractionIdOnSpace, replIsQueryTypingTarget, replNormalizeActionText, replPaletteRows, replShouldRepeatInteractionOnSpace } from "../../🧾️repl-model/🟦️.tsx";
 import type { ReplCoreAfter4 } from "../🧾️command-palette/🟦️.ts";
@@ -9,7 +10,7 @@ import type { ReplCoreAfter4 } from "../🧾️command-palette/🟦️.ts";
 // #region 🪩️Repl
 /** 🤝️ Publishes the engagement and search specs and captures the global keys of the REPL. */
 export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
-  const { allSuggestions, boundInteractionSession, canvasBinding, captureGlobalKeys, cmdLine, cmdRef, confirmInteractionSelection, displayedSelectionTargets, dragSelection, engagementActionMode, handleEscapeKey, interactionActive, interactionId, lastFinalizedInteractionId, numericEntryPrevStateRef, onDeleteSelection, onEngagementChange, onInteractionId, onRedo, onScenePointerMoveProp, onSearchChange, onUndo, repeatLastFinalizedInteraction, rt, rtRef, runInteractionIdFromSpace, runTransitionRow, scopedInteractions, setCmdLine, setCmdLineRef, showAside, showEngagement, snapshot, spec, submitEngagementLine, transitionRows, tryCommitNumericEntry, tryConfirmOrNumericCommit, tryFinalizeInteractionStep, trySubmitLine } = core;
+  const { labelText, allSuggestions, boundInteractionSession, canvasBinding, captureGlobalKeys, cmdLine, cmdRef, confirmInteractionSelection, displayedSelectionTargets, dragSelection, engagementActionMode, handleEscapeKey, interactionActive, interactionId, lastFinalizedInteractionId, numericEntryPrevStateRef, onDeleteSelection, onEngagementChange, onInteractionId, onRedo, onScenePointerMoveProp, onSearchChange, onUndo, repeatLastFinalizedInteraction, rt, rtRef, runInteractionIdFromSpace, runTransitionRow, scopedInteractions, setCmdLine, setCmdLineRef, showAside, showEngagement, snapshot, spec, submitEngagementLine, transitionRows, tryCommitNumericEntry, tryConfirmOrNumericCommit, tryFinalizeInteractionStep, trySubmitLine } = core;
   const applyEngagementNumericValue = reactHostPort.useCallback(
     (value: number) => {
       setCmdLine(String(value));
@@ -36,14 +37,17 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
     if (!showEngagement || !boundInteractionSession || !interactionInNumericEntryState(spec, snapshot.state)) return undefined;
     const resolved = interactionControlForState(spec, snapshot.state, rt.getSnapshot().context as Record<string, unknown>);
     if (!resolved) return undefined;
-    return buildEngagementControlFromResolved(resolved, {
+    return buildEngagementControlFromResolved(resolved, { resolve: labelText }, {
       onNumericChange: applyEngagementNumericValue,
       onNumericCommit: commitEngagementNumericValue,
     });
-  }, [applyEngagementNumericValue, boundInteractionSession, commitEngagementNumericValue, rt, showEngagement, snapshot.state, spec]);
+  }, [applyEngagementNumericValue, boundInteractionSession, commitEngagementNumericValue, labelText, rt, showEngagement, snapshot.state, spec]);
+
+  const engagementText = useCadReplEngagementText();
 
   const replEngagementInputs = reactHostPort.useMemo<InteractionReplEngagementInputs>(
     () => ({
+      text: engagementText,
       showEngagement,
       boundInteractionSession,
       interactionId,
@@ -63,6 +67,8 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
       onAbort: handleEscapeKey,
     }),
     [
+      engagementText.resolve,
+      engagementText.interactionInput,
       showEngagement,
       engagementActionMode,
       boundInteractionSession,

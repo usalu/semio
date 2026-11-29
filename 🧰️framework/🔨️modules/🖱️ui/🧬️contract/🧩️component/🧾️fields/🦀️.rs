@@ -5,7 +5,7 @@ macro_rules! ui_component_field_catalog {
         $visitor!(DropOverlaySpec { 0 => title: Label, 1 => hint: Label, 2 => accept: Option<UiText> });
         $visitor!(SelectItem { 0 => value: UiText, 1 => label: Label });
         $visitor!(KeyValueEntry { 0 => label: Label, 1 => value: UiText });
-        $visitor!(RowAction { 0 => icon: UiText, 1 => label: Option<Label>, 2 => verb: UiText, 3 => placement: RowActionPlacement, 4 => disabled: bool, 5 => reason: Option<Label> });
+        $visitor!(RowAction { 0 => icon: UiText, 1 => label: Option<Label>, 2 => verb: UiText, 3 => placement: RowActionPlacement, 4 => disabled: bool, 5 => reason: Option<Label>, 6 => pressed: Option<bool> });
         $visitor!(RowTarget { 0 => scope: UiText, 1 => version: u16, 2 => args: Option<UiMap>, 3 => activation: Option<UiText> });
         $visitor!(ContainerProps { 0 => role: ContainerRole, 1 => label: Option<Label>, 2 => description: Option<UiText>, 3 => required: Option<bool>, 4 => error: Option<UiText>, 5 => default_open: Option<bool>, 6 => drop_overlay: Option<DropOverlaySpec> });
         $visitor!(TextProps { 0 => value: Label, 1 => emphasize: Option<bool>, 2 => data_attributes: Option<UiFixedMap<UiText>>, 3 => heading_level: Option<u16> });

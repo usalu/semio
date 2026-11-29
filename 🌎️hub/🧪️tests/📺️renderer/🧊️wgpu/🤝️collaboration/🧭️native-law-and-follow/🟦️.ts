@@ -24,7 +24,7 @@ async function historyUndo(shell: Wasm32Shell): Promise<string> {
 }
 
 /** 🧩️ note: the Artifact panel lists one `note-play-block:` row per block; Add Text authors one. block2d: the board paints its
- * Handle Kinds count; the window's Actions pane runs `addHandleKind`. Undo is the shell's own History verb on both. */
+ * Handle Kinds count; the footer Command panel's `document` tab runs the `addHandleKind` command. Undo is the shell's own History verb on both. */
 const WASM32_KINDS: Readonly<Record<string, Wasm32Kind>> = {
   note: {
     prepare: async (shell) => {
@@ -39,11 +39,12 @@ const WASM32_KINDS: Readonly<Record<string, Wasm32Kind>> = {
   },
   block2d: {
     prepare: async (shell) => {
-      if (!(await shell.keyEndingWith("action.addHandleKind"))) await shell.activate(await shell.awaitKey("framework.window.block2dBoard.engagement.toggle", 30_000), 3_000);
-      await shell.awaitKey("action.addHandleKind", 30_000);
+      if (!(await shell.keyEndingWith(".addHandleKind"))) await shell.activate("framework.category.command", 3_000);
+      if (!(await shell.keyEndingWith(".addHandleKind"))) await shell.activate(await shell.awaitKey("command.category.document", 10_000), 3_000);
+      await shell.awaitKey(".addHandleKind", 30_000);
     },
     count: (view) => Number(view.texts.map((text) => HANDLE_KINDS.exec(text)?.[1]).find((value) => value !== undefined) ?? Number.NaN),
-    edit: async (shell) => shell.activate(await shell.keyEndingWith("action.addHandleKind"), 4_000),
+    edit: async (shell) => shell.activate(await shell.keyEndingWith(".addHandleKind"), 4_000),
     undo: historyUndo,
   },
 };

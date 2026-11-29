@@ -1,8 +1,10 @@
 /** 📱️ Settings chrome panel, Default apps and Conflicts tabs: the default app row codec and tree, and the conflict resolution tree. */
-import { Button, SharedBorderRow, SharedBorderRowCell, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type TreePanelConfig } from "@semio-tech/ui-react";
+import { Button, SharedBorderRow, SharedBorderRowCell, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, sharedBorderlessBoxProps, type TreePanelConfig } from "@semio-tech/ui-react";
 import { type AppRef, type AppRole, type ArtifactDialect, dialectCoordinate, type Conflict, type ConflictResolution } from "@semio-tech/framework";
+import { type ReactElement } from "../../⚛️react-port/🟦️.ts";
+import { type OpenWithEntry } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { ConflictDiffPreview, conflictDiffText } from "../../🔺️DiffViewHost/🟦️.tsx";
-import { defaultAppsSettingsTabText, noneOptionText, shellLabel, surfaceRoleChipText } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { defaultAppsSettingsTabText, noneOptionText, openArtifactWithText, setAsDefaultText, shellLabel, surfaceRoleChipText } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 
 //#region 🔖️os-chrome-panels
 //#region SettingsPanel
@@ -30,19 +32,73 @@ export type DefaultAppRow = {
   readonly value: string;
 };
 
+/** 📂️ The current document's "Open with…" surface: its dialect, the viewer/editor `AppRouter` entries, the role to expand first and the opener. */
+export type OpenWithHostApi = {
+  readonly dialect: ArtifactDialect;
+  readonly entries: Readonly<Record<AppRole, readonly OpenWithEntry[]>>;
+  readonly focusRole: AppRole | null;
+  readonly open: (app: AppRef, role: AppRole) => void;
+};
+
 export type DefaultAppsHostApi = {
+  readonly openWith?: OpenWithHostApi;
   readonly rows: readonly DefaultAppRow[];
   readonly locale: string;
   readonly setDefault: (dialect: ArtifactDialect, role: AppRole, app: AppRef) => void;
   readonly clearDefault: (dialect: ArtifactDialect, role: AppRole) => void;
 };
 
+/** 🌟️ The Open-with "Set as default" control: a fixed accessible name whose state lives only in `aria-pressed`; the star glyph is decorative. */
+export function DefaultAppToggle(props: Readonly<{ isDefault: boolean; label: string; onToggle(): void }>): ReactElement {
+  return (
+    <button {...sharedBorderlessBoxProps}
+      type="button"
+      aria-pressed={props.isDefault}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onToggle();
+      }}
+    >
+      <span aria-hidden="true">{props.isDefault ? "★" : "☆"}</span> {props.label}
+    </button>
+  );
+}
+
+/** 📂️ One "Open with…" section per non-empty role of the current document — the same section for every app, whether or not it declares an artifact panel tab. */
+export function buildOpenWithSections(host: DefaultAppsHostApi): NonNullable<TreePanelConfig["sections"]> {
+  const openWith = host.openWith;
+  if (!openWith) return [];
+  return (["viewer", "editor"] as const).filter((role) => openWith.entries[role].length > 0).map((role) => ({
+    id: `artifact.openWith.${role}`,
+    label: `${openArtifactWithText(host.locale)} — ${surfaceRoleChipText(role, host.locale)}`,
+    defaultOpen: openWith.focusRole == null || openWith.focusRole === role,
+    items: openWith.entries[role].map((entry) => ({
+      id: `artifact.openWith.${role}.${entry.app.pluginId}.${entry.app.appId}`,
+      label: entry.current ? `${entry.pluginLabel} ✓` : entry.pluginLabel,
+      onClick: entry.current ? undefined : () => openWith.open(entry.app, role),
+      control: (
+        <DefaultAppToggle
+          isDefault={entry.isDefault}
+          label={setAsDefaultText(host.locale)}
+          onToggle={() => {
+            if (entry.isDefault) host.clearDefault(openWith.dialect, role);
+            else host.setDefault(openWith.dialect, role, entry.app);
+          }}
+        />
+      ),
+    })),
+  }));
+}
+
 export function buildSettingsDefaultAppsTree(host: DefaultAppsHostApi): TreePanelConfig {
-  if (host.rows.length === 0) {
+  const openWithSections = buildOpenWithSections(host);
+  if (host.rows.length === 0 && openWithSections.length === 0) {
     return { sections: [{ id: "framework.settings.defaultApps.empty", items: [{ id: "framework.settings.defaultApps.empty.row", label: shellLabel("ui.settings.unavailable") }] }] };
   }
   return {
     sections: [
+      ...openWithSections,
+      ...(host.rows.length === 0 ? [] : [
       {
         id: "framework.settings.defaultApps.table",
         label: defaultAppsSettingsTabText(host.locale),
@@ -80,6 +136,7 @@ export function buildSettingsDefaultAppsTree(host: DefaultAppsHostApi): TreePane
           };
         }),
       },
+      ]),
     ],
   };
 }

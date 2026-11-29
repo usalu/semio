@@ -13,6 +13,47 @@ fn original_outbox_retains_same_bytes_across_failed_attempts_and_recycles_paid_p
   owner.begin_close();for turn in 0..10000{if owner.terminal_is_empty(){break}let d=owner.close_demands(4096).unwrap();crate::test_effect::funded(fund(d),|e|observed(||{let step=owner.close_step(e).ok().unwrap();((),step.progress())}));assert!(turn<9999);}
  }
 }
+/// 🔁️ A prior delivery can recycle an append slot between replay preparation and visibility.
+#[test]
+fn a_prepared_replay_reacquires_its_slot_after_prior_delivery_recycles_the_outbox() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let messages = law["messages"].as_array().unwrap();
+    let mut checkpoint = Some(OriginalBackboneMessageBytes::try_from_slice(messages[0].as_str().unwrap().as_bytes()).unwrap());
+    let mut replay = Some(OriginalBackboneMessageBytes::try_from_slice(messages[1].as_str().unwrap().as_bytes()).unwrap());
+    let pointer = replay.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap();
+    let mut outbox = OriginalBackboneOutbox::default();
+    let reserve = |outbox: &mut OriginalBackboneOutbox| {
+        for _ in 0..64 {
+            let grant = fund(outbox.append_demands().unwrap());
+            if outbox.can_append(grant).unwrap() { return grant; }
+            crate::test_effect::funded(grant, |effect| observed(|| ((), outbox.reserve_step(effect).unwrap())));
+        }
+        panic!("the original outbox did not reserve its append slot")
+    };
+    let recycle = |outbox: &mut OriginalBackboneOutbox| {
+        for _ in 0..64 {
+            if outbox.terminal_is_empty() { return; }
+            let grant = fund(outbox.recycle_demands(4096).unwrap());
+            crate::test_effect::funded(grant, |effect| observed(|| ((), outbox.recycle_step(effect).ok().unwrap().progress())));
+        }
+        panic!("the delivered outbox did not recycle its backing")
+    };
+    let grant = reserve(&mut outbox);
+    outbox.append_reserved(&mut checkpoint, grant).unwrap().unwrap();
+    let prepared = reserve(&mut outbox);
+    outbox.acknowledge_delivered(fund(outbox.acknowledgement_demands().unwrap())).unwrap().unwrap();
+    recycle(&mut outbox);
+    assert!(!outbox.can_append(prepared).unwrap());
+    assert!(outbox.append_reserved(&mut replay, prepared).unwrap().is_none());
+    let grant = reserve(&mut outbox);
+    outbox.append_reserved(&mut replay, grant).unwrap().unwrap();
+    assert_eq!(outbox.len(), 1);
+    assert_eq!(outbox.front().unwrap().retained_bytes().backing_ptr(0).unwrap(), pointer);
+    assert_eq!(outbox.front().unwrap().to_vec_owner(), messages[1].as_str().unwrap().as_bytes());
+    outbox.acknowledge_delivered(fund(outbox.acknowledgement_demands().unwrap())).unwrap().unwrap();
+    recycle(&mut outbox);
+}
+
 #[test]
 fn installed_backbone_disposer_keeps_original_outbox_until_complete_native_admission(){
  let mut source=OriginalBackboneOutbox::default();let mut payload=Some(OriginalBackboneMessageBytes::try_from_slice("energy λ".as_bytes()).unwrap());let pointer=payload.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap();loop{let d=source.append_demands().unwrap();if source.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),source.reserve_step(e).unwrap())));}let d=source.append_demands().unwrap();observed(||((),source.append_reserved(&mut payload,fund(d)).unwrap().unwrap()));

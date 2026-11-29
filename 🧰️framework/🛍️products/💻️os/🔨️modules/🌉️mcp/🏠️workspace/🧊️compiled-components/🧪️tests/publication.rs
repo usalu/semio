@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[path = "cold-image.rs"]
 mod cold_image;
 
-fn prepared_component() -> Vec<u8> {
+pub(super) fn prepared_component() -> Vec<u8> {
     let fixture: Value = serde_json::from_str(include_str!("../../../../🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/prepared.json")).unwrap();
     let hex = fixture["coreHex"].as_str().unwrap();
     let mut length = hex.len() / 2;

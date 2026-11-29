@@ -1,8 +1,11 @@
 //! 🧪️ Test and testkit hooks that reach private StepContext state; compiled only for tests and the `testkit` feature.
     use super::*;
-    thread_local!{static NEXT_LOAN_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_CANCEL_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+    thread_local!{static NEXT_LOAN_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_CANCEL_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
     pub use semio_framework_job_receiving::testkit::{with_native_decode_progress,observe_native_decode_progress};
     pub fn set_loan_receipt_refusal(value:bool){NEXT_LOAN_REFUSAL.with(|flag|flag.set(value))}
+    pub fn set_birth_receipt_refusal(value:bool){NEXT_BIRTH_REFUSAL.with(|flag|flag.set(value))}
+    /// 🧪️ Narrows the capacity grant so the next capacity-paying receipt of a birth chain is refused after its allocation happened.
+    pub fn narrow_birth_receipt(cx:&mut StepContext<'_>,progress:RetainedCloneProgress){if progress.retained_capacity_bytes>0&&NEXT_BIRTH_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_capacity_bytes=cx.retained_progress().retained_capacity_bytes}}
     pub fn set_cancel_receipt_refusal(value:bool){NEXT_CANCEL_REFUSAL.with(|flag|flag.set(value))}
     pub(crate) fn narrow_loan_receipt(cx:&mut StepContext<'_>){if NEXT_LOAN_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_items=cx.retained_progress().copied_items}}
     pub(crate) fn narrow_cancel_receipt(cx:&mut StepContext<'_>){if NEXT_CANCEL_REFUSAL.with(|flag|flag.replace(false)){cx.retained_policy=Some((RetainedCloneGrant::default(),cx.retained_progress()))}}
@@ -33,7 +36,16 @@
     }
 
     /// 🎫️ Funds the bound original return source with its successor stock through the context's own budget loan, as the host does at the next native event; live claims keep their holds.
-    pub fn succeed_event_stock(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{let fuel=cx.issued_ceiling.1;cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()).ok_or_else(||ValueError::invariant("event stock requires a bound original return source"))?.get_mut().succeed(grant,fuel)}
+    pub fn succeed_event_stock(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{
+        let budget=cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()).ok_or_else(||ValueError::invariant("event stock requires a bound original return source"))?;
+        budget.get_mut().succeed(grant,cx.issued_ceiling.1)?;
+        let (retained,fuel)=budget.get().remaining()?;
+        cx.original_total_retained=retained;
+        cx.original_total_retained_start=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
+        cx.original_total_fuel=fuel;
+        cx.original_total_work_start=cx.work_units_spent.saturating_sub(u128::from(cx.reserved_return_work));
+        Ok(())
+    }
     pub fn renew_turn(cx:&mut StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),ValueError>{
         let current=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
         if let Some(budget)=cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()){budget.get_mut().renew_turn()?}

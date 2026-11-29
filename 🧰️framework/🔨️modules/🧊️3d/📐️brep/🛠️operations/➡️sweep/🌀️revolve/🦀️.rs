@@ -139,7 +139,7 @@ fn axis_orbit_edge(body: &mut Body, axis_origin: Pnt3, axis: Vec3, position: Pnt
 /// 🌀 Builds one lateral face's surface + its 4 pcurves for `[start_edge(!f_i), left_rail(true),
 /// end_edge(f_i), right_rail(false)]`, dispatching on [`RevSurface`]'s two conventions.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn lateral_pcurves(body: &mut Body, rev: RevSurface, range: (f64, f64), angle: f64) -> LateralSurfaceCurves {
+fn lateral_pcurves(body: &mut Body, rev: RevSurface, range: (f64, f64), angle: f64, true_circles: bool) -> LateralSurfaceCurves {
     match rev {
         RevSurface::AngleLinear { surface, v_at, flip } => {
             let surf_id = body.surfaces.insert(surface);
@@ -171,7 +171,8 @@ fn lateral_pcurves(body: &mut Body, rev: RevSurface, range: (f64, f64), angle: f
             let right_pc = body.curves2.insert(Curve2::Circle { center: Pnt2::new(0.0, 0.0), radius: radius_at(range.1) });
             let base0 = v0.atan2(u0);
             let base1 = v1.atan2(u1);
-            (surf_id, [(start_pc, range), (left_pc, (base0 + angle, base0)), (end_pc, range), (right_pc, (base1 + angle, base1))], flip)
+            let (left_range, right_range) = if true_circles { ((base0, base0 + angle), (base1, base1 + angle)) } else { ((base0 + angle, base0), (base1 + angle, base1)) };
+            (surf_id, [(start_pc, range), (left_pc, left_range), (end_pc, range), (right_pc, right_range)], flip)
         }
     }
 }
@@ -262,7 +263,7 @@ impl RevolveJob {
         let curve = body.curves3.get(body.edges.get(edge_id).unwrap().curve).unwrap().clone();
         let range = body.edges.get(edge_id).unwrap().range;
         let rev = classify(&curve, self.axis_origin, self.axis)?;
-        let (surf_id, [pc0, pc_left, pc1, pc_right], flip) = lateral_pcurves(body, rev, range, self.angle);
+        let (surf_id, [pc0, pc_left, pc1, pc_right], flip) = lateral_pcurves(body, rev, range, self.angle, false);
         let (axis_origin, axis, angle) = (self.axis_origin, self.axis, self.angle);
         let left_rail = *self.rail_cache.entry(s_v0).or_insert_with(|| {
             let p = body.vertices.get(s_v0).unwrap().position;
@@ -285,7 +286,9 @@ impl RevolveJob {
         let curve = body.curves3.get(body.edges.get(edge_id).unwrap().curve).unwrap().clone();
         let range = body.edges.get(edge_id).unwrap().range;
         let rev = classify(&curve, self.axis_origin, self.axis)?;
-        let (surf_id, [pc0, pc_left, pc1, pc_right], flip) = lateral_pcurves(body, rev, range, TAU);
+        let is_annulus = matches!(&rev, RevSurface::PlanarAnnulus { .. });
+        let outward_annulus = matches!(&rev, RevSurface::PlanarAnnulus { radius_at, .. } if radius_at(range.1) > radius_at(range.0));
+        let (surf_id, [pc0, pc_left, pc1, pc_right], flip) = lateral_pcurves(body, rev, range, TAU, true);
         let (axis_origin, axis) = (self.axis_origin, self.axis);
         let c_start = *self.rail_cache.entry(v0).or_insert_with(|| {
             let p = body.vertices.get(v0).unwrap().position;
@@ -295,8 +298,17 @@ impl RevolveJob {
             let p = body.vertices.get(v1).unwrap().position;
             axis_orbit_edge(body, axis_origin, axis, p, TAU, (v1, v1), rec)
         });
-        let members = vec![(c_start, true), (edge_id, true), (c_end, false), (edge_id, false)];
-        let pcurves = vec![pc_left, (pc0.0, range), pc_right, (pc1.0, range)];
+        if is_annulus {
+            let ((outer, outer_pcurve), (inner, inner_pcurve)) = if outward_annulus { ((c_end, pc_right), (c_start, pc_left)) } else { ((c_start, pc_left), (c_end, pc_right)) };
+            let loops = [LoopSpec { members: vec![(outer, true)], pcurves: vec![outer_pcurve] }, LoopSpec { members: vec![(inner, false)], pcurves: vec![inner_pcurve] }];
+            self.laterals.push(build_face(body, surf_id, &loops, outward_annulus, Tol::DEFAULT, rec));
+            return Ok(());
+        }
+        let (members, pcurves, flip) = if flip {
+            (vec![(c_end, true), (edge_id, false), (c_start, false), (edge_id, true)], vec![pc_right, (pc1.0, range), pc_left, (pc0.0, range)], true)
+        } else {
+            (vec![(c_start, true), (edge_id, true), (c_end, false), (edge_id, false)], vec![pc_left, (pc0.0, range), pc_right, (pc1.0, range)], false)
+        };
         self.laterals.push(build_face(body, surf_id, &[LoopSpec { members, pcurves }], flip, Tol::DEFAULT, rec));
         Ok(())
     }

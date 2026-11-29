@@ -91,6 +91,8 @@ semio-framework-value-derive = { path = "../../../../../../../../🔨️modules/
 semio-framework-value-retirement-owner = { path = "../../../../../../../../🔨️modules/🌱️value/♻️retirement/📦️owner/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }
 semio-plugin-job = { path = "../../../../👷️job/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+semio-plugin-tests-05-5 = { path = "../../../🥦️tests-05-5/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+semio-plugin-tests-05 = { path = "../../../🍌️tests-05/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
 semio-plugin-document-media = { path = "../../../../🗃️document/📦️packages/🦀️rust" }
 semio-plugin-composition-publication = { path = "../../../../🧩️composition/📬️publication/📦️packages/🦀️rust" }
 

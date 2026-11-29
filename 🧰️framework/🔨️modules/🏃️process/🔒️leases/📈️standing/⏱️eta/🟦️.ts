@@ -13,11 +13,12 @@ export function leaseMedianV1(durations:readonly number[]):number|undefined{
  const middle=rows.length>>1;return rows.length%2?rows[middle]!:(rows[middle-1]!+rows[middle]!)/2;
 }
 
-/** ⏳️ Time left of a holder: the rate of its own counter when it reports one (linear extrapolation of the current phase), else the median of earlier holds of the same kind minus the time already held; a hold past `overdueFactor` times the median is overdue and reports no number. */
+/** ⏳️ Time left of a holder: the rate of its own counter when it reports one (linear extrapolation of the current phase) and that extrapolation does not end beyond `overdueFactor` times the median of earlier holds of the same kind (a counter that advances in bursts, such as the owners of a graph read, extrapolates to days), else the median minus the time already held; a hold past `overdueFactor` times the median is overdue and reports no number. */
 export function leaseEtaV1(input:LeaseEtaInputV1):LeaseEtaV1|undefined{
  const{done,total}=input;
  if(done!==undefined&&total!==undefined&&total>0&&done<=total&&done/total>=policy.minimumFraction&&input.phaseElapsedMs>0){
-  return Object.freeze({seconds:Math.round(input.phaseElapsedMs/done*(total-done)/1000),source:"progress",overdue:false});
+  const seconds=Math.round(input.phaseElapsedMs/done*(total-done)/1000),known=leaseMedianV1(input.historyMs);
+  if(known===undefined||input.elapsedMs+seconds*1000<=known*policy.overdueFactor)return Object.freeze({seconds,source:"progress",overdue:false});
  }
  const median=leaseMedianV1(input.historyMs);
  if(median===undefined)return undefined;

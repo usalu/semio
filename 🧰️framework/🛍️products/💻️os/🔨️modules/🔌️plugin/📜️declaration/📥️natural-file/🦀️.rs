@@ -178,11 +178,17 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
         if export.ready() {
             return export.take(cx, &mut self.verified_pack);
         }
-        for _ in 0..PACK_EXPORT_ACTIONS_PER_STEP {
-            let before = cx.retained_progress();
-            if export.advance(source()?, epoch, cx)? || cx.should_yield() || cx.retained_progress() == before { break; }
-        }
-        Ok(false)
+        let deadline = cx.now_us().map_or(cx.deadline_us(), |now| {
+            cx.deadline_us().min(now.saturating_add(u64::from(self.contract.max_step_micros) / 2))
+        });
+        let fuel = cx.fuel_remaining();
+        cx.with_original_work_loan(fuel, deadline, |turn| {
+            for _ in 0..PACK_EXPORT_ACTIONS_PER_STEP {
+                let before = turn.retained_progress();
+                if export.advance(source()?, epoch, turn)? || turn.should_yield() || turn.retained_progress() == before { break; }
+            }
+            Ok(false)
+        })
     }
 
     fn adopt_genesis(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {

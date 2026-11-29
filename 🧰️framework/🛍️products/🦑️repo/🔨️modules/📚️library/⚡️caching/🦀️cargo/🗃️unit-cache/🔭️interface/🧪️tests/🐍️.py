@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json,re,sys
 POLICY=json.load(open(sys.argv[2]))["definitions"]["Policy"]["const"]["source"]
+DEF_WORDS=set(POLICY["definitionKeywords"]);DEF_PUNCT=set(POLICY["definitionPunctuation"])
 ALLOWED_ATTR=set(POLICY["attributesAllowed"]);FORBID=set(POLICY["bodyKeywordsForbidden"]);FORBID_ATTR=set(POLICY["bodyAttributesForbidden"]);MACROS=set(POLICY["bodyMacrosAllowed"]);FEATURES=set(POLICY["featuresVoiding"])
 LIT=re.compile(r'''//[^\n]*|/\*|b?r(#*)"|b?"|b?'(?:\\(?:u\{[^}]*\}|x..|.)|[^\\'\n])'|'[A-Za-z_]\w*''',re.S)
 def skeleton(text):
@@ -64,8 +65,34 @@ def analyse(text):
     voided=False;cuts=[]
     for m in re.finditer(r"#\s*!?\s*\[\s*feature\s*\(([^\]]*)\)",sk):
         if any(w in FEATURES for w in re.findall(r"\w+",m.group(1))):voided=True
+    def definitions(body):
+        if any(c in body for c in DEF_PUNCT):return True
+        if any(w in DEF_WORDS for w in re.findall(r"[A-Za-z_]\w*",body)):return True
+        for m in re.finditer(r"\[",body):
+            j=match_close(body,m.start())
+            if j is None or j<0:return True
+            depth=0
+            for k in range(m.start()+1,j):
+                if body[k] in "([{":depth+=1
+                elif body[k] in ")]}":depth-=1
+                elif body[k]==";" and depth==0:return True
+        for m in re.finditer(r"<",body):
+            depth=0;k=m.start()
+            while k<len(body):
+                c=body[k]
+                if c=="<":depth+=1
+                elif c==">" and body[k-1] not in "-=":
+                    depth-=1
+                    if depth<=0:break
+                elif c=="{":return True
+                elif c in "};":break
+                elif re.match(r"(?<![A-Za-z0-9_])\d",body[k:k+1]) and (k==0 or not (body[k-1].isalnum() or body[k-1]=="_")):return True
+                elif re.match(r"(true|false)\b",body[k:]) and (k==0 or not (body[k-1].isalnum() or body[k-1]=="_")):return True
+                k+=1
+        return False
     def body_observable(a,b):
         body=sk[a+1:b]
+        if definitions(body):return True
         for w in re.findall(r"[A-Za-z_]\w*",body):
             if w in FORBID:return True
         for m in re.finditer(r"([A-Za-z_]\w*)\s*!\s*[(\[{]",body):
@@ -129,6 +156,20 @@ def closure_cases(fixture):
         results.append(dict(code=present and metadata in (None, fixture["expectedSvh"]), metadata=present))
     return results
 
+if sys.argv[3:4] == ["canary"]:
+    import hashlib
+    fixture=json.loads(sys.argv[4]);namespace=json.load(open(sys.argv[2]))["definitions"]["Policy"]["const"]["namespace"]
+    rows=[]
+    for item in fixture["files"]:
+        data=bytearray(bytes.fromhex(item["hex"]))
+        for h in fixture["hashes"]:
+            needle=bytes.fromhex(h)[::-1];at=bytes(data).find(needle)
+            while at>=0:
+                data[at:at+len(needle)]=bytes(len(needle));at=bytes(data).find(needle,at+len(needle))
+        rows.append([item["name"],hashlib.sha256(bytes(data)).hexdigest()])
+    rows.sort(key=lambda r:r[0])
+    print(hashlib.sha256(json.dumps([namespace,"output",rows],separators=(",",":"),ensure_ascii=False).encode()).hexdigest())
+    sys.exit(0)
 vec=json.load(open(sys.argv[1]))
 if sys.argv[3:] == ["closure"]:
     print(json.dumps(closure_cases(vec["closure"])))

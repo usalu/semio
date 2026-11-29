@@ -53,7 +53,7 @@ pub use face_edge_and_solid_distance::{closest_point_on_solid, distance_solid_so
 
 #[path = "🧮️moment-quadrature-and-triangulation/🦀️.rs"]
 mod moment_quadrature_and_triangulation;
-use moment_quadrature_and_triangulation::{IDX_AMX, IDX_AMY, IDX_AMZ, IDX_AREA, IDX_JXX2, IDX_JXY, IDX_JXZ, IDX_JYY2, IDX_JYZ, IDX_JZZ2, IDX_MX, IDX_MY, IDX_MZ, IDX_VOL, MOMENT_COMPONENTS, loop_moments};
+use moment_quadrature_and_triangulation::{IDX_AMX, IDX_AMY, IDX_AMZ, IDX_AREA, IDX_JXX2, IDX_JXY, IDX_JXZ, IDX_JYY2, IDX_JYZ, IDX_JZZ2, IDX_MX, IDX_MY, IDX_MZ, IDX_VOL, MOMENT_COMPONENTS, loop_moments, loop_moments_of};
 
 #[path = "🔁️loop-areas-and-volume-moments/🦀️.rs"]
 mod loop_areas_and_volume_moments;

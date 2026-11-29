@@ -561,7 +561,15 @@ fn fixture_replay<'a>(pack: &'a [u8], spr: &'a [u8], _envelopes: &'a [u8]) -> di
 }
 
 fn fixture_codec(schema: &str, pack_schema_hash: [u8; 32]) -> ArtifactCodec {
-    ArtifactCodec { schema: schema.to_string(), extension: "fixture", native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<Vec<u8>>(), snapshot_sqlite: None, pack_schema_hash, compile_dsl: fixture_compile, print_mirror: fixture_print, edit_text_from_envelope: fixture_edit, apply_ops_binary: fixture_apply, replay_envelopes: fixture_replay }
+    ArtifactCodec {
+        schema: schema.to_string(), extension: "fixture",
+        native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<Vec<u8>>(),
+        snapshot_sqlite: None, pack_schema_hash,
+        reference: Some(directory::os_store::serialization::ArtifactCodecReference {
+            compile_dsl: fixture_compile, print_mirror: fixture_print, edit_text_from_envelope: fixture_edit,
+            apply_ops_binary: fixture_apply, replay_envelopes: fixture_replay,
+        }),
+    }
 }
 
 async fn expect_load_error(fixture: &FixtureDirectory, bindings: &[NativeCodecBinding], control: &TestControl) -> AuthorityError {

@@ -1,5 +1,8 @@
 use super::*;
 use semio_framework_3d_brep_engine::Brep;
+
+#[path = "../🧾️commits/🦀️.rs"]
+mod commits;
 use semio_framework_test_fixtures::fixture_path;
 
 fn point_arg(x: f64, y: f64, z: f64) -> DslValue {
@@ -238,9 +241,33 @@ async fn box_interaction_commits_via_shell_normalized_repl_line() {
 /// 🤖️ Drives one JSON-driven session to its commit state the way the shell would: `start`, then per
 /// state the first applicable handler — a ground pick (`pointer.down`, walking a diagonal so no two
 /// picks coincide), a scalar entry (`set.*`), the injected selection, or a keyed `confirm`/`close`.
-fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String]) -> bool {
-    let _ = apply_event(session, "start", None);
-    let _ = apply_event(session, "mode.diagonal", None);
+/// 📼️ `apply_event`, recording the step as the fixture's JSON.
+fn logged(session: &mut CadEngagementScratch, log: &mut Vec<String>, event: &str, payload: Option<&DslValue>) -> bool {
+    let applied = apply_event(session, event, payload);
+    if applied {
+        let extra = match payload {
+            Some(value) if value.as_array().is_some() => format!(", \"point\": {}", value.as_array().unwrap().iter().map(|n| format!("{}", n.as_f64().unwrap())).collect::<Vec<_>>().join(",").pipe_brackets()),
+            Some(value) => format!(", \"value\": {}", value.as_f64().unwrap()),
+            None => String::new(),
+        };
+        log.push(format!("{{\"event\": \"{event}\"{extra}}}"));
+    }
+    applied
+}
+
+trait PipeBrackets {
+    fn pipe_brackets(self) -> String;
+}
+
+impl PipeBrackets for String {
+    fn pipe_brackets(self) -> String {
+        format!("[{self}]")
+    }
+}
+
+fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String], log: &mut Vec<String>) -> bool {
+    let _ = logged(session, log, "start", None);
+    let _ = logged(session, log, "mode.diagonal", None);
     let mut picks = 0usize;
     let mut selected_in: Option<String> = None;
     let mut scalar_in: Option<String> = None;
@@ -257,30 +284,30 @@ fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String]) -> 
         };
         let applied = if events.contains(&"selection.changed") && selected_in.as_deref() != Some(session.state.as_str()) {
             selected_in = Some(session.state.clone());
-            inject_selection(session, selection)
+            { log.push(format!("{{\"select\": {:?}}}", selection)); inject_selection(session, &CommitScene::default(), selection) }
         } else if events.contains(&"selection.changed") && events.contains(&"confirm") {
-            apply_event(session, "confirm", None)
+            logged(session, log, "confirm", None)
         } else if events.contains(&"selection.changed") && events.contains(&"contextmenu") {
-            apply_event(session, "contextmenu", None)
+            logged(session, log, "contextmenu", None)
         } else if let Some(event) = events.iter().find(|event| event.starts_with("set.")).filter(|_| (picks >= 2 || !events.contains(&"pointer.down")) && scalar_in.as_deref() != Some(session.state.as_str())) {
             scalar_in = Some(session.state.clone());
-            apply_event(session, event, Some(&DslValue::float(2.0)))
+            logged(session, log, event, Some(&DslValue::float(2.0)))
         } else if scalar_in.as_deref() == Some(session.state.as_str()) && events.contains(&"confirm") {
-            apply_event(session, "confirm", None)
+            logged(session, log, "confirm", None)
         } else if picks >= 3 && events.iter().any(|event| ["confirm", "close", "contextmenu"].contains(event)) {
             let event = ["close", "confirm", "contextmenu"].into_iter().find(|event| events.contains(event)).unwrap();
-            apply_event(session, event, None)
+            logged(session, log, event, None)
         } else if events.contains(&"pointer.down") {
             picks += 1;
-            apply_event(session, "pointer.down", Some(&next_point))
+            logged(session, log, "pointer.down", Some(&next_point))
         } else if events.contains(&"confirm") {
-            apply_event(session, "confirm", None)
+            logged(session, log, "confirm", None)
         } else if events.contains(&"close") {
-            apply_event(session, "close", None)
+            logged(session, log, "close", None)
         } else if events.contains(&"contextmenu") {
-            apply_event(session, "contextmenu", None)
+            logged(session, log, "contextmenu", None)
         } else if let Some(keyed) = keyed_transitions(session).into_iter().next() {
-            apply_event(session, &keyed.event_kind, None)
+            logged(session, log, &keyed.event_kind, None)
         } else {
             false
         };
@@ -291,55 +318,22 @@ fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String]) -> 
     can_commit(session)
 }
 
-/// 🧾️ Every model-definition interaction asset drives to its commit state through the generic
-/// interpreter, and its commit family resolves to a document outcome — objects, a transform on the
-/// injected selection, or the declared `Unsupported` families whose persisted shape does not exist yet.
+/// 🧾️ Every model-definition interaction asset drives to a committable state through the generic interpreter —
+/// choosers included, which run their `interaction.call` callee to its own commit state. What each commit
+/// produces on a real scene is pinned by `every_interaction_commits_the_result_its_fixture_declares`.
 #[semio_framework_async_macros::async_test]
 async fn every_model_definition_interaction_drives_to_a_commit_outcome() {
-    let mut reached = 0;
-    let mut objects = Vec::new();
-    let mut transforms = Vec::new();
-    let mut unsupported = Vec::new();
     let mut stuck = Vec::new();
     let selection = vec!["object-a".to_string(), "object-b".to_string()];
     for entry in catalog() {
         let pane = semio_s_artifact_cad_cad_model::snapshot::cad_pane_from_model_definition_id(&entry.model_definition_id).unwrap_or(CadPaneId::Shape);
         let mut session = start_session(&entry.id, pane).expect("session");
-        if !drive_to_commit(&mut session, &selection) {
+        if !drive_to_commit(&mut session, &selection, &mut Vec::new()) {
             stuck.push(format!("{}@{}", entry.id, session.state));
-            continue;
-        }
-        reached += 1;
-        let mut kernel = Brep::new();
-        match commit_session(&mut kernel, &session, 0, |prefix| format!("{prefix}-test")) {
-            Some(CommitOutcome::Objects(built)) => {
-                assert!(!built.is_empty(), "{}", entry.id);
-                assert!(built.iter().all(|object| object.extent.is_some() && object.solid_handle.is_some()), "{} objects persist an extent and seed a kernel solid", entry.id);
-                objects.push(entry.id.clone());
-            }
-            Some(CommitOutcome::Move { targets, .. }) | Some(CommitOutcome::Copy { targets, .. }) | Some(CommitOutcome::Rotate { targets, .. }) | Some(CommitOutcome::Scale { targets, .. }) => {
-                assert_eq!(targets, selection, "{} acts on the injected selection", entry.id);
-                transforms.push(entry.id.clone());
-            }
-            Some(CommitOutcome::Unsupported(action)) => unsupported.push(format!("{} ({action})", entry.id)),
-            None => stuck.push(format!("{}@commit", entry.id)),
         }
     }
-    let mut stuck_ids: Vec<&str> = stuck.iter().map(|row| row.split('@').next().unwrap()).collect();
-    stuck_ids.sort_unstable();
-    assert_eq!(stuck_ids, vec!["curve.construct", "energy.energy.constructBasePlate", "measure.area", "surface.construct", "surface.extrudeCrv"], "every other interaction reaches its commit state: {stuck:?}");
-    assert_eq!(reached, 57, "{objects:?} {transforms:?}");
-    assert_eq!(objects.len(), 32, "object-producing interactions: {objects:?}");
-    assert_eq!(transforms.len(), 6, "selection transforms: {transforms:?}");
-    let expected_unsupported = [
-        "edit.split", "edit.trim", "solid.booleanIntersection", "solid.booleanUnion", "solid.booleanDifference", "surface.sweep1", "surface.sweep2", "edit.fillet", "surface.loft", "edit.explode", "measure.distance",
-        "edit.join", "surface.networkSrf", "feature.offsetSurface", "feature.extrudeWire", "edit.chamfer", "entity.createAnchor",
-    ];
-    let mut unsupported_ids: Vec<&str> = unsupported.iter().map(|row| row.split(' ').next().unwrap()).collect();
-    unsupported_ids.sort_unstable();
-    let mut expected: Vec<&str> = expected_unsupported.to_vec();
-    expected.sort_unstable();
-    assert_eq!(unsupported_ids, expected);
+    assert!(stuck.is_empty(), "every interaction reaches a committable state: {stuck:?}");
+    assert_eq!(catalog().len(), 60);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -351,7 +345,7 @@ async fn polyline_commits_one_bar_per_segment_and_closes() {
     }
     assert!(apply_event(&mut session, "close", None));
     let mut kernel = Brep::new();
-    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("polyline commits objects") };
+    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("polyline commits objects") };
     assert_eq!(objects.len(), 3, "two authored segments plus the closing one");
     assert!((objects[0].extent.unwrap()[0] - 4.0).abs() < 1e-9);
     assert!((objects[2].extent.unwrap()[0] - 5.0).abs() < 1e-9, "closing segment spans the hypotenuse");
@@ -370,12 +364,12 @@ async fn move_interaction_commits_the_selection_delta() {
     let mut session = start_session("transform.move", CadPaneId::Building).expect("session");
     assert!(apply_event(&mut session, "start", None));
     assert!(!apply_event(&mut session, "confirm", None), "confirm is guarded on a non-empty selection");
-    assert!(inject_selection(&mut session, &["bim-1".to_string()]));
+    assert!(inject_selection(&mut session, &CommitScene::default(), &["bim-1".to_string()]));
     assert!(apply_event(&mut session, "confirm", None));
     assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([1.0, 1.0, 0.0]))));
     assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([3.0, 2.0, 0.0]))));
     let mut kernel = Brep::new();
-    assert_eq!(commit_session(&mut kernel, &session, 0, |prefix| prefix.to_string()), Some(CommitOutcome::Move { targets: vec!["bim-1".into()], delta: [2.0, 1.0, 0.0] }));
+    assert_eq!(commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| prefix.to_string()), Some(CommitOutcome::Move { targets: vec!["bim-1".into()], delta: [2.0, 1.0, 0.0] }));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -390,7 +384,7 @@ async fn numeric_entry_follows_the_state_declared_scalar_event() {
     assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Radius");
     assert!(apply_event(&mut session, "set.radius", Some(&DslValue::float(2.5))));
     let mut kernel = Brep::new();
-    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("circle commits") };
+    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("circle commits") };
     assert_eq!(objects.len(), 32, "a circle is its 32-segment polygon");
 }
 //#endregion 🔖️EveryInteraction
@@ -427,3 +421,5 @@ async fn engagement_session_json_is_canonical_across_encodes() {
         assert_eq!(again, first, "re-encoding a decoded session must reproduce the same bytes");
     }
 }
+
+

@@ -1,0 +1,14 @@
+[
+  {
+    "anchor": "bottom-left",
+    "centered": false
+  },
+  {
+    "anchor": "bottom-middle",
+    "centered": true
+  },
+  {
+    "anchor": "bottom-right",
+    "centered": false
+  }
+]

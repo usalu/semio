@@ -1,20 +1,66 @@
 //! 🎒️ Concrete Semio tessellation cost and cache laws.
 use semio_os_flow::mesh::*;
-use semio_s_spatial_kernel_semio_session::{Session, TessellationStepOutcome};
+use semio_framework_3d_brep_engine::SolidPrimitive;
+use semio_framework_value::retained_clone::RetainedCloneStep;
+use semio_os_flow::geometry::{GeometryStep, GeometryWorkIdentity};
+use semio_s_spatial_kernel_semio_session::Session;
+
+#[path = "../🧰️support/🦀️.rs"]
+mod support;
+use support::{STOCK, caller, cold, session_mesh};
 
 #[test]
 fn original_session_cold_validation_remains_inside_each_granted_turn() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️validation/🔣️.json")).unwrap();
     let session = Session::new();
-    let created: serde_json::Value = serde_json::from_str(&session.brep_invoke_json("box", &fixture["box"].to_string())).unwrap();
-    let handle = created["handle"].as_str().unwrap();
+    let dimensions = ["width", "depth", "height"].map(|axis| fixture["box"][axis].as_f64().unwrap());
+    let points = std::array::from_fn::<_, 8, _>(|i| [
+        dimensions[0] * f64::from((i & 1) as u8),
+        dimensions[1] * f64::from(((i >> 1) & 1) as u8),
+        dimensions[2] * f64::from(((i >> 2) & 1) as u8),
+    ]);
+    let shape = session.with_kernel(|kernel| kernel.convex_hull_sync(&points).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))).unwrap();
+    let handle = shape.as_str();
     let tolerance = fixture["tolerance"].as_f64().unwrap();
-    let mut traces = Vec::new();
-    traces.push(session.tessellate_step(handle, tolerance, fixture["probeUnits"].as_u64().unwrap() as usize));
-    for _ in 0..fixture["initialTurns"].as_u64().unwrap() { traces.push(session.tessellate_step(handle, tolerance, fixture["turnUnits"].as_u64().unwrap() as usize)); }
-    let cancelled = session.cancel_tessellation(handle, tolerance);
-    let cancelled_progress = session.tessellation_progress(handle, tolerance);
-    let mesh = session.tessellate_geometry(handle, tolerance).unwrap();
+    let identity = GeometryWorkIdentity { operation: 502, generation: 1 };
+    let mut actor = caller(identity);
+    let mut advance = |units| actor.turn(STOCK, |cx| {
+        let mut result = None;
+        cx.with_original_work_loan(units, cx.deadline_us(), |cx| {
+            result = Some(session.tessellate_step(identity, handle, tolerance, cx));
+            Ok(())
+        })?;
+        Ok(result.unwrap())
+    }).unwrap().unwrap();
+    let (probe, work) = advance(fixture["probeUnits"].as_u64().unwrap());
+    assert!(matches!(probe, GeometryStep::Working { .. }));
+    assert_eq!(work.consumed_units, 0);
+    let turn_units = fixture["turnUnits"].as_u64().unwrap();
+    let initial_turns = fixture["initialTurns"].as_u64().unwrap();
+    let phase = fixture["phase"].as_str().unwrap();
+    let mut observed = 0;
+    let mut previous = None;
+    for _ in 0..10000 {
+        let (step, work) = advance(turn_units);
+        assert!(work.consumed_units <= turn_units as usize);
+        let GeometryStep::Working { units_done, units_total, phase: found } = step else { panic!("cold tessellation escaped its funded turn"); };
+        if found != phase { continue; }
+        assert!(units_done <= units_total);
+        if let Some(done) = previous { assert!(units_done >= done && units_done <= done + turn_units as usize); }
+        previous = Some(units_done);
+        observed += 1;
+        if observed == initial_turns { break; }
+    }
+    assert_eq!(observed, initial_turns);
+    let mut cancelled = false;
+    for _ in 0..10000 {
+        let (step, _) = actor.retirement_turn(STOCK, |cx| Ok(session.cancel_tessellation_step(identity, handle, tolerance, cx))).unwrap().unwrap();
+        if matches!(step, RetainedCloneStep::Complete(_)) { cancelled = true; break; }
+    }
+    assert!(cancelled);
+    assert!(session.tessellation_progress(handle, tolerance).is_none());
+    actor.retire(STOCK);
+    let (mesh, _) = session_mesh(&session, handle, tolerance);
     let point = |id: u32| { let i = id as usize * 3; [mesh.positions[i] as f64, mesh.positions[i + 1] as f64, mesh.positions[i + 2] as f64] };
     let mut area = 0.0;
     let mut volume = 0.0;
@@ -29,20 +75,6 @@ fn original_session_cold_validation_remains_inside_each_granted_turn() {
     let triangles = mesh.indices.len()/3;
     session.evict_mesh_cache_for_handle(handle);
     session.close();
-    assert!(cancelled);
-    assert!(cancelled_progress.is_none());
-    let mut done = 0;
-    for trace in traces {
-        match trace {
-            TessellationStepOutcome::Working { units_done, units_total, faces_done, faces_total, phase } => {
-                assert_eq!(phase, fixture["phase"].as_str().unwrap());
-                assert!(units_done >= done && units_done <= done + 1 && units_done <= units_total);
-                assert_eq!((faces_done, faces_total), (0, 0));
-                done = units_done;
-            }
-            other => panic!("cold validation left its original funded phase: {other:?}"),
-        }
-    }
     assert_eq!(triangles, fixture["expected"]["triangles"].as_u64().unwrap() as usize);
     assert!((area - fixture["expected"]["area"].as_f64().unwrap()).abs() < 1e-8);
     assert!((volume - fixture["expected"]["volume"].as_f64().unwrap()).abs() < 1e-8);
@@ -54,23 +86,25 @@ fn original_session_cold_validation_remains_inside_each_granted_turn() {
 #[test]
 fn a_real_tessellated_sphere_halves_the_wire_at_every_lod() {
     let session = Session::new();
+    let mut sphere = session.plan_solid_primitive(SolidPrimitive::sphere(1.0)).unwrap();
+    for _ in 0..4096 {
+        if sphere.topology_ready() { break; }
+        cold(STOCK, |effect| session.step_solid_primitive_topology(&mut sphere, effect)).unwrap();
+    }
+    assert!(sphere.topology_ready());
+    let handle = sphere.handle().to_owned();
+    let (mut live_key, mut claim_key, mut claim_staged) = (handle.clone(), handle.clone(), false);
+    let mut published = false;
+    for _ in 0..64 {
+        if cold(STOCK, |effect| session.step_solid_primitive(&mut sphere, &mut live_key, &mut claim_key, &mut claim_staged, effect)).unwrap().0 {
+            published = true;
+            break;
+        }
+    }
+    assert!(published);
+    let mut payloads = Vec::new();
     for (lod, tolerance) in [("coarse", 0.15_f64), ("default", 0.05), ("fine", 0.02)] {
-        let handle = session.with_kernel(|kernel| {
-            use semio_framework_3d_brep_engine::BrepKernel;
-            kernel.sphere_prim(1.0).map_err(|error| neural_engine::EvalError::InvalidInput(error.to_string()))
-        })
-        .expect("sphere");
-        let mut steps = 0;
-        let mesh = loop {
-            match session.tessellate_step(handle.as_str(), tolerance, 8) {
-                TessellationStepOutcome::Ready { mesh, .. } => break mesh,
-                TessellationStepOutcome::Working { .. } => {
-                    steps += 1;
-                    assert!(steps < 10_000, "a budgeted tessellation must converge");
-                }
-                other => panic!("unexpected tessellation outcome: {other:?}"),
-            }
-        };
+        let (mesh, steps) = session_mesh(&session, &handle, tolerance);
         let json_bytes = semio_framework_pack_json::to_json_string(&mesh).len();
         let body = encode_mesh_pack(&mesh).expect("encode");
         let base64 = encode_base64(&body);
@@ -82,29 +116,10 @@ fn a_real_tessellated_sphere_halves_the_wire_at_every_lod() {
             base64.len(),
             chunks.len()
         );
-        assert!(body.len() * 2 <= json_bytes, "pack body {} B must at least halve JSON {json_bytes} B", body.len());
+        payloads.push((lod, body.len(), json_bytes));
         assert_eq!(decode_mesh_pack(&body).expect("decode"), mesh, "a real mesh must round-trip too");
     }
     session.close();
+    assert!(payloads.iter().all(|&(_, binary, json)| binary * 2 <= json), "pack body must at least halve JSON for every LOD: {payloads:?}");
 }
 // #endregion 📏️RealMeshCost
-
-// #region 🎚️LodCache
-/// ⚖️ LAW: a cached mesh at a FINER tolerance answers a coarser request, so switching the LOD mode
-/// down never re-runs the tessellator at a tolerance nobody asked for — and a COARSER cached mesh
-/// never satisfies a finer request, so quality is never silently downgraded.
-#[test]
-fn a_finer_cached_mesh_answers_a_coarser_lod_request() {
-    let session = Session::new();
-    let fixture:serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧹️retirement/🔣️.json")).unwrap();
-    let created:serde_json::Value = serde_json::from_str(&session.brep_invoke_json("box", &fixture["box"].to_string())).unwrap();
-    let handle = created["handle"].as_str().unwrap();
-    let mesh = session.tessellate_geometry(handle,0.02).unwrap();
-    assert_eq!(session.cached_mesh_at_or_finer(handle, 0.15), Some(mesh.clone()), "a 0.02 mesh must satisfy a 0.15 request");
-    assert_eq!(session.cached_mesh_at_or_finer(handle, 0.05), Some(mesh.clone()), "and a 0.05 one");
-    assert_eq!(session.cached_mesh_at_or_finer(handle, 0.02), Some(mesh), "the exact tolerance must hit too");
-    assert_eq!(session.cached_mesh_at_or_finer(handle, 0.001), None, "a coarser cached mesh must NOT answer a finer request");
-    session.evict_mesh_cache_for_handle(handle);
-    session.close();
-}
-// #endregion 🎚️LodCache

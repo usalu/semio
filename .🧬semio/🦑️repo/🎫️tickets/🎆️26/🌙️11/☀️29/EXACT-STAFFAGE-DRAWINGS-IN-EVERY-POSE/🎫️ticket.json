@@ -1,0 +1,22 @@
+{
+  "title": "Exact Staffage Drawings in Every Pose",
+  "emoji": "🌿",
+  "status": "open",
+  "description": "Build a third drawn-solid kind that names body solids so the 2D drawing of a part is derived from its posed body in every pose; re-author the leaves of agave, hosta-clump, date-palm and the foliage of bamboo-clump to use it; extend the silhouette guard to every non-key pose; prove each touched asset with its full chain and the dependent suites.",
+  "goal": "animate",
+  "sessions": [
+    "9d8de8bc-1153-4770-981a-d6a5e5997bd7"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 10:57:25",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Build a third drawn-solid kind that names body solids so the 2D drawing of a part is derived from its posed body in every pose; re-author the leaves of agave, hosta-clump, date-palm and the foliage of bamboo-clump to use it; extend the silhouette guard to every non-key pose; prove each touched asset with its full chain and the dependent suites.",
+      "llm": "fable-5-2"
+    }
+  ]
+}

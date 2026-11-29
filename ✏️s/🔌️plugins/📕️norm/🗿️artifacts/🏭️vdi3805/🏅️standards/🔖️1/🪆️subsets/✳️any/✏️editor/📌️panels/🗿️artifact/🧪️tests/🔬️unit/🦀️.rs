@@ -9,10 +9,25 @@ async fn definition_binds_the_framework_document_tab_to_this_body_key() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn renders_the_family_headline() {
+async fn renders_the_entity_tree_and_no_status_summary() {
     let mut app = context::app_with_registry().await;
-    let mut host = semio_s_plugin_norm_compliance::NormHost::<crate::Vdi3805Family>::live(app.snapshot().expect("projection"));
-    host.evaluate();
-    assert!(context::render(&mut app, BODY_ARTIFACT).await.contains("checks"));
+    let host = crate::Host::live(app.snapshot().expect("projection"));
+    let tree = crate::modes::edit::windows::outliner::tree(&host);
+    let first = crate::modes::edit::windows::outliner::collections().iter().find_map(|kind| match tree.get(kind.path) {
+        Some(semio_framework_value::DslValue::Array(items)) => items.first().and_then(|item| match item.get("id") {
+            Some(semio_framework_value::DslValue::String(id)) => Some(id.clone()),
+            _ => None,
+        }),
+        _ => None,
+    });
+    let rendered = context::render(&mut app, BODY_ARTIFACT).await;
+    assert!(rendered.contains("norm-artifact-tree"), "{rendered}");
+    match first {
+        Some(id) => assert!(rendered.contains(&id) && !rendered.contains("No entities"), "the tree lists {id}: {rendered}"),
+        None => assert!(rendered.contains("No entities"), "an empty document shows the one hint: {rendered}"),
+    }
+    for status in ["worst u", "failing", "warnings", "passing", "complies"] {
+        assert!(!rendered.contains(status), "no status text {status}: {rendered}");
+    }
     context::close(&mut app);
 }

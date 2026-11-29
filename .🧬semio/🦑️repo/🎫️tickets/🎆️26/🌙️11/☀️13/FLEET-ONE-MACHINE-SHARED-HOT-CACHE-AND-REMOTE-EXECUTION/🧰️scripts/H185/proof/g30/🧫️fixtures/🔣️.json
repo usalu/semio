@@ -1,8 +1,0 @@
-{
- "totalMegabytes": [16384, 32768],
- "memory": {"interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192},
- "wait": {"headOfLineMilliseconds": 60000, "interactiveAhead": true, "starvedMilliseconds": 10800000},
- "ages": [0, 40000, 400000, 10900000],
- "needs": [256, 512, 1024, 2048, 4096, 8192, 14000, 30000],
- "cases": 240
-}

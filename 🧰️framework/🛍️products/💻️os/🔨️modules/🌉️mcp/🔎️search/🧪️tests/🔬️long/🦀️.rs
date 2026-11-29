@@ -40,7 +40,7 @@ fn published<'catalog>(catalog: &'catalog Catalog, plugin: &str, verb: &str) -> 
 fn the_installed_catalog_answers_three_intent_queries_with_a_clear_winner() {
     let catalog = installed_catalog(Locale::En);
     let rectangle = search(&catalog, "draw rectangle", &SearchFilters::default());
-    assert_eq!(rectangle[0].capability_id, "draw.s.draw.drawing@1/*#editor.addLayer", "{:?}", &rectangle[..3]);
+    assert_eq!(rectangle[0].capability_id, "draw.s.draw.drawing@1/*#editor.cmd.addLayer", "{:?}", &rectangle[..3]);
     assert!(rectangle[0].score > rectangle[1].score * 1.5, "addLayer must win clearly: {:?}", &rectangle[..3]);
     let top: BTreeSet<String> = rectangle.iter().take(5).map(|hit| format!("{:.4}", hit.score)).collect();
     assert_eq!(top.len(), 5, "no two of the top five may tie: {:?}", &rectangle[..5]);

@@ -15,6 +15,56 @@ export const BUILD_JOURNAL_V1=Object.freeze({directory:"j",version:1,rowsPerLine
 /** 🔑️ The name of the journal of one build: the digest of what the build starts from (the generation it refines, the identity, the implementation, the membership and the owners it has to derive). */
 export const buildJournalKeyV1=input=>createHash("sha256").update(canonicalJsonV1(input)).digest("hex");
 
+/** 🗞️ The files of a build journal: `<key>.json` (the header) and `<key>.<n>.rows.br` (the rows files of its finished waves). */
+export const BUILD_JOURNAL_FILE_V1=new RegExp("^([0-9a-f]{64})\\.(?:json|[0-9]+"+BUILD_JOURNAL_V1.rowsSuffix.replaceAll(".","\\.")+")$","u");
+
+/** 🧮️ Groups the listed files of the journal directory by build key, with the newest write and the bytes of each group; other files are not journals and stay out. */
+export function groupBuildJournalFilesV1(rows){
+ const groups=new Map();
+ for(const row of rows){
+  const key=BUILD_JOURNAL_FILE_V1.exec(row.name)?.[1];if(key===undefined)continue;
+  const group=groups.get(key)??{key,files:[],newestMs:0,bytes:0};group.files.push(row.name);group.newestMs=Math.max(group.newestMs,row.modifiedMs);group.bytes+=row.bytes??0;groups.set(key,group);
+ }
+ return[...groups.values()].sort((left,right)=>left.key<right.key?-1:1).map(group=>Object.freeze({...group,files:Object.freeze(group.files.sort())}));
+}
+
+/**
+ * 🧹️ Picks the build journals nobody can resume any more, oldest first: the journal of `keepKey` (the build that runs) is never picked; without a key the newest journal that still has its header is spared as well. A journal rests `retainMilliseconds` after its last write before it is dead; while the volume is at or above `highBasisPoints` the journals that rested `pressureRetainMilliseconds` are picked too, oldest first, until the volume would be at `lowBasisPoints`. No volume reading means no pressure.
+ * @see ./🧬️schema/🔣️.json
+ */
+export function planBuildJournalCollectionV1({groups,nowMs,keepKey,retainMilliseconds,pressureRetainMilliseconds,volume,highBasisPoints,lowBasisPoints}){
+ const newest=keepKey===undefined?groups.reduce((best,group)=>best===undefined||group.newestMs>best.newestMs?group:best,undefined):undefined;
+ const idle=groups.filter(group=>group.key!==keepKey&&!(group===newest&&group.files.includes(group.key+".json"))).map(group=>({group,age:nowMs-group.newestMs}));
+ const used=volume?volume.totalBytes-volume.freeBytes:0,usedBasisPoints=volume&&volume.totalBytes>0?Math.round(used*10000/volume.totalBytes):undefined,pressed=usedBasisPoints!==undefined&&usedBasisPoints>=highBasisPoints;
+ const aged=idle.filter(row=>row.age>retainMilliseconds),chosen=[...aged];let freed=aged.reduce((sum,row)=>sum+row.group.bytes,0);
+ if(pressed){
+  const need=used-Math.floor(volume.totalBytes*lowBasisPoints/10000);
+  for(const row of idle.filter(row=>row.age>pressureRetainMilliseconds&&row.age<=retainMilliseconds).sort((left,right)=>right.age-left.age||(left.group.key<right.group.key?-1:1))){if(freed>=need)break;chosen.push(row);freed+=row.group.bytes;}
+ }
+ chosen.sort((left,right)=>right.age-left.age||(left.group.key<right.group.key?-1:1));
+ return Object.freeze({dead:chosen.map(row=>row.group),kept:groups.length-chosen.length,usedBasisPoints,pressed,reason:chosen.length>aged.length?"pressure":"age"});
+}
+
+/**
+ * 🗑️ Removes the dead build journals of the store (see `planBuildJournalCollectionV1`): the rows files of a journal first and its header last, so a journal that is cut off is never a header without rows, one journal at a time (a cancelled collection stops between two journals), with `progress` after each. `pressureOnly` returns at once while the volume is below its high watermark; a dry run only plans. The caller must hold the graph custody (the running build) or have proved that no holder is alive: no other writer of the directory exists then, so a journal that rests beyond the age cannot be resumed by anything that is running. A file that cannot be removed only costs disk.
+ */
+export async function collectBuildJournalsV1({fs,root,now=()=>Date.now(),keepKey,pressureOnly=false,dryRun=false,signal,progress,retainMilliseconds=P.journalRetainMilliseconds}){
+ const directory=join(root,BUILD_JOURNAL_V1.directory),volume=await fs.volume?.(directory),empty={groups:0,files:0,bytes:0,kept:0,failed:0,usedBasisPoints:undefined,pressed:false,reason:"age",cancelled:false,dryRun};
+ const used=volume&&volume.totalBytes>0?Math.round((volume.totalBytes-volume.freeBytes)*10000/volume.totalBytes):undefined;
+ if(pressureOnly&&!(used!==undefined&&used>=P.highWatermarkBasisPoints))return Object.freeze({...empty,usedBasisPoints:used});
+ const groups=groupBuildJournalFilesV1(await fs.list(directory)),plan=planBuildJournalCollectionV1({groups,nowMs:now(),keepKey,retainMilliseconds,pressureRetainMilliseconds:Math.min(P.journalPressureRetainMilliseconds,retainMilliseconds),volume,highBasisPoints:P.highWatermarkBasisPoints,lowBasisPoints:P.lowWatermarkBasisPoints});
+ let removed=0,files=0,bytes=0,failed=0,cancelled=false;
+ if(dryRun){removed=plan.dead.length;files=plan.dead.reduce((sum,group)=>sum+group.files.length,0);bytes=plan.dead.reduce((sum,group)=>sum+group.bytes,0);}
+ else for(const group of plan.dead){
+  if(signal?.aborted){cancelled=true;break;}
+  let lost=false;
+  for(const name of[...group.files].sort((left,right)=>Number(left.endsWith(".json"))-Number(right.endsWith(".json")))){try{await fs.remove(join(directory,name));files++;}catch{lost=true;failed++;}}
+  if(!lost){removed++;bytes+=group.bytes;}
+  await progress?.({phase:"collect",done:removed+failed,total:plan.dead.length});
+ }
+ return Object.freeze({groups:removed,files,bytes,kept:plan.kept+(plan.dead.length-removed),failed,usedBasisPoints:plan.usedBasisPoints,pressed:plan.pressed,reason:plan.reason,cancelled,dryRun});
+}
+
 /**
  * 🔖️ Admits the header of one build journal. `waves` holds the work of the finished waves of a delta build (the owner table after them, what they dropped and derived, the rows files that carry their facts) and `sealed` a build whose manifest is written and whose index is kept but not yet published. Every step that finished leaves a marker `{step, inputs, output}` with the digest of what it read and the digest of what it made.
  * [layout](./🧬️schema/🔣️.json)
@@ -76,7 +126,7 @@ export function decodeJournalRowsV1(bytes){
  * 🔖️ The journal of the build that is under way, on the file port of the store: `wave` keeps what a finished wave of a delta build derived (its rows go to a rows file, the owner table and the names to the header), `sealed` keeps a build whose manifest is written and whose index is kept, `resume` takes up a build that was cut off and `clear` removes what a build left. A sealed build is published and then verified against the tree (it answers `published: true` with `resumed: true` and the caller plans again); one that finished some waves continues with the owners they did not derive. Anything that does not fit the build any more (another generation, other owners, a missing or altered file) is dropped.
  * `manifestPath`, `publish` and `settler` are the store's own; `say` and `stepped` are its optional hooks.
  */
-export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,stepped}){
+export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,stepped,now=()=>Date.now()}){
  const directory=join(root,BUILD_JOURNAL_V1.directory),path=key=>join(directory,key+".json");
  const load=async key=>{const bytes=await fs.read(path(key));if(!bytes)return undefined;try{const header=readBuildJournalV1(bytes);return header.key===key?header:undefined;}catch{await fs.remove(path(key));return undefined;}};
  const clear=async key=>{for(const name of await fs.names(directory))if(name.startsWith(key))await fs.remove(join(directory,name));};
@@ -119,10 +169,19 @@ export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,s
   const remaining=ordered.filter(name=>!reused.has(name)),names=[...reusable,...remaining];
   return{names:remaining,carry:{owners,env:saved.env.digest,envParts:saved.env.parts,upserts,append:new Map(),dropped:new Set(),returned:new Set(reusable),derived:new Set(saved.derived),names,done:reusable.length,waves:saved.rows.length,files:rewritten,disposers:[()=>log.close()],resumedFrom:true,membership}};
  };
+ const collect=async({claim,dryRun=false,...input}={})=>{
+  if(!claim&&!dryRun)return undefined;
+  aborted(input.signal);
+  let result;try{result=await profilePhaseV1("graph.build.collect",()=>collectBuildJournalsV1({fs,root,now,dryRun,...input}));}catch{result=undefined;}
+  aborted(input.signal);
+  if(result?.groups>0)say?.(dryRun?"journalsWouldCollect":"journalsCollected",{groups:result.groups,files:result.files,megabytes:Math.round(result.bytes/1048576),kept:result.kept,used:result.usedBasisPoints===undefined?"?":Math.round(result.usedBasisPoints/100)});
+  return result;
+ };
  return Object.freeze({
   clear,
+  collect,
   sealed:input=>save({...header(input),state:"sealed",manifest:input.manifest,derived:input.derived}),
-  async wave({key,current,repair,identity,implementation,carry,steps,upserts,append,owners,env}){
+  async wave({key,current,repair,identity,implementation,carry,steps,upserts,append,owners,env,claim,signal,progress}){
    const first=carry.files.length;let pending=[],pendingBytes=0;
    const flush=async()=>{const bytes=packJournalRowsV1(Buffer.from(pending.length?pending.join(""):"\n","utf8")),file=key+"."+carry.files.length+BUILD_JOURNAL_V1.rowsSuffix;pending=[];pendingBytes=0;await fs.write(join(directory,file),bytes);carry.files.push({file,sha256:sha256(bytes),bytes:bytes.length});};
    const put=async line=>{pending.push(line);pendingBytes+=line.length;if(pendingBytes>=BUILD_JOURNAL_V1.partBytes)await flush();};
@@ -131,8 +190,10 @@ export function createBuildJournalV1({fs,root,manifestPath,publish,settler,say,s
    for(const[name,list]of append)await putOwner(name,"a",list);
    if(pending.length||carry.files.length===first)await flush();
    await save({...header({key,current,repair,identity,implementation,steps}),state:"waves",names:carry.names,done:carry.done,owners,dropped:[...carry.dropped],returned:[...carry.returned],derived:[...carry.derived],rows:carry.files,env,...carry.membership===undefined?{}:{membership:carry.membership}});
+   await collect({claim,keepKey:key,pressureOnly:true,signal,progress});
   },
-  async resume({key,current,repair,identity,implementation,found,signal,claim,qualify,verify,ordered=[],membership,hold}){
+  async resume({key,current,repair,identity,implementation,found,signal,claim,qualify,verify,ordered=[],membership,hold,progress}){
+   await collect({claim,keepKey:key,signal,progress});
    const saved=await load(key),generation=(current?.pointer.generation??-1)+1;
    if(!saved)return undefined;
    if(saved.parent!==(current?.pointer.manifest??null)||saved.generation!==generation||saved.identity!==identity||(repair||saved.state==="sealed")&&saved.implementation!==implementation||saved.repair?.receipt!==repair?.receipt||saved.repair?.parent!==repair?.parent){await clear(key);return undefined;}

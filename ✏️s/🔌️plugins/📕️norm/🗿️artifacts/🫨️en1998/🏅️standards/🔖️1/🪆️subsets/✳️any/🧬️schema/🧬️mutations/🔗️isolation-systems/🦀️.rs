@@ -26,3 +26,25 @@ pub mod change_isolation_system_yield_disp_m;
 #[path = "../📍️change-isolation-system-capacity-m/🦀️.rs"]
 pub mod change_isolation_system_capacity_m;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the isolation systems mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum IsolationSystemsMutation {
+    InsertIsolationSystem(insert_isolation_system::InsertIsolationSystem),
+    RemoveIsolationSystem(remove_isolation_system::RemoveIsolationSystem),
+    ChangeIsolationSystemBridgeId(change_isolation_system_bridge_id::ChangeIsolationSystemBridgeId),
+    ChangeIsolationSystemBuildingId(change_isolation_system_building_id::ChangeIsolationSystemBuildingId),
+    ChangeIsolationSystemStrengthN(change_isolation_system_strength_n::ChangeIsolationSystemStrengthN),
+    ChangeIsolationSystemStiffnessNPerM(change_isolation_system_stiffness::ChangeIsolationSystemStiffnessNPerM),
+    ChangeIsolationSystemYieldDisplacementM(change_isolation_system_yield_disp_m::ChangeIsolationSystemYieldDisplacementM),
+    ChangeIsolationSystemCapacityM(change_isolation_system_capacity_m::ChangeIsolationSystemCapacityM),
+}

@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "command.addSelection",
   "version": "1.0.0",
-  "label": "AddSelection",
+  "label": {
+    "native": { "en": "Add Selection", "de": "Zur Auswahl hinzufügen" },
+    "reuse": { "en": "Add Selection", "de": "Zur Auswahl hinzufügen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -110,8 +110,15 @@ impl Generation3dViewInstanceOperationOwner {
 
     /// ⏰️ A fold that changed the session wakes the live `previewEval` run job afterwards.
     pub(super) fn with_session_waking<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+        self.with_session_waking_when(body, |_| true)
+    }
+
+    /// ⏰️ [`Self::with_session_waking`] for a multi-phase fold: only a phase that `changed` the session wakes the run job, so the phases that merely advance retained work wake nothing and a parked job is stepped once per landed fold, never once per phase.
+    pub(super) fn with_session_waking_when<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R, changed: impl FnOnce(&R) -> bool) -> Result<R, Fault> {
         let result = self.with_session(body);
-        self.run_link.wake();
+        if match &result { Ok(value) => changed(value), Err(_) => true } {
+            self.run_link.wake();
+        }
         result
     }
 

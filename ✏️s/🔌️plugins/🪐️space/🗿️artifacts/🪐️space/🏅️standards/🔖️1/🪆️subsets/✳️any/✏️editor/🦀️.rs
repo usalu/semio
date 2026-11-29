@@ -13,6 +13,7 @@ use crate::editor::space_index::commands::{
 use crate::editor::space_index::config::{SpaceIndexConfig, SpaceIndexConfigMutation};
 use crate::editor::space_index::modes::edit;
 use crate::editor::space_index::modes::edit::windows::main;
+use crate::editor::space_index::panels::artifact as artifact_panel;
 use crate::editor::space_index::panels::members as members_panel;
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::app::Dialect;
@@ -47,6 +48,27 @@ use semio_framework_2d_compute::EngineHandles;
 /// 🎯️ Every panel/dialog-adjacent action this app declares addresses itself through this factory —
 /// mirrors `draw_play_action`'s precedent (`🖍️draw`'s editor root).
 pub const SPACE_INDEX_CONTROLLER_ID: &str = "s.space.space@1/*#editor";
+
+/// 🕹️ The interaction domain whose targets are the space's indexed artifacts, keyed by their raw artifact ids.
+pub const SPACE_INDEX_INTERACTION_ARTIFACTS: &str = "artifacts";
+
+/// 🕹️ A domain pick row: [`semio_plugin::tree_item_desc`] plus the granularity that marks the row a pick target of the panel
+/// tree's `.interaction_domain(..)`, so no per-row `interactionSelect` argument map is ever built.
+pub fn pick_item<I: AsRef<str>, L: TryInto<semio_ui_contract::Label>>(id: I, label: L, description: Option<String>, granularity: &str) -> UiAssemblyResult<semio_plugin::BuiltNode> {
+    let mut node = semio_plugin::tree_item_desc(id, label, description)?;
+    if let semio_plugin::Component::TreeItem(props) = &mut node.component {
+        props.granularity = Some(semio_plugin::UiText::try_from_str(granularity).ok_or_else(|| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "interaction granularity admission failed"))?);
+    }
+    Ok(node)
+}
+
+/// 🌳️ The `artifacts` domain topology of a space: every indexed artifact is a parentless root of one flat level.
+pub fn space_index_interaction_topology(config: &SpaceIndexConfig) -> semio_plugin::InteractionTopology {
+    let ordered = config.indexed_artifacts.iter().map(|row| semio_plugin::TopologyNode { id: row.id.clone(), granularity: "artifact".into(), parent: None }).collect();
+    let mut domains = std::collections::BTreeMap::new();
+    domains.insert(SPACE_INDEX_INTERACTION_ARTIFACTS.to_string(), semio_plugin::DomainTopology { ordered });
+    semio_plugin::InteractionTopology { domains }
+}
 
 pub fn space_index_action(action: &str, args: Option<semio_plugin::UiValue>) -> UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
     ActionFactory::new(SPACE_INDEX_CONTROLLER_ID).action(action, args)
@@ -329,6 +351,11 @@ impl ArtifactEditor for SpaceIndexEditor {
         command.command_id()
     }
 
+    /// 🕹️ `artifacts`'s flat `HierarchyProvider::Topology` — one parentless pick target per indexed artifact, so the framework prunes a deleted artifact id out of the selection.
+    fn interaction_topology(_doc: &ArtifactView<'_, SSpaceSnapshot>, cfg: &ConfigView<'_, SpaceIndexConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(space_index_interaction_topology(cfg.snapshot))
+    }
+
     fn handle(
         command: &SpaceIndexCommand,
         doc: &ArtifactView<'_, SSpaceSnapshot>,
@@ -388,6 +415,7 @@ impl ArtifactEditor for SpaceIndexEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, SSpaceSnapshot>, cfg: &ConfigView<'_, SpaceIndexConfig>, view_state: &semio_plugin::ViewModel) -> UiAssemblyResult<ComponentTree> {
         match body_key {
             main::BODY_KEY => Ok(built_to_component_tree(main::render(doc.snapshot, cfg.snapshot, view_state)?)),
+            artifact_panel::SPACE_INDEX_BODY_ARTIFACT => Ok(built_to_component_tree(artifact_panel::render(cfg.snapshot, semio_plugin::resolve_labels::<crate::standards::v1::subsets::any::schema::snapshot::SpaceIndexTableLabels>(view_state), &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::SPACE_INDEX_BODY_ARTIFACT))?)),
             members_panel::SPACE_INDEX_BODY_MEMBERS => Ok(built_to_component_tree(members_panel::render(cfg.snapshot, &semio_plugin::TreeWindows::for_body(view_state, members_panel::SPACE_INDEX_BODY_MEMBERS))?)),
             _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(format!("Unknown body: {body_key}"))),
         }
@@ -404,23 +432,32 @@ pub fn create_space_index_editor() -> semio_plugin::AppDefinition {
         .mode_def(edit::definition())
         .default_mode_id(edit::SPACE_INDEX_MODE_EDIT)
         .window_kind_def(main::definition())
+        .panel_tab_def(artifact_panel::definition())
         .panel_tab_def(members_panel::definition())
         .default_layout(edit::layout())
-        .mutation("createArtifact", LocalizedLabel::native("Create Artifact", "Artefakt erstellen"))
-        .mutation("deleteArtifact", LocalizedLabel::native("Delete Artifact", "Artefakt löschen"))
+        .app_command("createArtifact", LocalizedLabel::native("Create Artifact", "Artefakt erstellen"), "document", semio_plugin::ActionKind::Mutation)
+        .app_command("deleteArtifact", LocalizedLabel::native("Delete Artifact", "Artefakt löschen"), "document", semio_plugin::ActionKind::Mutation)
         .action_destructive("deleteArtifact")
-        .mutation("renameArtifact", LocalizedLabel::native("Rename Artifact", "Artefakt umbenennen"))
-        .mutation("touchArtifact", LocalizedLabel::native("Touch Artifact", "Artefakt aktualisieren"))
-        .shell_action("requestDeleteArtifact", LocalizedLabel::native("Delete Artifact…", "Artefakt löschen…"))
-        .shell_action("openArtifact", LocalizedLabel::native("Open Artifact", "Artefakt öffnen"))
-        .shell_action("openArtifactWith", LocalizedLabel::native("Open Artifact With…", "Artefakt öffnen mit…"))
-        .shell_action("inviteMember", LocalizedLabel::native("Invite Member (Submit)", "Mitglied einladen (Absenden)"))
-        .shell_action("requestInviteMember", LocalizedLabel::native("Invite Member…", "Mitglied einladen…"))
-        .shell_action("removeMember", LocalizedLabel::native("Remove Member", "Mitglied entfernen"))
-        .shell_action("setVisibility", LocalizedLabel::native("Set Visibility", "Sichtbarkeit festlegen"))
-        .shell_action("copyInviteLink", LocalizedLabel::native("Copy Invite Link", "Einladungslink kopieren"))
+        .app_command("renameArtifact", LocalizedLabel::native("Rename Artifact", "Artefakt umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+        .app_command("touchArtifact", LocalizedLabel::native("Touch Artifact", "Artefakt aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+        .app_command("requestDeleteArtifact", LocalizedLabel::native("Delete Artifact…", "Artefakt löschen…"), "document", semio_plugin::ActionKind::Shell)
+        .app_command("openArtifact", LocalizedLabel::native("Open Artifact", "Artefakt öffnen"), "document", semio_plugin::ActionKind::Shell)
+        .app_command("openArtifactWith", LocalizedLabel::native("Open Artifact With…", "Artefakt öffnen mit…"), "document", semio_plugin::ActionKind::Shell)
+        .app_command("inviteMember", LocalizedLabel::native("Invite Member (Submit)", "Mitglied einladen (Absenden)"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("requestInviteMember", LocalizedLabel::native("Invite Member…", "Mitglied einladen…"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("removeMember", LocalizedLabel::native("Remove Member", "Mitglied entfernen"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("setVisibility", LocalizedLabel::native("Set Visibility", "Sichtbarkeit festlegen"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("copyInviteLink", LocalizedLabel::native("Copy Invite Link", "Einladungslink kopieren"), "users", semio_plugin::ActionKind::Shell)
         .view_action("foldDirectoryEvents", LocalizedLabel::native("Fold Directory Events", "Verzeichnisereignisse übernehmen"))
         .view_action("presenceHeartbeat", LocalizedLabel::native("Presence Heartbeat", "Präsenz-Heartbeat"))
+        .interaction(semio_plugin::InteractionDefinition {
+            id: SPACE_INDEX_INTERACTION_ARTIFACTS.into(),
+            label: LocalizedLabel::native("Artifacts", "Artefakte"),
+            granularities: vec![semio_plugin::GranularityDefinition { id: "artifact".into(), label: LocalizedLabel::native("Artifact", "Artefakt"), icon_id: "file".into() }],
+            hierarchy: semio_plugin::HierarchyProvider::Topology,
+            hover: semio_plugin::HoverSpec::default(),
+            selection: semio_plugin::SelectionSpec { modes: vec![semio_plugin::SelectionMode::Single, semio_plugin::SelectionMode::Multiple], methods: vec![semio_plugin::SelectionMethod::Pick], merges: vec![semio_plugin::MergeMode::Replace], transitive: false, broadcast: true },
+        })
         .interactive_jobs(InteractiveJobClassification::Migrated)
         .action_interactive_job("createArtifact", InteractiveJobClassification::Migrated)
         .action_interactive_job("deleteArtifact", InteractiveJobClassification::Migrated)
@@ -438,7 +475,7 @@ pub fn create_space_index_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job("copyInviteLink", InteractiveJobClassification::Migrated)
         .action_interactive_job("foldDirectoryEvents", InteractiveJobClassification::Migrated)
         .action_interactive_job("presenceHeartbeat", InteractiveJobClassification::Migrated)
-        .action_args(
+        .command_args(
             "createArtifact",
             vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::artifact_kind("kindChoice", LocalizedLabel::native("Kind", "Art"), vec![semio_plugin::AppRole::Editor]).required()],
         )

@@ -1,7 +1,7 @@
 /** 🏠️ The Space app steps of the two-human harness: mounting and settling the shell, opening the Space and its rows, creating a document, and reading, editing and undoing its text with the hub head as witness. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { clickUncovered, fillStagedArgument, readMatrixPins, readShell, submitStagedVerb, unfoldActionsRail } from "../../🧮️program-matrix/🟦️.ts";
+import { clickUncovered, clickVerbRow, fillStagedArgument, isCommandVerb, readMatrixPins, readShell, submitStagedVerb, unfoldActionsRail } from "../../🧮️program-matrix/🟦️.ts";
 import { activate, clickRowAction, dialog, originOf, pause, readStatus, rowIds, type Session, submitDialog, until, waitNewRow, waitRow } from "../🔑️sessions/🟦️.ts";
 
 //#region 🔖️Journey
@@ -205,8 +205,9 @@ export async function edit(session: Session, plugin: string, pins: ReturnType<ty
   const verb = pins.pluginVerbs[plugin];
   if (verb === undefined) throw new Error(`no pinned document verb for plugin ${plugin}`);
   const before = await docText(session);
-  const staged = await session.page.locator(`[id$=".action.${verb}.execute"]`).first().isVisible().catch(() => false);
-  if (!staged) await clickUncovered(session.page, `[data-slot="window-action-pane"] [id="action.${verb}"]`);
+  const asCommand = isCommandVerb(pins.commandVerbs, plugin, verb);
+  const staged = await session.page.locator(`[id$=".action.${verb}.execute"], [id^="command-"][id$=".${verb}-execute"]`).first().isVisible().catch(() => false);
+  if (!staged) await clickVerbRow(session.page, verb, asCommand);
   await pause(session, 1_000);
   for (const [key, value] of Object.entries({ ...personalArgs(pins.pluginArgs[`${plugin}.${verb}`] ?? pins.pluginArgs[verb] ?? {}, session.human.label, pins.liveId), ...overrides })) await fillStagedArgument(session.page, key, value, pins.liveId);
   const submittedAt = Date.now();

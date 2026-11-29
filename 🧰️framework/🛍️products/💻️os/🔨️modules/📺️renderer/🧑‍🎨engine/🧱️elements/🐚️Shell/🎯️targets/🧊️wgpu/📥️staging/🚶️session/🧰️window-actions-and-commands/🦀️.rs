@@ -111,7 +111,7 @@ impl<'ctx> SessionCtx<'ctx> {
             FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => self.input.build_settings_keybindings_ui(&self.chrome, &self.prefs),
             FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID => self.prefs.build_settings_default_apps_ui(&self.plugins),
             FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID => self.prefs.build_settings_conflicts_ui(),
-            FRAMEWORK_MARKETPLACE_TAB_ID => self.build_marketplace_ui(),
+            FRAMEWORK_EXTENSIONS_TAB_ID => self.build_app_extensions_ui(),
             FRAMEWORK_SYNC_PANEL_TAB_ID => self.sync.build_sync_attach_ui(&self.prefs),
             FRAMEWORK_TASK_MANAGER_PANEL_ID => {
                 let installing = self.plugins.plugin_install.as_ref().filter(|install| matches!(install.phase, semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Resolving | semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Loading)).map(|install| install.plugin_id.clone());

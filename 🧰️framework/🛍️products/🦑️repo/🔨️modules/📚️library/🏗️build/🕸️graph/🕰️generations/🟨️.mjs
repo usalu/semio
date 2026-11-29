@@ -2,6 +2,8 @@ import{createGenerationPlanV1}from"./🧭️plan/🟨️.mjs";
 export{unfoundedWithheldOwnersV1}from"./🧭️plan/🟨️.mjs";
 import{readEdgeReadsV1,readEnvironmentPartsV1}from"./🧵️edge-reads/🟨️.mjs";
 import{createBoundedCacheV1}from"../../🧊️bounded/🟨️.mjs";
+import{carryCollectionsV1}from"./🧮️carry-rows/🟨️.mjs";
+import{absorbedWaveChangesV1,nextOwnerWaveV1,scaledOwnerWaveV1}from"./📈️owner-wave/🟨️.mjs";
 import{orderOwnersV1,readPriorityV1,writePendingV1}from"./🧭️steering/🟨️.mjs";
 import{createHash,randomBytes}from"node:crypto";
 import{brotliCompressSync,brotliDecompressSync,constants as zlibConstants}from"node:zlib";
@@ -41,43 +43,9 @@ let processStartedV1=false;
 /** ⏱️ The milliseconds stages outside the build took since the last build (`start.reader` and `start.prefetch` of the first load, `yield` of the pause between two waves): their owners fill it, the next build reports it and empties it. */
 export const carriedStagesV1={};
 
-/** 🧮️ The state a build carries from wave to wave, as rows of the report of retained memory: the owner table with the strings of the edge reads of its owners, the rows each owner is given (ids into the row logs: their bytes are the ids and the rows held beyond them), the names of the returned, dropped and derived owners and the frontier of the membership the waves reuse.
- * @see ./🧪️tests/🌊️wave-retention */
-function carryCollectionsV1(carry,wave){
- const owners=carry.owners??{};let reads=0;
- for(const row of Object.values(owners))if(row.reads)for(const list of Object.values(row.reads))if(Array.isArray(list))reads+=list.length;
- const lists=map=>{let bytes=0;for(const list of map.values()){bytes+=list.ids?.byteLength??list.length*160;for(const tail of list.tails??[])bytes+=tail.length*160;}return bytes;};
- const frontier=wave?.live?.frontier,held=(frontier?.members?.length??0)+(frontier?.directories?.length??0),names=(carry.names?.length??0)+carry.derived.size+carry.dropped.size+carry.returned.size;
- return[
-  {name:"generation:carry.owners",entries:Object.keys(owners).length,sample:()=>Object.values(owners).slice(0,16)},
-  {name:"generation:carry.owners.reads (strings)",entries:reads,bytes:reads*120},
-  {name:"generation:carry.upserts (row lists)",entries:carry.upserts.size,bytes:lists(carry.upserts)},
-  {name:"generation:carry.append (row lists)",entries:carry.append.size,bytes:lists(carry.append)},
-  {name:"generation:carry.names",entries:names,bytes:names*120},
-  {name:"generation:wave.frontier (members and directories)",entries:held,bytes:held*320},
- ];
-}
-
-
 /** 💽️ Whether a build failed because the store's volume has no room left (`ENOSPC`, `EDQUOT` or the typed "disk is full" refusal): the one failure after which the journal of the build is retired at once, because its rows hold the space the next build needs and cannot be resumed on a full volume. */
 export function diskFullFailureV1(error){
  return ["ENOSPC","EDQUOT"].includes(error?.code)||/disk is full|no space left|Die Festplatte ist voll/iu.test(String(error?.message??""));
-}
-
-/** 🌊 The owners one wave re-infers: the policy wave, or its share when the load was granted `basisPoints` of the memory it asked for (the host could not give more: `SEMIO_SLICE_WAVE_BASIS_POINTS`, set by the slice pool), never fewer than one. The wave is what bounds the memory of a build, so a narrower grant means smaller waves: slower, never a wait.
- * @see ../../🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs */
-export function scaledOwnerWaveV1(ownerWave,basisPoints){
- const share=Number(basisPoints);
- return Number.isFinite(share)&&share>0&&share<10000?Math.max(1,Math.floor(ownerWave*share/10000)):Math.max(1,ownerWave);
-}
-
-/** 📈️ The owners of the wave after one that took `elapsedMilliseconds` for `size` owners and inferred `inferred` of them: a wave that inferred nothing costs a fixed time of the whole graph, so the next one grows toward the time budget at the speed of the last, at most by the growth factor and never beyond the maximum; a wave that inferred a quarter at most holds its size and shrinks only when it was over the budget; a wave that said nothing about its inference or inferred more than a quarter returns to the base wave, whose publication is the progress the fleet waits on. Both bounds follow the share the host could grant (`basisPoints`).
- * @see ./🧬️schema/🔣️.json */
-export function nextOwnerWaveV1({size,elapsedMilliseconds,inferred,basisPoints}){
- const base=scaledOwnerWaveV1(P.ownerWave,basisPoints);
- if(!Number.isSafeInteger(inferred)||inferred<0||inferred*4>size)return base;
- const maximum=Math.max(base,scaledOwnerWaveV1(P.ownerWaveMaximum,basisPoints)),fitting=Math.floor(size*P.ownerWaveBudgetMilliseconds/Math.max(1,elapsedMilliseconds));
- return Math.max(base,Math.min(maximum,inferred===0?size*P.ownerWaveGrowth:size,fitting));
 }
 
 /** 🔌️ Admits bounded consumer external roots without changing their sealed package identity. */
@@ -225,7 +193,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   return lease?lease.exclusive(resources.facts,fenced,{signal,timeoutMs:P.publishWaitMilliseconds}):fenced();
  }
 
- const journal=createBuildJournalV1({fs,root,manifestPath,publish,settler,say,stepped});
+ const journal=createBuildJournalV1({fs,root,manifestPath,publish,settler,say,stepped,now});
  async function disposeSources(disposers){for(const dispose of disposers.splice(0))try{await dispose();}catch{}}
  /** 🩹️ Opens the immutable repair source while the real pointer remains a tombstone. */
  async function openRepairBase({repair,identity,implementation,signal,continuing}){
@@ -307,7 +275,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
    const verdict=await plan({repairBase:manifest,identity,changes:refreshed.changes,verifyAll:true,signal,progress});
    return verdict.kind==="clean"&&!verdict.refresh?.size;
   }:undefined;
-  const resumed=!hint?.wave&&!carry.tried&&!ephemeral?await journal.resume({key:journalKey,current,repair:resumeBinding,identity,implementation,found,signal,claim,qualify,verify:verifyResume,ordered,membership:live.digest,hold}):undefined;carry.tried=true;
+  const resumed=!hint?.wave&&!carry.tried&&!ephemeral?await journal.resume({key:journalKey,current,repair:resumeBinding,identity,implementation,found,signal,claim,qualify,verify:verifyResume,ordered,membership:live.digest,hold,progress}):undefined;carry.tried=true;
   if(resumed?.superseded)return supersededRepair(await read(signal),identity,0);
   if(resumed?.result)return resumed.result;
   if(resumed?.carry)Object.assign(carry,resumed.carry);
@@ -318,7 +286,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   if(want&&!want.held)return{current,built:false,published:false,computed:0,plan:found,needsBuild:true,pending:{generation:current?.pointer.generation??-1,roots:{},...want.request}};
   aborted(signal);
   const repairOwnerSet=repair?new Set(repair.owners):undefined,forcedOwners=repair?wave.filter(name=>repairOwnerSet.has(name)):undefined;
-  const spec={cold,owners:wave,...repair||P.ownerAhead<1||rest.length===0?{}:{ahead:rest.slice(0,P.ownerAhead)},...repair?{forcedOwners}:{},more:rest.length>0,total:offset+names.length,done:offset,discover:found.added,removed:found.removed,changed:cold?[]:(live.changes??[]).filter(change=>!change.directory).map(change=>change.path),previousEnv:cold?null:carry.env??usable.env,previousParts:cold?undefined:carry.envParts??usable.envParts,...edgeStaleSpecV1(owners0,cold?null:carry.env??usable.env,names),envStale:found.envStale,generation:(current?.pointer.generation??-1)+1,coldReason:cold?found.reason:undefined,reasons:found.reasons??[],staleRows:found.stale??0,staleKinds:found.staleKinds,
+  const spec={cold,owners:wave,...repair||P.ownerAhead<1||rest.length===0?{}:{ahead:rest.slice(0,P.ownerAhead)},...repair?{forcedOwners}:{},more:rest.length>0,total:offset+names.length,done:offset,discover:found.added,removed:found.removed,changed:cold?[]:absorbedWaveChangesV1((live.changes??[]).filter(change=>!change.directory).map(change=>change.path),carry.waves),previousEnv:cold?null:carry.env??usable.env,previousParts:cold?undefined:carry.envParts??usable.envParts,...edgeStaleSpecV1(owners0,cold?null:carry.env??usable.env,names),envStale:found.envStale,generation:(current?.pointer.generation??-1)+1,coldReason:cold?found.reason:undefined,reasons:found.reasons??[],staleRows:found.stale??0,staleKinds:found.staleKinds,
    stubs:Object.fromEntries(Object.entries(owners0).map(([name,row])=>[name,{root:row.root,kind:row.kind,targets:row.targets,...(row.nativeRoot?{nativeRoot:row.nativeRoot}:{}),...(row.config?{config:row.config}:{}),...(row.tag?{tag:row.tag}:{}),...(row.reads?{reads:row.reads}:{})}]))};
   previous=undefined;indexCache.clear();
   let result=await profilePhaseV1("graph.build.compute",()=>compute(spec,signal));
@@ -385,10 +353,10 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
    for(const name of dropped)carry.dropped.add(name);
    for(const name of returned)carry.returned.add(name);
    carry.done=offset+wave.length;
-   if(!ephemeral)await journal.wave({key:journalKey,current,repair:resumeBinding,identity,implementation,carry,steps,upserts,append,owners,env:{digest:envDigest,...computedParts?{parts:envParts}:{}}});carry.waves++;
+   if(!ephemeral)await journal.wave({key:journalKey,current,repair:resumeBinding,identity,implementation,carry,steps,upserts,append,owners,env:{digest:envDigest,...computedParts?{parts:envParts}:{}},claim,signal,progress});carry.waves++;
    if(claim&&typeof claim.settle==="function"){await claim.progress?.({phase:"owners",done:carry.done,total:offset+names.length}).catch(()=>{});await claim.settle(wave).catch(()=>false);}
    writePendingV1(process.env,current?.pointer.generation??-1,later,priority);
-   return{current,built:true,published:false,more:true,plan:found,computed:computed,phases:{...marks,...Object.fromEntries(Object.entries(computePhases??{}).map(([name,ms])=>["compute."+name,ms]))},carried:carried?.length??0,deferred:{generation:current?.pointer.generation??-1,live,atMs:now(),wave:{done:carry.done,size:nextOwnerWaveV1({size:wave.length,elapsedMilliseconds:now()-waveStartedMs,inferred:inferred,basisPoints:process.env.SEMIO_SLICE_WAVE_BASIS_POINTS})},plan:{...found,times:{},kind:"delta",dirty:new Set(later),edgeStale:healEdges,added:[],removed:[],pending:[],envStale:false,reasons:[],refresh:new Map(),stale:0,staleKinds:{}}}};
+   return{current,built:true,published:false,more:true,plan:found,computed:computed,phases:{...marks,...Object.fromEntries(Object.entries(computePhases??{}).map(([name,ms])=>["compute."+name,ms]))},carried:carried?.length??0,deferred:{generation:current?.pointer.generation??-1,live,atMs:now(),wave:{done:carry.done,size:nextOwnerWaveV1({size:wave.length,elapsedMilliseconds:now()-waveStartedMs,inferred:inferred,variableMilliseconds:computePhases?.projects,basisPoints:process.env.SEMIO_SLICE_WAVE_BASIS_POINTS})},plan:{...found,times:{},kind:"delta",dirty:new Set(later),edgeStale:healEdges,added:[],removed:[],pending:[],envStale:false,reasons:[],refresh:new Map(),stale:0,staleKinds:{}}}};
   }
   for(const[name,rows]of carry.upserts)if(!upserts.has(name))upserts.set(name,rows);
   for(const[name,rows]of carry.append)if(!append.has(name))append.set(name,rows);

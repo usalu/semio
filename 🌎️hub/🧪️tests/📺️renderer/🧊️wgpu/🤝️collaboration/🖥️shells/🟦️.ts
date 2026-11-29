@@ -376,6 +376,24 @@ export class ReactShell {
     return { liveAfterMs: live.afterMs === null || settled.afterMs === null ? null : live.afterMs + settled.afterMs, reading: settled.reading };
   }
 
+  /** 🎛️ Runs one whole-artifact command from the footer Command panel: unfolds the panel, walks its category tabs until the row of `commandId` renders, and presses it. */
+  async runCommand(commandId: string): Promise<string> {
+    const row = this.page.locator(`[id^="command."][id$=".${commandId}"]:not([id^="command.category."])`);
+    if (!(await row.count())) {
+      const tabs = this.page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])');
+      if (!(await tabs.count())) await this.page.locator('[id="framework.category.command"]').first().click({ force: true, timeout: 8_000 }).catch(() => undefined);
+      await this.page.waitForTimeout(800);
+      const ids = await tabs.evaluateAll((elements) => elements.map((element) => element.id));
+      for (const id of ids) {
+        if (await row.count()) break;
+        await this.page.locator(`[id="${id}"]`).first().click({ force: true, timeout: 8_000 }).catch(() => undefined);
+        await this.page.waitForTimeout(400);
+      }
+    }
+    if (!(await row.count())) return "absent";
+    return row.first().click({ timeout: 8_000, force: true }).then(() => "ok").catch((error: unknown) => String(error).split("\n")[0]!.slice(0, 120));
+  }
+
   /** 🎛️ Runs one window action, unfolding the window's Actions pane first when its row is not rendered yet. */
   async runAction(actionId: string): Promise<string> {
     if (!(await this.page.locator(`[id="action.${actionId}"]`).count())) {

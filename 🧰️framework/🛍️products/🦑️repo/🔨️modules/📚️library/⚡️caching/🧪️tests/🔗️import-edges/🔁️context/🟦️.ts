@@ -2,10 +2,11 @@ import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
+import { withImportEdgeDatasetV1 } from "../🪪️dataset/🟦️.ts";
 import { build } from "esbuild";
 import ts from "typescript";
 import Ajv from "ajv";
@@ -51,20 +52,15 @@ test("canonical module facts agree with independent runtime import oracles", asy
   }
 });
 
-for (const vector of fixture.contexts) test(`immutable source facts resolve current context: ${vector.id}`, async () => {
+for (const vector of fixture.contexts) test(`immutable source facts resolve current context: ${vector.id}`, () => withImportEdgeDatasetV1(vector.id, async root => {
   const { cacheInternals } = await import("../../../../🏗️build/🕸️graph/📥️inference/🟨️.mjs");
-  const artifact = process.env.SEMIO_TEST_ARTIFACT_DIR;
-  if (!artifact) throw Error("SEMIO_TEST_ARTIFACT_DIR is required");
-  mkdirSync(artifact, { recursive: true });
-  const root = mkdtempSync(join(artifact, `c-${createHash("sha256").update(vector.id).digest("hex").slice(0,8)}-`)), previous = process.env.NX_WORKSPACE_DATA_DIRECTORY;
-  process.env.NX_WORKSPACE_DATA_DIRECTORY = join(root, ".nx/workspace-data");
   const hash = createHash("sha256").update(vector.source).digest("hex");
   let current: Phase, calls: { file: string; package: string }[] = [];
   const resolver = (file: string, name: string) => { calls.push({ file, package: name }); const version = current.locked[name]; return version ? `${name}@${version}` : undefined; };
   const oldCache = join(root, ".nx/workspace-data/emoji-import-edges");
   mkdirSync(oldCache, { recursive: true });
   if (vector.id === "old-resolved-cache-isolation") writeFileSync(join(oldCache, `${hash}.json`), JSON.stringify(["obsolete-resolved-target"]));
-  try {
+  {
     for (const phase of vector.phases) {
       current = phase;
       const absolute = resolve(root, phase.file);
@@ -109,9 +105,5 @@ for (const vector of fixture.contexts) test(`immutable source facts resolve curr
       }
     }
     if (vector.id === "old-resolved-cache-isolation") expect(readFileSync(join(oldCache, `${hash}.json`), "utf8")).toBe(JSON.stringify(["obsolete-resolved-target"]));
-  } finally {
-    if (previous === undefined) delete process.env.NX_WORKSPACE_DATA_DIRECTORY;
-    else process.env.NX_WORKSPACE_DATA_DIRECTORY = previous;
-    rmSync(root, { recursive: true, force: true });
   }
-}, 120000);
+}), 120000);

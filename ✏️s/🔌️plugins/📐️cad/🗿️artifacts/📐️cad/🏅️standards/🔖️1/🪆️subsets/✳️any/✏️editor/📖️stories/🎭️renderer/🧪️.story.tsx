@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { core } from "@semio-tech/cad-js";
 import { Button, Input, SharedBorderRow, SharedBorderRowCell, SharedBorderRowLabel } from "@semio-tech/ui-react";
 import * as renderer from "../../⚙️engine/📺️renderer/🟦️.tsx";
+import { bootstrapCadModules } from "../../⚙️engine/🏃️runtime/🟦️.ts";
 const { InteractionCanvas, InteractionSpatialView, r3fPreviewKernel, useInteractionRuntime, useInteractionSnapshot, useTessellation } = renderer;
 const { Model, loadSpatialInteraction, solidRef } = core;
 type InteractionRuntimeOptions = Parameters<typeof useInteractionRuntime>[1];
@@ -107,6 +108,7 @@ const BOX_INTERACTION_ID = "primitive.box";
 
 function CadBoxInteractionStory({ autoRun }: { readonly autoRun: boolean }): ReactElement {
   const specRef = useRef<InteractionSpec | null>(null);
+  bootstrapCadModules();
   if (!specRef.current) specRef.current = loadSpatialInteraction(BOX_INTERACTION_ID);
   const spec = specRef.current;
 

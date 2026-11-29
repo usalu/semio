@@ -27,20 +27,20 @@ pub fn state(work: &Work) -> WorkState<'_> {
 }
 
 pub fn work_with_read(read: store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>) -> Work {
-    let mut work = Work::new();
+    let mut work = Work::new(|_|None);
     work.read = Some(read);
     work
 }
 
 pub fn work_with_serializer(job: Box<dyn OwnedSerializerJob>, fault: bool) -> Work {
-    let mut work = Work::new();
+    let mut work = Work::new(|_|None);
     work.job = Some(job);
     work.phase = if fault { "handoff-fault" } else { "handoff-output" };
     work
 }
 
 pub fn work_with_output(output: OwnedSerializerOutput) -> Work {
-    let mut work = Work::new();
+    let mut work = Work::new(|_|None);
     work.download.original_mut().unwrap().raw = Some(output);
     work.phase = "output";
     work
@@ -57,7 +57,7 @@ pub fn prepare_header(work: &mut Work, payload: &export_document::ExportDocument
     work.prepare_header(header, generation, revision, cx)
 }
 
-pub fn handoff(work: &mut Work, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+pub fn handoff<A: ArtifactApp>(work: &mut Work, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
     work.handoff(cx)
 }
 

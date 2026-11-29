@@ -166,14 +166,14 @@ pub async fn dispatch_reporting(app: &mut Puzzle3dApp, action: &str, args: Optio
     dispatch_reporting_with_items(app, action, args, window_id, 1).await
 }
 
-/// 📥️ [`dispatch_reporting`] through the SDK's own action dispatch (`handle_action`) instead of the typed channel —
+/// 📥️ [`dispatch_reporting`] through the SDK's own declared dispatch (`handle_command` for a command, `handle_action` otherwise) instead of the typed channel —
 /// the lane a shell's picked-file chunks take, where the framework's import staging admits them first.
 pub async fn dispatch_action_reporting(app: &mut Puzzle3dApp, action: &str, args: &semio_framework_value::DslValue) -> (Result<InvocationResult, Fault>, Puzzle3dSettled) {
     let window_id = semio_s_artifact_puzzle_3d_editor_config::WINDOW_KIND_ID;
     app.ensure_window(window_id);
     let action_meta = app.window_meta(window_id);
     let (raw, cx) = app.parts();
-    let answered = semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, action, Some(args.clone()), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(fault_of);
+    let answered = dispatch_declared(raw, action, Some(args.clone()), &action_meta, cx).await.map_err(fault_of);
     settle_into_reporting_with_items(app, answered, 1).await
 }
 
@@ -228,8 +228,17 @@ pub async fn dispatch_reporting_with_items(
         return settle_into_reporting_with_items(app, reserved, maximum_items).await;
     }
     let (raw, cx) = app.parts();
-    let typed = semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, action, action_args(args, window_id), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(fault_of);
+    let typed = dispatch_declared(raw, action, action_args(args, window_id), &action_meta, cx).await.map_err(fault_of);
     settle_into_reporting_with_items(app, typed, maximum_items).await
+}
+
+/// 🧭️ Dispatches one declared verb through the endpoint its declaration names: the addressed command entry for an app command, the action entry for everything else.
+pub async fn dispatch_declared(raw: &mut Puzzle3dRawApp, verb: &str, args: Option<semio_framework_value::DslValue>, meta: &ActionMeta, cx: &mut semio_plugin::StepContext<'static>) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    let close = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
+    match semio_framework::resolve_declared_command_address("", &create_puzzle3d_app(), None, verb) {
+        Some(address) => semio_plugin::artifact_app_laws::dispatch_fixture_command(raw, &address, args, None, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, close).await,
+        None => semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, verb, args, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, close).await,
+    }
 }
 
 /// 🧾 The addressed window rides in the action arguments, exactly as the shell sends it, unless the action
@@ -254,7 +263,7 @@ pub async fn dispatch_unsettled(app: &mut Puzzle3dApp, action: &str, args: Optio
     app.ensure_window(window_id);
     let action_meta = app.window_meta(window_id);
     let (raw, cx) = app.parts();
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, action, action_args(args, window_id), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(fault_of)
+    dispatch_declared(raw, action, action_args(args, window_id), &action_meta, cx).await.map_err(fault_of)
 }
 
 /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: dispatches `interactionSelect`

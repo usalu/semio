@@ -189,7 +189,9 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
         let Some(app_slot) = registry.app_slots.lookup(render.app_instance_id).map(|slot| slot.index()) else { return Vec::new() };
         for current in registry.current.iter_mut().flatten().filter(|current| current.app_instance_id == render.app_instance_id && current.matches(render)) {
             if current.spawn.take_repeat() {
-                return vec![Effect::SpawnJob { job: current.identity.job, kind: FEM3D_MOUNTED_VISUAL_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated }];
+                let mut effects: Vec<Effect> = current.spawn.replaces().map(|job| Effect::CancelJob { job }).into_iter().collect();
+                effects.push(Effect::SpawnJob { job: current.identity.job, kind: FEM3D_MOUNTED_VISUAL_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated });
+                return effects;
             }
             if current.spawn.take_exhausted_notice() {
                 return vec![Effect::Notify { message: semio_plugin::SPAWN_REFUSED_CODE.to_string() }];
@@ -276,7 +278,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
         if let Some(child) = state.numerical.as_mut() { child.request = request; }
         *registry.shells[shell as usize].borrow_mut() = Some(state);
         registry.shell_request[shell as usize] = Some(request_owner);
-        registry.current[slot] = Some(Current { app_instance_id: render.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint, spawn: semio_plugin::SpawnAck::emitted() });
+        registry.current[slot] = Some(Current { app_instance_id: render.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint, spawn: semio_plugin::SpawnAck::emitted_replacing(previous.map(|previous| previous.identity.job)) });
         let mut effects = Vec::with_capacity(2);
         if let Some(previous) = previous {
             effects.push(Effect::CancelJob { job: previous.identity.job });

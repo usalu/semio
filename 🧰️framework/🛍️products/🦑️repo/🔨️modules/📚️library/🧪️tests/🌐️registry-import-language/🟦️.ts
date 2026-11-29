@@ -62,7 +62,7 @@ test("registry imported data follows the schema-first role and strict JSON gramm
   expect(() => registryStaticImports("{}", "value.json")).toThrow("language is not supported");
 });
 
-test("registry imported data is retained in the production compiler closure with strict entry roles", () => {
+test("registry imported data is retained in the production compiler closure with strict entry roles, a declared workspace import of data included", () => {
   const taxonomy = JSON.parse(readFileSync(join(repoRoot, library, "🔣️taxonomy.json"), "utf8")) as Taxonomy;
   const authority = taxonomy.generatorContracts["plugin-registry"]!.inputDiscovery!;
   Object.assign(authority, { implementationEntryPaths: dataVector.graph.entries, workspaceImports: {} });
@@ -80,7 +80,7 @@ test("registry imported data is retained in the production compiler closure with
   const workspace = new Map(content);
   workspace.set("package.json", JSON.stringify({ name: "@fixture/data", exports: { ".": "./" + dataVector.graph.dataPath } }));
   workspace.set("📜️script.ts", content.get("📜️script.ts") + "\nimport named from '@fixture/data'; export { named };");
-  expect(() => registryCatalogInputPaths(repoRoot, taxonomy, dataGraphView(workspace, []))).toThrow("language is not supported");
+  expect(registryCatalogInputPaths(repoRoot, taxonomy, dataGraphView(workspace, []))).toEqual([...workspace.keys(), "🧩️module"].sort((a, b) => Buffer.from(a).compare(Buffer.from(b))));
 });
 
 test("registry imported data closure matches Bun's independent in-memory compiler inputs", async () => {

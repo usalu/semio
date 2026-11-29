@@ -27,7 +27,6 @@ use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_load_target;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_load_owner;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::Fem3dInteractionSnapshot;
-use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ANALYSIS;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3D_GRANULARITY_LOAD;
@@ -395,7 +394,7 @@ fn remove_term_row(doc: &Fem3dSnapshot, combination: &FemCombination, labels: &F
 //#endregion 🔖️Sections
 
 //#region 🔖️Render
-/// 🧮️ The analysis settings as read-only rows — shown in the summary and when the tree's Analysis row is selected.
+/// 🧮️ The analysis settings as read-only rows — shown in the summary of an empty selection.
 fn analysis_rows(doc: &Fem3dSnapshot, labels: &Fem3dLabels) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut analysis = UiFixedList::default();
     push(&mut analysis, read_only_row("summary.modal-count", labels.modal_count.as_str(), doc.analysis.modal_count))?;
@@ -456,7 +455,7 @@ pub fn selection_row(identity: &str, labels: &Fem3dLabels) -> UiAssemblyResult<B
             let noun = match *kind {
                 "node" => &labels.node, "element" => &labels.element, "solid" => &labels.solid,
                 "material" => &labels.material, "section" => &labels.section, "support" => &labels.support,
-                "loadCase" => &labels.load_case, "combination" => &labels.combination, "analysis" => &labels.analysis,
+                "loadCase" => &labels.load_case, "combination" => &labels.combination,
                 _ => return Err(ui_error("fem3d.entity-identity")),
             };
             format!("{} {id}", noun.as_str())
@@ -521,7 +520,6 @@ pub fn render(doc: &Fem3dSnapshot, interaction: &Fem3dInteractionSnapshot, label
                 .section(format!("{ROOT}.combination"), Some(ui_label(labels.combination.as_str())?), true, combination_rows(doc, combination, labels)?)?
                 .window_section(windows, &format!("{ROOT}.combination.terms"), Some(ui_label(labels.terms.as_str())?), true, &entries, |(case_id, factor)| term_row(doc, combination, case_id, *factor))?
         }
-        FEM3D_GRANULARITY_ANALYSIS => return builder.section(format!("{ROOT}.analysis"), Some(ui_label(labels.analysis.as_str())?), true, analysis_rows(doc, labels)?)?.build(),
         _ => return summary(doc, labels),
     };
     builder.section(format!("{ROOT}.actions"), Some(ui_label(labels.actions.as_str())?), true, action_rows(identity, kind, labels)?)?.build()

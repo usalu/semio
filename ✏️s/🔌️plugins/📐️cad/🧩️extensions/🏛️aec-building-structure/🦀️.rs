@@ -77,7 +77,7 @@ pub fn bundle() -> ExtensionBundle {
         DslValue::object([
             ("appId".to_string(), DslValue::String(HOST_APP_ID.to_string())),
             ("moduleId".to_string(), DslValue::String(MODULE_ID.to_string())),
-            ("label".to_string(), DslValue::String("AEC Building Structure".to_string())),
+            ("label".to_string(), semio_framework_value::ToValue::to_value(&semio_plugin::LocalizedLabel::native("AEC Building Structure", "AEC Gebäudetragwerk"))),
             ("iconId".to_string(), DslValue::String("landmark".to_string())),
             ("computersJson".to_string(), DslValue::String(json::to_string(&computers_manifest()))),
         ]),

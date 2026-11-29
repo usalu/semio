@@ -4,7 +4,7 @@ import type { AssetSpecRow, PlaygroundEntry } from "../📋️contract/🟦️.t
 import { parseTileProxyAssetSpecV1 } from "../../../../../../../🔨️modules/🖼️assets/📦️packages/🟦️typescript/🗺️tile-proxy/🟦️.ts";
 import { admitPlaygroundNativeHostV1, parsePlaygroundNativeHostV1, nativeHostFilesystemViewV1, nativeHostTextSourceViewV1, type PlaygroundNativeHostV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, posix, relative } from "node:path";
 import type { RegistryCatalogInputView } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { registryCatalogInputView, registryExampleCatalog } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
@@ -130,13 +130,24 @@ export function discoverExamplesForPlayground(repoRoot: string, cratePath: strin
   return [...new Set(declared.size === 0 ? ids : ids.filter((id) => declared.has(id)))];
 }
 
+/** 👁️ The viewer-role browser path of a variant whose composition source registers a viewer for the variant's artifact (`.viewer::<semio_s_artifact_<plugin>_<artifact>…>`); an explicit `viewer_path` always wins. */
+export function derivedViewerPathV1(entry: PlaygroundEntry, repoRoot: string, view?: RegistryCatalogInputView): string | undefined {
+  const id = entry.app?.match(/^s\.([^.]+)\.([^@]+)@/);
+  if (!id) return undefined;
+  const source = posix.join(entry.cratePath, "../../../🦀️.rs");
+  const text = view ? (view.kind(source) === null ? undefined : view.readText(source)) : existsSync(join(repoRoot, source)) ? readFileSync(join(repoRoot, source), "utf8") : undefined;
+  const crate = `semio_s_artifact_${id[1]!.replaceAll("-", "_")}_${id[2]!.replaceAll("-", "_")}`;
+  return text !== undefined && new RegExp(`\\.viewer::<${crate}[:_]`).test(text) ? `/?plugin=${entry.variant}&role=viewer` : undefined;
+}
+
 export function parsePlaygroundsForCrate(manifestPath: string, pluginId: string, cratePath: string, repoRoot: string, view?: RegistryCatalogInputView): PlaygroundEntry[] {
   const text = view ? view.readText(relative(repoRoot, manifestPath).replaceAll("\\", "/")) : readFileSync(manifestPath, "utf8");
   const blocks = tomlBlocksAfterHeader(text.split("\n"), (line) => line === "[[package.metadata.semio.playground]]");
   const entries: PlaygroundEntry[] = [];
   for (const block of blocks) {
     const entry = parsePlaygroundBlock(block.join("\n"), pluginId, cratePath);
-    if (entry) entries.push({...entry,...(entry.nativeHost?{nativeHost:admitPlaygroundNativeHostV1(entry.nativeHost,view?nativeHostTextSourceViewV1(view):nativeHostFilesystemViewV1(repoRoot))}:{}),...(entry.mcpHost?{mcpHost:admitPlaygroundNativeHostV1(entry.mcpHost,view?nativeHostTextSourceViewV1(view):nativeHostFilesystemViewV1(repoRoot))}:{})});
+    const viewerPath = entry ? entry.viewerPath ?? derivedViewerPathV1(entry, repoRoot, view) : undefined;
+    if (entry) entries.push({...entry,...(viewerPath ? { viewerPath } : {}),...(entry.nativeHost?{nativeHost:admitPlaygroundNativeHostV1(entry.nativeHost,view?nativeHostTextSourceViewV1(view):nativeHostFilesystemViewV1(repoRoot))}:{}),...(entry.mcpHost?{mcpHost:admitPlaygroundNativeHostV1(entry.mcpHost,view?nativeHostTextSourceViewV1(view):nativeHostFilesystemViewV1(repoRoot))}:{})});
   }
   return entries;
 }

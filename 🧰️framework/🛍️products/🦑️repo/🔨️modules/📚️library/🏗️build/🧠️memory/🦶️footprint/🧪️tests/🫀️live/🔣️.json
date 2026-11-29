@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "grantMegabytes": 1000,
+ "softPercent": 60,
+ "hardPercent": 85,
+ "cases": [
+  {"name": "footprint far above the grant, live far below: live basis runs, footprint basis waits", "footprint": 12100, "live": 339, "live_basis": "run", "footprint_basis": "wait"},
+  {"name": "both low", "footprint": 400, "live": 300, "live_basis": "run", "footprint_basis": "run"},
+  {"name": "live between soft and hard settles", "footprint": 12100, "live": 700, "live_basis": "settle", "footprint_basis": "wait"},
+  {"name": "live at hard waits", "footprint": 900, "live": 850, "live_basis": "wait", "footprint_basis": "wait"},
+  {"name": "live above the footprint (native buffers) still waits", "footprint": 300, "live": 990, "live_basis": "wait", "footprint_basis": "run"}
+ ],
+ "liveVectors": [
+  {"heapUsed": 100, "external": 50, "arrayBuffers": 300, "heapSize": null, "live": 400},
+  {"heapUsed": 100, "external": 50, "arrayBuffers": 300, "heapSize": 500, "live": 750},
+  {"heapUsed": 100, "external": 50, "arrayBuffers": 10, "heapSize": null, "live": 150},
+  {"heapUsed": 100, "external": 50, "arrayBuffers": null, "heapSize": 90, "live": 90}
+ ]
+}

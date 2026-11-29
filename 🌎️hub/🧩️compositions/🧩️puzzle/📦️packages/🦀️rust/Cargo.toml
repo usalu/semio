@@ -14,6 +14,8 @@ role = "hub"
 
 [lib]
 path = "../../🦀️.rs"
+test = false
+doctest = false
 
 [dependencies]
 semio-s-artifact-puzzle-3d-editor = { workspace = true }
@@ -52,6 +54,22 @@ semio-plugin-host-operation = { path = "../../../../../🧰️framework/🛍️p
 semio-framework-job = { workspace = true, features = ["testkit"] }
 
 semio-plugin-plugin-program = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/📦️packages/🦀️rust" }
+
+[[test]]
+name = "laws_2d"
+path = "../../🧪️tests/⚖️laws/◻️2d/🦀️.rs"
+
+[[test]]
+name = "laws_3d"
+path = "../../🧪️tests/⚖️laws/🧊️3d/🦀️.rs"
+
+[[test]]
+name = "laws_5d"
+path = "../../🧪️tests/⚖️laws/🖐️5d/🦀️.rs"
+
+[[test]]
+name = "surface"
+path = "../../🧪️tests/🔬️surface/🦀️.rs"
 
 [[test]]
 name = "guest-io"

@@ -5,13 +5,10 @@ use crate::standards::v6_0::subsets::document::io::encode_tiff_page_png;
 use crate::standards::v6_0::subsets::document::schema::snapshot::TiffSnapshot;
 use crate::editor::tiff_any::config::{selected_ifd, TiffEditorConfig};
 use semio_plugin::app::{ImageView, ImageWindowKit};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionId, ActionKind, ArgSchema, Buildable, BuiltNode, HasBase, HasChildren, PluginAssemblyError, Trigger, UiMapBuilder, UiValue, WindowKindDefinition, WindowKit};
+use semio_plugin::{ActionArgDef, ActionId, ActionKind, ArgSchema, Buildable, BuiltNode, CommandDefinition, HasBase, HasChildren, PluginAssemblyError, Trigger, UiMapBuilder, UiValue, WindowKindDefinition, WindowKit};
 use semio_ui_contract::{self as ui, Label as UiLabel};
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
-
-#[path = "../../🎮️commands/🎨️paint-region/📜️declaration/🦀️.rs"]
-mod paint_region_declaration;
 
 pub const WINDOW_KIND_ID: &str = ImageWindowKit::KIND_ID;
 pub const BODY_KEY: &str = ImageWindowKit::KIND_ID;
@@ -20,12 +17,10 @@ const CONTROLLER_ID: &str = "s.stdio.tiff@6.0/*#editor";
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = ImageWindowKit::editable_window_kind();
-    definition.actions.extend([paint_region_declaration::action(), select_ifd_action()]);
-    definition
+    ImageWindowKit::editable_window_kind()
 }
 
-pub fn select_ifd_action() -> ActionDefinition {
+pub fn select_ifd_command() -> CommandDefinition {
     let mut ifd = ActionArgDef::number("ifdIndex", LocalizedLabel::native("Image page", "Bildseite")).required().default_value(&0);
     if let ArgSchema::Number { min, max, step, integer, .. } = &mut ifd.schema {
         *min = Some(0.0);
@@ -33,7 +28,7 @@ pub fn select_ifd_action() -> ActionDefinition {
         *step = Some(1.0);
         *integer = true;
     }
-    ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(SELECT_IFD_ACTION_ID, LocalizedLabel::native("Select Image Page", "Bildseite auswählen"), ActionKind::View).with_args(vec![ifd]) }
+    CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog(SELECT_IFD_ACTION_ID, LocalizedLabel::native("Select Image Page", "Bildseite auswählen"), "document", ActionKind::View).with_args(vec![ifd]) }
 }
 
 fn error(code: &'static str, message: impl Into<String>) -> PluginAssemblyError {

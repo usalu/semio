@@ -1,4 +1,5 @@
 use semio_framework_test_fixtures::repo_text;
+use semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation;
 
 pub(crate) fn keyboard_reachability_fixture_json() -> &'static str { repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⌨️keyboard-reachability.json") }
 use semio_s_artifact_procedural_3d_mesh_bridge::generation3d_document_from_mesh;

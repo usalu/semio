@@ -35,21 +35,21 @@ pub fn create_flow_app() -> AppDefinition {
         .panel_tab_def(catalogue_panel::definition())
         .panel_tab_def(inspection_panel::definition())
         .mutation("addWidget", LocalizedLabel::native("Add Widget", "Widget hinzufügen"))
-        .mutation("removeWidget", LocalizedLabel::native("Remove Widget", "Widget entfernen"))
+        .mutation_command("removeWidget", LocalizedLabel::native("Remove Widget", "Widget entfernen"), "document")
         .action_destructive("removeWidget")
-        .mutation("duplicateWidget", LocalizedLabel::native("Duplicate Widget", "Widget duplizieren"))
-        .action_with(ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection"))
+        .mutation_command("duplicateWidget", LocalizedLabel::native("Duplicate Widget", "Widget duplizieren"), "document")
+        .command(CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", ActionKind::Mutation))
         .action_destructive("deleteSelection")
-        .mutation("disconnect", LocalizedLabel::native("Disconnect", "Trennen"))
-        .mutation("connectMediaPorts", LocalizedLabel::native("Connect Ports", "Anschlüsse verbinden"))
+        .mutation_command("disconnect", LocalizedLabel::native("Disconnect", "Trennen"), "document")
+        .mutation_command("connectMediaPorts", LocalizedLabel::native("Connect Ports", "Anschlüsse verbinden"), "document")
         .mutation("moveMediaNode", LocalizedLabel::native("Move Node", "Knoten verschieben"))
-        .action_with(ActionDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), ActionKind::Mutation, "rotate-cw").with_category("transform"))
-        .mutation("patchFlowWidgets", LocalizedLabel::native("Patch Widgets", "Widgets aktualisieren"))
-        .mutation("renameFlowWidget", LocalizedLabel::native("Rename Widget", "Widget umbenennen"))
+        .command(CommandDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document", "rotate-cw", ActionKind::Mutation))
+        .mutation_command("patchFlowWidgets", LocalizedLabel::native("Patch Widgets", "Widgets aktualisieren"), "document")
+        .mutation_command("renameFlowWidget", LocalizedLabel::native("Rename Widget", "Widget umbenennen"), "document")
         .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
         .mutation("spotlightCommit", LocalizedLabel::native("Spotlight Commit", "Spotlight bestätigen"))
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("runExtensionAction", LocalizedLabel::native("Run Extension Action", "Erweiterungsaktion ausführen"), ActionKind::Mutation) })
-        .mutation("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"))
+        .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document")
         .action_with(ActionDefinition::new("evaluate", LocalizedLabel::native("Evaluate", "Auswerten"), ActionKind::View, "hash"))
         .action_with(ActionDefinition::bounded_catalog("focusSelection", LocalizedLabel::native("Zoom to Selection", "Auf Auswahl zoomen"), ActionKind::View).with_category("view"))
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), ActionKind::View, "camera") })
@@ -69,10 +69,10 @@ pub fn create_flow_app() -> AppDefinition {
             ActionArgOption::new("inputNote", LocalizedLabel::native("Note", "Notiz")),
         ])
         .default_value(&"inputSlider")])
-        .action_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
-        .action_args("duplicateWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
-        .action_args("disconnect", vec![ActionArgDef::text("synapseId", LocalizedLabel::native("Synapse Id", "Synapsen-ID"))])
-        .action_args(
+        .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
+        .command_args("duplicateWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
+        .command_args("disconnect", vec![ActionArgDef::text("synapseId", LocalizedLabel::native("Synapse Id", "Synapsen-ID"))])
+        .command_args(
             "connectMediaPorts",
             vec![
                 ActionArgDef::text("sourceNodeId", LocalizedLabel::native("Source Widget Id", "Quell-Widget-ID")),
@@ -82,16 +82,15 @@ pub fn create_flow_app() -> AppDefinition {
             ],
         )
         .action_args("moveMediaNode", vec![ActionArgDef::text("nodeId", LocalizedLabel::native("Widget Id", "Widget-ID")), ActionArgDef::number("x", LocalizedLabel::native("X", "X")), ActionArgDef::number("y", LocalizedLabel::native("Y", "Y"))])
-        .action_args(
-            "patchFlowWidgets",
+        .command_args("patchFlowWidgets",
             vec![
                 ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widget Ids", "Widget-IDs")),
                 ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Slider Value", "Reglerwert")), ActionArgOption::new("text", LocalizedLabel::native("Note Text", "Notiztext"))]),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")),
             ],
         )
-        .action_args("renameFlowWidget", vec![ActionArgDef::text("oldId", LocalizedLabel::native("Widget Id", "Widget-ID")), ActionArgDef::text("value", LocalizedLabel::native("New Id", "Neue ID"))])
-        .action_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, LocalizedLabel::native("Demo", "Demo"))])])
+        .command_args("renameFlowWidget", vec![ActionArgDef::text("oldId", LocalizedLabel::native("Widget Id", "Widget-ID")), ActionArgDef::text("value", LocalizedLabel::native("New Id", "Neue ID"))])
+        .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, LocalizedLabel::native("Demo", "Demo"))])])
         .action_interactive_job("addWidget", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("removeWidget", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("duplicateWidget", semio_plugin::InteractiveJobClassification::Migrated)

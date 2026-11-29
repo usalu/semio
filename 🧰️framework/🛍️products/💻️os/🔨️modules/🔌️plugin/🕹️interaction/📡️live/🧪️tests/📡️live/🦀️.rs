@@ -53,7 +53,7 @@ fn finish_close(stores:&mut[TestStore;3],query:&mut Query,recipient:&mut crate::
     panic!("live query never returned all three exact roots");
 }
 fn close_stores(stores:&mut[TestStore;3],recipient:&mut crate::io::control::NativeSnapshotBodyWallet){
-    for store in stores{for _ in 0..1_000_000{let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store.close_owned_step_cold(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));if matches!(step,RetainedCloneStep::Complete(_)){break}}assert!(store.close_owned_terminal_is_empty())}
+    for store in stores{for _ in 0..1_000_000{let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store.close_owned_step_cold(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();crate::query::tests::assert_receipt_covers(physical,progress);if matches!(step,RetainedCloneStep::Complete(_)){break}}assert!(store.close_owned_terminal_is_empty())}
 }
 
 #[semio_framework_async_macros::async_test]
@@ -270,7 +270,7 @@ fn local_interaction_live_partial_error_preserves_wrapper_emission_and_retiremen
         for _ in 0..20_000 {
             if query.is_closing(){
                 let before=query.owned.query.as_ref().unwrap().retired_bytes();
-                close_original(&mut query,&mut recipient);
+                closed+=close_original(&mut query,&mut recipient).progress().released_bytes;
                 retired+=(query.owned.query.as_ref().unwrap().retired_bytes()-before)as usize;
             }else{
                 match advance_original(&mut query,&mut recipient,bytes){
@@ -293,8 +293,9 @@ fn local_interaction_live_partial_error_preserves_wrapper_emission_and_retiremen
         assert!(query.terminal_is_empty());
         let expected = fixture["partialError"]["expectedPrefix"].as_str().unwrap().len();
         assert_eq!(emitted, expected);
-        let payload = expected + fixture["partialError"]["first"].as_str().unwrap().len() + fixture["partialError"]["error"].as_str().unwrap().len();
-        assert_eq!(retired + closed, payload, "retired={retired} closed={closed} bytes={bytes}");
+        let named = fixture["partialError"]["first"].as_str().unwrap().len() + fixture["partialError"]["error"].as_str().unwrap().len();
+        assert_eq!(retired, expected, "retired={retired} bytes={bytes}");
+        assert!(closed >= named, "the close receipts carry the retained source and error payload bytes and, beyond the language-neutral payload, the owner scaffolds they release: closed={closed} named={named} bytes={bytes}");
     }
 }
 

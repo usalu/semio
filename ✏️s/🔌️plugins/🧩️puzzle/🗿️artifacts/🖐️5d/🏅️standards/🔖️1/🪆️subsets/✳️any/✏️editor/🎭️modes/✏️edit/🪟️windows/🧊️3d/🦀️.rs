@@ -87,7 +87,7 @@ pub fn definition() -> WindowKindDefinition {
 /// the tool options rail's (`🛠️tools/🪣️fill`), never this window's.
 pub fn window_measures(envelope: &Puzzle5dScene, labels: &Puzzle5dLabels) -> Vec<WindowMeasure> {
     let mut measures = vec![
-        options::projection::measure(&envelope.runtime),
+        options::projection::measure(&envelope.runtime, labels.locale()),
         options::grip::show_measure(&envelope.runtime, labels),
         options::grip::direction_measure(&envelope.runtime, labels),
         options::lod::measure(&envelope.runtime, labels),

@@ -20,6 +20,9 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+testkit = ["semio-framework-job-context/testkit"]
+
 [dependencies]
 semio-framework-value-native-receiving-frame = { path = "../../../../../🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
 semio-framework-job-return-budget = { path = "../../../../📬️outcome/🪙️budget/📦️packages/🦀️rust" }

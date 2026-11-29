@@ -1,13 +1,20 @@
 import {spawn} from "node:child_process";
+import {cpus,loadavg} from "node:os";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.stall;
 /** 🧯️ One process of the table: its parent, its state (the `stat` of `ps`; `T` is stopped by the host warden; `-` where the platform tells none) and the CPU seconds it has used so far. */
 export type ProcessRowV1=Readonly<{pid:number;ppid:number;state:string;cpuSeconds:number}>;
-/** 🧯️ The window and cadence of one watch, in milliseconds. */
-export type StallLimitsV1=Readonly<{idleMilliseconds:number;pollMilliseconds:number;progressMilliseconds:number}>;
-/** 🧯️ What a sample says about the tree: it progressed, it waits, or it is stalled. */
-export type StallVerdictV1="progress"|"idle"|"stalled";
+/** 🪟️ The window, cadence, progress threshold and starvation factor of one watch, in milliseconds (the factor is a multiplier). */
+export type StallLimitsV1=Readonly<{idleMilliseconds:number;pollMilliseconds:number;progressMilliseconds:number;starvedFactor:number}>;
+/** 🚦️ What one sample says about the tree: it progressed, it is stopped by the host warden (`suspended`), it waits for admission by the broker (`queued`), it is silent inside the window (`idle`), it is silent on an overloaded host inside the extended window (`starved`) or it is silent beyond every window (`hung`, the only state that is killed). */
+export type StallStateV1="progress"|"suspended"|"queued"|"idle"|"starved"|"hung";
+/** 🩺️ Why a tree was killed: `hung` on a calm host, `starved` on an overloaded one. */
+export type StallCauseV1="hung"|"starved";
+/** 📏️ The facts the decision reads: the tree progressed, a process of it is stopped, the broker queues it, the host is overloaded and the time since the last progress. */
+export type StallFactsV1=Readonly<{progressed:boolean;suspended:boolean;queued:boolean;overloaded:boolean;idleMilliseconds:number}>;
+/** 🌡️ What the host says: the warden level (`undefined` where no warden state is live), its swap-out rate and the one-minute load per core in basis points. */
+export type HostSampleV1=Readonly<{level:string|undefined;swapOutMegabytesPerSecond:number;loadPerCoreBasisPoints:number}>;
 
 /** 🕰️ `[[dd-]hh:]mm:ss[.cc]` (the `time` column of `ps`) or plain seconds as seconds, `undefined` when unreadable. */
 export function cpuSecondsOfV1(text:string):number|undefined{
@@ -45,14 +52,32 @@ export function processAncestorsV1(rows:readonly ProcessRowV1[],pid:number):read
 /** 🏷️ `pid:state` of every row, for the stall message. */
 export const processStatesV1=(rows:readonly ProcessRowV1[]):string=>rows.map(row=>`${row.pid}:${row.state}`).join(",")||"-";
 
-/** 👁️ The state of one watch: the tree counts as progressing when its processes changed, one is stopped by the host warden, or its summed CPU time grew by `progressMilliseconds` since the last progress; it is stalled once it did not progress for `idleMilliseconds`. */
+/** ⚖️ The one decision of the watchdog, pure: progress first, then a stopped tree and a queued tree (their clock restarts), then the window; a tree silent for the window is `starved` while the host is overloaded and the extended window (`starvedFactor` times) has not passed, else `hung`.
+ * @see ../🧪️tests/🧯️stall/🐍️.py (independent oracle) */
+export function decideStallV1(facts:StallFactsV1,limits:Pick<StallLimitsV1,"idleMilliseconds"|"starvedFactor">):StallStateV1{
+ if(facts.progressed)return"progress";
+ if(facts.suspended)return"suspended";
+ if(facts.queued)return"queued";
+ if(facts.idleMilliseconds<limits.idleMilliseconds)return"idle";
+ return facts.overloaded&&facts.idleMilliseconds<limits.idleMilliseconds*limits.starvedFactor?"starved":"hung";
+}
+
+/** 🔥️ Whether the host is overloaded: the warden is above calm, the host swaps out at the policy rate or the load per core reaches the policy line. */
+export const hostOverloadedV1=(host:HostSampleV1,overload:Readonly<{loadPerCoreBasisPoints:number;swapOutMegabytesPerSecond:number}>=policy.overload):boolean=>(host.level!==undefined&&host.level!=="calm")||host.swapOutMegabytesPerSecond>=overload.swapOutMegabytesPerSecond||host.loadPerCoreBasisPoints>=overload.loadPerCoreBasisPoints;
+
+/** 🔖️ The typed cause of a kill. */
+export const stallCauseV1=(overloaded:boolean):StallCauseV1=>overloaded?"starved":"hung";
+
+/** 👁️ The clock of one watch: the tree progresses when its processes changed or its summed CPU time grew by `progressMilliseconds` since the last progress; a stopped or queued tree restarts the clock too. The host (broker queue, load) is asked only for a tree that did not progress and is not stopped. */
 export class StallWatchV1{
  private signature="";private cpu=0;private since:number;
  constructor(private readonly limits:StallLimitsV1,began:number){this.since=began;}
- observe(tree:readonly ProcessRowV1[],now:number):StallVerdictV1{
-  const signature=tree.map(row=>row.pid).sort((a,b)=>a-b).join(","),cpu=tree.reduce((sum,row)=>sum+row.cpuSeconds,0);
-  if(signature!==this.signature||tree.some(row=>row.state.startsWith("T"))||(cpu-this.cpu)*1000>=this.limits.progressMilliseconds){this.signature=signature;this.cpu=cpu;this.since=now;return"progress";}
-  return now-this.since>=this.limits.idleMilliseconds?"stalled":"idle";
+ async observe(tree:readonly ProcessRowV1[],now:number,world:Readonly<{suspended:boolean;probe:()=>Promise<Readonly<{queued:boolean;overloaded:boolean}>>}>):Promise<StallStateV1>{
+  const signature=tree.map(row=>row.pid).sort((a,b)=>a-b).join(","),cpu=tree.reduce((sum,row)=>sum+row.cpuSeconds,0),progressed=signature!==this.signature||(cpu-this.cpu)*1000>=this.limits.progressMilliseconds;
+  const asked=progressed||world.suspended?{queued:false,overloaded:false}:await world.probe();
+  const state=decideStallV1({progressed,suspended:world.suspended,...asked,idleMilliseconds:now-this.since},this.limits);
+  if(state==="progress"||state==="suspended"||state==="queued"){this.signature=signature;this.cpu=cpu;this.since=now;}
+  return state;
  }
 }
 
@@ -76,17 +101,35 @@ export function killProcessTreeV1(tree:readonly ProcessRowV1[],platform:NodeJS.P
 /** ⏱️ The limits in force: the policy window, or the operator's `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` (`0` turns the watchdog off, answered as `undefined`); the cadence is never above a fifth of the window. */
 export function stallLimitsV1(environment:Readonly<Record<string,string|undefined>>):StallLimitsV1|undefined{
  const given=Number(environment.SEMIO_UNIT_CACHE_STALL_MILLISECONDS),idle=environment.SEMIO_UNIT_CACHE_STALL_MILLISECONDS!==undefined&&Number.isFinite(given)&&given>=0?given:policy.idleMilliseconds;
- return idle===0?undefined:Object.freeze({idleMilliseconds:idle,pollMilliseconds:Math.max(10,Math.min(policy.pollMilliseconds,Math.floor(idle/5))),progressMilliseconds:policy.progressMilliseconds});
+ return idle===0?undefined:Object.freeze({idleMilliseconds:idle,pollMilliseconds:Math.max(10,Math.min(policy.pollMilliseconds,Math.floor(idle/5))),progressMilliseconds:policy.progressMilliseconds,starvedFactor:policy.starvedFactor});
 }
 
-/** 🛡️ Watches the process tree of `pid` until `stop` is called or it stalls: then the tree is killed, `onStall` gets the tree and the ancestors as they were sampled, and the watch ends. */
-export function superviseStallV1(pid:number,limits:StallLimitsV1,onStall:(tree:readonly ProcessRowV1[],ancestors:readonly ProcessRowV1[])=>void,ports:Readonly<{table?:()=>Promise<readonly ProcessRowV1[]>;kill?:(tree:readonly ProcessRowV1[])=>void;now?:()=>number}>={}):()=>void{
+/** 📈️ Reads the host: the live warden state (level, swap-out rate) and the load per core; `undefined` when nothing can be read (the host is then taken as not overloaded). */
+export async function readHostSampleV1():Promise<HostSampleV1|undefined>{
+ try{
+  const state=(await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenStateV1();
+  return{level:state?.level,swapOutMegabytesPerSecond:state?.host.swapOutMegabytesPerSecond??0,loadPerCoreBasisPoints:Math.round(loadavg()[0]!/Math.max(1,cpus().length)*10000)};
+ }catch{return undefined;}
+}
+
+/** 🛡️ Watches the process tree of `pid` until `stop` is called or it is `hung` (see `decideStallV1`): then the tree is killed and `onStall` gets the tree, the ancestors as they were sampled and the cause, and the watch ends. A stopped tree, a tree the broker holds in its admission queue and a tree on an overloaded host inside the extended window are never killed.
+ * @see ../📜️script.ts */
+export function superviseStallV1(pid:number,limits:StallLimitsV1,onStall:(tree:readonly ProcessRowV1[],ancestors:readonly ProcessRowV1[],cause:StallCauseV1)=>void,ports:Readonly<{table?:()=>Promise<readonly ProcessRowV1[]>;kill?:(tree:readonly ProcessRowV1[])=>void;now?:()=>number;queued?:(tree:readonly ProcessRowV1[])=>Promise<boolean|undefined>;host?:()=>Promise<HostSampleV1|undefined>}>={}):()=>void{
  const table=ports.table??readProcessTableV1,kill=ports.kill??killProcessTreeV1,now=ports.now??Date.now,watch=new StallWatchV1(limits,now());
  let live=true,timer:ReturnType<typeof setTimeout>|undefined;
  const tick=async():Promise<void>=>{
   const rows=await table(),tree=processTreeV1(rows,pid);
   if(!live)return;
-  if(tree.length>0&&watch.observe(tree,now())==="stalled"){live=false;kill(tree);onStall(tree,processAncestorsV1(rows,pid));return;}
+  if(tree.length>0){
+   let overloaded=false;
+   const state=await watch.observe(tree,now(),{suspended:tree.some(row=>row.state.startsWith("T")),probe:async()=>{
+    const queued=ports.queued===undefined?false:await ports.queued(tree).catch(()=>undefined)===true,host=await(ports.host??readHostSampleV1)().catch(()=>undefined);
+    overloaded=host!==undefined&&hostOverloadedV1(host);
+    return{queued,overloaded};
+   }});
+   if(!live)return;
+   if(state==="hung"){live=false;kill(tree);onStall(tree,processAncestorsV1(rows,pid),stallCauseV1(overloaded));return;}
+  }
   timer=setTimeout(()=>{void tick();},limits.pollMilliseconds);
  };
  timer=setTimeout(()=>{void tick();},limits.pollMilliseconds);

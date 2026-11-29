@@ -49,3 +49,12 @@ for(const c of semanticCells.cases)test("ISO16757 complete native-parity semanti
  expect(census).toEqual(c.perTable);expect(census.reduce((n,t)=>n+t.rows,0)).toBe(c.rows);expect(census.reduce((n,t)=>n+t.semanticBytes,0)).toBe(c.semanticBytes);engine.close();
  await expect(project(s,{maxValueBytes:c.semanticBytes-1})).rejects.toThrow();await expect(restore(d,{maxValueBytes:c.semanticBytes-1})).rejects.toThrow();await expect(project(s,{maxRows:c.rows-1})).rejects.toThrow();expect(await restore(d,{maxValueBytes:c.semanticBytes,maxRows:c.rows})).toEqual(s);
 });
+
+test("ISO16757 authored schema extent matches SQLite's stored UTF-8 bytes",async()=>{
+ const contract=await Bun.file(new URL("./🧫️fixtures/📏️cells/🔣️.json",import.meta.url)).json();
+ const db=new Database(":memory:");
+ try {
+  db.exec(schema);
+  expect(db.query("SELECT sum(length(CAST(name AS BLOB))+length(CAST(sql AS BLOB))) AS bytes FROM sqlite_schema WHERE type='table'").get()).toEqual({bytes:contract.schemaBytes});
+ } finally {db.close();}
+});

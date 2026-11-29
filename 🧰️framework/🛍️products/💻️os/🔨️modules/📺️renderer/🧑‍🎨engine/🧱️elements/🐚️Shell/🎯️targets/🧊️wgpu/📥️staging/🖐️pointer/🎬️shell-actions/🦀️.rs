@@ -51,6 +51,30 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         let directory_changed = self.as_session().poll_time_travel_progress().await || directory_changed;
         let directory_changed = self.as_frame_pumps().drain_operation_publications().await || directory_changed;
+        #[cfg(not(target_arch = "wasm32"))]
+        let directory_changed = {
+            use semio_renderer_wgpu_program_bridge::NativeSaveOutcome;
+            let (changed, completed) = self.opening.poll_media_save(&self.docs, &self.plugins, self.history.history_time_travel().is_some());
+            if let Some((file, outcome)) = completed {
+                let german = self.prefs.locale_id == "de";
+                match outcome {
+                    Ok(NativeSaveOutcome::Delivered) => {
+                        let message = if german { format!("„{file}“ gespeichert.") } else { format!("Saved “{file}”.") };
+                        self.chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-saved"));
+                    }
+                    Ok(NativeSaveOutcome::Cancelled) => {
+                        let message = if german { format!("Das Speichern von „{file}“ wurde abgebrochen.") } else { format!("Saving “{file}” was cancelled.") };
+                        self.chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-save-cancelled"));
+                    }
+                    Err(error) if error == "timeTravel.frozen" => self.prefs.note_dispatch_fault(&error, &mut self.chrome),
+                    _ => {
+                        let message = if german { "Die Datei konnte nicht gespeichert werden." } else { "The file could not be saved." };
+                        self.chrome.show_transient_notice(message, semio_framework::Severity::Error, Some("shell.documentTransfer.file-save-failed"));
+                    }
+                }
+            }
+            directory_changed || changed
+        };
         let directory_changed = self.directory.publish_peer_time_travel_notes(&self.chrome, &self.history, &self.prefs) || directory_changed;
         let directory_changed = self.as_frame_pumps().reattach_remembered_local_folder().await || directory_changed;
         #[cfg(target_arch = "wasm32")]

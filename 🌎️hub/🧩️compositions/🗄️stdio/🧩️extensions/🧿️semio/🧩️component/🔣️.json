@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-semio",
-    "label": "Stdio Semio",
+    "label": {
+      "native": { "en": "Stdio Semio", "de": "Stdio Semio" },
+      "reuse": { "en": "Stdio Semio", "de": "Stdio Semio" }
+    },
     "version": "0.1.0",
     "apps": [
       {

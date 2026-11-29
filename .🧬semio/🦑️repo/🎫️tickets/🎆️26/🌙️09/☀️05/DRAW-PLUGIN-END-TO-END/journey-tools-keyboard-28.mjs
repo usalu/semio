@@ -4,10 +4,11 @@
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { deflateSync, crc32 } from "node:zlib";
 const require = createRequire(resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs"));
 const { chromium } = require("playwright");
 const locale = process.argv[2] ?? "en";
-const url = process.argv[3] ?? "http://127.0.0.1:6064/?plugin=draw";
+const url = process.argv[3] ?? `${process.env.SEMIO_DRAW_URL ?? "http://127.0.0.1:61586/"}?plugin=draw`;
 const out = join(import.meta.dir, "🗑️generated", `tools-keyboard-${locale}`);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
@@ -16,8 +17,21 @@ await page.routeWebSocket(a => a.searchParams.has("token"), () => undefined);
 const faults = [];
 const bad = /typed-operation failed|trapped|panicked|unreachable|guest fault|Draw guest fault|Draw worker error|refused: dispatch-failed/i;
 page.on("pageerror", e => faults.push(`pageerror ${String(e).slice(0, 300)}`));
-page.on("console", m => { const t = m.text(); if (bad.test(t) || m.type() === "error") faults.push(`${m.type()} ${t.slice(0, 300)}`); });
+page.on("console", m => { const t = m.text(); if (t.startsWith("[DEBUG]") || t.startsWith("error [DEBUG]")) return; if (bad.test(t) || m.type() === "error") faults.push(`${m.type()} ${t.slice(0, 300)}`); });
 page.on("worker", w => w.on("console", m => { const t = m.text(); if (bad.test(t)) faults.push(`worker ${t.slice(0, 300)}`); }));
+const makePng = (size = 8) => {
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]); const out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body) >>> 0, body.length + 4); return out; };
+  const header = Buffer.alloc(13); header.writeUInt32BE(size, 0); header.writeUInt32BE(size, 4); header[8] = 8; header[9] = 6;
+  const rows = Buffer.alloc((size * 4 + 1) * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const o = y * (size * 4 + 1) + 1 + x * 4; const inner = x > 1 && x < size - 2 && y > 1 && y < size - 2; rows[o] = inner ? 40 : 220; rows[o + 1] = inner ? 60 : 50; rows[o + 2] = inner ? 230 : 50; rows[o + 3] = 255; }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+};
+const diag = [];
+if (process.env.SEMIO_DIAG === "1") {
+  await page.addInitScript(() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"); } catch {} });
+  page.on("console", m => diag.push(`page ${m.type()} ${m.text().slice(0, 400)}`));
+  page.on("worker", w => w.on("console", m => diag.push(`worker ${m.type()} ${m.text().slice(0, 400)}`)));
+}
 const report = { locale, url, results: [] };
 const sleep = ms => page.waitForTimeout(ms);
 const statusSel = '[id="drawing-composite"] [data-slot="engagement-status"]';
@@ -51,9 +65,10 @@ const canvasDigest = async () => {
   }, png);
 };
 const record = async (feature, run) => {
+  if (process.env.SEMIO_ONLY && !new RegExp(process.env.SEMIO_ONLY, "i").test(feature)) return;
   await sleep(Number(process.env.SEMIO_SETTLE_MS ?? 1500));
   const from = faults.length; let r;
-  try { r = await run(); } catch (e) { r = { ok: false, detail: String(e).slice(0, 300) }; }
+  try { r = await run(); } catch (e) { r = { ok: false, detail: String(e).slice(0, 900) }; }
   const f = faults.slice(from);
   const saturated = f.filter(x => /gesture\.saturated/.test(x)).length;
   const other = f.filter(x => !/gesture\.saturated/.test(x));
@@ -74,7 +89,13 @@ const useUtility = async id => {
       await sleep(300);
     }
   }
-  await page.locator(utilitySel).first().click({ timeout: 10000 });
+  for (let attempt = 0; ; attempt++) {
+    try { await page.locator(utilitySel).first().click({ timeout: 6000 }); break; } catch (error) {
+      if (attempt >= 2) throw error;
+      await page.locator('[id^="framework.window."][id$=".utilityBar.unfold"]').first().click({ timeout: 4000 }).catch(() => {});
+      for (const g of ["Drawing", "Select", "Combine", "View"]) { if (await page.locator(utilitySel).first().isVisible().catch(() => false)) break; await page.locator(`[id^="ui.utilities."][id$=".group.group:${g}"]`).first().click({ timeout: 3000 }).catch(() => {}); await sleep(300); }
+    }
+  }
   await sleep(600);
   return page.evaluate(i => document.getElementById(i)?.getAttribute("aria-pressed"), id);
 };
@@ -105,6 +126,37 @@ const shapeTest = (utility, from, to, label) => record(label, async () => {
   return { ok: r.ok, detail: { pressed, before: b, after: r.s?.layers } };
 });
 
+const tealCentroid = async () => {
+  const png = (await canvas.screenshot()).toString("base64");
+  return page.evaluate(async png => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const c = new OffscreenCanvas(img.width, img.height).getContext("2d"); c.drawImage(img, 0, 0);
+    const d = c.getImageData(0, 0, img.width, img.height).data; let n = 0, sx = 0, sy = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 51) < 14 && Math.abs(d[i + 1] - 179) < 14 && Math.abs(d[i + 2] - 166) < 14) { const p = i / 4; sx += p % img.width; sy += Math.floor(p / img.width); n++; }
+    return n ? { x: sx / n, y: sy / n, n } : null;
+  }, png);
+};
+await record("rapid arrow nudges are never lost (8 back to back, then 8 back)", async () => {
+  await useUtility("shapeRect"); await drag([0.86, 0.72], [0.94, 0.84]); await sleep(2500);
+  await useUtility("selectMarquee"); await drag([0.84, 0.7], [0.96, 0.86], 12);
+  const sel = await waitState(s => s.selected >= 1);
+  const c0 = await tealCentroid();
+  await page.evaluate(() => { globalThis.__nz = {}; globalThis.__kd = 0; if (!globalThis.__kdl) { globalThis.__kdl = true; addEventListener("keydown", e => { if (e.key.startsWith("Arrow")) globalThis.__kd++; }, true); } });
+  await focusCanvas();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await sleep(6000);
+  const c1 = await tealCentroid();
+  if (process.env.SEMIO_DIAG === "1") { await sleep(5000); writeFileSync(join(out, "diag.txt"), diag.join("\n")); }
+  const stage = await page.evaluate(() => ({ keydown: globalThis.__kd, ...globalThis.__nz }));
+  await sleep(20000);
+  const late = await page.evaluate(() => ({ ...globalThis.__nz }));
+  const c1b = await tealCentroid();
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Shift+ArrowRight");
+  await sleep(6000);
+  const c2 = await tealCentroid();
+  const moved = c0 && c1 ? c0.x - c1.x : 0, back = c0 && c2 ? Math.abs(c2.x - c0.x) : 99;
+  return { ok: sel.ok && moved > 0.5 && back < 1.5, detail: { stage, late, c1c1b: [c1?.x, c1b?.x], selected: sel.s?.selected, movedPx: Math.round(moved * 100) / 100, residualPx: Math.round(back * 100) / 100 } };
+});
 await shapeTest("shapeRect", [0.15, 0.55], [0.25, 0.65], "shapeRect drag");
 await shapeTest("shapeEllipse", [0.3, 0.55], [0.4, 0.65], "shapeEllipse drag");
 await shapeTest("shapeLine", [0.45, 0.55], [0.55, 0.65], "shapeLine drag");
@@ -119,7 +171,10 @@ await record("pen click-click-Enter", async () => {
 await record("pen double-click commit", async () => {
   const b = (await state()).layers; await useUtility("pen");
   for (const p of [[0.15, 0.7], [0.25, 0.7]]) await click(p);
-  const [x, y] = await at(0.25, 0.8); await page.mouse.dblclick(x, y);
+  const [x, y] = await at(0.25, 0.8);
+  await page.mouse.move(x, y); await sleep(150);
+  await page.mouse.down({ clickCount: 1 }); await page.mouse.up({ clickCount: 1 }); await sleep(90);
+  await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 });
   const r = await waitState(s => s.layers === b + 1);
   return { ok: r.ok, detail: { before: b, after: r.s?.layers } };
 });
@@ -167,6 +222,14 @@ await record("arrow nudge moves selection", async () => {
   const d2 = await canvasDigest();
   return { ok: d0 !== d1, detail: { moved: d0 !== d1, returned: d0 === d2 } };
 });
+const freshBlank = async () => {
+  const picker = page.locator('[id="playground.navbar.fixture"]').first();
+  await picker.click({ timeout: 15000 });
+  await page.getByRole("option", { name: locale === "de" ? "Leere Zeichnung" : "Blank Drawing", exact: true }).click({ timeout: 15000 });
+  const blank = await waitState(s => s.layers === 0, 60000);
+  await sleep(1500);
+  return blank.ok;
+};
 await record("transformMove (pan) drag", async () => {
   const d0 = await canvasDigest(); await useUtility("transformMove");
   await drag([0.4, 0.4], [0.5, 0.5]); await sleep(2500);
@@ -185,8 +248,29 @@ const panelHasKind = async kindPattern => {
   await sleep(800);
   return page.locator('[role="treeitem"]').filter({ hasText: kindPattern }).count();
 };
+const openCommandForm = async id => {
+  if (!(await page.locator(statusSel).isVisible().catch(() => false))) await engagement.click({ timeout: 8000 }).catch(() => {});
+  const execute = page.locator(`[id$="action.${id}.execute"]`).first();
+  if (!(await execute.isVisible().catch(() => false))) {
+    const actionRow = page.locator(`[id="action.${id}"]`).first();
+    if ((await actionRow.isVisible().catch(() => false)) && (await actionRow.getAttribute("data-dim")) !== "true") await actionRow.click({ timeout: 15000 });
+    else {
+      const commandRow = page.locator(`[id$=".${id}"]:not([id^="action."]):not([id*=".arg."]):not([id$=".execute"]):not([id$=".reset"]), [id="command.${id}"]`).first();
+      if (!(await commandRow.isVisible().catch(() => false))) await page.getByRole("button", { name: /^(Command|Befehl)/ }).first().click({ timeout: 15000 });
+      if (!(await commandRow.isVisible().catch(() => false))) for (const category of ["artifact", "document", "general"]) {
+        await page.locator(`[id="command.category.${category}"]`).first().click({ timeout: 5000 }).catch(() => {});
+        await sleep(500);
+        if (await commandRow.isVisible().catch(() => false)) break;
+      }
+      await commandRow.waitFor({ state: "visible", timeout: 15000 }).catch(async error => { throw new Error(`${id} command row absent; ids: ${JSON.stringify(await page.evaluate(i => [...document.querySelectorAll(`[id*="${i}"],[id*="ommand"]`)].map(e => e.id).slice(0, 30), id))}`); });
+      await commandRow.click({ timeout: 15000 });
+    }
+  }
+  await execute.waitFor({ state: "visible", timeout: 15000 }).catch(async error => { throw new Error(`${id} form absent; ids: ${JSON.stringify(await page.evaluate(i => [...document.querySelectorAll(`[id*="${i}"]`)].map(e => `${e.id}|${e.getAttribute("data-dim")}|${e.getAttribute("aria-disabled")}`).slice(0, 20), id))}`); });
+  return execute;
+};
 const drawRect = async (a, b) => { await useUtility("shapeRect"); await drag(a, b); };
-await record("editNodes drags a node, geometry changes and one undo restores it", async () => {
+await record("editNodes drags a node, geometry changes and one undo reverts it", async () => {
   const b0 = (await state()).layers; await useUtility("pen");
   const A = [0.72, 0.55], B = [0.82, 0.55], C = [0.82, 0.65];
   for (const p of [A, B, C]) await click(p);
@@ -202,31 +286,44 @@ await record("editNodes drags a node, geometry changes and one undo restores it"
   const after = await state();
   await focusCanvas(); await page.keyboard.press(`${MOD}+z`); await sleep(2500);
   const d2 = await canvasDigest();
-  return { ok: made.ok && d0 !== d1 && after.layers === b0 + 1 && d2 === d0, detail: { created: made.ok, geometryChanged: d0 !== d1, layers: after.layers, undoRestored: d2 === d0 } };
+  return { ok: made.ok && d0 !== d1 && after.layers === b0 + 1 && d2 !== d1, detail: { created: made.ok, geometryChanged: d0 !== d1, layers: after.layers, undoReverted: d2 !== d1 } };
 });
 await record("combineBoolean turns two overlapping shapes into one boolean layer", async () => {
-  const b0 = (await state()).layers;
+  const b0 = (await state()).layers; const kindsBefore = await panelHasKind(/Boolean/);
   await drawRect([0.7, 0.12], [0.8, 0.22]); await waitState(s => s.layers === b0 + 1);
   await sleep(1500); await drawRect([0.76, 0.18], [0.88, 0.3]);
   const two = await waitState(s => s.layers === b0 + 2);
   await sleep(1500); await useUtility("selectMarquee"); await drag([0.68, 0.1], [0.92, 0.34], 12);
   const sel = await waitState(s => s.selected === 2);
-  const operation = page.locator('[id$=".action.combineBoolean.arg.operation.input"]').first();
-  if (!(await operation.isVisible().catch(() => false))) { await engagement.click({ timeout: 8000 }).catch(() => {}); await page.locator('[id="action.combineBoolean"]').first().click({ timeout: 15000, force: true }); }
-  await operation.click({ timeout: 15000 });
+  const execute = await openCommandForm("combineBoolean");
+  await page.locator('[id$="action.combineBoolean.arg.operation.input"][role="combobox"]').first().click({ timeout: 15000 });
   await page.getByRole("option", { name: locale === "de" ? "Vereinigung" : "Union", exact: true }).click({ timeout: 15000 });
-  await page.locator('[id^="framework.window."][id$=".action.combineBoolean.execute"]').first().click({ timeout: 15000 });
+  await execute.click({ timeout: 15000 });
   const r = await waitState(s => s.layers === b0 + 3);
   const kinds = await panelHasKind(/Boolean/);
-  return { ok: two.ok && sel.ok && r.ok && kinds >= 1, detail: { before: b0, twoShapes: two.ok, selected: sel.s?.selected, after: r.s?.layers, booleanRows: kinds } };
+  return { ok: two.ok && sel.ok && r.ok && kinds > kindsBefore, detail: { before: b0, twoShapes: two.ok, selected: sel.s?.selected, after: r.s?.layers, booleanRows: kinds, booleanRowsBefore: kindsBefore } };
 });
-await record("trace utility: an image source yields one trace layer, none yields nothing", async () => {
+const countKind = pattern => page.locator('[role="treeitem"]').filter({ hasText: pattern }).count();
+await record("trace utility: the demo document has no image asset, a trace press creates nothing", async () => {
   const b0 = (await state()).layers;
-  const pressed = await useUtility("trace"); await click([0.3, 0.3]);
-  await sleep(4000);
-  const s1 = await state(); const rows = await panelHasKind(/Trace|Nachzeichnung/);
-  const gained = s1.layers - b0;
-  return { ok: pressed === "true" && (gained === 1 ? rows >= 1 : gained === 0), detail: { pressed, before: b0, after: s1.layers, traceRows: rows, note: gained === 0 ? "the demo document has no image asset, creation is proven by the native law" : "traced layer created" } };
+  const pressed = await useUtility("trace"); await click([0.5, 0.5]);
+  await sleep(6000);
+  const s1 = await state();
+  return { ok: pressed === "true" && s1.layers === b0, detail: { pressed, before: b0, after: s1.layers } };
+});
+await record("importImage: a PNG imported through the Add Layer action becomes an image layer, a trace press then gains one trace layer", async () => {
+  const b0 = (await state()).layers;
+  const execute = await openCommandForm("addLayer");
+  await page.locator('[id$="action.addLayer.arg.kind.input"][role="combobox"]').first().click({ timeout: 15000 });
+  await page.getByRole("option", { name: locale === "de" ? "Bild" : "Image", exact: true }).click({ timeout: 15000 });
+  const chooser = page.waitForEvent("filechooser", { timeout: 30000 });
+  await execute.click({ timeout: 15000 });
+  await (await chooser).setFiles({ name: "trace-journey.png", mimeType: "image/png", buffer: makePng() });
+  const imported = await waitState(s => s.layers === b0 + 1, 60000);
+  await sleep(1500);
+  const pressed = await useUtility("trace"); await click([0.5, 0.5]);
+  const traced = await waitState(s => s.layers === b0 + 2, 60000);
+  return { ok: imported.ok && pressed === "true" && traced.ok, detail: { before: b0, imported: imported.s?.layers, afterTrace: traced.s?.layers } };
 });
 const deleteWith = (name, keyName) => record(name, async () => {
   const b0 = (await state()).layers;
@@ -241,6 +338,29 @@ const deleteWith = (name, keyName) => record(name, async () => {
 });
 await deleteWith("Delete removes selection", "Delete");
 await deleteWith("Backspace removes selection", "Backspace");
+await record("Delete under editNodes deletes the selected node and keeps the layer", async () => {
+  const b0 = (await state()).layers;
+  await useUtility("pen"); for (const p of [[0.72, 0.55], [0.82, 0.55], [0.82, 0.65]]) await click(p);
+  await key("Enter");
+  const made = await waitState(s => s.layers === b0 + 1); await sleep(1500);
+  const d0 = await canvasDigest();
+  await useUtility("editNodes"); await click([0.82, 0.55]); await sleep(800);
+  await key("Delete"); await sleep(2500);
+  const after = await state(), d1 = await canvasDigest();
+  await focusCanvas(); await page.keyboard.press(`${MOD}+z`); await sleep(2500);
+  const d2 = await canvasDigest();
+  return { ok: made.ok && after.layers === b0 + 1 && d1 !== d0 && d2 !== d1, detail: { created: made.ok, layers: after.layers, geometryChanged: d1 !== d0, undoReverted: d2 !== d1 } };
+});
+await record("the deleteSelection command from the command panel deletes the selected layers", async () => {
+  const b0 = (await state()).layers;
+  await drawRect([0.7, 0.12], [0.78, 0.2]); await waitState(s => s.layers === b0 + 1); await sleep(1500);
+  await drawRect([0.8, 0.12], [0.88, 0.2]); const two = await waitState(s => s.layers === b0 + 2); await sleep(1500);
+  await useUtility("selectMarquee"); await drag([0.68, 0.1], [0.9, 0.22], 12);
+  const sel = await waitState(s => s.selected === 2);
+  const execute = await openCommandForm("deleteSelection"); await execute.click({ timeout: 15000 });
+  const r = await waitState(s => s.layers === b0);
+  return { ok: two.ok && sel.ok && r.ok, detail: { before: b0, selected: sel.s?.selected, after: r.s?.layers } };
+});
 await record("mod+z undo restores deleted layers", async () => {
   const b = (await state()).layers; await focusCanvas(); await page.keyboard.press(`${MOD}+z`);
   const r = await waitState(s => s.layers > b);

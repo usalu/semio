@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:renewal:v1",
+  "title": "Renewal of long-lived connections",
+  "description": "Every connection between a client and a long-lived service of the build (the graph service, the capacity broker, the cache sidecar, the scheduler) is kept alive by a heartbeat and renewed when it stops: a link that stays silent longer than its silence limit, or that drops, is connected again (resuming what it already holds when the service can) up to `maximumAttempts` times with a growing pause, inside one hard `deadlineMilliseconds`; after that the client gets a typed, bilingual failure and goes on without the service. No wait on a service is unbounded. `Invariants` is what the contract test proves for every link against the numbers the link really uses.",
+  "definitions": {
+    "Defaults": {
+      "type": "object",
+      "const": {
+        "silenceMilliseconds": 30000,
+        "maximumAttempts": 4,
+        "backoffInitialMilliseconds": 250,
+        "backoffMaximumMilliseconds": 5000,
+        "deadlineMilliseconds": 300000
+      }
+    },
+    "Links": {
+      "type": "array",
+      "const": [
+        {"id": "graph-service", "heartbeat": "keepalive frame while the service holds the request", "resume": "the retry joins the running job; a changed service generation is followed"},
+        {"id": "capacity-broker", "heartbeat": "the broker answers every probe at once, a probe is idempotent", "resume": "the probe is asked again, the compile slot is only taken after admission"},
+        {"id": "cache-sidecar", "heartbeat": "health probe with a bound", "resume": "the probe is repeated with a growing pause, a refusal ends it"},
+        {"id": "scheduler", "heartbeat": "every execution row of the stream", "resume": "the operation is awaited again by its name"}
+      ]
+    },
+    "Invariants": {
+      "type": "array",
+      "const": [
+        "silence limit is finite and positive",
+        "the heartbeat interval is at most a third of the silence limit",
+        "the number of reconnects is finite",
+        "the wait after the connection is lost is bounded"
+      ]
+    },
+    "Texts": {
+      "type": "object",
+      "const": {
+        "en": {
+          "silent": "The {link} sent nothing for {seconds} s; connecting again ({attempt} of {maximum}).",
+          "lost": "The connection to the {link} dropped ({cause}); connecting again ({attempt} of {maximum}).",
+          "gaveUp": "The {link} did not answer after {attempts} tries in {seconds} s ({reason}); going on without it.",
+          "deadline": "The {link} used up its time of {seconds} s; going on without it."
+        },
+        "de": {
+          "silent": "Die Verbindung zu {link} blieb {seconds} s still; sie wird erneuert ({attempt} von {maximum}).",
+          "lost": "Die Verbindung zu {link} brach ab ({cause}); sie wird erneuert ({attempt} von {maximum}).",
+          "gaveUp": "{link} antwortete nach {attempts} Versuchen in {seconds} s nicht ({reason}); es geht ohne den Dienst weiter.",
+          "deadline": "{link} hat seine Zeit von {seconds} s aufgebraucht; es geht ohne den Dienst weiter."
+        }
+      }
+    }
+  }
+}

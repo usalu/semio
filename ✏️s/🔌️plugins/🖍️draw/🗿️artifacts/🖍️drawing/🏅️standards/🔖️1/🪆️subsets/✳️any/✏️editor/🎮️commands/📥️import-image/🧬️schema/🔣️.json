@@ -28,7 +28,7 @@
       "minLength": 1,
       "maxLength": 1024
     },
-    "index": {
+    "insertIndex": {
       "type": [
         "integer",
         "null"

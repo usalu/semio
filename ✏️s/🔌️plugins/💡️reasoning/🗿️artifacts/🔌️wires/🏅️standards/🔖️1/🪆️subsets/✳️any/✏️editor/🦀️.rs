@@ -761,12 +761,12 @@ pub fn create_wires_app() -> semio_plugin::AppDefinition {
         .panel_tab_def(document_panel::definition())
         .panel_tab_def(catalogue_panel::definition())
         .panel_tab_def(inspection_panel::definition())
-        .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), semio_plugin::ActionKind::Mutation, "panel-left"))
+        .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
         .action_destructive("setActiveExample")
-        .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
-        .action_args("addNode", vec![semio_plugin::ActionArgDef::text("kind", LocalizedLabel::native("Node Kind", "Knotenart"))])
-        .mutation("addRelationship", LocalizedLabel::native("Add Relationship", "Beziehung hinzufügen"))
-        .action_args(
+        .mutation_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document")
+        .command_args("addNode", vec![semio_plugin::ActionArgDef::text("kind", LocalizedLabel::native("Node Kind", "Knotenart"))])
+        .mutation_command("addRelationship", LocalizedLabel::native("Add Relationship", "Beziehung hinzufügen"), "document")
+        .command_args(
             "addRelationship",
             vec![
                 semio_plugin::ActionArgDef::text("sourceId", LocalizedLabel::native("Source Node", "Quellknoten")),
@@ -774,7 +774,7 @@ pub fn create_wires_app() -> semio_plugin::AppDefinition {
                 semio_plugin::ActionArgDef::text("kind", LocalizedLabel::native("Relationship Kind", "Beziehungsart")),
             ],
         )
-        .mutation("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"))
+        .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
         .action_destructive("deleteSelection")
         .action_with(semio_plugin::ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt"), semio_plugin::ActionKind::View, "mouse-pointer"))
         .action_audience("canvasPointerMove", semio_plugin::CapabilityAudience::Input)

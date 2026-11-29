@@ -17,6 +17,9 @@ Object.assign(process.env, { SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEM
 const { createServer } = createRequire(join(root, "package.json"))("vite") as typeof import("vite");
 const { default: configuration } = await import(join(owner, "🏗️builder/🌐️vite/🟦️.ts"));
 const config = await configuration({ command: "serve", mode: "prototype" });
-const server = await createServer({ ...config, plugins: [installedProceduralVite("react"), ...(config.plugins ?? [])], mode: "prototype", configFile: false, server: { ...config.server, host: "127.0.0.1", port, strictPort: true, hmr: false } });
+const components = installedProceduralVite("react", root, process.env.SEMIO_PROBE_RUNTIME_DIR,
+  process.env.SEMIO_PROBE_BREP_MODULE_DIR, process.env.SEMIO_PROBE_MATH_MODULE_DIR,
+  process.env.SEMIO_PROBE_FLOW_MODULE_DIR, process.env.SEMIO_PROBE_PREFERRED_BREP_MODULE_DIR);
+const server = await createServer({ ...config, plugins: [components, ...(config.plugins ?? [])], mode: "prototype", configFile: false, server: { ...config.server, host: "127.0.0.1", port, strictPort: true, hmr: false } });
 await server.listen();
 console.log(`generation3d React dev host ready on http://127.0.0.1:${port}/?plugin=generation3d`);

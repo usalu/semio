@@ -37,7 +37,7 @@ pub fn bundle() -> ExtensionBundle {
         DslValue::object([
             ("appId".to_string(), DslValue::String(HOST_APP_ID.to_string())),
             ("moduleId".to_string(), DslValue::String(MODULE_ID.to_string())),
-            ("label".to_string(), DslValue::String("Spatial Shape".to_string())),
+            ("label".to_string(), semio_framework_value::ToValue::to_value(&semio_plugin::LocalizedLabel::native("Spatial Shape", "Raumform"))),
             ("iconId".to_string(), DslValue::String("box".to_string())),
             ("computersJson".to_string(), DslValue::String(json::to_string(&computers_manifest()))),
         ]),

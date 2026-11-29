@@ -113,7 +113,6 @@ export const shellChromeDe = {
     inspection: { label: { normal: "Inspektion", beginner: "Inspektion" } },
     parameters: { label: { normal: "Parameter", beginner: "Parameter" } },
     artifactEmpty: { label: { normal: "—", beginner: "—" } },
-    spawnedAppsSuffix: { label: { normal: "gestartete App(s)", beginner: "gestartete App(s)" } },
     sync: { label: { normal: "Synchronisierung", beginner: "Synchronisierung" } },
     actions: { label: { normal: "Aktionen", beginner: "Aktionen" } },
     history: { label: { normal: "Verlauf", beginner: "Verlauf" } },
@@ -125,6 +124,7 @@ export const shellChromeDe = {
       transfer: { label: { normal: "Verschieben", beginner: "In ein Fenster ziehen" } },
       transferTarget: { label: { normal: "Linksklick gedrückt halten, um {{target}} zu ziehen", beginner: "Linksklick gedrückt halten, um {{target}} zu ziehen" } },
     },
+    tabGroups: { label: { normal: "Gruppen von {{target}}", beginner: "Gruppen von {{target}}" } },
   },
   find: {
     toggle: {
@@ -406,7 +406,6 @@ export const shellChromeEn = {
     inspection: { label: { normal: "Inspection", beginner: "Inspection" } },
     parameters: { label: { normal: "Parameters", beginner: "Parameters" } },
     artifactEmpty: { label: { normal: "—", beginner: "—" } },
-    spawnedAppsSuffix: { label: { normal: "spawned app(s)", beginner: "spawned app(s)" } },
     sync: { label: { normal: "Sync", beginner: "Sync" } },
     actions: { label: { normal: "Actions", beginner: "Actions" } },
     history: { label: { normal: "History", beginner: "History" } },
@@ -418,6 +417,7 @@ export const shellChromeEn = {
       transfer: { label: { normal: "Drag to window", beginner: "Drag into a window" } },
       transferTarget: { label: { normal: "Click and hold left click to drag {{target}}", beginner: "Click and hold left click to drag {{target}}" } },
     },
+    tabGroups: { label: { normal: "{{target}} groups", beginner: "{{target}} groups" } },
   },
   find: {
     toggle: {

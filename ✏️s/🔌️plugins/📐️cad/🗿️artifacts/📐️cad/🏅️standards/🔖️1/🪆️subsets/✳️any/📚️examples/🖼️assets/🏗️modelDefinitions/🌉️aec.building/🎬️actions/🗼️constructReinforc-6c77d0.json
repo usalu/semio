@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "structure.structure.constructReinforcedConcreteColumnFromSurface",
   "version": "1.0.0",
-  "label": "Construct Reinforced Concrete Column From Surface",
+  "label": {
+    "native": { "en": "Construct Reinforced Concrete Column From Surface", "de": "Stahlbetonstütze aus Fläche konstruieren" },
+    "reuse": { "en": "Construct Reinforced Concrete Column From Surface", "de": "Stahlbetonstütze aus Fläche konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

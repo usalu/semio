@@ -119,7 +119,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                     return Ok(())
                 }
-                semio_framework_job::JobOutcomeView::Fault{..}=>return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original fault requires its retained diagnostic receiving owner").into()),
+                semio_framework_job::JobOutcomeView::Fault{detail,..}=>{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original fault requires its retained diagnostic receiving owner").into())},
                 semio_framework_job::JobOutcomeView::Complete{state,output,..}if state.is_some()||output.is_some()=>{},
                 _=>{},
             }

@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "name": "one family of each kind is admitted",
+      "groups": {
+        "alpha": {
+          "build": {"metadata": {"semio": {"execution": {"version": 1, "kind": "source"}}}},
+          "test": {"metadata": {"semio": {"execution": {"version": 1, "kind": "native", "scope": "test"}}}}
+        },
+        "beta": {
+          "all": {"metadata": {"semio": {"execution": {"version": 1, "kind": "orchestration", "operation": ["test"], "children": [{"project": "p", "target": "t"}]}}}}
+        }
+      },
+      "expect": {"admitted": 3, "empty": [], "refused": []}
+    },
+    {
+      "name": "a native declaration without its scope, an unknown kind and a target without any declaration are refused",
+      "groups": {
+        "alpha": {
+          "native": {"metadata": {"semio": {"execution": {"version": 1, "kind": "native"}}}},
+          "unknown": {"metadata": {"semio": {"execution": {"version": 1, "kind": "remote"}}}},
+          "missing": {"metadata": {"semio": {}}},
+          "fine": {"metadata": {"semio": {"execution": {"version": 1, "kind": "source"}}}}
+        }
+      },
+      "expect": {"admitted": 1, "empty": [], "refused": ["alpha:native", "alpha:unknown", "alpha:missing"]}
+    },
+    {
+      "name": "an orchestration whose child names a configuration with a space or whose operation is not a slug is refused",
+      "groups": {
+        "gamma": {
+          "space": {"metadata": {"semio": {"execution": {"version": 1, "kind": "orchestration", "children": [{"project": "p", "target": "t", "configuration": "a b"}]}}}},
+          "slug": {"metadata": {"semio": {"execution": {"version": 1, "kind": "orchestration", "operation": ["Not A Slug"]}}}},
+          "plain": {"metadata": {"semio": {"execution": {"version": 1, "kind": "orchestration"}}}}
+        }
+      },
+      "expect": {"admitted": 1, "empty": [], "refused": ["gamma:space", "gamma:slug"]}
+    },
+    {
+      "name": "a family that holds no target is named, whatever the others admit",
+      "groups": {
+        "delta": {},
+        "epsilon": {"one": {"metadata": {"semio": {"execution": {"version": 1, "kind": "source"}}}}}
+      },
+      "expect": {"admitted": 1, "empty": ["delta"], "refused": []}
+    }
+  ]
+}

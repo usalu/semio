@@ -93,7 +93,7 @@ pub(crate) mod context {
 }
 
 use crate::*;
-use crate::unit_tests::context::{Block5dApp, new_app};
+use crate::unit_tests::context::{Block5dApp, Block5dAppFixture, new_app};
 use semio_plugin::PluginApp;
 
 //#region 🔖️CommandSurface
@@ -143,7 +143,7 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 #[semio_framework_async_macros::async_test]
 async fn command_from_action_covers_every_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block5dPlayApp>>(crate::unit_tests::context::block5d_app_manifest_for_tests).await;
-    assert!(<Block5dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", None, None).is_err());
+    assert!(<Block5dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", &mut None, &mut None).is_err());
 }
 //#endregion 🔖️CommandSurface
 
@@ -264,10 +264,10 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     crate::unit_tests::context::dispatch(&mut app, Block5dCommand::AddGripKind(add_grip_kind::AddGripKind {})).await;
     assert_eq!(app.snapshot().expect("snapshot").grip_kinds.len(), kinds + 1);
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "undo", None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("undo settles");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo settles");
     assert_eq!(app.snapshot().expect("snapshot").grip_kinds.len(), kinds);
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "redo", None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("redo");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("redo settles");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("redo settles");
     assert_eq!(app.snapshot().expect("snapshot").grip_kinds.len(), kinds + 1);
 }
 
@@ -292,7 +292,7 @@ async fn export_media_catalog_out_wraps_the_puzzle5d_fragment() {
 async fn command_from_action_bridges_set_active_example() {
     let _app = Block5dPlayApp;
     assert!(
-        matches!(<Block5dPlayApp as ArtifactEditor>::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "forest" }))).clone()), None), Ok(Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "forest")
+        matches!(<Block5dPlayApp as ArtifactEditor>::command_from_action("setActiveExample", &mut Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "forest" }))).clone()), &mut None), Ok(Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "forest")
     );
 }
 
@@ -323,7 +323,7 @@ async fn example_swaps_publish_and_keep_live_maintenance_within_its_contract() {
     const RUNTIME_LIVE_CLEANUP_BYTES: usize = 32 * 1_024;
     fn drain(app: &mut Block5dAppFixture, phase: &str) -> usize {
         for turn in 0..100_000 {
-            let demand = PluginApp::maintenance_retirement_demands(app, RUNTIME_LIVE_CLEANUP_BYTES).unwrap_or_else(|error| panic!("{phase}: maintenance turn {turn} refused its quote: {error:?}"));
+            let demand = PluginApp::maintenance_retirement_demands(&app.0, RUNTIME_LIVE_CLEANUP_BYTES, semio_plugin::artifact_app_laws::FIXTURE_EFFECT_WORK).unwrap_or_else(|error| panic!("{phase}: maintenance turn {turn} refused its quote: {error:?}"));
             let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: RUNTIME_LIVE_CLEANUP_BYTES.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
             match PluginApp::maintenance_step(&mut app.0, app.1.cx(), grant) {
                 Ok(PluginLifecycleStep::Progress(progress)) => {

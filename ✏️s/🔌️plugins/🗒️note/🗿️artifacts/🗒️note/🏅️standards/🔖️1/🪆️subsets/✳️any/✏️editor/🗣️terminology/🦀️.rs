@@ -24,11 +24,6 @@ semio_ui_locale::app_labels! {
         catalogue_group: native_en "group — nested blocks", native_de "Gruppe — verschachtelte Blöcke", reuse_en "group — nested blocks", reuse_de "Gruppe — verschachtelte Blöcke";
         inspector_block: native_en "Block", native_de "Block", reuse_en "Block", reuse_de "Block";
         document_empty: native_en "Drop blocks here", native_de "Blöcke hier ablegen", reuse_en "Drop blocks here", reuse_de "Blöcke hier ablegen";
-        add_text: native_en "Add Text", native_de "Text hinzufügen", reuse_en "Add Text", reuse_de "Text hinzufügen";
-        add_table: native_en "Add Table", native_de "Tabelle hinzufügen", reuse_en "Add Table", reuse_de "Tabelle hinzufügen";
-        add_math: native_en "Add Math", native_de "Mathe hinzufügen", reuse_en "Add Math", reuse_de "Mathe hinzufügen";
-        add_image: native_en "Add Image", native_de "Bild hinzufügen", reuse_en "Add Image", reuse_de "Bild hinzufügen";
-        add_group: native_en "Add Group", native_de "Gruppe hinzufügen", reuse_en "Add Group", reuse_de "Gruppe hinzufügen";
         field_name: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
         field_x: native_en "X", native_de "X", reuse_en "X", reuse_de "X";
         field_y: native_en "Y", native_de "Y", reuse_en "Y", reuse_de "Y";

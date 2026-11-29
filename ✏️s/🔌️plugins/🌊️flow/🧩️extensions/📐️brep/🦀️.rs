@@ -324,37 +324,17 @@ pub mod extension_guest {
 
     struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext }
 
-    impl BrepExtensionResources {
-        fn invoke_bytes(&self, capability: &str, req: &[u8]) -> Result<Vec<u8>, Fault> {
-            match capability {
-                "evaluateCancel" => {
-                    let request = semio_framework_pack_json::parse_bytes(req, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|err| Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.evaluate-cancel.bad-request"), err.to_string()))?;
-                    let evaluation=self.context.evaluation();let registry=evaluation.registry();
-                    let retired = match (request.get("operatorId").and_then(semio_framework_pack_json::Value::as_str), request.get("nodeHash").and_then(semio_framework_pack_json::Value::as_f64)) {
-                        (Some(operator_id), Some(node_hash)) => usize::from(registry.is_some_and(|registry|flow_extension_sdk::cancel_evaluation(registry,operator_id,node_hash.max(0.0)as u64))),
-                        _ => registry.map_or(0,flow_extension_sdk::cancel_all_evaluations),
-                    };
-                    Ok(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("ok".to_string(), semio_framework_pack_json::Value::Bool(true)), ("retired".to_string(), semio_framework_pack_json::Value::from(retired as u64)), ("pending".into(),semio_framework_pack_json::Value::Bool(registry.is_some_and(flow_extension_sdk::evaluation_retirement_pending)))])).into_bytes())
-                },
-                "tessellateCancel" => {
-                    let request = semio_framework_pack_json::parse_bytes(req, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|err| Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.tessellate-cancel.bad-request"), err.to_string()))?;
-                    let retired = match (request.get("handle").and_then(semio_framework_pack_json::Value::as_str), request.get("tolerance").and_then(semio_framework_pack_json::Value::as_f64)) {
-                        (Some(handle), Some(tolerance)) => usize::from(self.context.session().cancel_tessellation(handle, tolerance)),
-                        _ => self.context.session().cancel_all_tessellations(),
-                    };
-                    Ok(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("ok".to_string(), semio_framework_pack_json::Value::Bool(true)), ("retired".to_string(), semio_framework_pack_json::Value::from(retired as u64))])).into_bytes())
-                },
-                _ => Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.unknown-capability"), "unknown BREP capability")),
-            }
-        }
-    }
-
     impl ExtensionResourceOwner for BrepExtensionResources {
         fn invoke(&mut self, capability: &str, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
             match capability {
                 "evaluate" => self.context.evaluate_raw(request, cx),
                 "tessellate" => self.context.tessellate_raw(request, cx),
-                _ => self.invoke_bytes(capability, request).map(|payload| semio_plugin::ExtensionInvokeStep { payload: Some(payload), retained_progress: Default::default(), refusal: None }),
+                "evaluateCancel" => flow_extension_sdk::cancel_evaluation_invoke(self.context.evaluation().registry(), request, cx),
+                "tessellateCancel" => flow_extension_sdk::cancel_tessellation_invoke(request, cx, |target| match target {
+                    Some((handle, tolerance)) => usize::from(self.context.session().cancel_tessellation(handle, tolerance)),
+                    None => self.context.session().cancel_all_tessellations(),
+                }),
+                _ => Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.unknown-capability"), "unknown BREP capability")),
             }
         }
         fn inference_context(&self) -> Option<&dyn std::any::Any> { Some(&self.context) }

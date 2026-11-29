@@ -722,3 +722,28 @@ fn display_projection_disclosures_reflow_the_actual_hugging_shell_panel() {
     semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
     caller.finish();
 }
+
+#[test]
+fn app_extensions_follow_the_active_host() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = display_shell();
+    let record: ShellExtensionStoreRecord = serde_json::from_str(include_str!("../../../../../../🔌️plugin/🏪️store/📥️installation/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for host in ["draw", "edit"] {
+        shell.plugins.project_extension_record(ShellExtensionStoreRecord { extension_id: format!("{host}-extra"), extends_host: host.into(), ..record.clone() }).unwrap();
+    }
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../📌️ChromePanels/🏪️marketplace-panel/🧪️tests/app-extensions.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        shell.docs.session.as_mut().unwrap().plugin_id = case["activePlugin"].as_str().unwrap().into();
+        let expected = case["expected"].as_array().unwrap();
+        let dock = SessionCtx::of(&mut shell).default_dock();
+        let tabs = dock.tabs(PanelAnchor::BottomRight);
+        assert!(!tabs.iter().any(|tab| tab.id == FRAMEWORK_MARKETPLACE_TAB_ID));
+        assert_eq!(tabs.iter().any(|tab| tab.id == "framework.extensions"), !expected.is_empty());
+        let body = SessionCtx::of(&mut shell).build_app_extensions_ui();
+        let rows = panel_ui_records("framework.extensions", &body).unwrap();
+        for host in ["draw", "edit"] {
+            let key = format!("framework.marketplace.plugin.{host}.extension.{host}-extra");
+            assert_eq!(rows.iter().any(|row| row.key.as_str() == format!("framework.extensions/{key}")), expected.iter().any(|id| id.as_str() == Some(key.as_str())));
+        }
+    }
+}

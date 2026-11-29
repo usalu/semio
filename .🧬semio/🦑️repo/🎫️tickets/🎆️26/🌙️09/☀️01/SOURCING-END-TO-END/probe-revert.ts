@@ -1,0 +1,20 @@
+import { awaitBeacon, dismissIntroduction, session, chromium, url } from "./journey-kit.ts";
+const browser = await chromium.launch();
+const s = await session(browser, "en");
+const { page } = s;
+page.on("console", m => { if (!/WebGL|\[DEBUG\]|\[TRACE\]|vite|DevTools|freshness/.test(m.text())) console.log("C[" + m.type() + "]", m.text().slice(0, 400)); });
+await page.goto(url); await awaitBeacon(page, Date.now() + 300_000); await dismissIntroduction(page); await s.settle(3000);
+for (const n of ["KVH C24 100×200", "Steel IPE 200"]) { await s.rowIn(s.pool(), n).getByRole("button", { name: "Increase Curated", exact: true }).click(); await s.settle(1500); }
+await page.locator("[id='framework.panel.history']").click(); await s.settle(1500);
+const p = "panel:framework.panel.history/";
+const rows = () => page.evaluate(p => [...document.querySelectorAll(`[id^='${p}framework.history.'][role=treeitem]`)].map(e => e.id.slice(p.length) + ":" + (e as HTMLElement).innerText.replace(/\s+/g, " ").slice(0, 30)), p);
+console.log(await rows());
+const entry = page.locator(`[id^='${p}framework.history.commands'],[id^='${p}framework.history.entry.']`).filter({ hasText: /kvh/ }).first();
+await entry.click({ button: "right" });
+await s.settle(800);
+console.log(await page.getByRole("menuitem").allInnerTexts());
+await page.getByRole("menuitem", { name: /Backwards/ }).first().click();
+await s.settle(5000);
+console.log(await s.names(s.curated()));
+console.log(await rows());
+await browser.close();

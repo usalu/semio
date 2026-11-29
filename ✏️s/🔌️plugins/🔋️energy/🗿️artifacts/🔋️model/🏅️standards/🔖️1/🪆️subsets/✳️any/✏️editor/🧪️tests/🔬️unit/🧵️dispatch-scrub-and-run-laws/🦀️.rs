@@ -37,8 +37,8 @@ async fn every_declared_verb_dispatches_without_an_interactive_job_fault() {
     let mut app = dispatchable_app().await;
     let mut reached = 0;
     for tool_id in ENERGY_MODEL_RETAINED_TOOL_IDS {
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).unwrap_or_else(|| panic!("action {tool_id} is declared on no window kind"));
-        let staged = effective_action_args(&action.args, &DslValue::Object(Vec::new()), None);
+        let declared_args = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == *tool_id).map(|action| action.args.clone()).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.args.clone())).unwrap_or_else(|| panic!("verb {tool_id} is declared on no window kind and no command list"));
+        let staged = effective_action_args(&declared_args, &DslValue::Object(Vec::new()), None);
         match semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, tool_id, Some(staged), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await {
             Ok(_) => reached += 1,
             Err(failure) => {
@@ -434,7 +434,7 @@ async fn the_simulation_is_driven_by_the_framework_tool_run_actions_and_chords_o
     }
     for removed in fixture["lifecycle"]["removedActions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
         assert!(!ENERGY_MODEL_RETAINED_TOOL_IDS.contains(&removed), "{removed} is still a retained tool");
-        assert!(def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)).all(|action| action.id != removed), "{removed} is still declared");
+        assert!(def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)).all(|action| action.id != removed) && def.commands.iter().all(|command| command.id != removed), "{removed} is still declared");
         assert!(<EnergyModelEditor as ArtifactEditor>::command_from_action(removed, &mut None, &mut None).is_err(), "{removed} still resolves to a command");
     }
 }

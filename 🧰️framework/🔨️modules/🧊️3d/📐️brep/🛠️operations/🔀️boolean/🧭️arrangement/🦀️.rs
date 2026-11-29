@@ -18,7 +18,7 @@ const TANGENT_EPSILON: f64 = 1e-9;
 const FIT_SAMPLE_LIMIT: usize = 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct NodeKey(u32, i64);
+struct NodeKey(u32, i64, i8, i8);
 
 /// 🧭️ The parameter chart of one face's surface: its periods and its degenerate (collapsed) boundary lines.
 struct Chart {
@@ -45,10 +45,18 @@ impl Chart {
 
     fn key(&self, vertex: VertexId, uv: Pnt2) -> NodeKey {
         if self.surface.is_degenerate_uv(uv.x, uv.y) {
-            NodeKey(vertex.raw_index(), (self.canonical_u(uv.x) * 1e7).round() as i64)
+            NodeKey(vertex.raw_index(), (self.canonical_u(uv.x) * 1e7).round() as i64, 0, 0)
         } else {
-            NodeKey(vertex.raw_index(), NO_POLE)
+            NodeKey(vertex.raw_index(), NO_POLE, 0, 0)
         }
+    }
+
+    /// 🧭️ Which copy of a seam a chart point on it is: `+1` for the low side of the period (the region lies towards higher values), `-1` for the high side, `0` away from any seam. `outgoing` is the direction a half leaves the node and `travel` the direction it moves along its own p-curve; a half running along the seam is told apart by `travel`, which keeps the region on its left.
+    fn seam_sides(&self, uv: (f64, f64), outgoing: (f64, f64), travel: (f64, f64)) -> (i8, i8) {
+        let on_seam = |value: f64, period: Option<f64>| period.is_some_and(|p| ((value / p) - (value / p).round()).abs() * p < 1e-7);
+        let u_side = if on_seam(uv.0, self.u_period) { if outgoing.0 > 1e-9 { 1 } else if outgoing.0 < -1e-9 { -1 } else if travel.1 > 0.0 { -1 } else { 1 } } else { 0 };
+        let v_side = if on_seam(uv.1, self.v_period) { if outgoing.1 > 1e-9 { 1 } else if outgoing.1 < -1e-9 { -1 } else if travel.0 > 0.0 { 1 } else { -1 } } else { 0 };
+        (u_side, v_side)
     }
 
     fn shift_towards(&self, reference: (f64, f64), uv: (f64, f64)) -> (f64, f64) {
@@ -95,8 +103,11 @@ fn normalize(angle: f64) -> f64 {
 }
 
 impl Graph {
-    fn node(&mut self, vertex: VertexId, uv: (f64, f64)) -> usize {
-        let key = self.chart.key(vertex, Pnt2::new(uv.0, uv.1));
+    fn node(&mut self, vertex: VertexId, uv: (f64, f64), (outgoing, travel): ((f64, f64), (f64, f64))) -> usize {
+        let mut key = self.chart.key(vertex, Pnt2::new(uv.0, uv.1));
+        if key.1 == NO_POLE {
+            (key.2, key.3) = self.chart.seam_sides(uv, outgoing, travel);
+        }
         let next = self.nodes.len();
         let index = *self.nodes.entry(key).or_insert(next);
         if index == self.outgoing.len() {
@@ -112,7 +123,24 @@ impl Graph {
         let (a, b) = (curve.eval(t_start), curve.eval(t_end));
         let (v_start, v_end) = if forward { (data.v0, data.v1) } else { (data.v1, data.v0) };
         let (start, end) = ((a.x, a.y), (b.x, b.y));
-        let (from, to) = (self.node(v_start, start), self.node(v_end, end));
+        let sense = if t_end >= t_start { 1.0 } else { -1.0 };
+        let reach = 1e-3 * (t_end - t_start).abs().max(1e-9);
+        let leaving = |t: f64, along: f64| {
+            let d = curve.d1(t);
+            let (mut x, mut y) = (d.x * along, d.y * along);
+            let size = x.hypot(y);
+            if size < 1e-14 || x.abs() < 1e-6 * size {
+                let (here, there) = (curve.eval(t), curve.eval(t + along * reach));
+                if size < 1e-14 {
+                    y = there.y - here.y;
+                }
+                x = there.x - here.x;
+            }
+            (x, y)
+        };
+        let (out_start, out_end) = (leaving(t_start, sense), leaving(t_end, -sense));
+        let from = self.node(v_start, start, (out_start, out_start));
+        let to = self.node(v_end, end, (out_end, (-out_end.0, -out_end.1)));
         let index = self.halves.len();
         self.halves.push(Half { edge, forward, pcurve, prange, from, to, start, end, twin: None, seam: false });
         self.outgoing[from].push(index);
@@ -173,7 +201,8 @@ impl Graph {
                     break;
                 }
                 if visited[cursor] {
-                    return Err(KernelError::Boolean(BooleanError::ImprintFailed("imprint graph cycle re-entered itself".into())));
+                    let listing = self.halves.iter().enumerate().map(|(i, h)| format!(" #{i}:e{} {}{}->{} ({:.2},{:.2})->({:.2},{:.2}) twin {:?} out {:.3} in {:.3}", h.edge, if h.forward { '+' } else { '-' }, h.from, h.to, h.start.0, h.start.1, h.end.0, h.end.1, h.twin, self.leave(h, false).0, self.leave(h, true).0)).collect::<String>();
+                    return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("imprint graph cycle re-entered itself at half {cursor} from start {start} on a {}:{listing} nodes {:?}", format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"), { let mut nodes: Vec<(usize, u32, i8, i8)> = self.nodes.iter().map(|(k, &i)| (i, k.0, k.2, k.3)).collect(); nodes.sort(); nodes }))));
                 }
             }
             cycles.push(cycle);
@@ -208,9 +237,16 @@ impl Graph {
         let mut shifts = Vec::with_capacity(halves.len());
         let mut polygon: Vec<(f64, f64)> = Vec::new();
         let mut cursor: Option<(f64, f64)> = None;
+        let mut previous: Option<&Half> = None;
         for &index in &halves {
             let half = &self.halves[index];
-            let shift = cursor.map_or((0.0, 0.0), |target| self.chart.shift_towards(target, half.start));
+            let shift = cursor.map_or((0.0, 0.0), |target| match (self.chart.u_period, previous) {
+                (Some(period), Some(before)) if self.chart.surface.is_degenerate_uv(target.0, target.1) && (before.end.0 - before.start.0).abs() < 1e-9 && (half.end.0 - half.start.0).abs() < 1e-9 => {
+                    let ahead = (half.start.0 - target.0).rem_euclid(period);
+                    (target.0 + if ahead < 1e-9 { period } else { ahead } - half.start.0, self.chart.shift_towards(target, half.start).1)
+                }
+                _ => self.chart.shift_towards(target, half.start),
+            });
             let (t_start, t_end) = if half.forward { half.prange } else { (half.prange.1, half.prange.0) };
             let curve = &self.pcurves[&half.pcurve];
             const SAMPLES: usize = 8;
@@ -219,13 +255,15 @@ impl Graph {
                 polygon.push((p.x + shift.0, p.y + shift.1));
             }
             cursor = Some((half.end.0 + shift.0, half.end.1 + shift.1));
+            previous = Some(half);
             shifts.push(shift);
         }
         let (first, last) = (polygon.first().copied().unwrap_or((0.0, 0.0)), cursor.unwrap_or((0.0, 0.0)));
         let scale = polygon.iter().fold(1.0f64, |m, p| m.max(p.0.abs()).max(p.1.abs()));
         if (first.0 - last.0).abs() > 1e-6 * scale || (first.1 - last.1).abs() > 1e-6 * scale {
             let _ = body;
-            return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("a traced boundary does not close in the face's parameter chart (gap {:.3e}, {:.3e})", last.0 - first.0, last.1 - first.1))));
+            return Err(KernelError::Boolean(BooleanError::ImprintFailed(format!("a traced boundary does not close in the face's parameter chart (gap {:.3e}, {:.3e}; {} half-edge(s) on a {})", last.0 - first.0, last.1 - first.1, halves.len(), format!("{:?}", self.chart.surface).split([' ', '{']).next().unwrap_or("surface"))
+                + &halves.iter().take(6).map(|&h| { let half = &self.halves[h]; format!(" [{} {}->{} ({:.3},{:.3})->({:.3},{:.3}) shift {:?}]", half.edge, half.from, half.to, half.start.0, half.start.1, half.end.0, half.end.1, shifts.get(halves.iter().position(|&x| x == h).unwrap_or(0))) }).collect::<String>())));
         }
         let area = 0.5 * polygon.iter().enumerate().map(|(i, p)| { let q = polygon[(i + 1) % polygon.len()]; p.0 * q.1 - q.0 * p.1 }).sum::<f64>();
         Ok(Ring { halves, shifts, polygon, area })
@@ -374,7 +412,10 @@ fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: Vert
 /// itself. A face without pieces is returned untouched.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol: f64, rec: &mut OpRecorder) -> Result<Vec<FaceId>, KernelError> {
-    if pieces.is_empty() {
+    let cut_seams: HashSet<EdgeId> = pieces.iter().filter(|piece| piece.cut_only).map(|piece| piece.edge_id).collect();
+    let pieces: Vec<Pending> = pieces.iter().copied().filter(|piece| !piece.cut_only).collect();
+    let pieces = pieces.as_slice();
+    if pieces.is_empty() && cut_seams.is_empty() {
         return Ok(vec![face]);
     }
     let face_data = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity(format!("face {face}")))?.clone();
@@ -399,7 +440,7 @@ pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol:
     }
     for (a, &x) in boundary.iter().enumerate() {
         for &y in &boundary[a + 1..] {
-            if graph.halves[x].edge == graph.halves[y].edge && graph.halves[x].forward != graph.halves[y].forward && graph.halves[x].twin.is_none() && graph.halves[y].twin.is_none() {
+            if !cut_seams.contains(&graph.halves[x].edge) && graph.halves[x].edge == graph.halves[y].edge && graph.halves[x].forward != graph.halves[y].forward && graph.halves[x].twin.is_none() && graph.halves[y].twin.is_none() {
                 graph.halves[x].twin = Some(y);
                 graph.halves[y].twin = Some(x);
                 graph.halves[x].seam = true;
@@ -495,7 +536,7 @@ pub(super) fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol:
 
 /// 🧭️ Gives every boundary coedge of `face` a p-curve, fitting the ones a hand-built ring left without.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn ensure_boundary_pcurves(body: &mut Body, face: FaceId, surface: &Surface, tol: f64) -> Result<(), KernelError> {
+pub(super) fn ensure_boundary_pcurves(body: &mut Body, face: FaceId, surface: &Surface, tol: f64) -> Result<(), KernelError> {
     for cid in body.face_coedges(face) {
         let Some(coedge) = body.coedges.get(cid).cloned() else { continue };
         if coedge.pcurve.is_some() {

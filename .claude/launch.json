@@ -20,6 +20,15 @@
       "port": 6072
     },
     {
+      "name": "staffage-site-release",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "exec \"$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)\" '/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️17/STAFFAGE-WEBSITE-CDN-REDEPLOY-READINESS/serve.mjs' '/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/📦️packages/🟦️typescript/dist/release' 6073"
+      ],
+      "port": 6073
+    },
+    {
       "name": "os-shell-frames-native",
       "runtimeExecutable": "sh",
       "runtimeArgs": [

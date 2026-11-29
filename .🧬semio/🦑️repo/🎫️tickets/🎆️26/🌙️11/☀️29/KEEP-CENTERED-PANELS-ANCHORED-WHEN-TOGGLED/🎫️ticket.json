@@ -1,0 +1,93 @@
+{
+  "title": "Keep Centered Panels Anchored When Toggled",
+  "emoji": "↔️",
+  "status": "closed",
+  "description": "Keep centered panels centered across width changes.",
+  "summary": "Kept window Search toggles centered and verified symmetric growth in Chrome at two window widths.",
+  "goal": "RUNNING-FRAMEWORK",
+  "sessions": [
+    "45fafbf6-719e-4a16-820d-2e30275c01cb",
+    "31c55a9e-bdc5-4d09-9a98-b13de1521ec4"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 00:23:16",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "prompt": "Keep centered panels centered across width changes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 00:31:25",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Centered the panel cap and each toggle row. Verified four browser cases and 17 component tests.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🗂️WindowChrome/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧪️tests/footer-chips.test.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/center.cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/verify.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/demo.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-29 00:39:10",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "prompt": "Fix centered Search panes inside windows."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 00:41:02",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "Kept window Search toggles centered and verified symmetric growth in Chrome at two window widths.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📌️WindowPane/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/center.cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/demo.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/verify.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/KEEP-CENTERED-PANELS-ANCHORED-WHEN-TOGGLED/summary.md"
+        }
+      ]
+    }
+  ]
+}

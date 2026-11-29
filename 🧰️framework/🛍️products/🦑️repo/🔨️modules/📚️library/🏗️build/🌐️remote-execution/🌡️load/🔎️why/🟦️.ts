@@ -1,5 +1,5 @@
 /** 🔎️ Why the build worker of a machine is not working: a closed code, the same sentence in English and German. */
-export type RemoteExecutionWorkerWhyCodeV1="starting"|"no-scheduler"|"scheduler-unreachable"|"identity-unregistered"|"no-toolchain"|"provisioning"|"partition-detached"|"sandbox-unavailable"|"disk-full"|"policy-off"|"not-registered"|"no-headroom"|"failed";
+export type RemoteExecutionWorkerWhyCodeV1="starting"|"no-scheduler"|"scheduler-unreachable"|"identity-unregistered"|"no-toolchain"|"provisioning"|"partition-detached"|"sandbox-unavailable"|"disk-full"|"policy-off"|"not-registered"|"no-headroom"|"cooling-down"|"failed";
 
 /** 🗣️ A reason a worker is absent, as a machine reports it to the scheduler (`WorkerWhy` of the schema). */
 export type RemoteExecutionWorkerWhyV1=Readonly<{code:RemoteExecutionWorkerWhyCodeV1;en:string;de:string}>;
@@ -17,6 +17,7 @@ const TEXTS:Readonly<Record<RemoteExecutionWorkerWhyCodeV1,Readonly<{en:string;d
  "policy-off":{en:"the worker policy runs no actions (worker.actions is none)",de:"die Worker-Richtlinie führt keine Aktionen aus (worker.actions ist none)"},
  "not-registered":{en:"the machine reports its load but its worker is not registered with this scheduler (not yet, or since the scheduler restarted)",de:"die Maschine meldet ihre Last, aber ihr Worker ist bei diesem Scheduler nicht angemeldet (noch nicht, oder seit dem Neustart des Schedulers)"},
  "no-headroom":{en:"the machine has no headroom for one more action ({detail})",de:"die Maschine hat keinen Spielraum für eine weitere Aktion ({detail})"},
+ "cooling-down":{en:"the worker is ready but the scheduler holds it back after refusals ({detail})",de:"der Worker ist bereit, aber der Scheduler hält ihn nach Ablehnungen zurück ({detail})"},
  "failed":{en:"the worker stopped with an error ({detail})",de:"der Worker ist mit einem Fehler beendet worden ({detail})"},
 });
 

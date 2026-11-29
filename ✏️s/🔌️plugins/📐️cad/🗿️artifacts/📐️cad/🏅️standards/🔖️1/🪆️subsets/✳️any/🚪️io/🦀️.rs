@@ -216,6 +216,8 @@ pub struct CadSolidExport {
 pub const CAD_SOLID_EXPORT_DIALECT_OBJ: &str = "s.stdio.obj";
 pub const CAD_SOLID_EXPORT_DIALECT_STL: &str = "s.stdio.stl";
 pub const CAD_SOLID_EXPORT_DIALECT_STEP: &str = "s.stdio.step";
+pub const CAD_SOLID_EXPORT_DIALECT_GLTF: &str = "s.stdio.gltf";
+pub const CAD_SOLID_EXPORT_DIALECT_DWG: &str = "s.stdio.dwg";
 
 /// 🧾️ File extension for a `s.stdio.<format>` dialect id, as used in `export_solids_as`'s
 /// downloaded filename.
@@ -224,6 +226,8 @@ fn cad_solid_export_extension(dialect_id: &str) -> Option<&'static str> {
         CAD_SOLID_EXPORT_DIALECT_OBJ => Some("obj"),
         CAD_SOLID_EXPORT_DIALECT_STL => Some("stl"),
         CAD_SOLID_EXPORT_DIALECT_STEP => Some("step"),
+        CAD_SOLID_EXPORT_DIALECT_GLTF => Some("gltf"),
+        CAD_SOLID_EXPORT_DIALECT_DWG => Some("dwg"),
         _ => None,
     }
 }
@@ -235,6 +239,8 @@ fn cad_solid_export_mime_type(dialect_id: &str) -> Option<&'static str> {
         CAD_SOLID_EXPORT_DIALECT_OBJ => Some("model/obj"),
         CAD_SOLID_EXPORT_DIALECT_STL => Some("model/stl"),
         CAD_SOLID_EXPORT_DIALECT_STEP => Some("model/step"),
+        CAD_SOLID_EXPORT_DIALECT_GLTF => Some("model/gltf+json"),
+        CAD_SOLID_EXPORT_DIALECT_DWG => Some("image/vnd.dwg"),
         _ => None,
     }
 }
@@ -328,7 +334,7 @@ fn step_text_from_semio_brep_snapshot(brep: &SemioBrepSnapshot) -> Option<String
 /// (`StepSnapshot` → `SemioBrepFromStep` → `SemioBrepToStep` → `StepSnapshot` → Part-21 text),
 /// which both validates the kernel's output against stdio's AP214 entity-graph walk and produces
 /// the export from the SAME codec stdio/semio uses everywhere else. STL is base64-wrapped since it
-/// is a binary format, OBJ/STEP stay UTF-8 text.
+/// is a binary format, OBJ/STEP stay UTF-8 text. glTF (self-contained JSON with its buffer as a data URI) and DWG (base64-wrapped binary) tessellate the same way and are written by stdio's single `encode_mesh` writer.
 pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format: &str, stem: &str) -> Option<CadSolidExport> {
     let extension = cad_solid_export_extension(format)?;
     let filename = format!("{stem}.{extension}");
@@ -352,6 +358,16 @@ pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format: &s
             let brep_snapshot = semio_brep_snapshot_from_step_text(&kernel_text)?;
             let text = step_text_from_semio_brep_snapshot(&brep_snapshot)?;
             Some(CadSolidExport { filename, data: DslValue::String(text), mime_type, encoding: None })
+        }
+        CAD_SOLID_EXPORT_DIALECT_GLTF => {
+            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
+            let bytes = semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh_snapshot, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Gltf).ok()?;
+            Some(CadSolidExport { filename, data: DslValue::String(String::from_utf8(bytes).ok()?), mime_type, encoding: None })
+        }
+        CAD_SOLID_EXPORT_DIALECT_DWG => {
+            let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;
+            let bytes = semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh_snapshot, semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat::Dwg).ok()?;
+            Some(CadSolidExport { filename, data: DslValue::String(base64_codec::base64_standard_encode(bytes)), mime_type, encoding: Some("base64".into()) })
         }
         _ => None,
     }
@@ -436,25 +452,9 @@ pub struct CadImportedObject {
 /// reimplemented) — factored out so `import_glb_object` can mint a kernel handle without going
 /// through the geometry-import module's now-`pub(crate)`-only `CadObject`.
 fn mesh_to_obj_text_for_import(mesh: &semio_plugin::MeshData) -> Option<String> {
-    let snapshot = semio_mesh_snapshot_from_solids_placeholder(mesh)?;
+    let snapshot = semio_s_artifact_cad_cad_model::geometry::semio_mesh_snapshot_from_mesh_data(mesh)?;
     let obj_snapshot = ::semio_framework_async::poll::resolve_ready(SemioMeshToObj::serialize(&snapshot)).ok()?;
     Some(encode_obj(&obj_snapshot))
-}
-
-fn semio_mesh_snapshot_from_solids_placeholder(mesh: &semio_plugin::MeshData) -> Option<SemioMeshSnapshot> {
-    if mesh.indices.is_empty() || !mesh.indices.len().is_multiple_of(3) || mesh.positions.is_empty() {
-        return None;
-    }
-    let positions: Vec<SemioPoint3> = mesh.positions.as_chunks::<3>().0.iter().map(|c| SemioPoint3 { x: c[0] as f64, y: c[1] as f64, z: c[2] as f64 }).collect();
-    Some(SemioMeshSnapshot {
-        schema: STDIO_SEMIOMESH_DOCUMENT_SCHEMA.into(),
-        meshes: vec![SemioMesh {
-            id: "mesh-0".into(),
-            primitives: vec![SemioPrimitive { id: "mesh-0-prim-0".into(), topology: SemioTopology::Triangles, positions, normals: Vec::new(), uvs: Vec::new(), colors: Vec::new(), indices: mesh.indices.clone(), material_id: None }],
-        }],
-        materials: Vec::new(),
-        textures: Vec::new(),
-    })
 }
 
 /// 🗂️ Routes a `requestFileOpen` payload to the matching native-geometry import by the
@@ -474,6 +474,15 @@ pub fn import_cad_object_by_extension(name: &str, payload: &DslValue) -> Option<
         return import_glb_object(&cad_file_bytes_from_payload(payload)?);
     }
     None
+}
+
+/// 🗂️ Routes a `requestFileOpen` payload whose picked file's extension is a drawing format to a whole CAD document: a `.dwg` is decoded by stdio's DWG reader and each non-empty layer becomes a real object of the document ([`cad_document_from_dwg`]). `None` when `name` is not a drawing file or carries no readable payload bytes.
+pub fn import_cad_document_by_extension(name: &str, payload: &DslValue) -> Option<Result<DslValue, String>> {
+    if !name.to_ascii_lowercase().ends_with(".dwg") {
+        return None;
+    }
+    let bytes = cad_file_bytes_from_payload(payload)?;
+    Some(semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::dwg_from_bytes(&bytes).and_then(|drawing| cad_document_from_dwg(&drawing)))
 }
 //#endregion 📥️FilePayloadImport
 
@@ -597,18 +606,44 @@ pub fn cad_document_from_dwg(drawing: &semio_s_artifact_stdio_dwg_geometry::stan
     Ok(semio_framework_value::ToValue::to_value(&document))
 }
 
-/// ⚠️ See `scene_from_spatial_payload`'s doc comment — same documented gap for a `MeshImporter`
-/// (GLB) payload.
-// 🌉️ `_mesh` is unused (framework `MeshDocumentImporter` registration in the crate root
-// `🦀️.rs` requires this exact shape). Return type is `dsl::os_pack::json::Value`, NOT `DslValue`:
-// this function is registered as
+/// 🌉 Converts a triangle mesh into one real `CadObject` whose solid the CAD kernel owns: the mesh is
+/// bridged through stdio's `semio/mesh` → OBJ codec into the kernel, exactly like each DWG layer in
+/// [`cad_working_scene_from_dwg`]. Errors name why a mesh is refused (no complete triangle list, or
+/// a mesh the kernel cannot close into a solid) instead of answering an empty document.
+pub fn cad_working_scene_from_mesh(mesh: &semio_plugin::MeshData) -> Result<semio_s_artifact_cad_cad_model::snapshot::CadWorkingScene, String> {
+    use semio_s_artifact_cad_cad_play::cad_object_from_mesh;
+    use semio_s_artifact_cad_cad_inferences::cad_brep_kernel;
+    if mesh.positions.is_empty() || !mesh.positions.len().is_multiple_of(3) || mesh.indices.is_empty() || !mesh.indices.len().is_multiple_of(3) {
+        return Err("cad.mesh.invalid: the mesh carries no complete triangle list".into());
+    }
+    if mesh.indices.iter().any(|index| *index as usize >= mesh.positions.len() / 3) {
+        return Err("cad.mesh.invalid: a triangle index points past the mesh positions".into());
+    }
+    let mut kernel = cad_brep_kernel();
+    let object = cad_object_from_mesh(&mut kernel, "object-mesh", "mesh", "spatial.shape.imported", mesh);
+    if object.solid_handle.is_none() {
+        return Err("cad.mesh.unsolid: the CAD kernel could not close the mesh into a solid".into());
+    }
+    Ok(semio_s_artifact_cad_cad_model::snapshot::CadWorkingScene { objects: vec![object], ..Default::default() })
+}
+
+/// 🌉 Mints the document a [`semio_framework::mesh_io::MeshImporter`] result becomes: the mesh's
+/// real object (see [`cad_working_scene_from_mesh`]) wrapped into a `SemioModelSnapshot` and minted
+/// as the deterministic, content-addressed `shape_model` child handle, the same single gesture
+/// [`cad_document_from_dwg`] performs for a drawing.
+// 🌉️ Return type is `semio_framework_pack_json::Value`, not `DslValue`: this function is registered as
 // `MeshDocumentImporter = fn(&MeshData) -> Result<dsl::os_pack::json::Value, String>`
-// (`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs`), a genuine framework-owned boundary
-// type out of this plugin's write scope. Bridged once, at this exact boundary, from a `DslValue`
-// built the normal way via `protocol::json::from_dsl_value`.
-pub fn cad_document_from_mesh(_mesh: &semio_plugin::MeshData) -> Result<semio_framework_pack_json::Value, String> {
+// (`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs`), a framework-owned boundary type.
+pub fn cad_document_from_mesh(mesh: &semio_plugin::MeshData) -> Result<semio_framework_pack_json::Value, String> {
+    use semio_s_artifact_cad_cad_model::geometry::semio_model_snapshot_from_objects;
     use semio_s_artifact_cad_cad_inferences::default_document;
-    Ok(semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&default_document())))
+    use semio_s_artifact_cad_cad_model::snapshot::{cad_model_child_handle, CadPaneId};
+    let working = cad_working_scene_from_mesh(mesh)?;
+    let model = semio_model_snapshot_from_objects(&working.objects);
+    let content_json = semio_framework_pack_json::to_json_string(&model);
+    let mut document = default_document();
+    document.shape_model = Some(cad_model_child_handle(CadPaneId::Shape, &content_json));
+    Ok(semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&document)))
 }
 //#endregion 🌉️GeometryBridges
 
@@ -621,6 +656,9 @@ mod tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️dwg-import/🦀️.rs"]
 mod dwg_import_tests;
+
+#[path = "🛡️import-admission/🦀️.rs"]
+pub mod import_admission;
 
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
@@ -711,6 +749,20 @@ pub mod derived_analysis {
     use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
     use {semio_plugin::io::Analysis,semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactAnalysis,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
+    /// 🔍️ The semio binary envelope a payload declares, read from the header alone without copying the body.
+    fn binary_envelope(bytes: &[u8]) -> Option<store::semio_format::SemioEnvelope> {
+        let magic = store::semio_format::BINARY_MAGIC;
+        let token_length = u32::from_le_bytes(bytes.get(magic.len()..magic.len() + 4)?.try_into().ok()?) as usize;
+        let start = magic.len() + 4;
+        if bytes.get(..magic.len())? != magic {
+            return None;
+        }
+        let token = std::str::from_utf8(bytes.get(start..start.checked_add(token_length)?)?).ok()?;
+        let (identity, version) = token.rsplit_once(" v")?;
+        let (artifact, component) = identity.rsplit_once('.')?;
+        store::semio_format::SemioEnvelope::from_envelope_id(artifact, store::semio_format::Component::parse(component)?, version.parse().ok()?).ok()
+    }
+
     #[derive(Clone, Debug, Default)]
     pub struct CadParts {
         pub snapshot: Option<CadSnapshot>,
@@ -722,8 +774,23 @@ pub mod derived_analysis {
         type Parts = CadParts;
         const DIALECT: Dialect = Dialect { artifact_kind: "s.cad.cad", standard: StandardId("1"), subset: SubsetId("*") };
 
-        fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
-            semio_plugin::io::Confidence::Medium
+        fn sniff(source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
+            use semio_plugin::io::Confidence;
+            use store::semio_format::{Component, SemioEnvelope};
+            let id = <CadSnapshot as pack::snapshot::ArtifactDsl>::envelope_id();
+            let (component, declared) = match source {
+                AnalyzeSource::Text(text) => (Component::Dsl, store::semio_format::split_text_preamble(text).ok().map(|(envelope, _)| envelope)),
+                AnalyzeSource::Binary(bytes) => (Component::Pack, binary_envelope(bytes)),
+            };
+            match declared {
+                Some(envelope) if envelope.matches_identity(id, component, 1) => Confidence::High,
+                Some(envelope) if SemioEnvelope::from_envelope_id(id, component, envelope.version).is_ok_and(|expected| expected == envelope) => Confidence::Medium,
+                Some(_) => Confidence::Low,
+                None => match source {
+                    AnalyzeSource::Text(text) if text.chars().take(256).collect::<String>().contains(&format!("schema={}", semio_s_artifact_cad_cad_model::snapshot::CAD_PLAY_DOCUMENT_SCHEMA)) => Confidence::Medium,
+                    _ => Confidence::Low,
+                },
+            }
         }
 
         fn analyze(sources: &[AnalyzeSource<'_>]) -> Analysis<Self::Parts> {

@@ -676,8 +676,7 @@ impl SubspaceCheckpoint {
     /// 🧾️ The convergence witness: the projected eigenproblem is certified, every positive Ritz value up to the requested count meets the residual tolerance and the positive spectrum is settled, either complete up to the requested count, exact because the subspace spans the whole space, or confirmed by enough iterations that the basis is not saturated by positive modes.
     pub(super) fn convergence_witness(&self) -> bool {
         let positive = self.final_theta.len();
-        eprintln!("[DEBUG] subspace it={} n={} m={} p={} shift={:?} k={} conv={} cert={} res0={:?} theta={:?}", self.iteration, self.n, self.m, self.p, self.shift, positive, self.converged_count, self.eigensystem_certified, self.residuals.first(), self.final_theta.iter().take(3).collect::<Vec<_>>());
-        self.eigensystem_certified && self.converged_count == self.p.min(positive) && (positive >= self.p || self.m == self.n || self.iteration >= SUBSPACE_PUBLICATION_MINIMUM_ITERATIONS)
+        self.eigensystem_certified && self.converged_count == self.p.min(positive) && (positive >= self.p || self.m == self.n || (self.m >= subspace_column_ceiling(self.n, self.p) && self.iteration >= SUBSPACE_PUBLICATION_MINIMUM_ITERATIONS))
     }
 
     pub(super) fn reserve_mathematical(&mut self) {

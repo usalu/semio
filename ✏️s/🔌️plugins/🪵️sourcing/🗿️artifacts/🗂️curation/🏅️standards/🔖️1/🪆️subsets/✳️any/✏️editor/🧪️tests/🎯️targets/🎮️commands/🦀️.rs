@@ -16,3 +16,5 @@ mod curation_add_tests;
 mod load_document_json_tests;
 #[path = "../../../🎮️commands/📉️set-filter-min-availability/🧪️tests/🔬️unit/🦀️.rs"]
 mod set_filter_min_availability_tests;
+#[path = "../../../🎮️commands/📇️stock-from-catalogue/🧪️tests/🔬️unit/🦀️.rs"]
+mod stock_from_catalogue_tests;

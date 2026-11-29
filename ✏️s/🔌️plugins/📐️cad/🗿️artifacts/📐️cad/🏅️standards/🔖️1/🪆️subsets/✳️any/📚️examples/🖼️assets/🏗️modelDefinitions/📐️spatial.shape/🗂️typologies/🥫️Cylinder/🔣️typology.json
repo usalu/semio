@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.solid.cylinder",
   "version": "1.0.0",
-  "label": "Cylinder",
-  "description": "Typology produced by solid.cylinder.",
+  "label": {
+    "native": { "en": "Cylinder", "de": "Zylinder" },
+    "reuse": { "en": "Cylinder", "de": "Zylinder" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by solid.cylinder.", "de": "Typologie, die von solid.cylinder erzeugt wird." },
+    "reuse": { "en": "Typology produced by solid.cylinder.", "de": "Typologie, die von solid.cylinder erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["solid.cylinder"],
   "primitiveKinds": ["solid"]

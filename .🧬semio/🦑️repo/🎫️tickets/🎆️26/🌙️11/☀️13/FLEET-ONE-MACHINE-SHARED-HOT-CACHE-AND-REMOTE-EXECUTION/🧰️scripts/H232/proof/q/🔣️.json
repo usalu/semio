@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "configImportSpecifiers": [
+    "vite",
+    "vitest/config"
+  ],
+  "sourceRoots": [
+    ".storybook",
+    "♻️mit-bestand",
+    "✏️s",
+    "🌎️hub",
+    "🎓️teaching",
+    "🏢️semio-tech",
+    "🧪️tests",
+    "🧰️framework"
+  ],
+  "skippedDirectories": [
+    ".git",
+    "node_modules",
+    "target",
+    ".cache",
+    "dist"
+  ],
+  "nativeEntries": [
+    "🧰️framework/📦️packages/🟦️typescript/⏳️async/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts",
+    "🧰️framework/📦️packages/🟦️typescript/🟦️.ts",
+    "🧰️framework/📦️packages/🟦️typescript/🧪️test/📖️source-text/🟦️.ts",
+    "🧰️framework/📦️packages/🟦️typescript/🪪️identity/📁️installation/🟦️.ts",
+    "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🩺️diagnostics/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗃️state/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/📥️json/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts",
+    "🧰️framework/🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🟦️typescript/🟦️.ts",
+    "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts",
+    "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔌️runtime-assets/🚚️staging/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts",
+    "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
+    "🧰️framework/🔨️modules/🫧️transient/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🔨️modules/♾️infinite/🔤️fonts/👓️reading/🧬️schema/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/📋️contract/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🔨️modules/📇️directory/🎫️local-session/🗄️broker/🧬️schema/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🧪️testing/🎚️config/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript/🧪️testing/🎚️config/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript/🌐️server/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/⭐️default/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts",
+    "🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript/📦️artifacts/🎛️operation/🟦️.ts",
+    "🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript/📦️artifacts/📥️material/📤️producer/🟦️.ts",
+    "🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript/🔨️modules/🖨️tectonic-template-compilation/🟦️.ts",
+    "🧰️framework/🛍️products/📚️course/📦️packages/🟦️typescript/🟦️.ts",
+    "🧰️framework/🛍️products/🖥️server/📦️packages/🟦️typescript/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts"
+  ],
+  "vectors": [
+    {
+      "name": "explicit-class-fields",
+      "source": "export class Reader {\n  readonly bytes: Uint8Array;\n  constructor(bytes: Uint8Array) {\n    this.bytes = bytes;\n  }\n}\n",
+      "stripOnly": true
+    },
+    {
+      "name": "parameter-property",
+      "source": "export class Reader {\n  constructor(readonly bytes: Uint8Array) {}\n}\n",
+      "stripOnly": false
+    },
+    {
+      "name": "private-parameter-property",
+      "source": "export class Counter {\n  constructor(private value = 0) {}\n}\n",
+      "stripOnly": false
+    },
+    {
+      "name": "enum",
+      "source": "export enum Phase { Open, Closed }\n",
+      "stripOnly": false
+    },
+    {
+      "name": "value-namespace",
+      "source": "export namespace Limits {\n  export const pages = 16;\n}\n",
+      "stripOnly": false
+    },
+    {
+      "name": "declared-namespace",
+      "source": "export declare namespace Limits {\n  const pages: number;\n}\n",
+      "stripOnly": true
+    },
+    {
+      "name": "type-only-import",
+      "source": "import type { Page } from \"./page.ts\";\nexport const first: Page | null = null;\n",
+      "stripOnly": true
+    },
+    {
+      "name": "import-equals",
+      "source": "import fs = require(\"node:fs\");\nexport const read = fs.readFileSync;\n",
+      "stripOnly": false
+    },
+    {
+      "name": "satisfies-and-as",
+      "source": "export const pages = [1, 2] as const satisfies readonly number[];\nexport const count = pages.length as number;\n",
+      "stripOnly": true
+    }
+  ]
+}

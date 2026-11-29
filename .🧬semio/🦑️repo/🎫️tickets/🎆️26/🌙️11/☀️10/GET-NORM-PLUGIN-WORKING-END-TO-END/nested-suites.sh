@@ -9,13 +9,14 @@ log() { echo "$(date +%T) $*" >>"$G/seq.log"; }
 counts() { cat "$G/$1.out" "$G/$1.doc.out" 2>/dev/null | grep -h '^test result' | awk '{p+=$4;f+=$6} END{print "passed="p+0" failed="f+0}'; }
 
 framework_break() {
-  local name="$1" crate path
-  path=$(grep -m1 -oE '^Rust source [^:]+' "$G/$name.err" | sed 's/^Rust source //')
+  local name="$1" crate path latest
+  latest=$(awk '/Another process kept editing/ {attempt=""} /^(Rust source|error: could not compile|error: test failed|error: [0-9]+ targets? failed)/ {attempt=attempt $0 "\n"} END {printf "%s", attempt}' "$G/$name.err")
+  path=$(grep -m1 -oE '^Rust source [^:]+' <<< "$latest" | sed 's/^Rust source //')
   if [ -n "$path" ]; then
     case "$path" in *📕️norm/*) return 1;; esac
     echo "source-admission:$path"; return 0
   fi
-  crate=$(grep -m1 -oE 'could not compile `[^`]+`' "$G/$name.err" | sed 's/.*`\(.*\)`/\1/')
+  crate=$(grep -m1 -oE 'could not compile `[^`]+`' <<< "$latest" | sed 's/.*`\(.*\)`/\1/')
   [ -z "$crate" ] && return 1
   path=$(grep -m1 -E "Compiling $crate v[0-9.]+ \(" "$G/$name.err" | sed 's/.*(\(.*\))/\1/')
   case "$path" in "$N"/*|"") return 1;; esac
@@ -32,6 +33,7 @@ probe() {
 }
 
 has_doc_tests() {
+  [ -f "$N/$1/Cargo.toml" ] && ! grep -q '^\[lib\]' "$N/$1/Cargo.toml" && grep -q '^\[\[bin\]\]' "$N/$1/Cargo.toml" && return 1
   grep -rE --include='*.rs' '^\s*//[/!]\s*```rust' "$N/$1" 2>/dev/null | grep -qvE 'ignore|no_run|text'
 }
 

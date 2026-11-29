@@ -47,13 +47,10 @@ impl RetirementCursor for SourceRetirement{
  fn terminal_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
 }
 
-/// 🏡️ See `README.md`.
 pub struct OriginalCallerSourceParent{original:ManuallyDrop<Option<SealedShared<SourceRoots>>>,retiring:ManuallyDrop<Option<SourceRetirement>>,pending_roots:ManuallyDrop<Option<SourceRoots>>,pending_owner:ManuallyDrop<Option<semio_framework_value_shared_issuance::SharedOriginal<SourceRoots>>>,borrowed_cancel:bool,borrowed_source:bool,lending_open:bool,clock_authority:Option<(u64,fn()->Option<u64>,u64)>,resident_loans:std::sync::atomic::AtomicUsize}
 impl OriginalCallerSourceParent{
- /// 🚪️ See `README.md`.
  pub fn lending_is_open(&self)->bool{self.lending_open}
 
- /// 🪪️ See `README.md`.
  pub fn source_identity(&self)->Result<usize,ValueError>{Ok(self.original.as_ref().ok_or_else(||refused("original source identity has entered physical retirement"))?.identity())}
  pub fn payload_authority_identity(&self)->Result<OriginalPayloadSourceIdentity,ValueError>{self.original.as_ref().and_then(|source|source.get().authority.identity()).ok_or_else(||refused("original payload source identity has entered physical retirement"))}
  pub fn cancellation(&self)->Result<&CancelToken,ValueError>{Ok(&self.original.as_ref().ok_or_else(||refused("original parent cancellation has entered physical retirement"))?.get().cancel)}
@@ -78,17 +75,11 @@ impl OriginalCallerSourceParent{
   let context=match self.recorded_clock_context(cx){Ok(context)=>context,Err(error)=>return fail(error)};let mut clock=match self.source_clock(){Ok(clock)=>clock,Err(error)=>return fail(error)};clock.admit(&context,host,effect)
  }
  fn source_clock(&self)->Result<SourceClockLoan<'_>,ValueError>{let original=self.original.as_ref().ok_or_else(||refused("original Source clock entered retirement"))?;borrow_source_clock(&original.get().clock)}
- /// 📏️ Quotes the actual Source clock producer before issuing Work or physical authority.
  pub fn recorded_clock_demand(&self,cx:&StepContext<'_>)->Result<semio_framework_job_clock::OriginalClockDemand,ValueError>{let context=self.recorded_clock_context(cx)?;self.source_clock()?.demand(&context)}
- /// 📨️ Drives or recovers the original Source clock reading in its resident action.
  pub fn poll_recorded_clock(&self,cx:&StepContext<'_>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->Result<semio_framework_job_clock::OriginalClockDecisionStatus,ValueError>{let mut context=self.recorded_clock_context(cx)?;self.source_clock()?.poll_reading(&mut context,effect,cx.fuel_remaining())}
- /// 📤️ Transfers the exact recorded reading into a caller-owned slot.
  pub fn take_recorded_clock_reading(&self,cx:&StepContext<'_>,output:&mut Option<Result<semio_framework_job_clock::OriginalClockObservation,ValueError>>)->Result<bool,ValueError>{let context=self.recorded_clock_context(cx)?;self.source_clock()?.take_reading(&context,output)}
- /// 🏁️ Finishes only the exact original action after its reading transfers.
  pub fn finish_recorded_clock_reading(&self,cx:&StepContext<'_>)->Result<(),ValueError>{let context=self.recorded_clock_context(cx)?;self.source_clock()?.finish_reading(&context)}
- /// ↩️ Clears only a same-dispatch clock entry whose original action never started.
  pub fn cancel_unstarted_recorded_clock(&self,cx:&StepContext<'_>)->Result<(),ValueError>{let context=self.recorded_clock_context(cx)?;self.source_clock()?.cancel_unstarted_reading(&context)}
- /// 🎯️ Derives a deadline from the same Source clock original reading.
  pub fn recorded_clock_deadline(&self,cx:&StepContext<'_>,observation:semio_framework_job_clock::OriginalClockObservation,duration:u64)->Result<semio_framework_job_clock::OriginalClockDeadline,ValueError>{let context=self.recorded_clock_context(cx)?;self.source_clock()?.deadline(&context,observation,duration)}
  /// 🚦️ Drives the same recorded deadline decision across Pending and unwind.
  pub fn poll_recorded_clock_decision(&self,cx:&StepContext<'_>,deadline:semio_framework_job_clock::OriginalClockDeadline,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->Result<semio_framework_job_clock::OriginalClockDecisionStatus,ValueError>{let mut context=self.recorded_clock_context(cx)?;self.source_clock()?.poll_decision(&mut context,effect,deadline,cx.original_turn_fuel_remaining())}
@@ -112,11 +103,10 @@ impl OriginalCallerSourceParent{
  /// 🎟️ The physical alias is real and its receipt already posted once it exists, so a refused receipt leaves the loan in `output` for its owner to retire through `close_step`; callers must never discard a refused admission's slot.
  pub fn admit_loan(&self,output:&mut Option<OriginalCallerSourceLoan>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if let Some(loan)=output.as_ref(){loan.validate_context(cx)?;if loan.source_identity()?!=self.source_identity()?{return Err(refused("original source loan slot belongs to another parent").into())}return Ok(true)}
-  if !self.lending_open{return Err(refused("original source parent has entered loan closure").into())}let original=self.original.as_ref().ok_or_else(||refused("original parent has no source to lend"))?;if !matches_roots(original.get(),cx){return Err(refused("original parent loan requires its actual incoming source context").into())}let demand=self.loan_admission_demand()?;if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()<self.loan_admission_work_demand()?||!semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(cx.retained_grant(),demand){StepContext::zero_why("loan gate");return Ok(false)}let binding=cx.original_clock_binding().ok_or_else(||refused("original source loan has no genuine bound clock authority"))?;let clock_authority=Some((binding,cx.clock_source(),cx.original_absolute_deadline_us()));let grant=cx.retained_grant();let Some((turn,performed))=cx.with_original_effect(grant,|_,effect|original.try_duplicate(effect))?else{StepContext::zero_why("loan effect_unlent");return Ok(false)};let overrun=performed>turn.work;let mut work=turn.work;let result=match turn.result{Ok((alias,mut progress))=>{work+=1;progress.copied_bytes+=OriginalCallerSourceLoan::admission_demand().copy_bytes;*output=Some(OriginalCallerSourceLoan{source_identity:original.identity(),original:ManuallyDrop::new(Some(alias)),closing:false,clock_authority});Ok(RetainedCloneStep::Progress(progress))},Err(error)=>Err(error)};
+  if !self.lending_open{return Err(refused("original source parent has entered loan closure").into())}let original=self.original.as_ref().ok_or_else(||refused("original parent has no source to lend"))?;if !matches_roots(original.get(),cx){return Err(refused("original parent loan requires its actual incoming source context").into())}let demand=self.loan_admission_demand()?;if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()<self.loan_admission_work_demand()?||!semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false)}let binding=cx.original_clock_binding().ok_or_else(||refused("original source loan has no genuine bound clock authority"))?;let clock_authority=Some((binding,cx.clock_source(),cx.original_absolute_deadline_us()));let grant=cx.retained_grant();let Some((turn,performed))=cx.with_original_effect(grant,|_,effect|original.try_duplicate(effect))?else{return Ok(false)};let overrun=performed>turn.work;let mut work=turn.work;let result=match turn.result{Ok((alias,mut progress))=>{work+=1;progress.copied_bytes+=OriginalCallerSourceLoan::admission_demand().copy_bytes;*output=Some(OriginalCallerSourceLoan{source_identity:original.identity(),original:ManuallyDrop::new(Some(alias)),closing:false,clock_authority});Ok(RetainedCloneStep::Progress(progress))},Err(error)=>Err(error)};
   #[cfg(any(test,feature="testkit"))]crate::testkit::narrow_loan_receipt(cx);
   crate::receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;if overrun{return Err(refused("original source admission performed more work than it settled").into())}Ok(output.is_some())
  }
- /// 🎟️ See `README.md`.
  pub fn admit_owned_turn<T>(&self,output:&mut Option<T>,cx:&mut StepContext<'_>,epoch:u64,make:impl FnOnce(OriginalCallerSourceParent,&StepContext<'_>,usize,u64,OriginalSourceTurn)->T)->Result<bool,OriginalTurnFailure>{
   if output.is_some(){return Err(refused("owned original admission requires an empty caller receiver").into())}
   if !self.lending_open{return Err(refused("original source parent has entered loan closure").into())}let original=self.original.as_ref().ok_or_else(||refused("original parent has no source to lend"))?;if !matches_roots(original.get(),cx){return Err(refused("owned original admission requires its actual incoming source context").into())}if cx.should_yield()||cx.is_cancelled()||!metadata_fits(cx){return Ok(false)}
@@ -128,7 +118,6 @@ impl OriginalCallerSourceParent{
  pub fn terminal_is_empty(&self)->bool{self.original.is_none()&&self.pending_roots.is_none()&&self.pending_owner.is_none()&&self.retiring.is_none()}
  /// 🧹️ Quotes the original work that removes this emptied Source parent from its owner; its retirement quote is 0 once terminal because nothing remains to close, but the removal itself is paid by its owner.
  pub fn metadata_removal_work_demand()->u64{SOURCE_CONTROL_WORK}
- /// 🪺️ See `README.md`.
  pub fn original_loans_are_returned(&self)->bool{!self.borrowed_source&&self.original.as_ref().is_none_or(|original|original.original_aliases_are_returned_beyond(self.resident_loans.load(std::sync::atomic::Ordering::Acquire)))}
  /// 🌱️ Admits one loan that the resident return birth driver keeps for the life of this Source; it is not an outstanding borrower and is returned only by [`Self::release_resident_loan`].
  pub fn admit_resident_loan(&self,output:&mut Option<OriginalCallerSourceLoan>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let held=output.is_some();let admitted=self.admit_loan(output,cx);if !held&&output.is_some(){self.resident_loans.fetch_add(1,std::sync::atomic::Ordering::AcqRel);}admitted}
@@ -178,7 +167,6 @@ impl OriginalCallerSourceParent{
 }
 impl Drop for OriginalCallerSourceParent{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original source parent reached Drop before paid child return and physical roots closure")}}
 
-/// 🪢️ See `README.md`.
 pub struct OriginalCallerSourceLoan{source_identity:usize,original:ManuallyDrop<Option<SealedShared<SourceRoots>>>,closing:bool,clock_authority:Option<(u64,fn()->Option<u64>,u64)>}
 impl OriginalCallerSourceLoan{
  /// 📏️ Quotes the actual fixed loan header published into its caller-owned slot.
@@ -186,19 +174,15 @@ impl OriginalCallerSourceLoan{
  /// ⛽️ The source alias update and resident header publication are distinct actual actions.
  pub fn admission_work_demand()->u64{2}
 
- /// 🪪️ See `README.md`.
  pub fn source_identity(&self)->Result<usize,ValueError>{let original=self.original.as_ref().ok_or_else(||refused("original source loan identity has already returned"))?;if original.terminal_is_empty(){return Err(refused("original source loan identity has already returned"))}Ok(original.identity())}
- /// 🕰️ See `README.md`.
  pub fn original_clock_source(&self)->Result<(u64,fn()->Option<u64>,u64),ValueError>{if self.original.is_none(){return Err(refused("original source clock loan has already returned"))}self.clock_authority.ok_or_else(||refused("original source loan has no clock authority"))}
  fn validates_clock(&self,cx:&StepContext<'_>)->bool{self.clock_authority.is_some_and(|(binding,clock,deadline)|cx.original_clock_binding()==Some(binding)&&std::ptr::fn_addr_eq(clock,cx.clock_source())&&deadline==cx.original_absolute_deadline_us())}
- /// 🔗️ See `README.md`.
  pub fn cancellation(&self)->Result<&CancelToken,ValueError>{Ok(&self.original.as_ref().ok_or_else(||refused("original source loan cancellation has already returned"))?.get().cancel)}
  pub fn into_borrowed_parent(mut self)->OriginalCallerSourceParent{assert!(!self.closing&&self.original.is_some(),"only the actual live original source loan can issue a borrowed parent");let original=self.original.take();OriginalCallerSourceParent{original:ManuallyDrop::new(original),retiring:ManuallyDrop::new(None),pending_roots:ManuallyDrop::new(None),pending_owner:ManuallyDrop::new(None),borrowed_cancel:false,borrowed_source:true,lending_open:true,clock_authority:self.clock_authority,resident_loans:std::sync::atomic::AtomicUsize::new(0)}}
  pub fn terminal_is_empty(&self)->bool{self.original.is_none()}
  pub fn validate_context(&self,cx:&StepContext<'_>)->Result<(),ValueError>{let original=self.original.as_ref().ok_or_else(||refused("original source loan has already returned"))?;if self.closing||!matches_roots(original.get(),cx)||!self.validates_clock(cx){return Err(refused("original source loan refused foreign or closing caller context"))}Ok(())}
  pub fn validate_retirement_context(&self,cx:&StepContext<'_>)->Result<(),ValueError>{if self.original.is_none(){return Err(refused("original source loan has already returned"))}let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;if parent.source_identity()?!=self.source_identity||!self.validates_clock(cx){return Err(refused("original loan retirement requires its same actual issuer roots"))}Ok(())}
  pub fn run_close<'context>(&mut self,cx:&mut StepContext<'context>,requested:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'context>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>)->Result<OriginalCallerCloseReturn,OriginalTurnFailure>{self.validate_context(cx)?;let before=cx.retained_progress();let recipient=cx.original_recipient_identity();let original=cx.with_retained_loan(requested,run);let after=cx.retained_progress();let report=match &original{Ok(step)=>step.progress(),Err(failure)=>failure.retained_progress()};let receipt_refusal=if recipient!=cx.original_recipient_identity(){Some(refused("original owned caller return changed recipient"))}else{delta(before,after).and_then(|actual|if actual==report{Ok(())}else{Err(refused("original owned caller return differs from actual posted effects"))}).err()};Ok(OriginalCallerCloseReturn{original,receipt_refusal})}
- /// 🪙️ See `README.md`.
  /// ⛽️ Quotes the original selected flag, alias return or terminal slot release.
  pub fn retirement_work_demand(&self)->Result<u64,ValueError>{if self.terminal_is_empty(){return Ok(0)}Ok(1)}
  pub fn retirement_demands(&self)->RetirementDemand{if self.terminal_is_empty(){return Default::default()}if !self.closing{return RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()}}let original=self.original.as_ref().expect("live original loan");if original.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<Option<SealedShared<SourceRoots>>>()+size_of::<Option<(u64,fn()->Option<u64>,u64)>>(),depth:1,..Default::default()}}else{original.borrowed_alias_return_demand()}}

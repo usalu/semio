@@ -16,6 +16,9 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-spatial-kernel-semio-invoke = { path = "../../🌉️generic-invoke/📦️packages/🦀️rust" }
+semio-s-spatial-kernel-semio-mesh-export = { path = "../../📤️mesh-export/📦️packages/🦀️rust" }
+semio-s-spatial-kernel-semio-operator-registration = { path = "../../🧰️operator-registration/📦️packages/🦀️rust" }
 semio-framework-3d-brep-tessellation = { path = "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust" }
 semio-framework-3d-brep-validation = { path = "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
@@ -53,3 +56,11 @@ path = "../../🧪️tests/🏷️session-lifetime/🦀️.rs"
 [[test]]
 name = "session_construction"
 path = "../../🏗️construction/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "tessellation_lifetime"
+path = "../../🧪️tests/♻️tessellation-lifetime/🦀️.rs"
+
+[[test]]
+name = "capture_close"
+path = "../../🧪️tests/🧹️capture-close/🦀️.rs"

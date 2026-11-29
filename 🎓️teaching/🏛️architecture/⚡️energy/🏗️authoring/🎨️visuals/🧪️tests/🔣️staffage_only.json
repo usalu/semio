@@ -2,16 +2,27 @@
   "root": "🎓️teaching",
   "file_name": "🐍️.py",
   "clip_folder": "🎬️clip",
-  "skip_folders": ["🧪️tests", ".venv", "node_modules", "__pycache__", "site-packages", ".🧬semio"],
+  "skip_folders": ["🧪️tests", ".venv", "node_modules", "__pycache__", "site-packages", ".🧬semio", "🧪️ground", "🧪️assembly"],
   "forbidden_names": ["person_glyph", "seated_person_glyph", "object_silhouette", "lamp_glyph", "respiration_parts"],
   "forbidden_casts": ["ventilation-need-occupant-mirrored", "ventilation-volume-office-worker", "ventilation-volume-student", "heating-calculation-radiator", "heating-calculation-radiator-mirrored", "optimization-room-radiator", "standing", "walking", "radiator", "seated-reader", "shared-radiator", "shared-watt-bulb", "shared-watt-monitor", "shared-watt-vacuum"],
+  "level_of_detail": {
+    "keywords": ["lod", "profile", "output_fps"],
+    "names": ["lod_scope", "active_lod", "lod_level", "lod_schedule", "ResolvedLod"],
+    "sources": {
+      "staffage('a-cast', unit=1)": [],
+      "staffage('a-cast', lod='preview')": ["staffage(lod)"],
+      "fitted_staffage('a-cast', width=1, profile='final')": ["fitted_staffage(profile)"],
+      "with lod_scope('full', 30):\n    staffage('a-cast')": ["lod_scope"],
+      "stage.bind('x', lambda lod: build(lod))": []
+    }
+  },
   "rule_a": {
     "scope": "🏛️architecture",
     "object_nouns": {
       "catalog": "🏛️architecture/🧍️staffage/🗂️catalog",
       "slug_depth": "*/*",
-      "stop_words": ["1929", "ac", "adjustable", "adult", "balcony", "bar", "bay", "box", "cargo", "carrying", "ceiling", "child", "circulation", "city", "column", "concrete", "cooking", "courier", "curtain", "dairy", "date", "decentralised", "delivery", "desktop", "diesel", "dining", "domestic", "drinking", "elderly", "electric", "electricity", "english", "evaporative", "expansion", "external", "finned", "flight", "folding", "gas", "glass", "glulam", "guide", "hand", "head", "heat", "height", "herring", "hot", "indoor", "japanese", "kick", "kitchen", "kneeling", "leaning", "leaved", "lombardy", "london", "market", "masonry", "multi", "office", "oil", "on", "operating", "outdoor", "panel", "park", "patio", "picnic", "plate", "playground", "pollarded", "pregnant", "red", "retractable", "roe", "room", "running", "scots", "seat", "seated", "sectional", "shopping", "single", "sleeping", "sliding", "small", "solar", "sorption", "split", "stack", "standing", "steel", "stem", "street", "swivel", "thermal", "thermostatic", "three", "tied", "tilt", "tour", "user", "vintage", "walking", "wall", "waste", "water", "weeping", "white", "with"],
-      "extra_nouns": ["derrick", "occupant", "tank", "grille", "plant", "thermo", "thermometer", "clock", "sink", "cooker", "evaporator", "condenser", "device", "figure", "cooler", "walker", "sleeper", "student", "cook", "blackboard", "lattice", "bulb", "shelf"]
+      "stop_words": ["1929", "ac", "adjustable", "adult", "air", "and", "balcony", "bar", "bay", "block", "box", "cargo", "carrying", "ceiling", "child", "circulation", "city", "column", "concrete", "cooking", "courier", "curtain", "dairy", "date", "decentralised", "delivery", "desktop", "diesel", "dining", "domestic", "drinking", "elderly", "electric", "electricity", "english", "evaporative", "expansion", "external", "filled", "finned", "flight", "folding", "gas", "glass", "glulam", "ground", "guide", "hand", "head", "heat", "height", "herring", "hot", "indoor", "japanese", "kick", "kitchen", "kneeling", "ladder", "leaning", "leaved", "light", "lombardy", "london", "market", "masonry", "moving", "multi", "office", "oil", "on", "operating", "outdoor", "panel", "park", "patio", "picnic", "plate", "playground", "pollarded", "pregnant", "red", "retractable", "roe", "room", "row", "running", "scots", "seat", "seated", "sectional", "shopping", "single", "slab", "sleeping", "sliding", "small", "solar", "sorption", "split", "stack", "stage", "standing", "steel", "stem", "street", "strip", "swivel", "thermal", "thermostatic", "three", "tied", "tile", "tilt", "tour", "user", "vintage", "walking", "wall", "waste", "water", "weeping", "white", "winter", "with"],
+      "extra_nouns": ["derrick", "occupant", "grille", "thermo", "thermometer", "clock", "sink", "evaporator", "condenser", "device", "figure", "cooler", "walker", "sleeper", "student", "cook", "blackboard", "bulb", "shelf"]
     },
     "primitives": ["Circle", "Rectangle", "RoundedRectangle", "Square", "Polygon", "Ellipse", "Dot", "Line", "Arc", "SurroundingRectangle", "RegularPolygon", "Triangle", "Annulus"],
     "staffage_calls": ["staffage", "fitted_staffage", "staffage_motion", "staffage_height", "staffage_parts", "_staffage", "_staffage_parts", "_staffage_motion", "_fitted_staffage", "_cast", "_use_cast", "_figure", "build", "pendant_lamp", "watt_anchor"],
@@ -97,7 +108,6 @@
       "🏗️bim/🎬️clip/🔗️consistency/🐍️.py::Beat6_Consistency.leak_marks": "diagram: gap, leak path and stain annotations on the build-up detail",
       "📊️excel/🎬️clip/🎨️visuals/📗️workbook/🐍️.py::Window._title_bar": "UI chrome: application title bar of the workbook window",
       "🦗️grasshopper/🎬️clip/💊️capsule/🐍️.py::Beat2_Capsule._icon": "glyph: legend icons drawn from the clip's own widgets",
-      "🦗️grasshopper/🎬️clip/💊️capsule/🐍️.py::Beat2_Capsule._table": "table: capsule parameter table",
       "🦗️grasshopper/🎬️clip/🦴️anatomy/🐍️.py::Beat1_Anatomy._eye": "UI glyph: preview eye above a Grasshopper component, struck through when off"
     },
     "sources": {

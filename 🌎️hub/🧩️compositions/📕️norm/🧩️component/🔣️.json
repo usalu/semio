@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "norm",
-    "label": "Norm",
+    "label": {
+      "native": { "en": "Norm", "de": "Norm" },
+      "reuse": { "en": "Norm", "de": "Norm" }
+    },
     "version": "0.1.0",
     "apps": [
       {

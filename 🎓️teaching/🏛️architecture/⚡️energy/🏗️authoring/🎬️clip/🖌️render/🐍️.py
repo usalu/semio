@@ -21,6 +21,8 @@ compose_videos = _video_module.compose_videos
 load_manifest = _video_module.load_manifest
 _profile = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.🎚️profile.🐍️")
 _audience = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.👥️audience.🐍️")
+_system_speech = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🖥️system.🐍️")
+_output = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.📁️output.🐍️")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--resolution requires a 16:9 virtual UI canvas")
     if args.output_root:
         os.environ["SEMIO_TEACHING_OUTPUT_ROOT"] = str(args.output_root.resolve())
+    notice = _system_speech.silent_render_notice(args.language, _output.output_root() / "speech" / args.language)
+    if notice:
+        print(notice, file=sys.stderr, flush=True)
     try:
         for audience in dict.fromkeys(args.audience or _audience.audiences()):
             print(f"[audience] Rendering {audience}", flush=True)

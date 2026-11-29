@@ -1,5 +1,6 @@
 import json,glob,re,os,sys
-root=os.path.expanduser('~/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts')
+from pathlib import Path
+root = Path(__file__).resolve().parents[7] / '✏️s/🔌️plugins/📕️norm/🗿️artifacts'
 def kebab(n):
     n=n[:1].upper()+n[1:];c=list(n);o=""
     for i,ch in enumerate(c):
@@ -47,9 +48,9 @@ class P:
     def peek(s): s.ws(); return s.t[s.i] if s.i<len(s.t) else ''
 def run():
     issues=[];stats={}
-    for sp in sorted(glob.glob(root+'/*/🏅️standards/*/🪆️subsets/*/🧬️schema/🔣️.json')):
-        fam=sp[len(root)+1:].split('/')[0]
-        sc=json.load(open(sp)); defs=sc.get('$defs',{})
+    for sp in sorted(root.glob('*/🏅️standards/*/🪆️subsets/*/🧬️schema/🔣️.json')):
+        fam=sp.relative_to(root).parts[0]
+        sc=json.loads(sp.read_text(encoding='utf-8')); defs=sc.get('$defs',{})
         def res(n,d=0):
             if not isinstance(n,dict) or d>8: return {}
             if '$ref' in n: return res(defs.get(n['$ref'].split('/')[-1],{}),d+1)
@@ -59,7 +60,7 @@ def run():
                     if len(c)==1: return c[0]
             return n
         gp={}
-        rtxt=''.join(open(x).read() for x in glob.glob(os.path.join(os.path.dirname(sp),'📸️snapshot','**','🦀️.rs'),recursive=True))
+        rtxt=''.join(Path(x).read_text(encoding='utf-8') for x in glob.glob(os.path.join(os.path.dirname(sp),'📸️snapshot','**','🦀️.rs'),recursive=True))
         rfields=set(nk(x) for x in re.findall(r'pub ([a-z_0-9]+):',rtxt))
         dslkeys=set(re.findall(r'dsl\(key = "([^"]+)"',rtxt))
         def collect(n):
@@ -82,7 +83,7 @@ def run():
             name=os.path.basename(os.path.dirname(f)); tag=f'{fam} {name}'
             stats[fam]=stats.get(fam,0)+1
             def err(m): issues.append(f'{tag}: {m}')
-            txt=open(f).read(); lines=txt.split('\n')
+            txt=Path(f).read_text(encoding='utf-8'); lines=txt.split('\n')
             def checkenum(prop,val,v,ctx):
                 ev=enumv(prop)
                 if ev is None or val is None: return
@@ -195,4 +196,4 @@ if __name__=='__main__':
         if i not in seen: seen.append(i)
     for i in seen: print(i)
     print('families',len(stats),'assets',sum(stats.values()),'issues',len(seen))
-    sys.exit(1 if seen else 0)
+    sys.exit(1 if seen or not stats else 0)

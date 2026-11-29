@@ -103254,7 +103254,7 @@
       <CADObjectId>sp-g2/f1</CADObjectId>
       <CADObjectId>sp-b1/c2</CADObjectId>
     </Surface>
-    <Surface id="surface-sp-g3_f1" surfaceType="InteriorFloor" constructionIdRef="construction-unspecified"
+    <Surface id="surface-sp-g3_f1" surfaceType="InteriorFloor" constructionIdRef="construction-st-floor-30-0.749569347"
             exposedToSun="false">
       <Name>sp-g3/f1</Name>
       <AdjacentSpaceId spaceIdRef="space-sp-g3"/>
@@ -150187,7 +150187,7 @@
       </PlanarGeometry>
       <CADObjectId>sp-g1/f2</CADObjectId>
     </Surface>
-    <Surface id="surface-sp-u1_f1" surfaceType="InteriorFloor" constructionIdRef="construction-unspecified"
+    <Surface id="surface-sp-u1_f1" surfaceType="InteriorFloor" constructionIdRef="construction-st-floor-30-0.749569347"
             exposedToSun="false">
       <Name>sp-u1/f1</Name>
       <AdjacentSpaceId spaceIdRef="space-sp-u1"/>
@@ -281709,7 +281709,8 @@
       <CADObjectId>sp-u3/w907</CADObjectId>
       <CADObjectId>sp-u4/w1</CADObjectId>
     </Surface>
-    <Surface id="surface-sp-u3_c2" surfaceType="Roof" constructionIdRef="construction-unspecified" exposedToSun="true">
+    <Surface id="surface-sp-u3_c2" surfaceType="Roof" constructionIdRef="construction-rt-flat-0.137029013"
+            exposedToSun="true">
       <Name>sp-u3/c2</Name>
       <AdjacentSpaceId spaceIdRef="space-sp-u3"/>
       <RectangularGeometry>
@@ -286580,8 +286581,12 @@
     <LayerId layerIdRef="layer-mat-m-insulation-160000"/>
     <LayerId layerIdRef="layer-mat-m-timber-116000"/>
   </Construction>
-  <Construction id="construction-unspecified" constructionIsSchematic="true">
-    <Name>Unspecified construction</Name>
+  <Construction id="construction-rt-flat-0.137029013">
+    <Name>Flat Roof 39 U=0.137029013</Name>
+    <U-value unit="WPerSquareMeterK">0.137029013</U-value>
+    <LayerId layerIdRef="layer-mat-m-membrane-10000"/>
+    <LayerId layerIdRef="layer-mat-m-insulation-200000"/>
+    <LayerId layerIdRef="layer-mat-m-timber-180000"/>
   </Construction>
   <Construction id="construction-door-dr-cellar">
     <Name>Cellar Door U=1.8</Name>
@@ -286636,6 +286641,9 @@
   <Layer id="layer-mat-m-insulation-30000">
     <MaterialId materialIdRef="mat-m-insulation-30000"/>
   </Layer>
+  <Layer id="layer-mat-m-membrane-10000">
+    <MaterialId materialIdRef="mat-m-membrane-10000"/>
+  </Layer>
   <Layer id="layer-mat-m-membrane-2000">
     <MaterialId materialIdRef="mat-m-membrane-2000"/>
   </Layer>
@@ -286659,6 +286667,9 @@
   </Layer>
   <Layer id="layer-mat-m-timber-116000">
     <MaterialId materialIdRef="mat-m-timber-116000"/>
+  </Layer>
+  <Layer id="layer-mat-m-timber-180000">
+    <MaterialId materialIdRef="mat-m-timber-180000"/>
   </Layer>
   <Layer id="layer-mat-m-timber-24000">
     <MaterialId materialIdRef="mat-m-timber-24000"/>
@@ -286762,6 +286773,14 @@
     <Density unit="KgPerCubicM">1100</Density>
     <SpecificHeat unit="JPerKgK">1000</SpecificHeat>
   </Material>
+  <Material id="mat-m-membrane-10000">
+    <Name>Bitumen Membrane 10 mm</Name>
+    <R-value unit="SquareMeterKPerW">0.058823529</R-value>
+    <Thickness unit="Meters">0.01</Thickness>
+    <Conductivity unit="WPerMeterK">0.17</Conductivity>
+    <Density unit="KgPerCubicM">1100</Density>
+    <SpecificHeat unit="JPerKgK">1000</SpecificHeat>
+  </Material>
   <Material id="mat-m-plaster-15000">
     <Name>Lime Gypsum Plaster 15 mm</Name>
     <R-value unit="SquareMeterKPerW">0.021428571</R-value>
@@ -286830,6 +286849,14 @@
     <Name>Spruce Timber 116 mm</Name>
     <R-value unit="SquareMeterKPerW">0.892307692</R-value>
     <Thickness unit="Meters">0.116</Thickness>
+    <Conductivity unit="WPerMeterK">0.13</Conductivity>
+    <Density unit="KgPerCubicM">450</Density>
+    <SpecificHeat unit="JPerKgK">1600</SpecificHeat>
+  </Material>
+  <Material id="mat-m-timber-180000">
+    <Name>Spruce Timber 180 mm</Name>
+    <R-value unit="SquareMeterKPerW">1.384615385</R-value>
+    <Thickness unit="Meters">0.18</Thickness>
     <Conductivity unit="WPerMeterK">0.13</Conductivity>
     <Density unit="KgPerCubicM">450</Density>
     <SpecificHeat unit="JPerKgK">1600</SpecificHeat>

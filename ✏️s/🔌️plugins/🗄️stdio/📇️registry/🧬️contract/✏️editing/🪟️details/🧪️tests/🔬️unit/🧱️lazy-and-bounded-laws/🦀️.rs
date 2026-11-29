@@ -45,11 +45,12 @@ impl SnapshotDetailsProvider for LazyPixels {
 }
 
 #[test]
-fn details_definition_owns_all_snapshot_actions_in_both_languages() {
+fn details_definition_declares_no_snapshot_verb_because_they_are_whole_artifact_commands_in_both_languages() {
     let definition = snapshot_details_window_definition();
     assert_eq!(definition.id, SNAPSHOT_DETAILS_WINDOW_KIND_ID);
     assert_eq!(definition.body_key, SNAPSHOT_DETAILS_BODY_KEY);
-    assert_eq!(definition.actions.len(), SNAPSHOT_EDIT_ACTION_IDS.len());
+    assert!(definition.actions.is_empty(), "the snapshot edits are app commands, never window actions");
+    assert_eq!(snapshot_edit_commands().len(), SNAPSHOT_EDIT_ACTION_IDS.len());
     assert_ne!(definition.label.resolve(semio_ui_locale::Terminology::Native, Locale::En), "");
     assert_ne!(definition.label.resolve(semio_ui_locale::Terminology::Native, Locale::De), "");
 }
@@ -324,6 +325,88 @@ fn a_workbook_sheet_name_is_editable_and_a_sheet_can_be_inserted_and_removed() {
     assert!(find_key(&rendered, &format!("{add_window}-1")).is_some(), "add an empty element");
 }
 
+/// 🧮️ A worksheet shaped like an edited workbook: `rows` rows of `cells` formula cells, each carrying `f` and `v`, under a root that holds only `sheetData`.
+fn formula_worksheet_snapshot(rows: usize, cells: usize) -> DslValue {
+    let element = |name: &str, attrs: &[(&str, String)], children: String| format!(r#"{{"kind":"element","name":"{name}","attrs":[{}],"children":[{children}]}}"#, attrs.iter().map(|(key, value)| format!(r#"{{"name":"{key}","value":"{value}"}}"#)).collect::<Vec<_>>().join(","));
+    let text = |value: &str| format!(r#"{{"kind":"text","text":"{value}"}}"#);
+    let cell = |column: usize, index: usize| element("c", &[("r", format!("{}{index}", (b'A' + column as u8) as char))], [element("f", &[], text("A1*2")), element("v", &[], text("8"))].join(","));
+    let row = |index: usize| element("row", &[("r", index.to_string())], (0..cells).map(|column| cell(column, index)).collect::<Vec<_>>().join(","));
+    let worksheet = element("worksheet", &[("xmlns", "main".into())], element("sheetData", &[], (1..=rows).map(row).collect::<Vec<_>>().join(",")));
+    let part = |index: usize, root: Option<&str>| format!(r#"{{"path":"xl/p{index}.xml","contentType":"application/xml","document":{{"declaration":{{"version":"1.0","quote":"double","encoding":"UTF-8","standalone":true}},"root":{}}}}}"#, root.unwrap_or(r#"{"kind":"element","name":"x","attrs":[],"children":[]}"#));
+    let json = format!(r#"{{"schema":"test","opc":{{"contentTypes":[{{"extension":"xml"}},{{"extension":"rels"}}],"relationships":[{{"id":"rId1"}},{{"id":"rId2"}}]}},"xmlParts":[{},{},{},{}]}}"#, part(0, None), part(1, None), part(2, Some(&worksheet)), part(3, None));
+    semio_framework_pack_json::from_json_str::<DslValue>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+}
+
+#[test]
+fn the_worksheet_root_window_keeps_its_closed_sheet_data_row_whatever_the_sheet_size() {
+    let _arena = ui_arena();
+    for (rows, cells) in [(3, 3), (12, 4), (15, 4), (15, 7), (20, 7), (40, 7)] {
+        let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(formula_worksheet_snapshot(rows, cells));
+        let chain = [at(&["xmlParts"]), at(&["xmlParts", "2"]), at(&["xmlParts", "2", "document"]), at(&["xmlParts", "2", "document", "root"])];
+        let window_rows = [4usize, 3, 2, 2];
+        let mut opened = Vec::new();
+        let mut requests = vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID.to_string(), path_id(&at(&["opc"]))].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 0 }];
+        for (path, rows) in chain.iter().zip(window_rows) {
+            opened.push(path_id(path));
+            let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().cloned()).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+            requests.push(TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: rows as u32 });
+        }
+        let view = ViewModel { tree_windows: requests, tree_viewport_rows: Some(29), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let rendered = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.formula-sheet#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("formula sheet details render");
+        assert!(find_key(&rendered, &path_id(&at(&["xmlParts", "2", "document", "root", "children", "0"]))).is_some(), "the closed sheetData row stays in the worksheet window at {rows} rows of {cells} cells");
+    }
+}
+
+#[test]
+fn opening_a_cached_value_of_an_edited_sheet_keeps_every_ancestor_row_down_to_its_text() {
+    let _arena = ui_arena();
+    for (rows, cells) in [(12, 5), (15, 5), (20, 7), (40, 7)] {
+        let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(formula_worksheet_snapshot(rows, cells));
+        let base = ["xmlParts", "2", "document", "root"];
+        let tail = ["children", "0", "children", "0", "children", "1", "children", "1", "children", "0"];
+        let chain = [vec!["xmlParts"], vec!["xmlParts", "2"], vec!["xmlParts", "2", "document"], base.to_vec(), [&base[..], &tail[..2]].concat(), [&base[..], &tail[..4]].concat(), [&base[..], &tail[..6]].concat(), [&base[..], &tail[..8]].concat()];
+        let window_rows = [4usize, 3, 2, 2, rows, 5, 3, 1];
+        let mut opened = Vec::new();
+        let mut requests = vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID.to_string(), path_id(&at(&["opc"]))].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 0 }];
+        for (path, rows) in chain.iter().zip(window_rows) {
+            opened.push(path_id(&at(path)));
+            let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().cloned()).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+            requests.push(TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: rows as u32 });
+        }
+        let view = ViewModel { tree_windows: requests, tree_viewport_rows: Some(29), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let rendered = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.formula-sheet#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("formula sheet details render");
+        for path in chain.iter().skip(1) {
+            assert!(find_key(&rendered, &path_id(&at(path))).is_some(), "the row {path:?} stays at {rows} rows of {cells} cells");
+        }
+        let text = [&base[..], &tail[..]].concat();
+        assert!(find_key(&rendered, &path_id(&at(&text))).is_some(), "the cached text row shows at {rows} rows of {cells} cells");
+    }
+}
+
+#[test]
+fn a_stale_deep_request_does_not_starve_the_rows_that_lead_to_it() {
+    let _arena = ui_arena();
+    for (rows, cells) in [(12, 5), (15, 5), (20, 7)] {
+        let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(formula_worksheet_snapshot(rows, cells));
+        let base = ["xmlParts", "2", "document", "root"];
+        let tail = ["children", "0", "children", "0", "children", "1"];
+        let chain = [vec!["xmlParts"], vec!["xmlParts", "2"], vec!["xmlParts", "2", "document"], base.to_vec(), [&base[..], &tail[..2]].concat(), [&base[..], &tail[..4]].concat(), [&base[..], &tail[..6]].concat()];
+        let window_rows = [4usize, 3, 2, 2, 0, 0, 53];
+        let mut opened = Vec::new();
+        let mut requests = vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID.to_string(), path_id(&at(&["opc"]))].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 0 }];
+        for (path, rows) in chain.iter().zip(window_rows) {
+            opened.push(path_id(&at(path)));
+            let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().cloned()).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+            requests.push(TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: rows as u32 });
+        }
+        let view = ViewModel { tree_windows: requests, tree_viewport_rows: Some(29), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let rendered = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.formula-sheet#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("formula sheet details render");
+        for path in chain.iter().take(5).skip(1) {
+            assert!(find_key(&rendered, &path_id(&at(path))).is_some(), "the row {path:?} stays at {rows} rows of {cells} cells while a stale deeper window asks for 53 rows");
+        }
+    }
+}
+
 fn big_worksheet_snapshot(rows: usize) -> DslValue {
     let element = |name: &str, attrs: &[(&str, String)], children: String| format!(r#"{{"kind":"element","name":"{name}","attrs":[{}],"children":[{children}]}}"#, attrs.iter().map(|(key, value)| format!(r#"{{"name":"{key}","value":"{value}"}}"#)).collect::<Vec<_>>().join(","));
     let row = |index: usize| element("row", &[("r", index.to_string()), ("spans", "1:3".into())], (0..3).map(|cell| element("c", &[("r", format!("{}{index}", ["A", "B", "C"][cell])), ("s", "1".into())], element("v", &[], r#"{"kind":"text","text":"1"}"#.into()))).collect::<Vec<_>>().join(","));
@@ -354,3 +437,4 @@ fn opening_a_large_sheet_data_element_keeps_its_ancestor_rows_and_shows_its_rows
     assert!(present(&["xmlParts", "3", "document", "root", "children", "2"]), "sheetData row survives");
     assert!(present(&["xmlParts", "3", "document", "root", "children", "2", "children", "1"]), "sheetData shows its rows");
 }
+

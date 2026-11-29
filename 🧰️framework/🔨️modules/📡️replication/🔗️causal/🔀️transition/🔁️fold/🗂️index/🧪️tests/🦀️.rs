@@ -1,4 +1,45 @@
 use super::*;
+use semio_framework_value_testing_allocator as _;
+
+fn close_grant<T: RetireOwned>(owner: &semio_framework_value::retirement::controlled::ControlledRetirement<T>, body: usize) -> RetainedCloneGrant {
+    let copy = body.max(owner.next_copy_byte_demand().unwrap());
+    let demand = owner.next_demand(copy).unwrap();
+    RetainedCloneGrant {
+        maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes,
+        maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth,
+    }
+}
+
+fn funded_close<T: RetireOwned>(
+    owner: &mut semio_framework_value::retirement::controlled::ControlledRetirement<T>,
+    grant: RetainedCloneGrant,
+) -> Result<semio_framework_value::RetainedCloneStep, ValueError> {
+    use semio_framework_value::{AuthoringWallet, RetainedWorkPoll, invocation_extent};
+    let work = 1024;
+    let (stock, total) = invocation_extent(grant, work)?;
+    let mut wallet = AuthoringWallet::new(stock, u128::from(total));
+    let turn = wallet.run_invoked(grant, work, |effect| owner.step(grant.maximum_copy_bytes, &mut effect.nested(grant)))?.unwrap();
+    match turn.output {
+        RetainedWorkPoll::Complete(step) => step.result.map_err(|failure| failure.into_value_error()),
+        RetainedWorkPoll::Pending { .. } => panic!("funded index retirement suspended"),
+    }
+}
+
+#[test]
+fn empty_index_retires_without_allocating_a_cursor() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧊️empty-retirement.json")).unwrap();
+    let map = HistoryFoldIndex::<String, u64>::new();
+    let expected = fixture["emptyReleaseBytes"].as_u64().unwrap() as usize;
+    assert_eq!(map.retirement_cold_bytes(), Some(expected));
+    let (released, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| map.retirement_cold_release().unwrap());
+    assert_eq!((released, heap.requested_bytes, heap.released_bytes), (expected, 0, expected));
+    let mut used = HistoryFoldIndex::new();
+    let key = fixture["entry"][0].as_str().unwrap().to_owned();
+    used.insert(key.clone(), fixture["entry"][1].as_u64().unwrap());
+    used.remove(&key);
+    assert_eq!(used.retirement_cold_bytes().is_none(), fixture["retainsBackingAfterRemoval"].as_bool().unwrap());
+}
+
 #[test]
 fn bounded_history_set_retains_original_keys_and_each_physical_allocation(){
     use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
@@ -17,9 +58,9 @@ fn bounded_history_set_retains_original_keys_and_each_physical_allocation(){
         for key in law["taken"].as_array().unwrap(){let key=key.as_str().unwrap();let pointer=owner.iter().find(|stored|stored.as_str()==key).unwrap().as_ptr();let (original,heap)=observe(||if key==law["taken"][0].as_str().unwrap(){owner.take(key).unwrap()}else{owner.pop_first().unwrap()});assert_eq!(original,key);assert_eq!(original.as_ptr(),pointer);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));taken.push(original);}
         let (mut retirement,handoff)=observe(||ControlledRetirement::new((owner,taken)).unwrap_or_else(|_|panic!("original membership requires typed retirement")));assert_eq!((handoff.requested_bytes,handoff.released_bytes),(law["handoffCapacityBytes"].as_u64().unwrap() as usize,law["handoffReleaseBytes"].as_u64().unwrap() as usize));
         let (mut born,mut freed,mut refused,mut turns)=(0,0,0,0);
-        while !retirement.terminal_is_empty(){let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy.as_u64().unwrap() as usize,maximum_capacity_bytes:retirement.next_capacity_byte_demand(copy.as_u64().unwrap() as usize).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap()};
-            if grant.maximum_release_bytes>law["maximumReleaseBytes"].as_u64().unwrap() as usize{for _ in 0..2{let (step,heap)=observe(||retirement.step(RetainedCloneGrant {maximum_release_bytes:law["maximumReleaseBytes"].as_u64().unwrap() as usize,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(retirement.next_release_byte_demand().unwrap(),grant.maximum_release_bytes);refused+=1;}}
-            let (step,heap)=observe(||retirement.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;turns+=1;assert!(turns<100000);
+        while !retirement.terminal_is_empty(){let grant=close_grant(&retirement, copy.as_u64().unwrap() as usize);
+            if grant.maximum_release_bytes>law["maximumReleaseBytes"].as_u64().unwrap() as usize{for _ in 0..2{let (step,heap)=observe(||funded_close(&mut retirement, RetainedCloneGrant {maximum_release_bytes:law["maximumReleaseBytes"].as_u64().unwrap() as usize,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(retirement.next_release_byte_demand().unwrap(),grant.maximum_release_bytes);refused+=1;}}
+            let (step,heap)=observe(||funded_close(&mut retirement, grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;turns+=1;assert!(turns<100000);
         }
         assert!(refused>0);assert_eq!(source.requested_bytes-source.released_bytes+inserted.requested_bytes-inserted.released_bytes+born,freed);let (_,drop_heap)=observe(||drop(retirement));assert_eq!((drop_heap.requested_bytes,drop_heap.released_bytes),(0,0));
     }
@@ -92,14 +133,14 @@ fn original_fold_index_lazy_entry_preserves_source_and_full_grant_receipts(){
         assert_eq!(vacant_calls,law["expected"]["vacantLazyCalls"].as_u64().unwrap());assert_eq!((vacant.requested_bytes,vacant.released_bytes),(0,0));assert_eq!(owner.nodes.backing_ptr(0).unwrap(),arena);assert_eq!(owner.get(&occupied).unwrap().as_ptr(),pointer);check(&owner,owner.root);
         let actual:serde_json::Map<String,serde_json::Value>=owner.iter().map(|(key,value)|(key.to_string(),serde_json::Value::String(value.clone()))).collect();assert_eq!(actual,law["expected"]["map"].as_object().unwrap().clone());
         let (mut retirement,birth)=observe(||ControlledRetirement::new(owner).unwrap_or_else(|(error,_)|panic!("original index refused: {error}")));assert_eq!((birth.requested_bytes,birth.released_bytes),(0,0));let mut added=0;let mut released=0;let mut turns=0;
-        while !retirement.terminal_is_empty(){turns+=1;assert!(turns<65536);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.as_u64().unwrap() as usize,maximum_capacity_bytes:retirement.next_capacity_byte_demand(copy.as_u64().unwrap() as usize).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap()};
-            let denied=RetainedCloneGrant{maximum_items:0,..grant};let (step,heap)=observe(||retirement.step(denied).unwrap());assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+        while !retirement.terminal_is_empty(){turns+=1;assert!(turns<65536);let grant=close_grant(&retirement, copy.as_u64().unwrap() as usize);
+            let denied=RetainedCloneGrant{maximum_items:0,..grant};let (step,heap)=observe(||funded_close(&mut retirement, denied).unwrap());assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
             let capacity=grant.maximum_capacity_bytes.checked_sub(1).map(|capacity|RetainedCloneGrant{maximum_capacity_bytes:capacity,..grant});
             let depth=grant.maximum_depth.checked_sub(1).map(|depth|RetainedCloneGrant{maximum_depth:depth,..grant});
             let release=(retirement.next_copy_byte_demand().unwrap()==0).then(||grant.maximum_release_bytes.checked_sub(1).map(|release|RetainedCloneGrant{maximum_release_bytes:release,..grant})).flatten();
             let zero_copy=(retirement.next_copy_byte_demand().unwrap()!=0).then_some(RetainedCloneGrant{maximum_copy_bytes:0,..grant});
-            for denied in [capacity,depth,release,zero_copy].into_iter().flatten(){let (result,heap)=observe(||retirement.step(denied));if denied.maximum_depth<grant.maximum_depth{assert!(matches!(result,Err(error) if error.kind==semio_framework_value::ValueRefusalKind::DepthLimit));}else{assert_eq!(result.unwrap().progress(),RetainedCloneProgress::default());}assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}
-            let (step,heap)=observe(||retirement.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));added+=heap.requested_bytes;released+=heap.released_bytes;
+            for denied in [capacity,depth,release,zero_copy].into_iter().flatten(){let (result,heap)=observe(||funded_close(&mut retirement, denied));assert_eq!(result.unwrap().progress(),RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));}
+            let (step,heap)=observe(||funded_close(&mut retirement, grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));added+=heap.requested_bytes;released+=heap.released_bytes;
         }
         assert_eq!(released,source.requested_bytes+added);let (_,drop_heap)=observe(||drop(retirement));assert_eq!((drop_heap.requested_bytes,drop_heap.released_bytes),(0,0));
     }
@@ -131,7 +172,7 @@ fn original_fold_index_admitted_insert_keeps_each_physical_page(){
   }
   assert_eq!(serde_json::to_value(&owner).unwrap(),law["expected"]["map"]);assert!(reservation_turns>1);
   let (mut close,handoff)=observe(||ControlledRetirement::new((owner,displaced)).unwrap_or_else(|(error,_)|panic!("original inserted owner refused: {error}")));assert_eq!((handoff.requested_bytes,handoff.released_bytes),(0,0));let mut turns=0;
-  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.as_u64().unwrap()as usize,maximum_capacity_bytes:close.next_capacity_byte_demand(copy.as_u64().unwrap()as usize).unwrap(),maximum_release_bytes:close.next_release_byte_demand().unwrap(),maximum_depth:close.next_depth_demand().unwrap()};let (step,heap)=observe(||close.step(grant).unwrap());assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(heap.requested_bytes,heap.released_bytes));admitted+=heap.requested_bytes;releases+=heap.released_bytes;}
+  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=close_grant(&close, copy.as_u64().unwrap() as usize);let (step,heap)=observe(||funded_close(&mut close, grant).unwrap());assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(heap.requested_bytes,heap.released_bytes));admitted+=heap.requested_bytes;releases+=heap.released_bytes;}
   let (_,terminal)=observe(||drop(close));assert_eq!((terminal.requested_bytes,terminal.released_bytes),(0,law["expected"]["terminalDropBytes"].as_u64().unwrap()as usize));assert_eq!(original+admitted,releases);
  }
 }
@@ -156,7 +197,7 @@ fn original_fold_index_reuses_each_detached_slot_without_heap_growth(){
   }
   for lazy in [false,true]{let key=*owner.first_key_value().unwrap().0;let slot=owner.locate(&key).unwrap();let pointer=owner.get(&key).unwrap().as_ptr();let row=owner.remove_entry(&key).unwrap();let (_,heap)=observe(||{let resumed=if lazy{owner.entry(row.0).or_insert_with(||row.1)}else{owner.get_or_insert(row.0,row.1)};assert_eq!(resumed.as_ptr(),pointer);});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(owner.locate(&key),Some(slot));assert_eq!(owner.slot_count(),slots);check(&owner,owner.root);}
   assert_eq!(serde_json::to_value(&owner).unwrap(),reuse["expected"]["map"]);let (mut close,handoff)=observe(||ControlledRetirement::new(owner).unwrap_or_else(|_|panic!("original reused index authority")));assert_eq!((handoff.requested_bytes,handoff.released_bytes),(0,0));let(mut born,mut freed,mut turns)=(0,0,0);
-  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.as_u64().unwrap()as usize,maximum_capacity_bytes:close.next_capacity_byte_demand(copy.as_u64().unwrap()as usize).unwrap(),maximum_release_bytes:close.next_release_byte_demand().unwrap(),maximum_depth:close.next_depth_demand().unwrap()};let (step,heap)=observe(||close.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;}
+  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=close_grant(&close, copy.as_u64().unwrap() as usize);let (step,heap)=observe(||funded_close(&mut close, grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;freed+=heap.released_bytes;}
   assert_eq!(source.requested_bytes-source.released_bytes+born,freed);let (_,terminal)=observe(||drop(close));assert_eq!((terminal.requested_bytes,terminal.released_bytes),(0,0));
  }
 }
@@ -175,7 +216,7 @@ fn original_fold_membership_admitted_insert_keeps_each_original_key(){
    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:set.next_insert_depth_demand(&key).unwrap()};let(result,heap)=observe(||set.insert_reserved(key,RetainedCloneGrant{maximum_items:0,..grant}));let(_,returned)=result.unwrap_err();key=returned;assert_eq!(key.as_ptr(),pointer);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let(result,heap)=observe(||set.insert_reserved(key,grant));let(inserted,receipt)=result.unwrap_or_else(|_|panic!("original membership placement"));assert_eq!(inserted,expected);assert_eq!(receipt,RetainedCloneProgress{copied_items:1,..Default::default()});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));if inserted{assert_eq!(set.get(row[0].as_str().unwrap()).unwrap().as_ptr(),pointer);}assert_eq!(set.first().unwrap().as_ptr(),original_pointer);
   }
   assert_eq!(serde_json::to_value(&set).unwrap(),law["setExpectedKeys"]);let(mut close,handoff)=observe(||ControlledRetirement::new(set).unwrap_or_else(|_|panic!("original membership close")));assert_eq!((handoff.requested_bytes,handoff.released_bytes),(0,0));let mut turns=0;
-  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy.as_u64().unwrap()as usize,maximum_capacity_bytes:close.next_capacity_byte_demand(copy.as_u64().unwrap()as usize).unwrap(),maximum_release_bytes:close.next_release_byte_demand().unwrap(),maximum_depth:close.next_depth_demand().unwrap()};let(step,heap)=observe(||close.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));admitted+=heap.requested_bytes;freed+=heap.released_bytes;}
+  while !close.terminal_is_empty(){turns+=1;assert!(turns<law["maximumTurns"].as_u64().unwrap());let grant=close_grant(&close, copy.as_u64().unwrap() as usize);let(step,heap)=observe(||funded_close(&mut close, grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));admitted+=heap.requested_bytes;freed+=heap.released_bytes;}
   assert_eq!(original+admitted,freed);let(_,terminal)=observe(||drop(close));assert_eq!((terminal.requested_bytes,terminal.released_bytes),(0,0));
  }
 }

@@ -339,6 +339,26 @@ fn armed_generic_saw_cut_commits_one_enabled_cut_step(cursor: Option<Option<u64>
     assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("saw", "cut"));
     assert!(step.enabled);
     assert!(matches!(step.measure, ProcessMeasure::Cut { .. }));
+    assert!(receipt.history_patches.last().is_some_and(|patch| patch.can_undo && !patch.upserts.is_empty()), "the placement's history patch offers Undo to the shell: {:?}", receipt.history_patches);
+    let history = render_body(&mut app, "framework.body.history");
+    assert!(history_action_enabled(&history, "framework.history.undo"), "Undo stays offered after the placement");
+    assert!(!history_action_enabled(&history, "framework.history.redo"), "nothing to redo yet");
+    act(&mut app, "select", "undo", serde_json::json!({}));
+    assert_eq!(app.snapshot().expect("published snapshot").step_payloads.len(), before, "undo takes the placement back");
+    let history = render_body(&mut app, "framework.body.history");
+    assert!(history_action_enabled(&history, "framework.history.redo"), "Redo is offered after the undo");
+}
+
+/// ↩️ Whether the history body offers the history action `key` as an enabled row, as the Actions panel reads it.
+fn history_action_enabled(history: &str, key: &str) -> bool {
+    fn find<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+        if node["key"].as_str() == Some(key) {
+            return Some(node);
+        }
+        node["children"].as_array()?.iter().find_map(|child| find(child, key))
+    }
+    let tree: serde_json::Value = serde_json::from_str(history).expect("history body parses");
+    find(&tree, key).is_some_and(|row| row["disabled"] == false)
 }
 
 #[semio_framework_async_macros::async_test]

@@ -16,5 +16,5 @@ pub fn handle(_payload: &AddHandle, doc: &ArtifactView<'_, Block2dSnapshot>, _cf
     };
     let id = semio_s_artifact_block_2d_schema::next_id(doc.snapshot.handles.iter().map(|handle| handle.id.as_str()), "handle-");
     let handle = Block2dHandleTemplate { id, handle_kind: handle_kind_id, angle: 0.0, radius: 0.36 };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_handles::create_handle(handle)]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_handles::create_handle::create_handle(handle)]))
 }

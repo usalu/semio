@@ -421,22 +421,27 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           };
           let terminal: string | undefined;
           let idleRefusals = 0;
+          let offeredStatus = "";
           for (let pageIndex = 0; pageIndex < pages.length;) {
             if (importSignal?.aborted) await cancelImportAtBoundary();
             if (performance.now() - crossingStartedMs >= COMMAND_CONTINUATION_WALL_MS) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-stalled: page ${pageIndex}/${pages.length} stayed refused (action=${inspected.actionId ?? "none"})`);
-            stage = `offering ingress page ${pageIndex + 1}/${pages.length}`;
+            stage = `offering ingress page ${pageIndex + 1}/${pages.length}${offeredStatus}`;
             const offered = await submitTurn(actorId, acknowledgements, { commandPage: pages[pageIndex]!, activation });
             await acceptTurn(offered);
             if (importSignal?.aborted) await cancelImportAtBoundary();
             terminal = foldIngress();
             // 🚦️ A refused page is NOT consumed: the guest keeps its assembly at the pages it admitted, so offer the SAME page again (the native driver's `CommandBatchDriver::observe` does the same) instead of moving on and tripping `plugin.command-page-order`.
-            if ((offered.deferredEvents ?? 0) > 0 || terminal === "backpressure") {
-              idleRefusals = terminal === "backpressure" && (offered.deferredEvents ?? 0) === 0 && wireTurnStatusTag(offered.status) === "idle" ? idleRefusals + 1 : 0;
+            const deferred = offered.deferredEvents ?? 0;
+            if (deferred > 0 || terminal === "backpressure") {
+              const actorStatus = wireTurnStatusTag(offered.status);
+              offeredStatus = ` (receipt ${offered.commandIngress?.tag ?? "none"}, settled ${terminal ?? "none"}, deferred events ${deferred}, actor ${actorStatus})`;
+              idleRefusals = terminal === "backpressure" && deferred === 0 && actorStatus === "idle" ? idleRefusals + 1 : 0;
               if (idleRefusals >= PAGE_IDLE_REFUSAL_LIMIT) throw new Error(`plugin ${pluginId}: command ingress plugin.command-page-refused: the reactor answered backpressure while idle ${idleRefusals} times in a row for page ${pageIndex}/${pages.length} (action=${inspected.actionId ?? "none"}); it owns no command and has no work, so its retained stock cannot fund the page`);
               await yieldPluginUiContinuation();
               continue;
             }
             if (terminal !== "page-accepted") break;
+            offeredStatus = "";
             pageIndex += 1;
           }
           const COMMAND_CONTINUATION_PAUSE_MS = 25;

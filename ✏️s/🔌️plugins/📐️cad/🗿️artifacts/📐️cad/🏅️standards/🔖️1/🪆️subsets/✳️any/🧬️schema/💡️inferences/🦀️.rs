@@ -67,6 +67,13 @@ pub struct CadInference {
     pub bounds: Option<CadBounds>,
 }
 
+impl CadInference {
+    /// 💡️ Infers over resolved pane content: the real object count, vertex count and bounding box.
+    pub fn from_content(panes: &[crate::bounds::CadPaneContent<'_>]) -> Self {
+        Self { object_count: crate::bounds::content_object_count(panes), vertex_count: crate::bounds::content_vertex_count(panes), bounds: crate::bounds::content_bounds(panes) }
+    }
+}
+
 impl protocol::Inference<CadSnapshot> for CadInference {
     fn infer(snapshot: &CadSnapshot) -> Result<Self, semio_framework_value::ValueError> {
         Ok({

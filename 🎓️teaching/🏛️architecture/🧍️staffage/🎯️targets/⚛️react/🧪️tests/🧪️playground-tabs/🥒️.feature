@@ -64,3 +64,41 @@ Feature: Three playgrounds over one scene, each placed figure and the whole time
   Scenario: Both languages
     Given the German reader
     Then the tabs, the timeline and the controls are named in German
+
+  Scenario: Keep the stage and picker available for composing
+    Given a catalog with 65 ready assets and an empty playground
+    Then all 65 can be reached in the picker and placed
+    And keyboard shortcuts expand on request without leaving the stage
+
+  Scenario: Inspect numerous placement tracks
+    Given more timeline tracks than fit in the panel
+    When a reader scrolls to the final track
+    Then the time ruler remains visible and the transport stays in place
+
+  Scenario: The stage and picker fit the workspace
+    Given an opened playground on a desktop
+    Then the stage grows with the available height beside the independently scrolling picker
+    And scene settings start folded with all three views reachable
+    When the same playground opens on a phone
+    Then the stage is visible before scrolling
+    And the searchable asset picker follows the stage before the timeline
+
+  Scenario: Inspect a large drawing at print size
+    Given a drawing wider than the playground stage at print size
+    When the reader switches to print size
+    Then the stage can receive keyboard focus and has a visible horizontal scrollbar
+    And scrolling the drawing emphasizes its panel
+    When the reader chooses fit again on a phone
+    Then the whole drawing fits inside the stage
+    And rotating a placed figure inside the fitted plan leaves the drawing fitted
+
+  Scenario: Choose a representation without covering the toolbar
+    Given an English or German playground
+    When the representation choices open
+    Then the field and choices fit their text within the viewport
+    And a reader can choose the final representation with the keyboard
+
+  Scenario: Resume loading assets
+    Given a reader stopped the playground catalog load
+    When they choose to try again
+    Then the remaining ready assets can be placed

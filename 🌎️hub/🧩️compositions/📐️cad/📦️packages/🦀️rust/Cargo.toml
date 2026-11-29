@@ -53,3 +53,4 @@ semio-plugin = { path = "../../../../../🧰️framework/🛍️products/💻️
 serde.workspace = true
 serde_json.workspace = true
 semio-framework-async-macros = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-plugin-identity = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/📦️packages/🦀️rust" }

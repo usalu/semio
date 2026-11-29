@@ -29,7 +29,8 @@ fn the_window_declares_every_canvas_verb_the_host_dispatches() {
     for action in CANVAS_ACTIONS {
         assert!(window.actions.iter().any(|declared| declared.id == action), "{action} is not declared");
     }
-    assert!(window.actions.iter().any(|declared| declared.id == "setActiveExample"), "the navbar example switcher has no declaring window");
+    assert!(!window.actions.iter().any(|declared| declared.id == "setActiveExample"), "the navbar example switcher is the app command, never a window action");
+    assert!(commands().iter().any(|declared| declared.id == "setActiveExample"), "the navbar example switcher has no declaring command");
 }
 
 /// 🪪️ The React host renames a scene node to `window:<window-kind-id>`, so both spellings of this

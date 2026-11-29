@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "maximumControlBytes": 8388608,
+  "elastic": {
+    "graph": {
+      "needBytes": 3221225472,
+      "floorBytes": 3221225472,
+      "headroomPercent": 300,
+      "hostFreeReservePercent": 92,
+      "growHostFreeFloorBytes": 25769803776,
+      "growHostFreeFloorPercent": 5,
+      "alignBytes": 1073741824,
+      "automatic": true,
+      "pressureFreeBytes": 1073741824,
+      "reclaimFloorBytes": 2147483648,
+      "reclaimRatioPercent": 300,
+      "reclaimTightHostFreeBytes": 51539607552
+    },
+    "products": {
+      "needBytes": 22548578304,
+      "floorBytes": 4294967296,
+      "headroomPercent": 50,
+      "hostFreeReservePercent": 88,
+      "growHostFreeFloorBytes": 25769803776,
+      "growHostFreeFloorPercent": 5,
+      "alignBytes": 1073741824,
+      "automatic": true,
+      "pressureFreeBytes": 2147483648,
+      "reclaimFloorBytes": 6442450944,
+      "reclaimRatioPercent": 300,
+      "reclaimTightHostFreeBytes": 51539607552
+    },
+    "rust": {
+      "needBytes": 25769803776,
+      "floorBytes": 17179869184,
+      "headroomPercent": 25,
+      "hostFreeReservePercent": 66,
+      "growHostFreeFloorBytes": 25769803776,
+      "growHostFreeFloorPercent": 5,
+      "alignBytes": 1073741824,
+      "automatic": true,
+      "pressureFreeBytes": 6442450944,
+      "reclaimFloorBytes": 8589934592,
+      "reclaimRatioPercent": 300,
+      "reclaimTightHostFreeBytes": 51539607552
+    }
+  },
+  "reclaim": {
+    "reclaimFloorBytes": 8589934592,
+    "reclaimRatioPercent": 300,
+    "reclaimTightHostFreeBytes": 51539607552
+  },
+  "partitions": {
+    "rust": {
+      "directory": ".cache/b/r",
+      "logicalSlackBytes": 1048576,
+      "imageShards": {
+        "enabled": true,
+        "headroomPercent": 100,
+        "hostFreeReservePercent": 66,
+        "roots": [
+          {
+            "prefix": "u/l",
+            "pattern": "^[a-z0-9]{1,12}$",
+            "needBytes": 8589934592
+          },
+          {
+            "prefix": "u",
+            "pattern": "^(sealed|w)$",
+            "needBytes": 4294967296
+          },
+          {
+            "prefix": "",
+            "pattern": "^(cargo|components)$",
+            "needBytes": 8589934592
+          }
+        ]
+      }
+    },
+    "tools": {
+      "directory": ".cache/b/t",
+      "logicalSlackBytes": 1048576,
+      "needBytes": {
+        "darwin": 6442450944,
+        "linux": 6442450944,
+        "win32": 6442450944
+      }
+    },
+    "graph": {
+      "directory": ".cache/b/g",
+      "logicalSlackBytes": 1048576
+    },
+    "dependencies": {
+      "directory": ".cache/b/d",
+      "logicalSlackBytes": 1048576,
+      "needBytes": {
+        "darwin": 29177675776,
+        "linux": 31656509440,
+        "win32": 31656509440
+      },
+      "imageShards": {
+        "enabled": false,
+        "headroomPercent": 50,
+        "hostFreeReservePercent": 80,
+        "roots": [
+          {
+            "prefix": "j",
+            "pattern": "^[0-9a-f]{20}$",
+            "needBytes": 3221225472
+          }
+        ]
+      }
+    },
+    "products": {
+      "directory": ".cache/b/p",
+      "logicalSlackBytes": 1048576
+    },
+    "diagnostics": {
+      "directory": ".cache/b/o",
+      "logicalSlackBytes": 1048576,
+      "needBytes": {
+        "darwin": 2147483648,
+        "linux": 2147483648,
+        "win32": 2147483648
+      }
+    },
+    "nx": {
+      "directory": ".cache/b/n",
+      "logicalSlackBytes": 1048576,
+      "maximumArtifactBytes": 536870912,
+      "needBytes": {
+        "darwin": 1610612736,
+        "linux": 1610612736,
+        "win32": 1610612736
+      }
+    },
+    "leases": {
+      "directory": ".cache/b/l",
+      "logicalSlackBytes": 4194304,
+      "needBytes": {
+        "darwin": 67108864,
+        "linux": 67108864,
+        "win32": 67108864
+      }
+    }
+  }
+}

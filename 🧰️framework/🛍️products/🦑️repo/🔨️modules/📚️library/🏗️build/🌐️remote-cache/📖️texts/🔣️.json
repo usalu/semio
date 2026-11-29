@@ -220,6 +220,54 @@
     "evidence.unknown": {
       "en": "No evidence {id}; repo remote-cache evidence list shows the ids.",
       "de": "Kein Beleg {id}; repo remote-cache evidence list zeigt die Ids."
+    },
+    "status.text.none": {
+      "en": "The server reports no retention numbers yet.",
+      "de": "Der Server meldet noch keine Aufbewahrungszahlen."
+    },
+    "status.text.nothing": {
+      "en": "none",
+      "de": "keine"
+    },
+    "status.text.puts": {
+      "en": "Puts of the last {hours} h: {puts} ({bytes}), still stored: {present} ({share} %).",
+      "de": "Puts der letzten {hours} h: {puts} ({bytes}), noch gespeichert: {present} ({share} %)."
+    },
+    "status.text.drops": {
+      "en": "Drops by reason: {reasons}; median age at drop: {age}.",
+      "de": "Abwürfe nach Grund: {reasons}; mittleres Alter beim Abwurf: {age}."
+    },
+    "status.text.funded": {
+      "en": "The budget funds {funded} h of puts (target {target} h at {rate} per hour = {need}; bound {bound}).",
+      "de": "Das Budget finanziert {funded} h an Puts (Ziel {target} h bei {rate} pro Stunde = {need}; Grenze {bound})."
+    },
+    "status.text.shared": {
+      "en": "Blobs that the unit cache holds as well, counted once: {bytes}.",
+      "de": "Blobs, die der Unit-Cache ebenfalls hält, einmal gezählt: {bytes}."
+    },
+    "status.text.warn": {
+      "en": "Warning: only {share} % of the puts of the last day are still stored (threshold {threshold} %): the cache forgets what it is given.",
+      "de": "Warnung: nur {share} % der Puts des letzten Tages sind noch gespeichert (Schwelle {threshold} %): der Cache vergisst, was man ihm gibt."
+    },
+    "status.text.unfunded": {
+      "en": "Warning: the budget funds only {funded} h of puts, below the minimum age of {minimum} h: the oldest entries below the minimum age are evicted and writes are still accepted.",
+      "de": "Warnung: das Budget finanziert nur {funded} h an Puts, weniger als das Mindestalter von {minimum} h: die ältesten Einträge unter dem Mindestalter werden verdrängt und Schreibvorgänge weiter angenommen."
+    },
+    "verify.title": {
+      "en": "Action results checked against the blob store: {checked} ({directory}).",
+      "de": "Aktionsergebnisse gegen den Blob-Speicher geprüft: {checked} ({directory})."
+    },
+    "verify.summary": {
+      "en": "intact {intact}, partial {partial}, dangling {dangling}, repaired {repaired}.",
+      "de": "intakt {intact}, teilweise {partial}, hängend {dangling}, repariert {repaired}."
+    },
+    "verify.example": {
+      "en": "damaged: {key}",
+      "de": "beschädigt: {key}"
+    },
+    "verify.cancelled": {
+      "en": "The check was cancelled.",
+      "de": "Die Prüfung wurde abgebrochen."
     }
   }
 }

@@ -9,6 +9,151 @@
   ],
   "cancelResponseAction": "flowTessellateCancelResolve",
   "geometryExtensionId": "brep",
+  "extensionRelease": [
+    {
+      "id": "both-extensions",
+      "mathParked": true,
+      "brep": "test-brep-actor",
+      "math": "test-math-actor",
+      "invocations": [
+        [
+          "test-brep-actor",
+          "evaluateCancel"
+        ],
+        [
+          "test-brep-actor",
+          "tessellateCancel"
+        ],
+        [
+          "test-math-actor",
+          "evaluateCancel"
+        ]
+      ],
+      "pendingActor": "test-math-actor",
+      "retry": [
+        "test-math-actor",
+        "evaluateCancel"
+      ],
+      "brepEvaluationParked": true,
+      "brepTessellationParked": true
+    },
+    {
+      "id": "brep-only-document",
+      "mathParked": false,
+      "brep": "test-brep-actor",
+      "math": "test-math-actor",
+      "invocations": [
+        [
+          "test-brep-actor",
+          "evaluateCancel"
+        ],
+        [
+          "test-brep-actor",
+          "tessellateCancel"
+        ]
+      ],
+      "pendingActor": "test-brep-actor",
+      "retry": [
+        "test-brep-actor",
+        "evaluateCancel"
+      ],
+      "brepEvaluationParked": true,
+      "brepTessellationParked": true
+    },
+    {
+      "id": "math-not-contributed",
+      "mathParked": true,
+      "brep": "test-brep-actor",
+      "math": null,
+      "invocations": [
+        [
+          "test-brep-actor",
+          "evaluateCancel"
+        ],
+        [
+          "test-brep-actor",
+          "tessellateCancel"
+        ]
+      ],
+      "pendingActor": "test-math-actor",
+      "retry": null,
+      "brepEvaluationParked": true,
+      "brepTessellationParked": true
+    },
+    {
+      "id": "brep-not-contributed",
+      "mathParked": true,
+      "brep": null,
+      "math": "test-math-actor",
+      "invocations": [
+        [
+          "test-math-actor",
+          "evaluateCancel"
+        ]
+      ],
+      "pendingActor": "test-brep-actor",
+      "retry": null,
+      "brepEvaluationParked": true,
+      "brepTessellationParked": true
+    },
+    {
+      "id": "no-contributions",
+      "mathParked": true,
+      "brep": null,
+      "math": null,
+      "invocations": [],
+      "pendingActor": null,
+      "retry": null,
+      "brepEvaluationParked": true,
+      "brepTessellationParked": true
+    },
+    {
+      "id": "armed-before-extension-dispatch",
+      "brepEvaluationParked": false,
+      "brepTessellationParked": false,
+      "mathParked": false,
+      "brep": "test-brep-actor",
+      "math": "test-math-actor",
+      "invocations": [],
+      "pendingActor": null,
+      "retry": null
+    },
+    {
+      "id": "only-brep-evaluation-emitted",
+      "brepEvaluationParked": true,
+      "brepTessellationParked": false,
+      "mathParked": false,
+      "brep": "test-brep-actor",
+      "math": "test-math-actor",
+      "invocations": [
+        [
+          "test-brep-actor",
+          "evaluateCancel"
+        ]
+      ],
+      "pendingActor": "test-brep-actor",
+      "retry": [
+        "test-brep-actor",
+        "evaluateCancel"
+      ]
+    },
+    {
+      "id": "only-brep-tessellation-emitted",
+      "brepEvaluationParked": false,
+      "brepTessellationParked": true,
+      "mathParked": false,
+      "brep": "test-brep-actor",
+      "math": "test-math-actor",
+      "invocations": [
+        [
+          "test-brep-actor",
+          "tessellateCancel"
+        ]
+      ],
+      "pendingActor": null,
+      "retry": null
+    }
+  ],
   "phaseLabels": {
     "idle": {
       "en": "Idle",
@@ -35,8 +180,8 @@
     "cancellableMeansWorkInFlight": "`cancellable` is true whenever ANY work a cancel would stop is outstanding — a tessellation in flight, an extension answer outstanding on any window, or a scheduled tick. The tessellation ledger alone is not enough: an `evaluate` round trip admits no tessellation, so a ledger-only predicate reads `idle`/not-cancellable through the slowest half of a boolean preview.",
     "cancelFreezesProgress": "A cancel stamps `phase: \"cancelled\"` and leaves unitsDone/unitsTotal/facesDone/facesTotal exactly where they were. Progress is evidence of work already paid for; a cancel retires the work, never the record of it.",
     "cancelIsNotCancellable": "Once cancelled, nothing is left to stop, so `cancellable` is false until work resumes.",
-    "cancelReachesTheExtensionActor": "The kernel jobs live in the geometry extension's own wasm instance behind its own process-global registries, so the guest's linked copies are always empty from the app's side. The gesture therefore emits exactly TWO invocations addressed at the geometry extension — `evaluateCancel` for the parked budgeted operator evaluations and `tessellateCancel` for the mesh jobs — both answering on `flowTessellateCancelResolve`. Two doors, because there are two registries and each names its own; a boolean stopped mid-validation is in the first and in neither of the others.",
-    "unaddressableKernelEmitsNothing": "An unaddressable geometry extension has no actor to tell; the local half of the cancel still happens and no invocation is emitted.",
+    "cancelReachesTheExtensionActor": "The kernel jobs live in the geometry extension's own wasm instance behind its own process-global registries, so the guest's linked copies are always empty from the app's side. Each capability is addressed independently: `evaluateCancel` for BRep operator work the run emitted and `tessellateCancel` for emitted mesh work. Both answer on `flowTessellateCancelResolve`. A Math evaluation emitted by the interrupted run also receives evaluateCancel at the Math actor, and any pending acknowledgement polls the same actor.",
+    "unaddressableKernelEmitsNothing": "Each missing contribution is skipped independently of other actors; the local half of the cancel still happens.",
     "cancelQuiescesTheLatch": "Every window's arming latch falls back to armed=false, inFlight=0, owed=false, unfinished=false. Removing the latch outright would make the host refresh poll read `this window never ticked` and re-arm the very chain the user stopped.",
     "noStaleChunksSurviveACancel": "The half-received mesh body AND the chunk cursor that addresses it are dropped together. Keeping the cursor makes the next evaluation of the same handle ask for chunk n and concatenate it onto nothing — a silently truncated pack body.",
     "aLaterGestureResumes": "Only a gesture resumes a cancelled chain. The first tick that actually begins clears the cancelled banner.",

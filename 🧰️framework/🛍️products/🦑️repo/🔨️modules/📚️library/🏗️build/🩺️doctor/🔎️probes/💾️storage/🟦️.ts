@@ -8,6 +8,8 @@ import type {DoctorProbeV1,DoctorRepairRunV1} from "../📋️contract/🟦️.t
 import {tryImageLeaseV1} from "./🔒️image-lease/🟦️.ts";
 import {elasticGrowthV1,hostShareCapacityV1,type ElasticRuleV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts";
 import {NATIVE_IMAGE_GROW_V1,createNativeImageDarwinGrowPortV1,growNativeImageV1,nativeImageGrowAdmissionV1,nativeImageGrowTextV1,nativeImageGrownReceiptV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🟦️.ts";
+import {nativeDirectoryLayoutV1,nativeDirectoryUsageV1,observeNativeDirectoryStateV1,readNativeDirectoryAnchorFileV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+import {createNativeDirectoryGrowFilesV1,growNativeDirectoryV1,nativeDirectoryGrowPendingV1,recoverNativeDirectoryGrowV1,type NativeDirectoryGrowFilesV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/🟦️.ts";
 import {createNativeImageDetachPortV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
 import {NATIVE_IMAGE_GROWTH_V1,growNativeImageShardPlannedV1,nativeImageGrowthTextV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts";
 import {createNativeImageShardDarwinLifecycleV1,measureNativeImageShardFreeV1,nativeImageShardFoldV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
@@ -146,11 +148,11 @@ export function elasticGrowTargetV1(id:string,filesystemBytes:number,freeBytes:n
 }
 
 /** 📈️ What one grow pass did with one image: `grown` (with the bytes added), or `skipped` for `held` (an opener keeps the image), `current` (it already holds the target) or `unfit` (the host cannot hold the larger envelope: the numbers in MiB, `needed` being the free bytes the host lacks), each with the bilingual line. */
-export type ImageGrowRowV1=Readonly<{id:string;state:"grown";addedBytes:number}|{id:string;state:"skipped";kind:"held"|"current"|"unfit";values:Readonly<Record<string,number|string>>;note:string}|{id:string;state:"failed";note:string}>;
+export type ImageGrowRowV1=Readonly<{id:string;state:"grown";addedBytes:number}|{id:string;state:"skipped";kind:"held"|"current"|"unfit"|"small"|"recovered";values:Readonly<Record<string,number|string>>;note:string}|{id:string;state:"failed";note:string}>;
 
-/** 📈️ Grows the images that are smaller than the declared need of this platform, each under its exclusive lease (tried once, a running opener keeps the image and nothing changes): the image is detached while idle, its backing is stretched without writing a byte, it is attached again and its receipt is rewritten with the new sizes; progress and cancellation follow the signal of the ports. A host that cannot hold the larger envelope is named unfit and the image stays as it is. A dry run only names them. Only macOS has images (an empty answer elsewhere). */
-export async function growImagesV1(ports:DoctorPortsV1,dryRun:boolean):Promise<readonly ImageGrowRowV1[]>{
- if(ports.platform!=="darwin")return [];
+/** 📈️ Grows the images that are smaller than the declared need of this platform, each under its exclusive lease (tried once, a running opener keeps the image and nothing changes): the image is detached while idle, its backing is stretched without writing a byte, it is attached again and its receipt is rewritten with the new sizes; progress and cancellation follow the signal of the ports. A host that cannot hold the larger envelope is named unfit and the image stays as it is. A dry run only names them. On a host without mounted images (Linux, Windows) the same pass raises the declared capacity of a directory partition (`growDirectoryImagesV1`). */
+export async function growImagesV1(ports:DoctorPortsV1,dryRun:boolean,world:DirectoryGrowWorldV1={}):Promise<readonly ImageGrowRowV1[]>{
+ if(ports.platform!=="darwin")return growDirectoryImagesV1(ports,dryRun,world);
  const plan=imageGrowPlanV1(await readStorage(ports),NATIVE_IMAGE_GROW_V1.trailerBytes,NATIVE_IMAGE_GROW_V1.unitBytes,elasticPressureV1()),relative=budget.partitions as Record<string,{directory:string;capacityBytes:number;hostSharePercent?:number}>,rows:ImageGrowRowV1[]=[];
  for(const id of plan){
   if(dryRun){rows.push({id,state:"grown",addedBytes:0});continue;}
@@ -189,10 +191,69 @@ export async function growShardImagesV1(ports:DoctorPortsV1,directory:string,rul
  return Object.freeze(rows);
 }
 
-/** 📈️ The repair of the images below their need: the pass above as one repair run. */
-async function repairGrow(ports:DoctorPortsV1,dryRun:boolean):Promise<DoctorRepairRunV1>{
- if(ports.platform!=="darwin")return {removed:0,bytes:0,status:"unavailable",reason:`Not applicable on ${ports.platform}: its partitions are plain directories with no image to grow / Nicht anwendbar auf ${ports.platform}: Die Partitionen sind gewöhnliche Verzeichnisse ohne wachsendes Image`};
- const rows=await growImagesV1(ports,dryRun);
+/** 🧭️ What one pass does about the capacity of a directory partition: nothing (no need declared or the capacity holds it), `grow` to the capacity a new image of this host would be born with (its declared capacity cut to the host share of the free bytes, never below the need: `hostShareCapacityV1`), or `small` when no capacity above the current one is allowed (`declared`: the declared capacity is not larger) or the host cannot hold what the partition may still add (`host-short`: its free bytes are below the target minus the bytes already inside; an unknown host free space is not short). Pure and language-agnostic.
+ * @see ../../🧪️tests/💾️small-image/🟦️.ts */
+export type DirectoryGrowFactsV1=Readonly<{capacityBytes:number;needBytes:number;declaredBytes:number;hostSharePercent:number;hostFreeBytes:number|undefined;usedBytes:number}>;
+export type DirectoryGrowDecisionV1=Readonly<{kind:"none"}|{kind:"grow";targetBytes:number}|{kind:"small";reason:"declared"|"host-short"}>;
+export function directoryGrowDecisionV1(facts:DirectoryGrowFactsV1):DirectoryGrowDecisionV1{
+ if(facts.needBytes<=0||facts.capacityBytes>=facts.needBytes)return{kind:"none"};
+ const target=hostShareCapacityV1(facts.declaredBytes,facts.hostSharePercent,facts.hostFreeBytes??0,facts.needBytes);
+ if(target<=facts.capacityBytes)return{kind:"small",reason:"declared"};
+ if(facts.hostFreeBytes!==undefined&&facts.hostFreeBytes<target-facts.usedBytes)return{kind:"small",reason:"host-short"};
+ return{kind:"grow",targetBytes:target};
+}
+
+/** 🔌️ What the directory pass reads from the world, replaceable by a test: the free bytes of the host volume of a partition, the bytes inside it, how its exclusive lease is taken and the effects of the growth. */
+export type DirectoryGrowWorldV1=Readonly<{hostFreeBytes?:(directory:string)=>number|undefined;usedBytes?:(directory:string,signal:AbortSignal)=>Promise<number>;lease?:typeof tryImageLeaseV1;files?:NativeDirectoryGrowFilesV1}>;
+
+/** 📏️ The bytes inside a directory partition: the attached root, or the volume while it is detached, measured fresh and cancellable. */
+async function usedDirectoryBytesV1(directory:string,signal:AbortSignal):Promise<number>{
+ const layout=nativeDirectoryLayoutV1(directory);
+ return nativeDirectoryUsageV1(observeNativeDirectoryStateV1(directory)==="attached"?layout.root:layout.volume,readNativeDirectoryAnchorFileV1(directory).maximumPhysicalBytes).fresh(signal);
+}
+
+/** 🌿️ Raises the directory images (Linux, Windows) that hold less than the declared need of the platform, each under its exclusive lease (tried once: a holder that lives keeps the partition and nothing changes), finishes or undoes a growth that a crash interrupted, and keeps every byte of content. A host that cannot hold the larger capacity leaves the image as it is and names it `small`, which parks the stage with the typed refusal. A dry run only names them. Progress and cancellation follow the signal of the ports; a cancelled pass never leaves a half-committed anchor. */
+async function growDirectoryImagesV1(ports:DoctorPortsV1,dryRun:boolean,world:DirectoryGrowWorldV1):Promise<readonly ImageGrowRowV1[]>{
+ const declared=budget.partitions as Record<string,{directory:string;capacityBytes:number;hostSharePercent?:number}>,rows:ImageGrowRowV1[]=[];
+ for(const [id,row] of Object.entries(declared)){
+  ports.signal.throwIfAborted();
+  try{const found=await growDirectoryImageV1(ports,id,row,dryRun,world);if(found!==undefined)rows.push(found);}
+  catch(error){if(ports.signal.aborted)throw error;rows.push({id,state:"failed",note:`${id}: ${(error instanceof Error?error.message:String(error)).split("\n")[0]!.slice(0,300)}`});}
+ }
+ return Object.freeze(rows);
+}
+
+/** 🌿️ One partition of the directory pass: the row it earns, `undefined` when there is nothing to do. */
+async function growDirectoryImageV1(ports:DoctorPortsV1,id:string,row:Readonly<{directory:string;capacityBytes:number;hostSharePercent?:number}>,dryRun:boolean,world:DirectoryGrowWorldV1):Promise<ImageGrowRowV1|undefined>{
+ const MiB=NATIVE_IMAGE_GROW_V1.unitBytes,both=(key:"held"|"small"|"recoveredForward"|"recoveredBack",values:Readonly<Record<string,number|string>>)=>nativeImageGrowTextV1("en",key,values)+" / "+nativeImageGrowTextV1("de",key,values);
+ const relative=directoryOf(resolve(ports.root),row.directory);if(!existsSync(relative))return undefined;
+ const lease=requireMaterializedPathV1(relative),directory=realpathSync(lease),files=world.files??createNativeDirectoryGrowFilesV1();
+ const anchor=(()=>{try{return readNativeDirectoryAnchorFileV1(directory);}catch{return undefined;}})();if(anchor===undefined)return undefined;
+ const need=declaredNeedV1(id,ports.platform)??0,pending=nativeDirectoryGrowPendingV1(directory,files),short=need>0&&anchor.maximumPhysicalBytes<need;
+ if(!pending&&!short)return undefined;
+ const host=world.hostFreeBytes!==undefined?world.hostFreeBytes(directory):nativeFreeSpaceSyncV1(directory)?.availableBytes,used=short?await(world.usedBytes??usedDirectoryBytesV1)(directory,ports.signal):0;
+ const decide=(capacityBytes:number)=>directoryGrowDecisionV1({capacityBytes,needBytes:need,declaredBytes:row.capacityBytes,hostSharePercent:row.hostSharePercent??0,hostFreeBytes:host,usedBytes:used});
+ const smallRow=(capacityBytes:number):ImageGrowRowV1=>{const values={image:id,from:Math.floor(capacityBytes/MiB),needed:Math.ceil(need/MiB),free:host===undefined?"?":Math.floor(host/MiB)};return{id,state:"skipped",kind:"small",values,note:both("small",values)};};
+ if(decide(anchor.maximumPhysicalBytes).kind==="small")return smallRow(anchor.maximumPhysicalBytes);
+ if(dryRun)return{id,state:"grown",addedBytes:0};
+ const held=await(world.lease??tryImageLeaseV1)(ports,id,lease);
+ if(held==="busy"){const values={image:id};return{id,state:"skipped",kind:"held",values,note:both("held",values)};}
+ try{
+  const recovered=recoverNativeDirectoryGrowV1(directory,files),current=readNativeDirectoryAnchorFileV1(directory).maximumPhysicalBytes,decision=decide(current);
+  if(decision.kind==="grow"){
+   const grown=growNativeDirectoryV1(directory,decision.targetBytes,{signal:ports.signal,files,progress:(done,total)=>ports.progress(`storage-grow:${id}:${done}/${total}`)});
+   return{id,state:"grown",addedBytes:grown.toBytes-grown.fromBytes};
+  }
+  if(decision.kind==="small")return smallRow(current);
+  if(recovered==="clean")return undefined;
+  const values={image:id,from:Math.floor(current/MiB),to:Math.floor(current/MiB)};
+  return{id,state:"skipped",kind:"recovered",values,note:both(recovered==="completed"?"recoveredForward":"recoveredBack",values)};
+ }finally{held?.release();}
+}
+
+/** 📈️ The repair of the images below their need: the pass above as one repair run, on every platform. */
+export async function repairGrow(ports:DoctorPortsV1,dryRun:boolean,world:DirectoryGrowWorldV1={}):Promise<DoctorRepairRunV1>{
+ const rows=await growImagesV1(ports,dryRun,world);
  if(rows.length===0)return {removed:0,bytes:0,status:"nothing"};
  const grown=rows.filter(row=>row.state==="grown"),notes=rows.flatMap(row=>row.state==="grown"?[]:[row.note]),failed=rows.find(row=>row.state==="failed");
  if(dryRun)return {removed:rows.length,bytes:0};

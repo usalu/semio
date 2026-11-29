@@ -1,0 +1,549 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "rows-select-through-the-interaction-domain",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "granularity": "block"
+        },
+        "children": []
+       },
+       {
+        "key": "b",
+        "component": {
+         "type": "treeItem",
+         "label": "b",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "interactionSelect",
+          "args": {
+           "id": "b"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": []
+  },
+  {
+   "id": "view-activation-with-entity-args",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "focusEntity",
+          "args": {
+           "id": "a"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": []
+  },
+  {
+   "id": "empty-tree",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": []
+   },
+   "findings": []
+  },
+  {
+   "id": "root-is-a-text-node",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "body",
+    "component": {
+     "type": "text",
+     "value": "no entities"
+    },
+    "children": []
+   },
+   "findings": [
+    "body: root-not-tree: the body root is \"text\""
+   ]
+  },
+  {
+   "id": "button-under-a-row",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a"
+        },
+        "children": [
+         {
+          "key": "go",
+          "component": {
+           "type": "button",
+           "label": "Go"
+          },
+          "children": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/a/go: foreign-component: \"button\" is not a tree row"
+   ]
+  },
+  {
+   "id": "toggle-text-control-and-chip-rows",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "x",
+        "component": {
+         "type": "toggle"
+        },
+        "children": []
+       },
+       {
+        "key": "y",
+        "component": {
+         "type": "text",
+         "value": "v"
+        },
+        "children": []
+       },
+       {
+        "key": "z",
+        "component": {
+         "type": "select"
+        },
+        "children": []
+       },
+       {
+        "key": "w",
+        "component": {
+         "type": "chip"
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/x: foreign-component: \"toggle\" is not a tree row",
+    "t/s/y: foreign-component: \"text\" is not a tree row",
+    "t/s/z: foreign-component: \"select\" is not a tree row",
+    "t/s/w: foreign-component: \"chip\" is not a tree row"
+   ]
+  },
+  {
+   "id": "mutating-row-behind-an-entity-target",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "add-row",
+        "component": {
+         "type": "treeItem",
+         "label": "add-row",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "addBlock",
+          "args": {
+           "kind": "note"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/add-row: activation-kind: \"addBlock\" is a mutation verb"
+   ]
+  },
+  {
+   "id": "shell-history-and-clipboard-rows",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "exportAll",
+          "args": {
+           "id": "a"
+          }
+         }
+        },
+        "children": []
+       },
+       {
+        "key": "b",
+        "component": {
+         "type": "treeItem",
+         "label": "b",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "undo",
+          "args": {
+           "id": "b"
+          }
+         }
+        },
+        "children": []
+       },
+       {
+        "key": "c",
+        "component": {
+         "type": "treeItem",
+         "label": "c",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "copy",
+          "args": {
+           "id": "c"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/a: activation-kind: \"exportAll\" is a shell verb",
+    "t/s/b: activation-kind: \"undo\" is a history verb",
+    "t/s/c: activation-kind: \"copy\" is a clipboard verb"
+   ]
+  },
+  {
+   "id": "activation-of-an-undeclared-command",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "runCommand",
+          "args": {
+           "id": "a"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/a: activation-unresolved: \"runCommand\" is not declared by the app definition"
+   ]
+  },
+  {
+   "id": "activation-without-entity-args",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "focusEntity"
+         }
+        },
+        "children": []
+       },
+       {
+        "key": "b",
+        "component": {
+         "type": "treeItem",
+         "label": "b",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "focusEntity",
+          "args": {}
+         }
+        },
+        "children": []
+       },
+       {
+        "key": "c",
+        "component": {
+         "type": "treeItem",
+         "label": "c",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "interactionSelect"
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/a: activation-without-entity-args: \"focusEntity\" fires without entity arguments",
+    "t/s/b: activation-without-entity-args: \"focusEntity\" fires without entity arguments",
+    "t/s/c: activation-without-entity-args: \"interactionSelect\" fires without entity arguments"
+   ]
+  },
+  {
+   "id": "mutating-row-without-args-reports-both",
+   "verbs": {
+    "interactionSelect": "interaction",
+    "focusEntity": "view",
+    "addBlock": "mutation",
+    "exportAll": "shell",
+    "undo": "history",
+    "copy": "clipboard"
+   },
+   "tree": {
+    "key": "t",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "s",
+      "component": {
+       "type": "treeSection",
+       "label": "s"
+      },
+      "children": [
+       {
+        "key": "a",
+        "component": {
+         "type": "treeItem",
+         "label": "a",
+         "target": {
+          "scope": "ctl",
+          "version": 1,
+          "activation": "addBlock"
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "t/s/a: activation-kind: \"addBlock\" is a mutation verb",
+    "t/s/a: activation-without-entity-args: \"addBlock\" fires without entity arguments"
+   ]
+  }
+ ]
+}

@@ -20,3 +20,21 @@ pub mod change_building_joint_gap_m;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_en1998_mut_buildings_envelope_more::{change_building_col_moment_sum_nm, change_building_beam_moment_sum_nm, change_building_storey_stiffness_ratio, change_building_storey_stiffness_basis};
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1998_diff::En1998Diff;
+use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+
+/// 🧩️ Dispatch for the buildings envelope mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
+pub enum BuildingsEnvelopeMutation {
+    ChangeSiteVS30MS(change_site_v_s30_m_s::ChangeSiteVS30MS),
+    ChangeBuildingSetbackRatio(change_building_setback_ratio::ChangeBuildingSetbackRatio),
+    ChangeBuildingPlanEnvGapRatio(change_building_plan_env_gap_ratio::ChangeBuildingPlanEnvGapRatio),
+    ChangeBuildingJointGapM(change_building_joint_gap_m::ChangeBuildingJointGapM),
+}

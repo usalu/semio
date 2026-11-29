@@ -44,7 +44,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
       items.push({
         id: `command.${commandAddressKey(address).replaceAll(":", ".")}`,
         label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? `${resolved}…` : resolved; })(),
-        description: commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",") || undefined,
+        description: [actionDescriptionText(definition, uiTerminology, uiLocale), commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",")].filter((part) => part !== undefined && part !== "").join(" · ") || undefined,
         category: commandCategoryLabel(definition.category),
         onSelect: () => {
           if (argCarrying) {

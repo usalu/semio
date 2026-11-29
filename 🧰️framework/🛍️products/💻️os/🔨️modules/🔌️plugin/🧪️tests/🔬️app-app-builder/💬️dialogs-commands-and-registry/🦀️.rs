@@ -175,3 +175,42 @@
         let result = std::panic::catch_unwind(move || __chain.build_definition());
         assert!(result.is_err());
     }
+
+    #[semio_framework_async_macros::async_test]
+    async fn keybinding_dialog_and_command_ids_may_reference_a_declared_command() {
+        use semio_framework::{ActionRef, DialogDefinition};
+        let definition = minimal_app("command-reference-app")
+            .await
+            .mutation_command("deleteSelection", LocalizedLabel::data("Delete"), "document")
+            .await
+            .keybinding("delete", "deleteSelection")
+            .await
+            .dialog(DialogDefinition::new("deleteDialog", LocalizedLabel::data("Delete"), ActionRef::new("deleteSelection")).on_cancel(ActionRef::new("deleteSelection")))
+            .await
+            .build_definition();
+        assert!(definition.commands.iter().any(|command| command.id == "deleteSelection"));
+        assert!(definition.keybindings.iter().any(|binding| binding.action.action == "deleteSelection"));
+        assert!(definition.actions.iter().all(|action| action.id != "deleteSelection"));
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn a_keybinding_may_reference_a_mode_command_and_an_undeclared_id_is_still_rejected() {
+        use semio_framework::{ActionKind, CommandDefinition};
+        let definition = minimal_app("mode-command-reference-app")
+            .await
+            .mode_command("edit", CommandDefinition::bounded_catalog("accept", LocalizedLabel::data("Accept"), "document", ActionKind::Mutation))
+            .await
+            .keybinding("mod+k", "accept")
+            .await
+            .build_definition();
+        assert!(definition.keybindings.iter().any(|binding| binding.action.action == "accept"));
+        let chain = minimal_app("undeclared-command-reference-app").await.keybinding("mod+k", "nothing").await;
+        assert!(std::panic::catch_unwind(move || chain.build_definition()).is_err());
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn an_id_declared_as_action_and_command_is_rejected() {
+        let chain = minimal_app("both-app").await.mutation("addLayer", LocalizedLabel::data("Add Layer")).await.mutation_command("addLayer", LocalizedLabel::data("Add Layer"), "document").await;
+        let error = std::panic::catch_unwind(move || chain.build_definition()).expect_err("the id is declared twice");
+        assert!(error.downcast_ref::<String>().is_some_and(|message| message.contains("both action and command")));
+    }

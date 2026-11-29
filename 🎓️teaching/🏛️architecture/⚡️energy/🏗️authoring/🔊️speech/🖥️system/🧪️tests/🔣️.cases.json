@@ -1,0 +1,13 @@
+{
+  "commands": [
+    {"platform": "darwin", "language": "de", "tool": "/usr/bin/say", "stdin": true, "argv": ["/usr/bin/say", "-v", "Anna", "-f", "-", "-o", "OUT.wav", "--file-format=WAVE", "--data-format=LEI16@24000"]},
+    {"platform": "darwin", "language": "en", "tool": "/usr/bin/say", "stdin": true, "argv": ["/usr/bin/say", "-v", "Samantha", "-f", "-", "-o", "OUT.wav", "--file-format=WAVE", "--data-format=LEI16@24000"]},
+    {"platform": "linux", "language": "de", "tool": "/usr/bin/espeak-ng", "stdin": true, "argv": ["/usr/bin/espeak-ng", "-v", "de", "--stdin", "-w", "OUT.wav"]},
+    {"platform": "linux", "language": "en", "tool": "/usr/bin/espeak-ng", "stdin": true, "argv": ["/usr/bin/espeak-ng", "-v", "en-us", "--stdin", "-w", "OUT.wav"]},
+    {"platform": "win32", "language": "de", "tool": "powershell.exe", "stdin": true, "voice": "de-DE"},
+    {"platform": "win32", "language": "en", "tool": "powershell.exe", "stdin": true, "voice": "en-US"}
+  ],
+  "texts": ["Der Wärmestrom beträgt zwanzig Watt.", "The heat flow is twenty watts."],
+  "unknownPlatform": "plan9",
+  "voiceOverride": {"language": "de", "variable": "TTS_SYSTEM_VOICE_DE", "value": "Flo (German (Germany))"}
+}

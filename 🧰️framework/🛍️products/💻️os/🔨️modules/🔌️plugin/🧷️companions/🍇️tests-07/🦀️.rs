@@ -17,3 +17,11 @@ pub mod natural_file_lifecycle_tests;
 #[path = "../../🪝️mounts/🧵️wp7-instance-tier2/🧪️test-hosts/⏩️tool-run-turns/🦀️.rs"]
 pub mod tool_run_turns_test_hosts;
 
+
+#[cfg(test)]
+#[path = "."]
+mod browser_host_shim_twin {
+    #[path = "../../🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🦀️.rs"]
+    mod component;
+    pub use component::*;
+}

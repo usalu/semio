@@ -264,6 +264,19 @@ pub fn addressed_from_context(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx
     addressed(ctx.view_state.as_ref().ok_or_else(|| semio_plugin::Fault::from("cad.window.required: command has no view state"))?, config)
 }
 
+/// 🎯️ [`addressed_from_context`] for a command that names a `pane` (a surface id such as `cad.play.scene3d/building`): the invoking window must be that pane's window, an unknown pane or another pane's window is a typed fault rather than a silent write to the invoking window — a command reads and replaces only its own window's configuration.
+pub fn addressed_for_pane(ctx: &semio_s_artifact_cad_cad_kit::CadDispatchCtx, pane: Option<&str>, config: CadWorldWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
+    let view = ctx.view_state.as_ref().ok_or_else(|| semio_plugin::Fault::from("cad.window.required: command has no view state"))?;
+    if let Some(pane) = pane {
+        let suffix = pane.rsplit('/').next().unwrap_or(pane);
+        let named = CadPaneId::all().into_iter().find(|candidate| semio_s_artifact_cad_cad_kit::cad_pane_suffix(*candidate) == suffix).ok_or_else(|| semio_plugin::Fault::from(format!("cad.window.pane-unknown: '{pane}' names no CAD pane")))?;
+        let invoking = cad_pane_from_view(view)?;
+        if named != invoking {
+            return Err(semio_plugin::Fault::from(format!("cad.window.pane-mismatch: command addresses pane '{pane}' but was invoked from the {} window", semio_s_artifact_cad_cad_kit::cad_pane_suffix(invoking))));
+        }
+    }
+    addressed(view, config)
+}
 
 //#region 🪢️TaxonomyMounts
 #[path = "🧬️schema/🦀️.rs"]

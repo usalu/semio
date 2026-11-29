@@ -218,7 +218,8 @@ async fn armed_canvas_utilities_keep_declared_document_actions_available() {
     let canvas = definition.window_kinds.iter().find(|window| window.id == policy["windowKind"].as_str().unwrap()).unwrap();
     let actions = semio_framework::window_kind_actions(&definition, canvas);
     for id in policy["actions"].as_array().unwrap() {
-        assert!(actions.iter().any(|action| action.id == id.as_str().unwrap() && action.in_palette));
+        let id = id.as_str().unwrap();
+        assert!(actions.iter().any(|action| action.id == id && action.in_palette) || definition.commands.iter().any(|command| command.id == id && command.in_palette), "{id} stays declared and in the palette while a utility is armed");
     }
     let actual: Vec<_> = definition.utilities.iter().map(|utility| serde_json::json!({"id": utility.id, "allowsActionsWhileActive": utility.allows_actions_while_active})).collect();
     assert_eq!(serde_json::Value::Array(actual), policy["utilities"]);
@@ -277,5 +278,21 @@ async fn armed_canvas_utilities_retire_gestures_after_document_actions() {
         assert_eq!(app.snapshot().unwrap(), after);
         artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
         assert!(app.close_terminal_is_empty(), "{utility}: interrupted gesture and document owners retire completely");
+    }
+}
+
+/// 🪪️ An id is declared once: `deleteSelection` is a command of the `document` category and no action of the app carries a command's id.
+#[semio_framework_async_macros::async_test]
+async fn delete_selection_is_a_document_command_and_no_id_is_both_command_and_action() {
+    let definition = create_drawing_app();
+    let action_ids: std::collections::BTreeSet<&str> = definition.actions.iter().map(|action| action.id.as_str()).collect();
+    for command in &definition.commands {
+        assert!(!action_ids.contains(command.id.as_str()), "{} is declared as a command and as an action", command.id);
+    }
+    let delete = definition.commands.iter().find(|command| command.id == "deleteSelection").expect("deleteSelection is a command");
+    assert_eq!(delete.category, "document");
+    for key in ["delete", "backspace"] {
+        let binding = definition.keybindings.iter().find(|binding| binding.keys == key).expect("the key stays bound");
+        assert_eq!(binding.action.action, "deleteSelection");
     }
 }

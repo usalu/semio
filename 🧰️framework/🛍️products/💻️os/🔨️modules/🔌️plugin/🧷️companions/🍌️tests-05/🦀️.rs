@@ -22,3 +22,6 @@ use std::sync::Arc;
 
 #[path = "../../🪟️window/🎚️config/🗄️store-owners/🌱️initialization/🎟️birth/🧪️tests/🧸️fixture/🦀️.rs"]
 pub mod publication_window_owner;
+
+#[path = "../../🧪️tests/🧬️mutation-fixtures-job-close/🦀️.rs"]
+pub mod job_close_fixture;

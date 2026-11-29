@@ -1,0 +1,22 @@
+{
+  "lofts": {
+    "200": [
+      "jacket"
+    ]
+  },
+  "loftAs": {
+    "50": [
+      [
+        "upper-arm-l",
+        "sleeve-l"
+      ],
+      [
+        "upper-arm-r",
+        "sleeve-r"
+      ]
+    ]
+  },
+  "bodies": {
+    "50": []
+  }
+}

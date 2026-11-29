@@ -1,6 +1,7 @@
-import {lstatSync,readdirSync,rmSync} from "node:fs";
+import {lstatSync,readFileSync,readdirSync,rmSync} from "node:fs";
 import {join} from "node:path";
-import {BUILD_JOURNAL_V1} from "../../🕸️graph/🕰️generations/🔖️journal/🟨️.mjs";
+import {BUILD_JOURNAL_V1,groupBuildJournalFilesV1,planBuildJournalCollectionV1} from "../../🕸️graph/🕰️generations/🔖️journal/🟨️.mjs";
+import {processRecordAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {cacheTextV1,formatCacheBytesV1,type CacheLanguageV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {sweepDeadProducerPublicationsV1} from "../../👁️observation/🪦️producer-publications/🟨️.mjs";
@@ -14,7 +15,7 @@ export type GraphReclaimPortsV1=Readonly<{
  supersede?(image:object,dryRun:boolean):Promise<Readonly<{groups:number;busy:number;skipped:number;headers:number;removed:number;bytes:number;cancelled:boolean}>>;
  closures?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;busy:number;unvouched:number;cancelled:boolean}>>;
  publications?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;cancelled:boolean}>>;
- journals?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;kept:number;cancelled:boolean}>>;
+ journals?(image:object,dryRun:boolean):Promise<Readonly<{candidates:number;removed:number;bytes:number;kept:number;cancelled:boolean;holder?:Readonly<{pid:number;command:string}>}>>;
  closureStores?(image:object,dryRun:boolean):Promise<Readonly<{stores:number;entries:number;layers:number;values:number;kept:number;bytes:number;graceMilliseconds:number;cancelled:boolean}>>;
  free(image:object):Promise<number>;
  selected(image:object,request:Readonly<{minimumAvailableBytes:number;wait:false}>):Promise<unknown>;
@@ -31,29 +32,40 @@ export async function graphProducerPublicationsV1(imageRoot:string,dryRun:boolea
 /** 🔖️ One build journal of the generation store: the files `<key>.json` and `<key>.<n>.rows` that carry the finished waves of one unsealed build, its newest write and its bytes. */
 export type BuildJournalGroupV1=Readonly<{key:string;files:readonly string[];newestMs:number;bytes:number}>;
 
-/** 🧮️ Picks the journals no build can resume: a build that is alive rewrites its own journal at every wave and only one build holds the generation writer at a time, so the newest journal and every journal written within the grace are kept and every other one is dead, because later builds start from another membership and therefore name another journal. The newest one is dead as well once it rests beyond the grace without its header `<key>.json`: the header is the only document `readBuildJournalV1` resumes from, so rows files without it are a build killed in its first wave that no code reads. Pure and language-agnostic.
+/** 🧮️ Picks the journals no build can resume, with the one rule the generation store itself uses (`planBuildJournalCollectionV1`): the newest journal that still has its header is kept, and so is every journal written within the grace; every other one is dead, because later builds start from the sealed generation and only the journal of their own key can resume.
  * @see ./../🧪️tests/🗞️journals/🟦️.ts
  * @see ./../../🕸️graph/🕰️generations/🔖️journal/🟨️.mjs */
 export function staleBuildJournalGroupsV1(groups:readonly BuildJournalGroupV1[],nowMs:number,graceMs:number):readonly BuildJournalGroupV1[]{
- const newest=groups.reduce<BuildJournalGroupV1|undefined>((best,group)=>best===undefined||group.newestMs>best.newestMs?group:best,undefined);
- return groups.filter(group=>(group!==newest||!group.files.includes(group.key+".json"))&&nowMs-group.newestMs>graceMs);
+ return planBuildJournalCollectionV1({groups,nowMs,retainMilliseconds:graceMs,pressureRetainMilliseconds:graceMs,highBasisPoints:10001,lowBasisPoints:0}).dead;
 }
 
 /** 🗞️ Reads the journals of the generation store below the graph image, sorted by key. */
 export function readBuildJournalGroupsV1(imageRoot:string):readonly BuildJournalGroupV1[]{
- const directory=join(imageRoot,"generations",BUILD_JOURNAL_V1.directory),groups=new Map<string,{files:string[];newestMs:number;bytes:number}>();
+ const directory=join(imageRoot,"generations",BUILD_JOURNAL_V1.directory),rows:{name:string;modifiedMs:number;bytes:number}[]=[];
  let names:string[]=[];try{names=readdirSync(directory);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
  for(const name of names){
-  const key=/^([0-9a-f]{64})\.(?:json|\d+\.rows)$/u.exec(name)?.[1];if(key===undefined)continue;
   let row;try{row=lstatSync(join(directory,name));}catch{continue;}
-  if(!row.isFile())continue;
-  const group=groups.get(key)??{files:[],newestMs:0,bytes:0};group.files.push(name);group.newestMs=Math.max(group.newestMs,row.mtimeMs);group.bytes+=row.size;groups.set(key,group);
+  if(row.isFile())rows.push({name,modifiedMs:row.mtimeMs,bytes:row.size});
  }
- return[...groups].sort((left,right)=>left[0]<right[0]?-1:1).map(([key,group])=>Object.freeze({key,...group}));
+ return groupBuildJournalFilesV1(rows);
 }
 
-/** 🪦️ Retires the dead build journals below the generation store of the graph image (every abandoned build leaves gigabytes of rows files that only its own key could resume); a dry run only counts them. */
-export async function graphStaleBuildJournalsV1(imageRoot:string,dryRun:boolean,signal:AbortSignal,nowMs:number=Date.now()):Promise<Readonly<{candidates:number;removed:number;bytes:number;kept:number;cancelled:boolean}>>{
+/** 🛂️ The live holder of the graph custody below the graph image, if any: a claim record `generations/s/<token>.json` in state `held` whose process (pid and start time) is alive; a reader that is not the holder collects nothing while one exists, whatever its last write was. */
+export function graphCustodyHolderV1(imageRoot:string):Readonly<{pid:number;command:string}>|undefined{
+ const directory=join(imageRoot,"generations","s");
+ let names:string[]=[];try{names=readdirSync(directory);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+ for(const name of names.filter(row=>/^[0-9a-f]+\.json$/u.test(row)).sort()){
+  let claim:{state?:unknown;holder?:{pid?:unknown;startedMs?:unknown;command?:unknown}};try{claim=JSON.parse(readFileSync(join(directory,name),"utf8"));}catch{continue;}
+  const holder=claim.holder;
+  if(claim.state==="held"&&holder&&processRecordAliveV1(holder.pid,holder.startedMs))return{pid:holder.pid as number,command:String(holder.command??"")};
+ }
+ return undefined;
+}
+
+/** 🪦️ Retires the dead build journals below the generation store of the graph image (every abandoned build leaves gigabytes of rows files that only its own key could resume) when no holder of the graph custody lives (a live holder collects its own, see `collectBuildJournalsV1`; the answer then names it); a dry run only counts them. */
+export async function graphStaleBuildJournalsV1(imageRoot:string,dryRun:boolean,signal:AbortSignal,nowMs:number=Date.now()):Promise<Readonly<{candidates:number;removed:number;bytes:number;kept:number;cancelled:boolean;holder?:Readonly<{pid:number;command:string}>}>>{
+ const holder=graphCustodyHolderV1(imageRoot);
+ if(holder)return{candidates:0,removed:0,bytes:0,kept:readBuildJournalGroupsV1(imageRoot).length,cancelled:false,holder};
  const groups=readBuildJournalGroupsV1(imageRoot),stale=staleBuildJournalGroupsV1(groups,nowMs,CACHE_GC_LIMITS_V1.journalGraceMilliseconds),directory=join(imageRoot,"generations",BUILD_JOURNAL_V1.directory);
  let removed=0,bytes=0,cancelled=false;
  if(!dryRun)for(const group of stale){
@@ -78,7 +90,7 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
   const recovered=(before:number,after:number)=>finish(text("gc.graph.done",{freed:formatCacheBytesV1(Math.max(0,after-before)),free:formatCacheBytesV1(after),target:formatCacheBytesV1(targetAvailableBytes)}));
   const before=dryRun?undefined:await ports.free(image),pressed=before!==undefined&&before<targetAvailableBytes;
   if(ports.publications){const report=await ports.publications(image,dryRun);if(report.candidates)lines.push(text(dryRun?"gc.graph.publications.plan":"gc.graph.publications.done",{count:report.candidates,bytes:formatCacheBytesV1(report.bytes)}));if(report.cancelled)return finish(text("error.cancelled"));}
-  if(ports.journals){const report=await ports.journals(image,dryRun);if(report.candidates)lines.push(text(dryRun?"gc.graph.journals.plan":"gc.graph.journals.done",{count:report.candidates,bytes:formatCacheBytesV1(report.bytes),kept:report.kept}));if(report.cancelled)return finish(text("error.cancelled"));}
+  if(ports.journals){const report=await ports.journals(image,dryRun);if(report.holder)lines.push(text("gc.graph.holder",{pid:report.holder.pid,command:report.holder.command}));if(report.candidates)lines.push(text(dryRun?"gc.graph.journals.plan":"gc.graph.journals.done",{count:report.candidates,bytes:formatCacheBytesV1(report.bytes),kept:report.kept}));if(report.cancelled)return finish(text("error.cancelled"));}
  if(pressed){
    await ports.selected(image,{minimumAvailableBytes:targetAvailableBytes,wait:false});
    let free=await ports.free(image);

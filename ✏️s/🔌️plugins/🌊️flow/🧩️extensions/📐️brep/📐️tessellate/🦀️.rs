@@ -108,23 +108,23 @@ impl TessellationInvokeCursor{
   match(self.candidate,&mut member.1){(0,Value::String(value))=>request.handle=std::mem::take(value),(1,Value::Number(value))=>request.tolerance=value.as_f64(),(2,Value::Number(value))=>request.node_hash=value.as_u64().ok_or_else(invariant)?,(3,Value::String(value))=>request.window_id=std::mem::take(value),(4,Value::String(value))=>request.window_kind_id=std::mem::take(value),_=>return Err(invariant().into())}
   self.member=Some(member);self.required|=bit;self.candidate=0;self.position=0;Ok(item())
  }
- fn cancel_query(&mut self,session:&Session,cx:&mut StepContext<'_>)->Result<RetainedCloneProgress,TessellationFailure>{
+ fn release_query(&mut self,session:&Session,cx:&mut StepContext<'_>)->Result<RetainedCloneProgress,TessellationFailure>{
   let original=self.request.as_ref().ok_or_else(invariant)?;self.normal_posted=true;
-  match session.cancel_tessellation_step(self.identity,&original.handle,original.tolerance,cx){Ok((step,work))=>{if matches!(step,RetainedCloneStep::Complete(_)){self.query_active=false;}Ok(work.retained)},Err(original)=>{self.normal_progress=original.work.retained;Err(TessellationFailure::geometry(original))}}
+  match session.release_tessellation_step(self.identity,&original.handle,original.tolerance,cx){Ok((step,work))=>{if matches!(step,RetainedCloneStep::Complete(_)){self.query_active=false;}Ok(work.retained)},Err(original)=>{self.normal_progress=original.work.retained;Err(TessellationFailure::geometry(original))}}
  }
  fn step(&mut self,session:&Session,source:&[u8],cx:&mut StepContext<'_>)->Result<Option<Wire>,TessellationFailure>{
   self.normal_posted=false;self.normal_progress=Default::default();let available=cx.retained_grant();let grant=RetainedCloneGrant{maximum_items:available.maximum_items.min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX)).min(1),..available};
   if !self.matches(source,cx){return Err(invalid("tessellation retains another original invocation").into())}cx.original_source_parent()?;
   if !permits(grant,header())||cx.should_yield()||self.close_fault.is_some(){return Ok(None)}if cx.is_cancelled(){self.cancelled=true;self.begin_close();}
   if self.closing{
-   cx.set_stage("closing-tessellation");if self.query_active{self.normal_progress=self.cancel_query(session,cx)?;return Ok(None)}
+   cx.set_stage("closing-tessellation");if self.query_active{self.normal_progress=self.release_query(session,cx)?;return Ok(None)}
    if self.wire.is_some()||!self.source_empty()||self.completed.is_some()||self.ready_wire.is_some()||self.request.is_some()||self.mesh.is_some(){self.normal_progress=Self::funded(cx,grant,|effect|self.close_step(effect))?.unwrap_or_default();return Ok(None)}
    return Ok(None)
   }
   if let Some(wire)=&mut self.wire{cx.set_stage(wire.phase());let result=match Self::funded(cx,grant,|effect|Ok(wire.advance(effect)))?{Some(result)=>result,None=>return Ok(None)};match result{Ok(step)=>{self.normal_progress=step.progress;if let Some(ready)=step.ready{assert!(wire.terminal_is_empty());self.wire=None;self.completed=Some(ready.source);self.ready_wire=Some(ready.wire);}},Err(original)=>{self.normal_progress=original.reason.retained_progress();return Err(original.into())}}return Ok(None)}
   if self.ready_wire.is_some(){cx.set_stage("closing-tessellation-output-source");if self.active.is_some(){self.normal_progress=Self::funded(cx,grant,|effect|close_ticket(&mut self.active,effect).map(|step|step.progress()).map_err(Into::into))?.unwrap_or_default();return Ok(None)}if self.completed.is_some(){self.normal_progress=Self::funded(cx,grant,|effect|admit(&mut self.completed,&mut self.active,effect).map_err(Into::into))?.unwrap_or_default();return Ok(None)}self.normal_progress=item();return Ok(self.ready_wire.take())}
   if self.query_complete{
-   if self.query_active{cx.set_stage("closing-tessellation-query");self.normal_progress=self.cancel_query(session,cx)?;return Ok(None)}
+   if self.query_active{cx.set_stage("closing-tessellation-query");self.normal_progress=self.release_query(session,cx)?;return Ok(None)}
    let request=self.request.take().ok_or_else(invariant)?;let mesh=self.mesh.take().ok_or_else(invariant)?;self.wire=Some(OwnedProjectedPackWireCursor::new(TessellationCompleted{request,mesh,done:true,cancellable:false,phase:"complete",units_done:self.units,units_total:self.units},1));self.normal_progress=item();return Ok(None)
   }
   if self.decoded&&!self.source_empty(){cx.set_stage("closing-tessellation-request");self.normal_progress=Self::funded(cx,grant,|effect|self.close_source(effect).map_err(Into::into))?.unwrap_or_default();return Ok(None)}
@@ -193,8 +193,11 @@ impl TessellationResources{
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
   let owner=self.cursor.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);let Some(cursor)=owner.as_mut()else{return Ok(RetainedCloneStep::Complete(Default::default()))};
   if cursor.close_fault.is_some()||cursor.close_fault_place.is_some(){return match flow_extension_sdk::admit_evaluation_failure(&mut cursor.close_fault,&mut cursor.close_fault_place,cx){Ok(Some(original))=>Err(original),Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),Err(original)=>Err(original)}}
-  cursor.begin_close();let demand=cursor.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;let available=cx.retained_grant();if cx.should_yield()||!permits(available,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}let grant=RetainedCloneGrant{maximum_items:1,..available};cx.consume_fuel(1);
-  let closed=TessellationInvokeCursor::funded(cx,grant,|effect|cursor.close_step(effect)).map(Option::unwrap_or_default);let receipt=match closed{Ok(receipt)=>receipt,Err(original)=>{let receipt=original.domain_retained_progress();cursor.close_fault=Some(original);receipt}};if let Err(original)=cx.consume_retained(receipt){if let Some(failure)=&mut cursor.close_fault{failure.receipt_refusal=Some(original)}else{cursor.close_fault=Some(original.into())}return Ok(RetainedCloneStep::Progress(receipt))}
+  cursor.begin_close();let demand=cursor.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;let available=cx.retained_grant();if cx.should_yield()||!permits(available,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}let grant=RetainedCloneGrant{maximum_items:1,..available};
+  let before=cx.fuel_remaining();
+  let closed=TessellationInvokeCursor::funded(cx,grant,|effect|cursor.close_step(effect)).map(Option::unwrap_or_default);let receipt=match closed{Ok(receipt)=>receipt,Err(original)=>{let receipt=original.domain_retained_progress();cursor.close_fault=Some(original);receipt}};
+  if receipt!=RetainedCloneProgress::default()&&cx.fuel_remaining()==before{cx.consume_fuel(1);}
+  if let Err(original)=cx.consume_retained(receipt){if let Some(failure)=&mut cursor.close_fault{failure.receipt_refusal=Some(original)}else{cursor.close_fault=Some(original.into())}return Ok(RetainedCloneStep::Progress(receipt))}
   if cursor.terminal_is_empty(){*owner=None;}Ok(if owner.is_none(){RetainedCloneStep::Complete(receipt)}else{RetainedCloneStep::Progress(receipt)})
  }
 

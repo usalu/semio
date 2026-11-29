@@ -1,15 +1,21 @@
-import {homedir} from "node:os";
-import {resolve} from "node:path";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {constants,homedir,tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import testFilePolicy from "../../../../🔬️test-file/🔣️.json" with {type:"json"};
 import {stretchEnvironmentV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
-import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestOverlayInputV1,checkoutTestPathIsV1,checkoutTestProblemV1,type CheckoutTestChunkV1,type CheckoutTestOverlayEntryV1,type CheckoutTestRequestV1} from "../📐️policy/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestOverlayInputV1,checkoutTestPathIsV1,checkoutTestProblemV1,checkoutTestTextV1,type CheckoutTestChunkV1,type CheckoutTestFaultReasonV1,type CheckoutTestFaultV1,type CheckoutTestOverlayEntryV1,type CheckoutTestRequestV1} from "../📐️policy/🟦️.ts";
+import {ensureTestFileNeedsV1,machineTestFileNeedsPortsV1,type TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
+import {testFileUnmetTextV1} from "../../../../🔬️test-file/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
+import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 type Streams=Readonly<{exitCode:number;stdout:Uint8Array;stderr:Uint8Array}>;
 
-/** 🎬️ What a worker does with one checkout test request: run `repo test-file` for the file (`run`: the command line, its environment and working directory, and `finish`, which wraps the answer of that command into the result document), refuse it so the scheduler places it elsewhere (`refuse`: this machine is not Ready or its replica does not hold the requester's revision) or fail it (`fail`: the request itself is not allowed). */
-export type CheckoutTestBeginV1=Readonly<{kind:"run";argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;nonce:string;origin:string;finish(streams:Streams):Promise<Streams>}>|Readonly<{kind:"refuse";reason:"not-ready";message:string}>|Readonly<{kind:"fail";code:number;message:string}>;
+/** 🎬️ What a worker does with one checkout test request: run `repo test-file` for the file (`run`: the command line, its environment and working directory, `finish`, which wraps the answer of that command into the result document, and `dispose`, which removes what the request left on this machine and which the caller runs on every way the request can end, finished, cancelled, timed out or failed), refuse it so the scheduler places it elsewhere (`refuse`: this machine is not Ready (`not-ready`), its replica does not hold the requester's revision (`replica-behind`) or its copy of the file differs (`input-differs`); only the first says something about the machine, the other two about this request, so the scheduler never cools the machine down for them) or fail it (`fail`: the request itself is not allowed). */
+export type CheckoutTestBeginV1=Readonly<{kind:"run";argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;nonce:string;origin:string;answer?:Streams;finish(streams:Streams):Promise<Streams>;dispose():void;onSpawn?:(pid:number)=>void;onOutput?:(chunk:Buffer)=>void;onEnd?:(how:"ended"|"cancelled"|"timeout")=>Promise<void>|void}>|Readonly<{kind:"refuse";reason:"not-ready"|"replica-behind"|"input-differs";message:string}>|Readonly<{kind:"fail";code:number;message:string}>;
 
 /** 👷️ The checkout test capability of a worker: the platform properties it offers and the decision about one request. Without this a worker refuses every checkout test action. */
 export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>}>;
@@ -17,15 +23,24 @@ export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteE
 /** 🧱️ Builds the overlay of a changeset on the replica of this machine (its tree plus the delta, `read` returns the bytes of a written entry by its digest) and hands it back with its disposal. */
 export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:readonly CheckoutTestOverlayEntryV1[];read:(after:string)=>Promise<Uint8Array>}>)=>Promise<Readonly<{directory:string;dispose:()=>void}>>;
 
+/** 🚨️ The typed fault of a test run that gave no verdict: its exit code, the signal that ended it (a status above 128 names it), the bounded tails of both streams and the message in both languages. Pure; nothing is thrown.
+ * @see ../🧬️schema/🔣️.json */
+export function checkoutTestFaultV1(input:Readonly<{origin:string;cut:CheckoutTestFaultV1["cut"];reason:CheckoutTestFaultReasonV1;streams:Streams;tail?:number}>):CheckoutTestFaultV1{
+ const limit=input.tail??CHECKOUT_TEST_POLICY_V1.limits.maximumTailCharacters,decoder=new TextDecoder(),code=input.streams.exitCode,named=code>128?Object.entries(constants.signals).find(([,number])=>number===code-128)?.[0]??null:null,signal=named===null?null:named.slice(0,16);
+ const values={code,signal:signal??"none"},key=`fault.${input.reason}`;
+ return{version:1,origin:input.origin,cut:input.cut,fault:{reason:input.reason,exitCode:code,signal,stdoutTail:decoder.decode(input.streams.stdout).slice(-limit),stderrTail:decoder.decode(input.streams.stderr).slice(-limit),message:{en:checkoutTestTextV1("en",key,values),de:checkoutTestTextV1("de",key,values)}}};
+}
+
 /** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
-export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
- const policy=CHECKOUT_TEST_POLICY_V1,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
+export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;operations?:RemoteOperationsV1;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
+ const policy=CHECKOUT_TEST_POLICY_V1,verdictVariable=testFilePolicy.result.variable,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
  return Object.freeze({
-  properties:Object.freeze([{name:policy.property.format,value:policy.property.formatValue}]),
+  properties:Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...(input.operations?.capabilities??[]).map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value}))]),
   async begin(bytes:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>{
    if(bytes.length===0||bytes.length>policy.limits.maximumRequestBytes)return fail("size");
    let value:unknown;
    try{value=JSON.parse(new TextDecoder().decode(bytes));}catch{return fail("json");}
+   if(remoteOperationIsRequestV1(value))return input.operations===undefined?fail("operations"):input.operations.begin(value as RemoteOperationRequestV1,signal,inputs);
    const problem=checkoutTestProblemV1("Request",value);
    if(problem!==undefined)return fail(problem.slice(0,120));
    const request=value as CheckoutTestRequestV1;
@@ -36,17 +51,27 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
    if(!ready.ready)return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.not-ready",{detail:ready.detail})};
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined))return fail("overlay");
    const held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:request.file,fileSha256:request.fileSha256,...overlay===undefined?{}:{bases:overlay.entries.map(row=>({file:row.path,sha256:row.base}))},signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
-   if(!held.held)return{kind:"refuse",reason:"not-ready",message:held.reason==="file"?checkoutTestBothV1(overlay===undefined?"refusal.file":"refusal.base",overlay===undefined?{file:held.detail}:{detail:held.detail}):checkoutTestBothV1("refusal.behind",{detail:held.detail})};
+   if(!held.held)return held.reason==="file"?{kind:"refuse",reason:"input-differs",message:checkoutTestBothV1(overlay===undefined?"refusal.file":"refusal.base",overlay===undefined?{file:held.detail}:{detail:held.detail})}:{kind:"refuse",reason:"replica-behind",message:checkoutTestBothV1("refusal.behind",{detail:held.detail})};
+   if(request.needs!==undefined){
+    const outcome=await (input.needs??((need,abort)=>ensureTestFileNeedsV1(need,machineTestFileNeedsPortsV1({root:input.root,repo:input.repo,environment:input.environment}),abort)))({file:request.file,...request.needs},signal);
+    if(!outcome.met){
+     const at=(await input.replica.cut())??request.cut,text=(language:"en"|"de")=>checkoutTestTextV1(language,"unmet.message",{needs:testFileUnmetTextV1(language,outcome.unmet)}),answer={version:1,origin:input.replica.origin,cut:at,unmet:outcome.unmet,message:{en:text("en"),de:text("de")}};
+     return{kind:"run",argv:[],cwd:input.root,env:{},nonce:request.nonce,origin:input.replica.origin,answer:{exitCode:0,stderr:new Uint8Array(0),stdout:new TextEncoder().encode(JSON.stringify(answer))},dispose(){},async finish(streams){return streams;}};
+    }
+   }
    const cut=(await input.replica.cut())??request.cut;
    if(overlay!==undefined){
     let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>;
     try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}
     catch(error){return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.overlay",{detail:String((error as Error)?.message??error).slice(0,200)})};}
     const typecheck=overlay.gate.kind==="typecheck",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:resolve(input.root,".cache"),...request.environment};
+    let released=false;
+    const release=():void=>{if(!released){released=true;built.dispose();}};
     return{
      kind:"run",argv:input.argv?.(input.repo,overlay.gate.paths[0]!)??(typecheck?[input.repo,"typecheck","--",...overlay.gate.paths]:[input.repo,"test-file","--json","--",...overlay.gate.paths]),cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:environment,
+     dispose:release,
      async finish(streams){
-      built.dispose();
+      release();
       const text=new TextDecoder(),tail=text.decode(streams.stdout)+text.decode(streams.stderr);
       let result:unknown;
       if(typecheck)result={kind:"typecheck",exitCode:streams.exitCode,tail:tail.slice(-policy.limits.maximumTailCharacters)};
@@ -55,12 +80,18 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
      },
     };
    }
+   const verdictDirectory=mkdtempSync(join(input.scratch??tmpdir(),"semio-checkout-verdict-")),verdict=join(verdictDirectory,"verdict.json"),dispose=():void=>{rmSync(verdictDirectory,{recursive:true,force:true});};
    return{
     kind:"run",argv:input.argv?.(input.repo,request.file)??[input.repo,"test-file","--json","--",request.file],cwd:input.root,nonce:request.nonce,origin:input.replica.origin,
-    env:{...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},
+    env:{...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[verdictVariable]:verdict,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},
+    dispose,
     async finish(streams){
+     let text:string|undefined;
+     try{text=readFileSync(verdict,"utf8");}catch{text=undefined;}finally{dispose();}
+     const faulted=(reason:CheckoutTestFaultReasonV1):Streams=>({exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify(checkoutTestFaultV1({origin:input.replica.origin,cut,reason,streams})))});
+     if(text===undefined)return faulted("no-verdict");
      let result:unknown;
-     try{result=JSON.parse(new TextDecoder().decode(streams.stdout));}catch{return streams;}
+     try{result=JSON.parse(text);}catch{return faulted("invalid-verdict");}
      return{exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify({version:1,origin:input.replica.origin,cut,result}))};
     },
    };
@@ -110,5 +141,6 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
  const ready=await import("../../../🛰️sidecar/🚦️ready/🟦️.ts"),home=homedir(),repo=ready.readyRepoBinaryV1(home,environment);
  if(repo===undefined)return undefined;
  const remote=await import("../../../../🚉️land/👷️remote-worker/🟦️.ts");
- return createCheckoutTestsV1({root,replica,repo,environment:ready.readyStageEnvironmentV1(environment,root,home),overlay:remote.landWorkerOverlayV1(root,environment)});
+ const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{freemem,totalmem}=await import("node:os"),operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,capabilities:(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities.filter(name=>name!=="graph"||totalmem()/1048576>=15000),available:async()=>freemem()/1048576,publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
+ return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations});
 }

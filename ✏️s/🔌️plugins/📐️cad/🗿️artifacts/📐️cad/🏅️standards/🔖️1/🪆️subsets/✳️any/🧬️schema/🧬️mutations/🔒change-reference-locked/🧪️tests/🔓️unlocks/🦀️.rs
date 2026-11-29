@@ -88,7 +88,9 @@ async fn declared_outcome_holds() {
     assert!(produced.messages().is_empty(), "change-reference-locked/unlocks-the-shape-reference: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let map = produced.diff().references_by_model_definition_id.as_ref().expect("change-reference-locked fills the references map");
     let rows = map.get("spatial.shape").expect("the addressed bucket is keyed by its model definition id");
-    assert!(!rows[0].locked, "the emitted bucket carries the whole post-patch reference row");
+    let patch = &rows.modified[0].patch;
+    assert_eq!(patch.locked, Some(false), "the emitted patch carries the new locked flag");
+    assert!(patch.hidden.is_none() && patch.origin.is_none() && patch.width_world.is_none(), "the emitted patch leaves every field the mutation did not address untouched");
     assert!(produced.diff().nodes.is_none(), "change-reference-locked must not emit a nodes delta");
 }
 

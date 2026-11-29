@@ -1,4 +1,4 @@
-//! 🌀️ Lateral: the wall under out-of-plane load as a deflected one-metre strip from the shared mechanics kernel ([`mechanics`]), the resultant eccentricity at mid-height, the cracked zones where the eccentricity leaves the middle third,
+//! 🌀️ Lateral: the wall under out-of-plane load as a deflected one-metre strip from the shared mechanics kernel ([`mechanics`]), the cracked zones where the eccentricity leaves the middle third,
 //! the shear flanges at the wall and the bearing stress block under each concentrated load.
 
 use super::scene::projection_kit::{loc, v3};
@@ -72,13 +72,6 @@ fn strip(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: &profile
     spec.binding = binding_of(input.report, &format!("en1996.m-31.w-rd.{}.{}", wall.id, prof.load_case));
     spec.deformation = overlay(&curve, &pose.axis_y(), h);
     out.push(spec, &[start, end]);
-}
-
-fn eccentricity_mid(wall: &MasonryWall, pose: &WallPose, prof: &profile::Profile, out: &mut Out) {
-    let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
-    let e = prof.e_mk.min(0.5 * t);
-    let from = pose.at(0.5 * l, 0.5 * t, 0.5 * h);
-    out.annotate(Annotation::Dimension { id: format!("{}:resultant-mid-eccentricity", wall.id), from: from.clone(), to: pose.at(0.5 * l, 0.5 * t + e, 0.5 * h), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, e), binding: None }, &from);
 }
 
 fn cracked(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: &profile::Profile, out: &mut Out) {
@@ -161,7 +154,6 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         flanges(wall, pose, out);
         let Some(prof) = profile::governing(input.document, wall) else { continue };
         strip(input, wall, pose, &prof, out);
-        eccentricity_mid(wall, pose, &prof, out);
         cracked(input, wall, pose, &prof, out);
         stress_blocks(input, wall, pose, &prof, out);
     }

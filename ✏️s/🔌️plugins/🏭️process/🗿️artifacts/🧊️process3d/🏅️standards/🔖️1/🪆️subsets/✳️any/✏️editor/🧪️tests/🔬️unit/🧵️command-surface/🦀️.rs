@@ -474,6 +474,13 @@ async fn every_user_reachable_fault_code_has_a_localized_notice() {
     assert_eq!(codes.len(), notices.len(), "notice codes are unique");
 }
 
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = app_with_registry();
+    let json = super::context::render(&mut app, "process.play.artifact");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
 /// 🎥️ The manifest's `setCamera` declares exactly the camera fields the command consumes.
 #[semio_framework_async_macros::async_test]
 async fn set_camera_manifest_declares_only_consumed_fields() {

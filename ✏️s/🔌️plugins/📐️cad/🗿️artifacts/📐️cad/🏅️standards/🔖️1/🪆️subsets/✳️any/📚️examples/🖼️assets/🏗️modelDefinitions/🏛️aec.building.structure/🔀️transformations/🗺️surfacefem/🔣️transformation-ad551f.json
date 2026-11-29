@@ -2,8 +2,14 @@
   "schema": "spatial.transformation",
   "id": "surfacefem",
   "version": "1.0.0",
-  "label": "Surface Fem",
-  "description": "Derives surface FEM typology objects from spatial.shape geometry.",
+  "label": {
+    "native": { "en": "Surface FEM", "de": "FEM-Fläche" },
+    "reuse": { "en": "Surface FEM", "de": "FEM-Fläche" }
+  },
+  "description": {
+    "native": { "en": "Derives surface FEM typology objects from spatial.shape geometry.", "de": "Leitet Objekte der Flächen-FEM-Typologie aus der Geometrie von spatial.shape ab." },
+    "reuse": { "en": "Derives surface FEM typology objects from spatial.shape geometry.", "de": "Leitet Objekte der Flächen-FEM-Typologie aus der Geometrie von spatial.shape ab." }
+  },
   "source": {
     "modelDefinition": "spatial.shape"
   },

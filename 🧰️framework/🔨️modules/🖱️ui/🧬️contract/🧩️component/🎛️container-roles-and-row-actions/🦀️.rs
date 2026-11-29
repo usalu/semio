@@ -111,9 +111,20 @@ pub struct RowAction {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<Label>,
+    /// 🔘️ A toggle action's state: `Some(true)` is on, `Some(false)` off, `None` a plain action. Every renderer announces it as
+    /// `aria-pressed`, so the state is no longer carried by the icon or the dimming alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pressed: Option<bool>,
 }
 
 impl RowAction {
+    /// 🔘️ This action as a toggle in state `pressed` — announced as `aria-pressed` by every renderer.
+    pub fn pressed(mut self, pressed: bool) -> Self {
+        self.pressed = Some(pressed);
+        self
+    }
+
     /// ⛔️ This action with its enabled state set — `true` paints it disabled and refuses its dispatch.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;

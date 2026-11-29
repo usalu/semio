@@ -43,6 +43,9 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
         match event {
             Event::InstanceOpen { request, app_id, actor, assets, quotas, purpose, .. } => {
                 let instance = request.instance_id;
+                if actor.is_empty() || actor.len() > semio_plugin_reactor_lifecycle::life_instance_registry::PLUGIN_RUNTIME_ACTOR_BYTES {
+                    return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("plugin.instance-open-actor"), "instance open actor identity is empty or exceeds its declared byte bound").into());
+                }
                 let admitted = runtime.guest_lifetimes.borrow_mut().admit(request);
                 let fresh = match admitted {
                     Ok(fresh) => fresh,

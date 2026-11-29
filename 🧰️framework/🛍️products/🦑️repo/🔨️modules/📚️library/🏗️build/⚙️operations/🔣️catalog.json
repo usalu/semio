@@ -258,6 +258,18 @@
       "description": { "en": "cache verify (required): read every indexed optional graph leaf and every closure inventory again and compare it with its recorded hash. cache status: walk every cache home now (with progress, cancellable) and record the sizes, instead of reading statfs and the size ledger.", "de": "cache verify (erforderlich): liest jedes indexierte optionale Graph-Blatt und jedes Abschluss-Inventar erneut und vergleicht es mit seinem erfassten Hash. cache status: läuft jetzt jede Cache-Heimat ab (mit Fortschritt, abbrechbar) und erfasst die Größen, statt statfs und die Größenbilanz zu lesen." }
     },
     {
+      "name": "--remote",
+      "value": "none",
+      "operations": ["cache"],
+      "description": { "en": "cache verify (instead of --deep): check every action result of the cache server's directory against the host blob store, reading the files on disk (never asking the server, whose reads drop damaged entries) and print how many are intact, partial or dangling.", "de": "cache verify (statt --deep): prüft jedes Aktionsergebnis im Verzeichnis des Cache-Servers gegen den Host-Blob-Speicher, liest die Dateien auf der Platte (fragt nie den Server, dessen Lesevorgänge beschädigte Einträge verwerfen) und gibt aus, wie viele intakt, teilweise oder hängend sind." }
+    },
+    {
+      "name": "--repair",
+      "value": "none",
+      "operations": ["cache"],
+      "description": { "en": "cache verify --remote: drop the partial and dangling action results (only the entries go; the blobs left are the host store's to reclaim).", "de": "cache verify --remote: verwirft die teilweisen und hängenden Aktionsergebnisse (nur die Einträge gehen; übrige Blobs räumt der Host-Speicher ab)." }
+    },
+    {
       "name": "--tasks",
       "value": "none",
       "operations": ["cache"],
@@ -1023,6 +1035,7 @@
     },
     {
       "name": "test-file",
+      "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
       "requires": "none",
       "synopsis": "test-file [--json] [--bail] [--dry-run] [--] <path>...",
       "summary": { "en": "Run one or more test files exactly as their suite runner would, without reading the project graph.", "de": "Führt eine oder mehrere Testdateien genau so aus, wie ihr Suite-Runner es täte, ohne den Projektgraphen zu lesen." },
@@ -1057,6 +1070,7 @@
     },
     {
       "name": "typecheck",
+      "remote": {"mode": "allowed", "execution": "command", "capability": "typecheck", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "noImporters", "kind": "flag", "flag": "--no-importers"}, {"name": "allErrors", "kind": "flag", "flag": "--all-errors"}, {"name": "paths", "kind": "paths", "min": 1, "max": 512}]},
       "requires": "none",
       "synopsis": "typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--] <path>...",
       "summary": { "en": "Type-check the files a change touched and the files that import them in seconds, without reading the project graph, and compare every touched hand-written .d.mts with its .mjs.", "de": "Prüft die Typen der geänderten Dateien und der Dateien, die sie importieren, in Sekunden ohne den Projektgraphen zu lesen, und vergleicht jede berührte handgeschriebene .d.mts mit ihrer .mjs." },
@@ -1088,7 +1102,7 @@
     {
       "name": "land",
       "requires": "none",
-      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | rollback <id> | status [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
       "dryRun": true,
       "progress": true,
@@ -1118,8 +1132,8 @@
       ],
       "notes": [
         {
-          "en": "A changeset is a staged directory: checkout copies live files into <dir>/tree and remembers their content hashes (the bases), new files are created in the tree, delete stages a removal. Nothing in the live tree is read-modified-written by the agent; the command compares every base with the live file (a changed file is a stale base and refuses, or with --rebase is merged three-way), builds a scratch overlay (a copy-on-write clone of the framework tree with the staged files applied, in the machine cache), runs the gates against that overlay and only then touches the live tree. Slot-bound areas (build, caching, process, manifests) land only in minutes 0 to 10 of each hour: otherwise the command waits for the slot (progress every minute, Ctrl-C cancels) or, with --no-wait, queues and exits 3; --outage lands at once. Tests and documents land any time. --dry-run (like check) runs every gate and applies nothing.",
-          "de": "Ein Änderungssatz ist ein vorbereiteter Ordner: checkout kopiert Live-Dateien nach <dir>/tree und merkt ihre Inhalts-Hashes (die Basen), neue Dateien entstehen im Baum, delete bereitet ein Löschen vor. Der Agent liest und schreibt nichts im Live-Baum; der Befehl vergleicht jede Basis mit der Live-Datei (eine geänderte Datei ist eine veraltete Basis und lehnt ab, mit --rebase wird sie Drei-Wege-zusammengeführt), baut ein Scratch-Overlay (einen Copy-on-Write-Klon des Framework-Baums mit den vorbereiteten Dateien, im Maschinen-Cache), führt die Prüfschritte gegen dieses Overlay aus und berührt erst danach den Live-Baum. Fensterpflichtige Bereiche (build, caching, process, Manifeste) landen nur in den Minuten 0 bis 10 jeder Stunde: sonst wartet der Befehl auf das Fenster (Fortschritt jede Minute, Strg-C bricht ab) oder reiht mit --no-wait ein und endet mit 3; --outage landet sofort. Tests und Dokumente landen jederzeit. --dry-run (wie check) führt jeden Prüfschritt aus und wendet nichts an."
+          "en": "A changeset is a staged directory: checkout copies live files into <dir>/tree and remembers their content hashes (the bases), new files are created in the tree, delete stages a removal. Nothing in the live tree is read-modified-written by the agent; the command compares every base with the live file (a changed file is a stale base and refuses, or with --rebase is merged three-way), builds a scratch overlay (a copy-on-write clone of the framework tree with the staged files applied, in the machine cache), runs the gates against that overlay and only then touches the live tree. A landing waits only for what it could disturb: a path of the build, caching or process trees waits while a running graph read holds it in its import closure (at most 15 minutes, naming the read and its expected end), while the caching bootstrap folder and the manifests (Cargo.toml, package.json, project.json) land in the first 5 minutes of every quarter hour; the command then waits (progress every minute, Ctrl-C cancels) or, with --no-wait, queues and exits 3; --outage lands at once. Tests and documents land any time. The gates run on idle fleet workers: while every worker is busy the command waits up to 10 minutes for one (progress names the wait) before it runs the gate here, and every gate says where it ran. A batch (land batch <dir>...) judges its ordered list as one cumulative overlay: each stage on the overlay of the green stages before it, in one gate run for the whole list that bisects only when it is red; stage.json may name the stages it needs in after, and a stage left out takes those with it. A batch honours --rebase like a single landing, leaves a stage with an invalid stage.json out with the reason and lands the rest in one admission. --dry-run (like check) runs every gate and applies nothing.",
+          "de": "Ein Änderungssatz ist ein vorbereiteter Ordner: checkout kopiert Live-Dateien nach <dir>/tree und merkt ihre Inhalts-Hashes (die Basen), neue Dateien entstehen im Baum, delete bereitet ein Löschen vor. Der Agent liest und schreibt nichts im Live-Baum; der Befehl vergleicht jede Basis mit der Live-Datei (eine geänderte Datei ist eine veraltete Basis und lehnt ab, mit --rebase wird sie Drei-Wege-zusammengeführt), baut ein Scratch-Overlay (einen Copy-on-Write-Klon des Framework-Baums mit den vorbereiteten Dateien, im Maschinen-Cache), führt die Prüfschritte gegen dieses Overlay aus und berührt erst danach den Live-Baum. Eine Landung wartet nur auf das, was sie stören könnte: ein Pfad der Bäume build, caching oder process wartet, solange eine laufende Graph-Lesung ihn in ihrem Importabschluss hält (höchstens 15 Minuten, mit Nennung der Lesung und ihres erwarteten Endes), während der Bootstrap-Ordner von caching und die Manifeste (Cargo.toml, package.json, project.json) in den ersten 5 Minuten jeder Viertelstunde landen; der Befehl wartet dann (Fortschritt jede Minute, Strg-C bricht ab) oder reiht mit --no-wait ein und endet mit 3; --outage landet sofort. Tests und Dokumente landen jederzeit. Die Prüfschritte laufen auf freien Flottenrechnern: sind alle belegt, wartet der Befehl bis zu 10 Minuten auf einen (der Fortschritt nennt die Wartezeit), bevor er den Prüfschritt hier ausführt, und jeder Prüfschritt sagt, wo er lief. Ein Stapel (land batch <Ordner>...) beurteilt seine geordnete Liste als ein kumulatives Overlay: jeden Änderungssatz auf dem Overlay der grünen davor, in einem Prüflauf für die ganze Liste, der nur bei Rot halbiert; stage.json kann in after die Änderungssätze nennen, die er braucht, und ein ausgelassener nimmt diese mit. Ein Stapel beachtet --rebase wie eine einzelne Landung, lässt einen Änderungssatz mit ungültiger stage.json mit Begründung aus und landet den Rest in einer Zulassung. --dry-run (wie check) führt jeden Prüfschritt aus und wendet nichts an."
         },
         {
           "en": "The apply writes and syncs every new content to a hidden temporary file beside its target first, then takes landing.lock.<area> for every area in alphabetical order, renames the files (new files first, every imported file before its importer, deletions last) while landing.generation.<area> is odd, and releases the locks at once. A reader that needs one consistent view reads the generation before and after and retries unless both reads are equal and even; every other reader sees only whole old or whole new files and never an import of a missing file. The rollback point (repo land rollback <id>) and the append to landings.md are written for every landing. Exit code 0 landed, checked or rolled back, 1 a gate failed, 2 refused (stale base, locks busy or stale, usage, cancelled), 3 queued.",
@@ -1131,7 +1145,7 @@
       "name": "limits",
       "requires": "none",
       "synopsis": "limits [--all | <path>...] [--strict] [--json]",
-      "summary": { "en": "Warn at 85 % of the 4,000-line source limit and of the 1,536 MB compile-unit memory ceiling (from recorded peaks), so splits are planned before a unit is refused.", "de": "Warnt bei 85 % der Quellgrenze von 4000 Zeilen und der Speicher-Obergrenze von 1536 MB je Kompilationseinheit (aus aufgezeichneten Spitzenwerten), damit Aufteilungen geplant werden, bevor eine Einheit abgelehnt wird." },
+      "summary": { "en": "Warn before a source file reaches the line limit, a compile unit the memory ceiling (recorded or predicted peak), and refuse early what a build or a landing refuses late: a Cargo.lock that does not resolve its Cargo.toml and a #[derive(Mutations)] type with a missing or ambiguous setting.", "de": "Warnt, bevor eine Quelldatei die Zeilengrenze und eine Kompilationseinheit die Speicher-Obergrenze erreicht (aufgezeichneter oder vorhergesagter Spitzenwert), und lehnt früh ab, was ein Bau oder eine Landung spät ablehnt: eine Cargo.lock, die ihre Cargo.toml nicht auflöst, und einen #[derive(Mutations)]-Typ mit fehlender oder mehrdeutiger Einstellung." },
       "dryRun": false,
       "progress": false,
       "cancellable": false,
@@ -1192,6 +1206,7 @@
     },
     {
       "name": "graph",
+      "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
       "requires": "dependencies",
       "synopsis": "graph",
       "summary": { "en": "Print the tool-neutral build graph.", "de": "Gibt den werkzeugneutralen Build-Graphen aus." },
@@ -1256,11 +1271,13 @@
       "subcommands": [
         {
           "name": "setup",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 2048, "seconds": 7200, "arguments": [{"name": "targets", "kind": "words", "min": 0, "max": 16}]},
           "synopsis": "tools setup [{backends}|toolchains [tool...]|all]",
           "summary": { "en": "Install and verify the pinned tools: Nx, Bazel, the native toolchains (Go, uv, Python, .NET, CMake, Ninja, Rust, WebAssembly tools, TeX, browsers) or all of them.", "de": "Installiert und prüft die gepinnten Werkzeuge: Nx, Bazel, die nativen Toolchains (Go, uv, Python, .NET, CMake, Ninja, Rust, WebAssembly-Werkzeuge, TeX, Browser) oder alle." }
         },
         {
           "name": "verify",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "targets", "kind": "words", "min": 0, "max": 16}]},
           "synopsis": "tools verify [tool...]",
           "summary": { "en": "Compare every pinned tool, or the ones named, with its pin and exit 1 when one is missing or differs.", "de": "Vergleicht jedes gepinnte Werkzeug oder die genannten mit seinem Pin und endet mit 1, wenn eines fehlt oder abweicht." }
         },
@@ -1292,8 +1309,8 @@
     {
       "name": "preflight",
       "requires": "none",
-      "synopsis": "preflight",
-      "summary": { "en": "Check the host against the finite requirements before any store is provisioned.", "de": "Prüft den Rechner gegen die endlichen Anforderungen, bevor ein Speicher bereitgestellt wird." },
+      "synopsis": "preflight [<path>...]",
+      "summary": { "en": "Check the host against the finite requirements before any store is provisioned; with paths, also run the limits check on them.", "de": "Prüft den Rechner gegen die endlichen Anforderungen, bevor ein Speicher bereitgestellt wird; mit Pfaden zusätzlich die Grenzprüfung auf ihnen." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
@@ -1597,6 +1614,7 @@
         },
         {
           "name": "gc",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "cache", "memoryMegabytes": 1024, "seconds": 3600, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "area", "kind": "token", "flag": "--area", "pattern": "^[a-z0-9-]{1,40}$"}, {"name": "budget", "kind": "token", "flag": "--budget", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "reclaim", "kind": "token", "flag": "--reclaim", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}]},
           "synopsis": "cache gc [--dry-run] [--area=<id>] [--budget=<size>] [--reclaim=<size>]", "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--json"],
           "summary": {
             "en": "Collect the cache: remove retired roots, units unused longer than their area allows and the oldest units beyond an area's budget, and entries nobody declared; it never removes a unit that is held by a lease or used recently. It also returns the host blocks that an idle image no longer uses (progress and cancellation included).",
@@ -1605,8 +1623,8 @@
         },
         {
           "name": "verify",
-          "synopsis": "cache verify --deep [--json]",
-          "flags": ["--deep", "--json"],
+          "synopsis": "cache verify (--deep | --remote [--repair]) [--json]",
+          "flags": ["--deep", "--remote", "--repair", "--json"],
           "summary": {
             "en": "Read every indexed optional graph leaf and every content-addressed closure inventory again, compare each with its recorded hash or name and print what differs; the only command that re-reads leaf bytes after they were written.",
             "de": "Liest jedes indexierte optionale Graph-Blatt und jedes inhaltsadressierte Abschluss-Inventar erneut, vergleicht es mit seinem erfassten Hash oder Namen und gibt aus, was abweicht; der einzige Befehl, der Blattbytes nach dem Schreiben erneut liest."
@@ -1630,7 +1648,7 @@
         },
         { "name": "clear", "synopsis": "cache clear", "flags": [], "summary": { "en": "Empty the cache and print a CacheClear.", "de": "Leert den Cache und gibt einen CacheClear aus." } }
       ],
-      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--deep", "--tasks", "--unreferenced"],
+      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--deep", "--remote", "--repair", "--tasks", "--unreferenced"],
       "examples": [
         { "command": "repo cache status", "description": { "en": "Show every cache partition and area against its budget.", "de": "Zeigt jede Cache-Partition und jeden Bereich gegen sein Budget." } },
         { "command": "repo cache gc --dry-run", "description": { "en": "List what the collector would remove.", "de": "Listet auf, was der Sammler entfernen würde." } },
@@ -1800,7 +1818,7 @@
       ],
       "notes": [
         {"en": "Every heavy repo command (run, run-many, affected, exec, watch, cargo, show, graph, dependencies) is admitted the same way before it starts; capacity run does it for everything else.", "de": "Jeder schwere repo-Befehl (run, run-many, affected, exec, watch, cargo, show, graph, dependencies) wird vor dem Start auf dieselbe Weise zugelassen; capacity run tut dies für alles andere."},
-        {"en": "A request is admitted while the free memory stays above the floor (computed from host memory), the swap stays below its ceiling and the load below its ceiling per core, the machine-wide open file table stays below its ceiling share and fewer disk images are attached than the maximum (the last three are waited out and overridden only when nothing of ours runs); critical memory pressure or active swap above the hard-stop threshold blocks admission. Requests are served first come first served, interactive before batch.", "de": "Eine Anfrage wird zugelassen, solange der freie Speicher über der Untergrenze bleibt (aus dem Rechnerspeicher berechnet), die Auslagerung unter ihrer Obergrenze und die Last unter ihrer Obergrenze je Kern, die systemweite Tabelle offener Dateien unter ihrem Anteil der Obergrenze und weniger Disk-Images eingehängt sind als das Maximum (die letzten drei werden abgewartet und nur übergangen, wenn nichts von uns läuft); kritischer Speicherdruck oder aktive Auslagerung über der Stoppschwelle verhindert die Zulassung. Anfragen werden in der Reihenfolge des Eintreffens bedient, interaktive vor Stapelläufen."},
+        {"en": "A request is admitted while the free memory stays above the floor (computed from host memory), the swap stays below its ceiling and the load below its ceiling per core, the machine-wide open file table stays below its ceiling share and fewer disk images are attached than the maximum (the last three are waited out and overridden only when nothing of ours runs); critical memory pressure or active swap above the hard-stop threshold blocks admission. Requests are served first come first served, interactive before batch; a batch request that waited the aging time ranks as interactive and heads the line, from then on no later request is admitted ahead of it unless it fits beside what the head needs (backfilling never delays the head), so a large request is never starved by a stream of smaller or interactive ones.", "de": "Eine Anfrage wird zugelassen, solange der freie Speicher über der Untergrenze bleibt (aus dem Rechnerspeicher berechnet), die Auslagerung unter ihrer Obergrenze und die Last unter ihrer Obergrenze je Kern, die systemweite Tabelle offener Dateien unter ihrem Anteil der Obergrenze und weniger Disk-Images eingehängt sind als das Maximum (die letzten drei werden abgewartet und nur übergangen, wenn nichts von uns läuft); kritischer Speicherdruck oder aktive Auslagerung über der Stoppschwelle verhindert die Zulassung. Anfragen werden in der Reihenfolge des Eintreffens bedient, interaktive vor Stapelläufen; eine Stapelanfrage, die die Alterungszeit gewartet hat, zählt als interaktiv und führt die Warteschlange an, danach wird keine spätere Anfrage vor ihr zugelassen, es sei denn, sie passt neben das, was der Kopf braucht (Auffüllen verzögert den Kopf nie), sodass eine große Anfrage nie von einem Strom kleinerer oder interaktiver Anfragen ausgehungert wird."},
         {"en": "The grant sets the parallelism of the selected tool through that tool's own limits: the task parallelism for Nx, the job and local-resource limits for Bazel, the core count for Cargo. SEMIO_HOST_CAPACITY=off switches the governor off explicitly.", "de": "Die Zusage setzt die Parallelität des gewählten Werkzeugs über dessen eigene Grenzen: die Task-Parallelität bei Nx, die Job- und lokalen Ressourcengrenzen bei Bazel, die Kernzahl bei Cargo. SEMIO_HOST_CAPACITY=off schaltet den Kapazitätswächter ausdrücklich ab."},
         {"en": "Waiting prints a progress line in the chosen language and stops at the next checkpoint when the caller cancels; the grant of a process that dies is reclaimed automatically.", "de": "Das Warten gibt eine Fortschrittszeile in der gewählten Sprache aus und hält am nächsten Prüfpunkt an, wenn der Aufrufer abbricht; die Zusage eines beendeten Prozesses wird automatisch zurückgefordert."}
       ]
@@ -1819,6 +1837,7 @@
       "subcommands": [
         {
           "name": "status",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "leases", "memoryMegabytes": 256, "seconds": 300, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "all", "kind": "flag", "flag": "--all"}]},
           "synopsis": "leases status [--json] [--all] [--lease-directory=<path>] [--violations=<n>]",
           "summary": {
             "en": "Print every held and awaited lease with mode, class, holder, hold duration, queue position and blockers, the wait-for graph, deadlock cycles, recent order violations and the admission queue.",
@@ -1855,6 +1874,7 @@
     },
     {
       "name": "fleet",
+      "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
       "requires": "none",
       "synopsis": "fleet status|hostname|broken",
       "summary": {
@@ -2100,6 +2120,7 @@
     },
     {
       "name": "doctor",
+      "remote": {"mode": "allowed", "execution": "command", "capability": "doctor", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "fix", "kind": "flag", "flag": "--fix"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "strict", "kind": "flag", "flag": "--strict"}, {"name": "only", "kind": "token", "flag": "--only", "pattern": "^[a-z]+(,[a-z]+)*$"}]},
       "requires": "none",
       "synopsis": "doctor [--json] [--fix [--dry-run]] [--only=<area>[,<area>]] [--strict] [--facts]",
       "summary": { "en": "Answer in one shot why work is waiting, slow or failing: tool pins, storage images, leases, capacity grants, agent sessions, graph and dependency generations, caches, running repo processes and the host, each problem with its owner and the command that resolves it.", "de": "Beantwortet auf einmal, warum Arbeit wartet, langsam ist oder scheitert: Werkzeug-Pins, Speicher-Images, Leases, Kapazitätszusagen, Agent-Sitzungen, Graph- und Abhängigkeits-Generationen, Caches, laufende repo-Prozesse und der Rechner, jedes Problem mit seinem Eigentümer und dem Befehl, der es löst." },

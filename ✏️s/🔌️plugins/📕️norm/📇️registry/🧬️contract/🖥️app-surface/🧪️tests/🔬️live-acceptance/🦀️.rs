@@ -461,7 +461,11 @@ macro_rules! norm_live_acceptance {
                             assert!(commit(&shown).artifact_mutations.is_empty(), "{who}: typing the shown value '{shown}' commits nothing");
                         }
                         let step = nudge_step(&grip, Modifiers::SHIFT);
-                        let other = [rest + step * 3.0, rest - step * 3.0].into_iter().map(|s| grip.limits.as_ref().map_or(s, |limits| limits.clamp(s))).filter(|s| (s - rest).abs() > f64::EPSILON).map(|s| format!("{} {}", binding.value_at(s), binding.unit)).collect::<Vec<_>>();
+                        let samples = match &binding.quantise {
+                            Some(semio_s_plugin_norm_structural_scene::Quantise::Choice { values }) => values.iter().map(|value| binding.map.invert(*value)).collect(),
+                            _ => vec![rest + step * 3.0, rest - step * 3.0],
+                        };
+                        let other = samples.into_iter().map(|s| grip.limits.as_ref().map_or(s, |limits| limits.clamp(s))).filter(|s| (s - rest).abs() > f64::EPSILON).map(|s| format!("{} {}", binding.value_at(s), binding.unit)).collect::<Vec<_>>();
                         assert!(other.is_empty() || other.iter().any(|text| !commit(text).artifact_mutations.is_empty()), "{who}: no typed value other than the shown one commits");
                     }
                 }
@@ -519,12 +523,10 @@ macro_rules! norm_live_acceptance {
             }
 
             #[test]
-            fn a_click_on_a_check_row_routes_to_the_selection_of_its_owner_entity() {
-                use semio_s_plugin_norm_structural_scene::{projection::ViewOptions, projection_kit::base_id};
+            fn a_click_on_a_check_row_selects_the_exact_check() {
                 let doc = Doc::default();
                 let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
-                let scene = <$app as $crate::NormLiveEditor>::live_scene(&doc, ViewOptions::none());
-                let index = report.checks.iter().position(|check| !check.subject.entity_id.is_empty() && scene.entities.iter().any(|drawn| base_id(&drawn.entity.id) == base_id(&check.subject.entity_id))).expect("the default document has a check on a drawn entity");
+                let index = report.checks.len().checked_sub(1).expect("the default document has a check");
                 let mut args = Some(semio_framework_value::DslValue::object(vec![("index".to_string(), semio_framework_value::DslValue::float(index as f64))]));
                 let command = <$app as semio_plugin::ArtifactEditor>::command_from_action("setSelectedCheckIndex", &mut args, &mut None).expect("the action of the row decodes");
                 let effects = <$app as $crate::NormRetainedEditor>::check_focus_effects(&command, &doc);
@@ -532,7 +534,9 @@ macro_rules! norm_live_acceptance {
                 assert_eq!(action_id, semio_framework::INTERACTION_SELECT_ACTION_ID);
                 let text = |key: &str| args.get(key).and_then(semio_framework_value::DslValue::as_str).map(str::to_owned).unwrap_or_default();
                 assert_eq!((text("domainId"), text("merge")), ($crate::interaction_domain_id(VARIANT), "replace".to_owned()));
-                assert!(text("targets").contains(base_id(&report.checks[index].subject.entity_id)), "the selection names the owner: {}", text("targets"));
+                let check = $crate::check_address(&report.checks[index].id).expect("canonical check address");
+                let targets = text("targets");
+                assert!(targets.contains("\"granularity\":\"check\"") && targets.contains(&check), "the selection names the clicked check: {targets}");
             }
 
             #[test]

@@ -2,6 +2,7 @@ import{machinePathV1}from"../../../../../../🔨️modules/🏃️process/🏗�
 import {spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {tmpdir} from "node:os";
+import {managedNativeParentOfV1,safeTemporaryDirectoryV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -109,8 +110,8 @@ const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milli
 /** 🏟️ Runs the rehearsal: starts the shared cache server (the real claim table) and one logging proxy per machine, starts the machines as separate process trees, samples them, judges the run, stops every process it started and removes its directories. */
 export async function runRehearsalV1(options:RehearsalOptionsV1,io:Readonly<{say?(line:string):void;keep?:boolean;signal?:AbortSignal}>={}):Promise<Readonly<{workDirectory:string;timeline:readonly RehearsalSampleV1[];verdict:RehearsalVerdictV1;events:Readonly<{puts:readonly Put[];claims:readonly Claim[]}>}>>{
  if(process.platform==="win32")throw Error("The rehearsal lists processes with ps and runs on macOS and Linux / Die Probe listet Prozesse mit ps und läuft auf macOS und Linux");
- const say=io.say??(()=>{}),started=Date.now(),id=randomBytes(3).toString("hex"),temporary=realpathSync(tmpdir()),work=realpathSync(mkdtempSync(join(temporary,P.temporaryPrefix)));
- if(!work.startsWith(temporary+sep)||work.includes("Documents"))throw Error("A temporary work directory outside the checkout is required");
+ const say=io.say??(()=>{}),started=Date.now(),id=randomBytes(3).toString("hex"),temporary=realpathSync(safeTemporaryDirectoryV1()??tmpdir()),work=realpathSync(mkdtempSync(join(temporary,P.temporaryPrefix)));
+ if(!work.startsWith(temporary+sep)||managedNativeParentOfV1(work)!==undefined)throw Error("A temporary work directory outside the checkout is required");
  const plans=rehearsalMachinePlansV1(options,id,work),limits=rehearsalLimitsV1(options.memoryMegabytes),step=options.sampleMilliseconds??P.sampleMilliseconds,controller=new AbortController();
  for(const plan of plans)for(const path of[plan.state,plan.temporary,plan.runtime,plan.capacity,plan.registry,plan.store])mkdirSync(path,{recursive:true});
  const puts:Put[]=[],claims:Claim[]=[],timeline:RehearsalSampleV1[]=[],ready:Record<string,number>={},drivers=new Map<string,ReturnType<typeof Bun.spawn>>();

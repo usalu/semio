@@ -38,7 +38,7 @@ fn catalogue_declares_the_neutral_kind_witness_and_drop_payload() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🛍️canvas-catalogue/🔣️.json" )).expect("neutral catalogue producer");
     for case in fixture["cases"].as_array().unwrap().iter().filter(|case| case["action"] == "canvasDrop" && case["kind"].is_string()) {
         let kind = case["kind"].as_str().unwrap();
-        let item = catalogue_tree_item(kind, Label::data(kind), "square").expect("catalogue row");
+        let item = catalogue_tree_item(kind, "page-1", Label::data(kind), "square").expect("catalogue row");
         let semio_plugin::Component::TreeItem(props) = &item.component else { panic!("catalogue row component") };
         let entries = props.drag_data.as_ref().expect("catalogue drag data").iter().map(|(mime, raw)| (mime.as_str(), raw.as_str())).collect::<Vec<_>>();
         let kind_mime = format!("{}{}", fixture["kindMimePrefix"].as_str().unwrap(), kind);
@@ -70,7 +70,7 @@ fn oversized_drag_rows_keep_the_catalogue_and_normal_source_transfer_available()
         links.push(ImageLink { id, path: link["path"].as_str().unwrap().into(), ..source.clone() });
     }
     let labels = crate::terminology::layout_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let panel = render(&links, Some(document_id), labels, &TreeWindows::unhosted()).unwrap();
+    let panel = render(&links, Some(document_id), "page-1", labels, &TreeWindows::unhosted()).unwrap();
     let valid = find_row(&panel, &format!("layout-catalogue.link.{}", source.id)).unwrap();
     assert!(!valid.disabled);
     let semio_plugin::Component::TreeItem(valid) = &valid.component else { panic!("source row") };
@@ -91,7 +91,7 @@ fn oversized_drag_rows_keep_the_catalogue_and_normal_source_transfer_available()
     }
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(panel)).unwrap();
 
-    let panel = render(std::slice::from_ref(&source), None, labels, &TreeWindows::unhosted()).unwrap();
+    let panel = render(std::slice::from_ref(&source), None, "page-1", labels, &TreeWindows::unhosted()).unwrap();
     let row = find_row(&panel, &format!("layout-catalogue.link.{}", source.id)).unwrap();
     assert!(!row.disabled);
     let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("unbound source row") };

@@ -72,7 +72,7 @@ async fn create_editor_builds_a_definition_for_the_editor_role() {
     assert_eq!(definition.role, semio_framework::AppRole::Editor);
     assert_eq!(definition.dialect, PNG_DIALECT.into());
     for action_id in semio_s_artifact_stdio_contract::editing::SNAPSHOT_EDIT_ACTION_IDS {
-        let action = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == *action_id).unwrap();
+        let action = definition.commands.iter().find(|command| command.id == *action_id).unwrap();
         assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     }
 }
@@ -81,7 +81,8 @@ async fn create_editor_builds_a_definition_for_the_editor_role() {
 async fn image_window_exposes_a_typed_localized_pixel_region_action() {
     let definition = create_png_editor();
     let window = definition.window_kinds.iter().find(|window| window.id == main::WINDOW_KIND_ID).unwrap();
-    let action = window.actions.iter().find(|action| action.id == patch_pixel_region::ACTION_ID).unwrap();
+    assert!(window.actions.is_empty(), "the paint verbs are app commands, never window actions");
+    let action = definition.commands.iter().find(|command| command.id == patch_pixel_region::ACTION_ID).unwrap();
     assert_eq!(action.args.len(), 8);
     assert!(action.args.iter().all(|argument| argument.required && matches!(argument.schema, semio_plugin::ArgSchema::Number { integer: true, .. })));
     assert_eq!(action.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Paint Pixel Region");
@@ -91,7 +92,6 @@ async fn image_window_exposes_a_typed_localized_pixel_region_action() {
 #[semio_framework_async_macros::async_test]
 async fn image_window_exposes_accessible_native_profile_paint_actions() {
     let definition = create_png_editor();
-    let window = definition.window_kinds.iter().find(|window| window.id == main::WINDOW_KIND_ID).unwrap();
     let expected = [
         (paint_native_region::INDEXED_ACTION_ID, 5, "Paint Palette Index Region", "Palettenindexbereich malen"),
         (paint_native_region::GRAYSCALE_ACTION_ID, 5, "Paint Grayscale Region", "Graustufenbereich malen"),
@@ -100,7 +100,7 @@ async fn image_window_exposes_accessible_native_profile_paint_actions() {
         (paint_native_region::RGBA_ACTION_ID, 8, "Paint Native RGBA Region", "Nativen RGBA-Bereich malen"),
     ];
     for (id, count, english, german) in expected {
-        let action = window.actions.iter().find(|action| action.id == id).unwrap();
+        let action = definition.commands.iter().find(|command| command.id == id).unwrap();
         assert_eq!(action.args.len(), count);
         assert!(action.args.iter().all(|argument| argument.required && !argument.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).is_empty() && !argument.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).is_empty()));
         assert_eq!(action.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), english);
@@ -124,7 +124,7 @@ fn native_profile_action_parses_checked_samples_and_rejects_mismatch() {
 
 #[test]
 fn native_profile_action_defaults_are_valid_for_eight_and_sixteen_bit_sources() {
-    let definitions = paint_native_region::actions();
+    let definitions = paint_native_region::commands();
     let arguments = |id: &str| {
         let action = definitions.iter().find(|action| action.id == id).unwrap();
         semio_framework_value::DslValue::object(action.args.iter().map(|argument| (argument.id.clone(), argument.default.clone().expect("native paint argument default"))))

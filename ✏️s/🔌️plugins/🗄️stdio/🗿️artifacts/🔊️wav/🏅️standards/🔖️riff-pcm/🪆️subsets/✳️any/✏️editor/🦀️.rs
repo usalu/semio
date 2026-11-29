@@ -509,6 +509,7 @@ impl ArtifactEditor for WavEditor {
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
                 main::render_revisioned(doc.snapshot, &revision, publication_revision, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY)).map(semio_plugin::built_to_component_tree)
             }
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_provider(&WavDetailsProvider::new(doc.snapshot), view_state, "s.stdio.wav@riff-pcm/*#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details_provider_revisioned(
                 &WavDetailsProvider::new(doc.snapshot),
                 semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?,
@@ -555,12 +556,13 @@ pub fn create_wav_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(main::definition())
         .window_kind_def(editing::snapshot_details_window_definition())
         .default_layout(edit::layout())
-        .action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
+        .command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated);
-    editing::snapshot_edit_actions_with(builder).build_definition()
+    let builder = edit_audio::extra_commands().into_iter().fold(builder, |builder, command| builder.command(command));
+    editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest
 
@@ -708,3 +710,16 @@ pub const WAV_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.wav", standar
 //#endregion 🔖️Dialect
 }
 //#endregion 🧩️ArtifactItems9
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_wav_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::WavEditor>(&definition, &(<super::WavEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

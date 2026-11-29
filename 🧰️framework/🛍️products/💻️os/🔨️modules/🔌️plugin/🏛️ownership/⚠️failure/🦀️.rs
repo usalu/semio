@@ -68,7 +68,10 @@ fn debit_unposted(mut failure: PluginLifecycleFailure, before: RetainedCloneProg
         let after = original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress());
         failure.receipt_refusal = match original_lifecycle_unposted(failure.retained_progress(), before, after) {
             Ok(progress) => cx.consume_retained(progress).err(),
-            Err(error) => Some(error),
+            Err(error) => {
+                eprintln!("[DEBUG] l5d4 debit_unposted refused: primary={:?} reported={:?} before={:?} after={:?} total={:?} reserved_before={:?} reserved_after={:?} error={:?}", failure.primary, failure.retained_progress(), before, after, cx.retained_progress(), reserved_before, cx.reserved_return_progress(), error);
+                Some(error)
+            }
         };
     }
     failure
@@ -146,9 +149,14 @@ pub fn plugin_unit_step<T,E:From<ValueError>>(effect:&mut semio_framework_value:
  match effect.performed(1){Ok(true)=>result,Ok(false)=>result.and_then(|_|Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original lifecycle closer exceeds its work grant").into())),Err(error)=>Err(error.into())}
 }
 
+/// 🪙️ Opens the close effect of one lifecycle step; it carries the resident Source's own turn when the context has one, which a retained schema matcher closing after a cancel requires.
+fn plugin_close_effect<R>(cx:&mut StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>,&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{
+ if cx.original_source_turn_identity().is_some(){cx.with_original_source_effect(grant,run)}else{cx.with_original_effect(grant,run)}
+}
+
 /// 🪙️ Runs one effect-shaped closer inside the context's own performed-work effect and debits its performed work once; a refused quote advances nothing and yields `idle`, a refused effect becomes `refused`.
 pub fn plugin_effect_idle<T,E>(cx:&mut StepContext<'_>,grant:RetainedCloneGrant,idle:T,refused:impl FnOnce(ValueError)->E,close:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<T,E>)->Result<T,E>{
- match cx.with_original_effect(grant,|_,effect|close(effect)).map_err(refused)?{
+ match plugin_close_effect(cx,grant,|_,effect|close(effect)).map_err(refused)?{
   Some((result,performed))=>{cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));result}
   None=>Ok(idle)
  }
@@ -166,17 +174,17 @@ pub fn plugin_poll_outcome(poll:semio_framework_value::OriginalRetirementPoll)->
 
 /// 🔏️ Runs one native-control retirement owner inside the context's own performed-work effect, settling its poll and posting its performed work; a yielding turn or refused quote advances nothing.
 pub fn plugin_controlled_effect_close<E:From<ValueError>>(cx:&mut StepContext<'_>,grant:RetainedCloneGrant,close:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>,&mut dyn semio_framework_value::OriginalRetirementControl)->semio_framework_value::OriginalRetirementPoll)->Result<semio_framework_value::RetainedCloneStep,E>{
- match cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|control|Ok(close(effect,control)))).map_err(E::from)?{
+ match plugin_close_effect(cx,grant,|cx,effect|cx.with_native_retirement(|control|Ok(close(effect,control)))).map_err(E::from)?{
   Some((polled,performed))=>{cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));plugin_settle_value(polled.map_err(E::from)?).map_err(E::from)}
   None=>Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))
  }
 }
 
-/// 🪙️ Runs one plain-result owner inside the context's own performed-work effect and posts its receipt and performed work through the original receiving debit once; a yielding turn or refused quote advances nothing.
+/// 🪙️ Runs one plain-result owner inside the context's own performed-work effect, carrying the resident Source's turn when the context has one so a shared close bound under it resumes under it, and posts its receipt and performed work through the original receiving debit once; a yielding turn or refused quote advances nothing.
 pub fn plugin_effect_turn<E:Into<semio_framework_job::OriginalTurnPrimary>>(cx:&mut StepContext<'_>,close:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneStep,E>)->Result<semio_framework_value::RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
  if cx.retirement_should_yield(){return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}
  let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};
- let Some((result,performed))=cx.with_original_effect(grant,|_,effect|close(effect))? else{return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))};
+ let Some((result,performed))=plugin_close_effect(cx,grant,|_,effect|close(effect))? else{return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))};
  semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result,work:performed})
 }
 

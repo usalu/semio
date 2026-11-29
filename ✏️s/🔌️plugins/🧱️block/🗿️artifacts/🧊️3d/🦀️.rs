@@ -47,18 +47,6 @@ pub fn vortex_kinds_from_catalog_and_extra(catalog: &SemioKitSnapshot, extra: &[
 
 //#endregion 🔖️VortexKindCatalogComposition
 
-//#region 🔖️WindowView
-
-fn default_arrangement() -> String {
-    "overlap".into()
-}
-
-fn default_spacing() -> f64 {
-    8.0
-}
-
-//#endregion 🔖️WindowView
-
 // #endregion 🔖️Document
 
 //#region 🪪️Declaration

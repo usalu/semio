@@ -522,7 +522,7 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
             def.io.artifact_schema = E::DOCUMENT_SCHEMA.to_string();
         }
         if let Some(codec) = E::natural_file_codec() {
-            semio_plugin_decl_app::mount_natural_file_actions(&mut def, codec);
+            semio_plugin_decl_app::mount_natural_file_commands(&mut def, codec);
         }
         semio_plugin_decl_registry::declarations::stamp_fault_notices::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);
         semio_plugin_decl_registry::declarations::stamp_app_contracts::<semio_plugin_decl_surface::EditorApp<E>>(&mut def);

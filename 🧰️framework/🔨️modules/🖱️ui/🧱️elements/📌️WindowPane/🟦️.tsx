@@ -339,6 +339,7 @@ export const Pane: React.FC<PaneProps> = ({
           <WindowChrome
             stackSlot={stackSlot}
             chipOnly={effectiveFolded}
+            centerCap={horizontal === "middle"}
             active={!effectiveFolded && surfaceActive}
             level="pane"
             capDock={flow.block === "up" ? "bottom" : "top"}
@@ -357,6 +358,8 @@ export const Pane: React.FC<PaneProps> = ({
                 dragPointerProps={mobile || !onAnchorChange ? undefined : dragPointerProps}
                 showDragHandle={!mobile}
                 emphasized={dragging}
+                expanded={!effectiveFolded}
+                controlsId={id}
               />
             }
             body={!effectiveFolded ? children : undefined}

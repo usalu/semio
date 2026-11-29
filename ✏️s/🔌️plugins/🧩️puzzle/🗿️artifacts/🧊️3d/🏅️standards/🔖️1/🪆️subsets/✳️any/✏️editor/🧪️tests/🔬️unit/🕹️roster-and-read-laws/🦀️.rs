@@ -10,11 +10,11 @@
 /// the framework-injected interaction verbs — and a law that reads it sees none of the authored
 /// vocabulary. This is the roster the shell offers and `dispatch_action` routes.
 
-/// 🪪️ Every DECLARATION of one action id across the manifest — the app-level roster plus every window
-/// kind's own roster. A verb declared once app-wide and resolved into N windows is still exactly one
+/// 🪪️ Every DECLARATION of one verb id across the manifest — the app-level actions, every window
+/// kind's own roster and the commands of the artifact. A verb declared once app-wide and resolved into N windows is still exactly one
 /// declaration, which is what the bijection laws mean by "exactly one manifest declaration".
 fn action_declarations<'a>(definition: &'a semio_plugin::AppDefinition, id: &str) -> Vec<&'a ActionDefinition> {
-    definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).filter(|action| action.id == id).collect()
+    definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).chain(dispatchable_command_rows(definition).iter()).filter(|action| action.id == id).collect()
 }
 //#endregion 🕹️ActionRoster
 
@@ -184,7 +184,7 @@ async fn every_maintenance_unit_stays_inside_the_interactive_step_budget() {
         let mut app = app().await;
         let action_meta = app.meta("local");
         let (raw, cx) = app.parts();
-        semio_plugin::artifact_app_laws::dispatch_fixture_action(raw, "setActiveExample", Some(semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": example }))), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("setActiveExample mints its retained whole-document operation");
+        dispatch_declared(raw, "setActiveExample", Some(semio_framework_pack_json::to_dsl_value(&json!({ "exampleId": example }))), &action_meta, cx).await.expect("setActiveExample mints its retained whole-document operation");
         for _ in 0..MAINTENANCE_BUDGET_TURNS {
             if !app.has_pending_typed_operations() {
                 break;

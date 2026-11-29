@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "command.undoPick",
   "version": "1.0.0",
-  "label": "UndoPick",
+  "label": {
+    "native": { "en": "Undo Pick", "de": "Letzte Auswahl zurücknehmen" },
+    "reuse": { "en": "Undo Pick", "de": "Letzte Auswahl zurücknehmen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

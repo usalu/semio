@@ -44,7 +44,12 @@ manim_command = _video_module.manim_command
 run_command = _video_module.run_command
 _output = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.📁️output.🐍️")
 _lexicon = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🗣️lexicon.🐍️")
+_system = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔊️speech.🖥️system.🐍️")
 SpeechError = _lexicon.SpeechError
+
+
+class SpeechUnavailable(SpeechError):
+    """🔇 No speech backend can speak; the message says in the explicit language what to provide."""
 
 Clause = tuple[str, str, str]
 
@@ -226,6 +231,10 @@ class _SpeechBackend:
         self.model = os.getenv("TTS_MODEL") or _GEMINI_MODEL
         self.voice = os.getenv("TTS_VOICE") or "Kore"
 
+    @property
+    def available(self) -> bool:
+        return bool(self.api_key)
+
     def synthesize(self, text: str, output_path: Path, *, voice: str | None = None) -> tuple[Optional[str], bool]:
         if not self.api_key or not text.strip():
             return None, True
@@ -280,10 +289,26 @@ class _SpeechBackend:
         return str(output_path), False
 
 
-def resolve_backends() -> list[_SpeechBackend]:
-    """🔌 Resolve the optional endpoint without importing another project."""
+def resolve_backends(language: str | None = None) -> list:
+    """🔌 Resolve the backend named by ``TTS_BACKEND`` (``cloud`` by default, ``system`` for the offline voice of this computer)."""
     configure_tutorial_tts()
-    return [_SpeechBackend()]
+    choice = (os.getenv(_system.BACKEND_VARIABLE) or "cloud").strip().lower()
+    if choice == "cloud":
+        return [_SpeechBackend()]
+    if choice == "system":
+        if language is None:
+            raise ValueError("The system voice needs an explicit language")
+        return [_system.SystemBackend(language)]
+    raise SpeechError(f"{_system.BACKEND_VARIABLE} must be cloud or system, not {choice!r}")
+
+
+def require_backend(language: str):
+    """🔔 The first backend that can speak, else ``SpeechUnavailable`` with the bilingual instructions."""
+    backend = resolve_backends(language)[0]
+    if not backend.available:
+        reason = getattr(backend, "missing_message", None)
+        raise SpeechUnavailable(f"{reason() + ' ' if reason else ''}{_system.unavailable_message(language)}")
+    return backend
 
 
 def synthesize_narration(text: str, output_path: Path, *, voice: str | None = None) -> tuple[Optional[str], bool]:
@@ -295,11 +320,12 @@ def synthesize_clause_audio(
     narration: list[Clause],
     clause_dir: Path,
     *,
+    language: str,
     voice: str | None = None,
 ) -> list[tuple[str, Optional[Path], float]]:
-    """🎙️ One audio file per subtitle clause, returned with its measured length."""
-    backends = resolve_backends()
-    texts = subtitle_clauses(narration, source=str(clause_dir))
+    """🎙️ One audio file per clause in ``language``, returned with its measured length."""
+    backends = resolve_backends(language)
+    texts = spoken_clauses(narration, language=language, source=str(clause_dir))
     identity_path = clause_dir / _IDENTITY_FILE
     try:
         identities = json.loads(identity_path.read_text(encoding="utf-8"))
@@ -313,7 +339,7 @@ def synthesize_clause_audio(
         audio = _clause_audio(stem)
         if text and audio and identities.get(stem.name) == identity_of[index]:
             cached[index] = audio
-    if not any(backend.api_key for backend in backends):
+    if not any(backend.available for backend in backends):
         return [(section, cached.get(index), probe_duration(cached[index]) if index in cached else 0.0) for index, (section, _, _) in enumerate(narration)]
     clause_dir.mkdir(parents=True, exist_ok=True)
 

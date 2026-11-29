@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { assert, attachFolder, awaitBeacon, dismissIntroduction, join, out, root, runJourneys, session, url, verdicts, type Browser } from "./journey-kit.ts";
+import { assert, attachFolder, awaitBeacon, commandKit, dismissIntroduction, isCommand, type CommandId, join, out, root, runJourneys, session, url, verdicts, type Browser } from "./journey-kit.ts";
 
 /** ⏪️ Sourcing curation editor journey (6081) for HISTORY and IMPORT/EXPORT: checkpoint, checkout, alternatives, revert to command, the history edit chain with its finish dialog, command filter, undo/redo, archive export and import, folder sync with a second browser context; English and German.
  * Every step starts from a freshly reloaded editor so one refused feature cannot hide the next.
@@ -9,8 +9,8 @@ import { assert, attachFolder, awaitBeacon, dismissIntroduction, join, out, root
  * @see ./🕰️history-io-features.md */
 
 const labels = {
-  en: { backwards: "Backwards", edit: "Edit", withdraw: "Withdraw", attach: "Attach", detach: "Detach", panelNoise: /Panel|Example/u, current: /Current/u },
-  de: { backwards: "Zurück bis hier", edit: "Bearbeiten", withdraw: "Zurückziehen", attach: "Verbinden", detach: "Trennen", panelNoise: /Panel|Beispiel|Fenster/u, current: /Aktuell/u },
+  en: { backwards: "Backwards", checkout: "Checkout Checkpoint", edit: "Edit", withdraw: "Withdraw", attach: "Attach", detach: "Detach", panelNoise: /Panel|Example/u, current: /Current/u },
+  de: { backwards: "Zurück bis hier", checkout: "Checkpoint auschecken", edit: "Bearbeiten", withdraw: "Zurückziehen", attach: "Verbinden", detach: "Trennen", panelNoise: /Panel|Beispiel|Fenster/u, current: /Aktuell/u },
 } as const;
 
 const historyPrefix = "panel:framework.panel.history/";
@@ -32,16 +32,16 @@ async function journey(browser: Browser, language: "en" | "de") {
   const add = async (kind: string) => { await rowIn(pool(), kind).getByRole("button", { name: t.increase, exact: true }).click(); await eventually(async () => assert.ok((await curatedNames()).includes(kind), `${kind} not curated`)); };
   const sameSet = (left: string[], right: string[]) => assert.deepEqual([...left].sort(), [...right].sort());
   const entry = (hint: RegExp) => page.locator(`[id^='${historyPrefix}framework.history.commands␟'],[id^='${historyPrefix}framework.history.entry.']`).filter({ hasText: hint }).first();
-  const menuOpen = () => page.locator("[id='action.exportArtifactDocument']").isVisible().catch(() => false);
-  const editorToggle = "framework.window.sourcingPool.engagement.toggle", viewerToggle = "framework.window.frameworkWindowTable.engagement.toggle";
-  const menu = async (actionId: string, toggle = editorToggle) => {
-    if (!(await menuOpen())) await page.locator(`[id='${toggle}']`).click();
-    const item = page.locator(`[id='action.${actionId}']`);
-    await eventually(async () => assert.ok(await item.isVisible(), `menu item ${actionId} not visible`));
-    await item.click();
+  const commands = commandKit(page, settle, eventually);
+  const historyRow = (key: string) => page.locator(`[id='${historyPrefix}framework.history.${key}']`);
+  const menu = async (actionId: CommandId | "undo" | "redo") => {
+    if (isCommand(actionId)) return commands.open(actionId);
+    await openHistory();
+    await eventually(async () => assert.ok(await historyRow(actionId).isVisible(), `History panel row ${actionId} not visible`));
+    await historyRow(actionId).click();
     await settle(900);
   };
-  const historyAction = (key: string) => page.locator(`[id='${historyPrefix}framework.history.${key}'] button`).first();
+  const historyAction = (key: string) => historyRow(key);
   const alternatives = () => page.evaluate(prefix => [...document.querySelectorAll(`[id^='${prefix}framework.history.alternative.']`)].map(element => ({ id: element.id.slice(`${prefix}framework.history.alternative.`.length), text: (element as HTMLElement).innerText.replace(/\s+/gu, " ").trim() })), historyPrefix);
   const load = async () => {
     await page.goto(url);
@@ -94,7 +94,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => assert.ok((await rows()).filter(row => /beam-kvh-c24|beam-steel-ipe200/u.test(row)).length >= 2, `no curation entries in ${await rows()}`));
       return { rows: await rows() };
     });
-    await step("undo and redo via the Actions menu", [kvh, ipe], async () => {
+    await step("undo and redo via the History panel", [kvh, ipe], async () => {
       await menu("undo");
       await eventually(async () => assert.deepEqual(await curatedNames(), [kvh], "undo did not take the last row back"));
       await menu("redo");
@@ -122,7 +122,10 @@ async function journey(browser: Browser, language: "en" | "de") {
       await historyAction("commitCheckpoint").click();
       await eventually(async () => assert.equal(checkpoints(await rows()), before + 1, "checkpoint not recorded"));
       await add(ipe);
-      await menu("checkoutCheckpoint");
+      await historyRow("checkoutCheckpoint").focus();
+      assert.ok((await historyRow("checkoutCheckpoint").innerText()).replace(/\s+/gu, " ").trim().startsWith(l.checkout), "Checkout Checkpoint accessible name");
+      await page.keyboard.press("Enter");
+      await settle(900);
       await eventually(async () => assert.deepEqual(await curatedNames(), [kvh], "checkout did not return the checkpoint state"), 15_000);
       return { curated: await curatedNames(), rows: await rows() };
     });
@@ -142,9 +145,9 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => sameSet(await curatedNames(), [kvh, ipe]), 15_000);
       await switchTo(alternative.id);
       await eventually(async () => assert.deepEqual(await curatedNames(), [kvh]), 15_000);
-      await menu("switchAlternative");
-      await page.locator("[id='framework.window.sourcingPool.action.switchAlternative.arg.alternativeId.input']").fill(main.id);
-      await page.locator("[id='framework.window.sourcingPool.action.switchAlternative.execute']").click();
+      const row = page.locator(`[id='${historyPrefix}framework.history.alternative.${main.id}']`);
+      await row.focus();
+      await page.keyboard.press("Enter");
       await eventually(async () => sameSet(await curatedNames(), [kvh, ipe]), 15_000);
       return { alternatives: lines };
     });
@@ -177,7 +180,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("viewer exports the same archive that carries the curated rows", [kvh, ipe], async () => {
       await asViewer();
       const download = page.waitForEvent("download", { timeout: 20_000 });
-      await menu("exportArtifactDocument", viewerToggle);
+      await menu("exportArtifactDocument");
       const file = await download;
       const path = join(out, `history-${language}-viewer-${file.suggestedFilename()}`);
       await file.saveAs(path);
@@ -250,10 +253,15 @@ async function journey(browser: Browser, language: "en" | "de") {
       const manifest = await page.evaluate(async () => (await fetch("/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%AA%B5%EF%B8%8Fsourcing/%F0%9F%94%A3%EF%B8%8F.json")).json());
       const entries = manifest.contributions.ioEntries.map((entry: { direction: string; counterpart: { artifactKind: string; standard: string } }) => `${entry.direction} ${entry.counterpart.artifactKind}@${entry.counterpart.standard}`).sort();
       assert.deepEqual(entries, ["export framework.io.text@utf-8", "export s.stdio.json@rfc8259", "export s.stdio.zip@2.0", "import framework.io.text@utf-8", "import s.stdio.json@rfc8259", "import s.stdio.zip@2.0"]);
-      await page.locator("[id='framework.window.sourcingPool.engagement.toggle']").click();
-      await eventually(async () => assert.ok(await menuOpen()));
-      const offered = await page.evaluate(() => [...document.querySelectorAll("[id^='action.'][id]")].map(element => element.id.slice("action.".length)).filter(id => !id.startsWith("category.")));
-      for (const id of ["exportArtifactDocument", "importArtifactDocument", "saveArtifactFile", "openArtifactFile"]) assert.ok(offered.includes(id), `the menu lacks ${id}: ${offered}`);
+      const category = async (name: string) => {
+        if (!(await page.locator(`[id="command.category.${name}"]`).first().isVisible().catch(() => false))) await page.locator('[id="framework.category.command"]').click();
+        await eventually(async () => assert.ok(await page.locator(`[id="command.category.${name}"]`).first().isVisible()));
+        await page.locator(`[id="command.category.${name}"]`).click();
+        await settle(700);
+        return page.evaluate(() => [...document.querySelectorAll('[id^="command."][role=treeitem]')].filter(element => !element.id.includes(".arg.")).map(element => element.id.replace(/^command\.app\..*#[a-z]+\./u, "")));
+      };
+      const offered = await category("transfer");
+      for (const id of ["exportArtifactDocument", "importArtifactDocument", "saveArtifactFile", "openArtifactFile"]) assert.ok(offered.includes(id), `the Transfer commands lack ${id}: ${offered}`);
       assert.deepEqual(offered.filter(id => /zip|txt|text|loadDocumentJson|catalog:out/iu.test(id)), []);
       assert.equal(await page.locator("[id*='catalog:out']").count(), 0);
       return { declared: entries, offered };

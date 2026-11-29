@@ -25,7 +25,7 @@
 pub use semio_ui_runtime_exchange::PresenceHub;
 pub use semio_ui_runtime_presentation::{COMPONENT_TREE_PRODUCER_DEPTH, ComponentTree, ComponentTreeProducer, ComponentTreeProducerStep, DEFAULT_REVISION_TOLERANCE, TreeNode, UI_NATIVE_MESH_MESSAGE_BYTES, UiNativeMeshChannel, UiNativeMeshMessage, UiNativeMeshResource, UiNativeResourceLoans, UiNativeResources, is_stale_intent};
 pub use semio_ui_runtime_reconcile::{SURFACE_RECONCILE_ADMISSION_SLOTS, SURFACE_RECONCILE_AGGREGATE_BYTES, SurfaceReconcileJob, SurfaceReconcileJobStep, SurfaceReconcileOutputReservation, SurfaceReconcileOutputTransfer, SurfaceReconcileOutputs, SurfaceReconcilePublishedAck, SurfaceReconcilePublishedPatch, SurfaceReconcileReadyPatch, SurfaceReconcileRejected, SurfaceReconcileReservation, SurfaceReconcileTerminal, SurfaceReconciler, close_surface_reconcile_handback_one, surface_reconcile_registry_census, surface_reconcile_registry_test_guard};
-pub use semio_ui_runtime_reconcile_primitives::{SURFACE_RECONCILE_FLOOR_BYTES, SURFACE_RECONCILE_FLOOR_ITEMS, SURFACE_RECONCILE_MAX_ITEMS, SURFACE_RECONCILE_PAGE_BYTES, SurfaceReconcileLimits, surface_subtree_items};
+pub use semio_ui_runtime_reconcile_primitives::{SURFACE_RECONCILE_FLOOR_BYTES, SURFACE_RECONCILE_FLOOR_ITEMS, SURFACE_RECONCILE_MAX_ITEMS, SURFACE_RECONCILE_PAGE_BYTES, SurfaceReconcileLimits, surface_subtree_cost, surface_subtree_items};
 
 #[cfg(test)]
 use semio_ui_runtime_exchange::{Command, CommandGateway, CommandId, CommandSink, CorrelationId, SinkFull, InboxOverflow, OptimisticStatus, ProjectionDelta, ProjectionInbox};

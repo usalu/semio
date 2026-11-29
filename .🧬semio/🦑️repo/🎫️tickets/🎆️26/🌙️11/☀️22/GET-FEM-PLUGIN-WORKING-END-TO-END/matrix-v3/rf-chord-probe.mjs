@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const x = new Ctx(APPS["3d"], browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(240000);
+const info = () => x.page.evaluate(() => ({ wins: [...document.querySelectorAll("[data-slot=window]")].map(e => e.id + "|" + (e.getAttribute("data-window-kind") ?? "") + "|" + [...e.attributes].map(a => a.name).filter(n => /data-/.test(n)).join(",")), hovered: [...document.querySelectorAll("[data-slot=window]:hover")].map(e => e.id), active: document.activeElement?.tagName + "#" + document.activeElement?.id }));
+await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...x.app.resultsHover); await sleep(500);
+console.log(JSON.stringify(await info()));
+const mark = x.mark(); await x.page.keyboard.press("Space"); await sleep(4000);
+console.log(JSON.stringify(x.consoleSince(mark)));
+console.log(x.logs.slice(-12).map(l => l.type + " " + l.text.slice(0, 300)).join("\n"));
+await browser.close();

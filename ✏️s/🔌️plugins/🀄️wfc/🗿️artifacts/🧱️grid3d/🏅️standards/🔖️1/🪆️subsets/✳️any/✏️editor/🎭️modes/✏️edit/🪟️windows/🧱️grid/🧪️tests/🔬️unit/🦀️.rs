@@ -46,9 +46,10 @@ fn a_writing_utility_hands_the_pick_to_the_app_instead_of_the_framework_selectio
 /// 📚️ The navbar example picker dispatches `setActiveExample` against the FOCUSED window's kind; a
 /// kind that does not declare it makes the whole picker dead (`undeclared-action`).
 #[test]
-fn the_grid_window_declares_the_example_picker_and_the_world_pick() {
+fn the_grid_declares_the_example_picker_command_and_the_world_pick_action() {
     let ids = definition().actions.iter().map(|action| action.id.clone()).collect::<Vec<String>>();
-    assert!(ids.contains(&ACTION_SET_ACTIVE_EXAMPLE.to_string()), "the example picker verb is undeclared: {ids:?}");
+    assert!(commands().iter().any(|command| command.id == ACTION_SET_ACTIVE_EXAMPLE), "the example picker verb is undeclared as a command");
+    assert!(!ids.contains(&ACTION_SET_ACTIVE_EXAMPLE.to_string()), "the example picker is never a window action: {ids:?}");
     assert!(ids.contains(&ACTION_WORLD_SELECT.to_string()), "the plugin-private world pick verb is undeclared: {ids:?}");
 }
 

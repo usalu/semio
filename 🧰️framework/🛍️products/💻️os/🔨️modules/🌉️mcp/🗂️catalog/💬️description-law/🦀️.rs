@@ -161,7 +161,7 @@ pub fn description_findings(source: &CatalogSource) -> Vec<DescriptionFinding> {
                     }
                 }
             }
-            for command in &app.commands {
+            for command in app.commands.iter().filter(|command| !is_framework_injected_command(command)) {
                 if manifest::resolve_command_audience(command) == manifest::CapabilityAudience::Agent {
                     verbs.push(DescribedVerb::from_declaration(format!("cmd.{}", command.id), &command.label, command.semantics.description.as_ref()));
                 }

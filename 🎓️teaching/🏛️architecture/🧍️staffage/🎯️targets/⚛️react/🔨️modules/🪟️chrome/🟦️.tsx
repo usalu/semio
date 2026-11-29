@@ -11,7 +11,8 @@ import { Children, cloneElement, Fragment, isValidElement, useId, useRef, useSta
 import type * as React from "react";
 import { CardGrid, CardGridCell, Icon, OverviewCard, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, cn, useMediaQuery, type IconName, type SharedBorderRowProps } from "@semio-tech/ui-react/chrome";
 
-export { CardGrid, CardGridCell, Icon, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, cn, type IconName };
+import { ScrollPane } from "./📜️scroll-pane/🟦️.tsx";
+export { ScrollPane, CardGrid, CardGridCell, Icon, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, cn, type IconName };
 
 /** 🪢️ A row of cells that stands up as a column where the window is narrower than `below`: wrapping cells cannot share one divider, so a narrow window stacks them instead. */
 export function Bar(props: Omit<SharedBorderRowProps, "orientation"> & { readonly below?: "mobile" | "tablet" | "never" }): ReactElement {
@@ -153,8 +154,8 @@ const FIELD_LABEL = cn(LABEL_TEXT, "shrink-0");
 /** 🔽️ A native select with a visible label: one cell of a row, the label inside the cell. */
 export function SelectField<T extends string>(props: { readonly label: string; readonly value: T; readonly options: readonly { readonly value: T; readonly label: string }[]; readonly onChange: (value: T) => void; readonly className?: string; readonly disabled?: boolean }): ReactElement {
   return (
-    <SharedBorderRowField label={<span className={FIELD_LABEL}>{props.label}</span>} className={cn(FIELD, props.className)}>
-      <select aria-label={props.label} value={props.value} disabled={props.disabled} onChange={(event) => props.onChange(event.target.value as T)} className="min-w-0 flex-1 bg-transparent text-xs text-foreground">
+    <SharedBorderRowField data-staffage-select="" label={<span className={FIELD_LABEL}>{props.label}</span>} className={cn(FIELD, props.className)}>
+      <select aria-label={props.label} value={props.value} disabled={props.disabled} onChange={(event) => props.onChange(event.target.value as T)} className="min-w-0 bg-transparent text-xs text-foreground">
         {props.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -391,18 +392,35 @@ export function CardButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { re
 }
 
 /** 📄️ A scrolling page: one column of cells that fills the width — the header (the one `h1`, its lede and its actions as a row of buttons) and then whatever the page puts in it, each child a cell or a row of cells. The column paints only the dividers between its cells; the navbar and the footer own the page's top and bottom lines. */
-export function PageFrame(props: { readonly title: ReactNode; readonly lede?: ReactNode; readonly actions?: ReactNode; readonly wide?: boolean; readonly eyebrow?: ReactNode; readonly children: ReactNode; readonly page: string }): ReactElement {
+export function PageFrame(props: { readonly title: ReactNode; readonly lede?: ReactNode; readonly actions?: ReactNode; readonly wide?: boolean; readonly tools?: ReactNode; readonly resultsLabel?: string; readonly eyebrow?: ReactNode; readonly children: ReactNode; readonly page: string }): ReactElement {
+  const heading = useId();
+  const header = (
+    <>
+      <header data-shared-border-cell="" className="flex flex-col gap-single p-double sm:p-4">
+        {props.eyebrow === undefined ? null : <p className="m-0 font-mono text-[0.65rem] uppercase tracking-widest text-muted-foreground">{props.eyebrow}</p>}
+        <h1 id={heading} tabIndex={-1} className="m-0 font-serif text-3xl leading-tight text-foreground outline-none sm:text-4xl">
+          {props.title}
+        </h1>
+        {props.lede === undefined ? null : <p className="m-0 max-w-[70ch] text-sm leading-normal text-muted-foreground">{props.lede}</p>}
+      </header>
+      {props.actions === undefined ? null : <Bar className="w-full">{asCells(props.actions)}</Bar>}
+      {props.tools}
+    </>
+  );
+  if (props.resultsLabel !== undefined) return (
+    <div data-page={props.page} data-staffage-scroll-parent="" className="relative flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground">
+      <ScrollPane aria-labelledby={heading} className="staffage-results-tools">
+        <SharedBorderRow orientation="vertical" framed={false}>{header}</SharedBorderRow>
+      </ScrollPane>
+      <ScrollPane data-staffage-results="" role="region" aria-label={props.resultsLabel} tabIndex={0} className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain">
+        {props.children}
+      </ScrollPane>
+    </div>
+  );
   return (
     <div data-page={props.page} className="relative h-full min-h-0 w-full overflow-auto text-foreground">
       <SharedBorderRow orientation="vertical" framed={false} className="min-h-full">
-        <header data-shared-border-cell="" className="flex flex-col gap-single p-double sm:p-4">
-          {props.eyebrow === undefined ? null : <p className="m-0 font-mono text-[0.65rem] uppercase tracking-widest text-muted-foreground">{props.eyebrow}</p>}
-          <h1 tabIndex={-1} className="m-0 font-serif text-3xl leading-tight text-foreground outline-none sm:text-4xl">
-            {props.title}
-          </h1>
-          {props.lede === undefined ? null : <p className="m-0 max-w-[70ch] text-sm leading-normal text-muted-foreground">{props.lede}</p>}
-        </header>
-        {props.actions === undefined ? null : <Bar className="w-full">{asCells(props.actions)}</Bar>}
+        {header}
         {props.children}
       </SharedBorderRow>
     </div>

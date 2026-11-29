@@ -169,6 +169,7 @@ impl AppBuilder {
             }
             validate_arg_defs(&self.id, &format!("command {}", command.id), &command.args);
         }
+        let command_scope_ids: BTreeSet<String> = self.commands.iter().map(|command| command.id.clone()).chain(self.modes.iter().flat_map(|mode| mode.commands.iter().map(|command| command.id.clone()))).chain(semio_framework::document_transfer_command_definitions().into_iter().map(|command| command.id)).collect();
         let (dialect, role) = semio_framework::parse_surface_app_id(&self.id).map_err(|error| PluginAssemblyError::new("app-definition.invalid", format!("app id {} must be a canonical surface id: {error}", self.id)))?;
         let app_declared_actions = !self.actions.is_empty();
         let mut actions = self.actions;
@@ -256,7 +257,7 @@ impl AppBuilder {
         }
         if app_declared_actions {
             for binding in &keybindings {
-                if !(declared_action_ids.contains(&binding.action.action)) {
+                if !(declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
                     return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} keybinding {} references undeclared action {}", self.id, binding.keys, binding.action.action)));
                 }
             }
@@ -298,6 +299,14 @@ impl AppBuilder {
                 }
             }
         }
+        if let Some(shared) = declared_command_ids.iter().find(|id| declared_action_ids.contains(*id)) {
+            return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} declares {} as both action and command", self.id, shared)));
+        }
+        if role == AppRole::Viewer {
+            if let Some(command) = self.commands.iter().chain(self.modes.iter().flat_map(|mode| mode.commands.iter())).find(|command| matches!(command.kind, ActionKind::Mutation)) {
+                return Err(PluginAssemblyError::new("app-definition.invalid", format!("viewer app {} declares mutation command {}", self.id, command.id)));
+            }
+        }
         let mode_referenced_tools: BTreeSet<&str> = self.modes.iter().flat_map(|mode| mode.tools.iter().map(|tool_ref| tool_ref.as_str())).collect();
         for tool in &self.tools {
             if !(mode_referenced_tools.contains(tool.id.as_str())) {
@@ -330,7 +339,7 @@ impl AppBuilder {
                     match &interaction.on {
                         IntroductionInteractionKind::Action(action_ref) => {
                             let action_ref_str = action_ref.as_str();
-                            if !(declared_action_ids.contains(action_ref_str)) {
+                            if !(declared_action_ids.contains(action_ref_str) || command_scope_ids.contains(action_ref_str)) {
                                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} introduction step {} interaction references undeclared action {}", self.id, step.id, action_ref_str)));
                             }
                         }
@@ -399,7 +408,7 @@ impl AppBuilder {
             for event in &tutorial.tracks.events {
                 match &event.kind {
                     semio_framework::onboarding::TutorialEventKind::Action { action, .. } => {
-                        if !(declared_action_ids.contains(action)) {
+                        if !(declared_action_ids.contains(action) || command_scope_ids.contains(action)) {
                             return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} {} event references undeclared action {}", self.id, owner, action)));
                         }
                     }
@@ -434,18 +443,18 @@ impl AppBuilder {
             if !(dialog_ids.insert(dialog.id.clone())) {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} duplicate dialog id {}", self.id, dialog.id)));
             }
-            if !(declared_action_ids.contains(dialog.submit_action.as_str())) {
+            if !(declared_action_ids.contains(dialog.submit_action.as_str()) || command_scope_ids.contains(dialog.submit_action.as_str())) {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} dialog {} submit_action references undeclared action {}", self.id, dialog.id, dialog.submit_action.as_str())));
             }
             if let Some(cancel_action) = &dialog.cancel_action {
-                if !(declared_action_ids.contains(cancel_action.as_str())) {
+                if !(declared_action_ids.contains(cancel_action.as_str()) || command_scope_ids.contains(cancel_action.as_str())) {
                     return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} dialog {} cancel_action references undeclared action {}", self.id, dialog.id, cancel_action.as_str())));
                 }
             }
             if let Err(reason) = dialog.validate_choices() {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} dialog {} {reason}", self.id, dialog.id)));
             }
-            if let Some(choice) = dialog.choices.iter().find(|choice| !declared_action_ids.contains(choice.action.as_str())) {
+            if let Some(choice) = dialog.choices.iter().find(|choice| !(declared_action_ids.contains(choice.action.as_str()) || command_scope_ids.contains(choice.action.as_str()))) {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} dialog {} choice {} references undeclared action {}", self.id, dialog.id, choice.id, choice.action.as_str())));
             }
             validate_arg_defs(&self.id, &format!("dialog {}", dialog.id), &dialog.args);
@@ -540,7 +549,6 @@ impl AppBuilder {
             .into_iter()
             .chain(semio_framework::reserved_window_actions(&reserved, &definition))
             .chain([cancellation_action_definition(), semio_framework::host_event_action_definition()])
-            .chain(semio_framework::document_transfer_action_definitions())
         {
             if declared_action_ids.insert(action.id.clone()) {
                 if let Some(keys) = &action.keys {
@@ -549,6 +557,11 @@ impl AppBuilder {
                     }
                 }
                 definition.actions.push(action);
+            }
+        }
+        for command in semio_framework::document_transfer_command_definitions() {
+            if !declared_action_ids.contains(&command.id) && declared_command_ids.insert(command.id.clone()) {
+                definition.commands.push(command);
             }
         }
         let fit = semio_framework::node_graph_fit_action_definition();

@@ -1,13 +1,13 @@
 /** 🪞️ Detection of representations that are copies of one another: a drawing authored for one scale must be redrawn, not reused for another.
  *
- * Every shape is reduced to a signature (bone, role, closedness and the flattened local rings rounded to 0.1 mm). Two representations are copies when
+ * Every shape is reduced to a signature (bone, role, closedness and the flattened local rings rounded to 0.1 mm; of a `body` shape the geometry of the body solids it names, every number rounded to 0.1 mm, since its outline is theirs). Two representations are copies when
  * (a) their shapes have identical signatures one to one, (b) every shape of the coarser one has an identical twin in the finer one (the finer drawing with shapes deleted), or
  * (c) one equals the other with all coordinates multiplied by one common factor (a scaled copy; the factors tried are the denominator ratio and the ratio of the drawn extents; the geometry parameters are scaled before flattening, paths with arcs are not scaled).
  *
  * @see ../../🗂️catalog/🟦️.ts — issue `representation-copied`
  * @see ../../🧮️evaluation/🟦️.ts — `flattenGeometry`, `loftRings`
  */
-import { PLANAR_VIEWPOINTS, type AuthoredRepresentation, type Shape, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
+import { PLANAR_VIEWPOINTS, type AuthoredRepresentation, type ScaleDenominator, type Shape, type Slug, type Viewpoint, type VolumeSolid } from "../../../🧬️schema/🟦️.ts";
 import { flattenGeometry, loftRings } from "../../🧮️evaluation/🟦️.ts";
 
 /** 🔗️ How two representations relate: `identical` (same shapes), `subset` (all shapes of `coarse` occur identically in `fine`), `scaled` (equal up to a common factor) or `distinct`. */
@@ -39,13 +39,25 @@ function scaled(shape: Shape, factor: number): Shape {
   return out as Shape;
 }
 
-type Placed = { readonly shape: Shape; readonly viewpoint: Viewpoint };
+type Placed = { readonly shape: Shape; readonly viewpoint: Viewpoint; readonly solids: ReadonlyMap<Slug, VolumeSolid> };
 
-function placed(rep: AuthoredRepresentation): Placed[] {
-  return PLANAR_VIEWPOINTS.flatMap((viewpoint) => rep.geometry[viewpoint].map((shape) => ({ shape, viewpoint })));
+/** 🧺️ The body solids of the volume of a preset scale, as a `body` shape of the representation of that scale names them. */
+export type BodySolids = (denominator: ScaleDenominator) => readonly VolumeSolid[];
+
+function placed(rep: AuthoredRepresentation, bodyOf: BodySolids): Placed[] {
+  const solids = new Map(bodyOf(rep.denominator).map((solid) => [solid.id, solid]));
+  return PLANAR_VIEWPOINTS.flatMap((viewpoint) => rep.geometry[viewpoint].map((shape) => ({ shape, viewpoint, solids })));
 }
 
-function signature({ shape, viewpoint }: Placed, factor: number): string {
+/** 🧾️ The geometry of a body solid as text: every member but its id, every number multiplied by `factor` and rounded to 0.1 mm. */
+function solidSignature(solid: VolumeSolid | undefined, id: Slug, factor: number): string {
+  if (solid === undefined) return id;
+  const { id: _id, ...geometry } = solid;
+  return JSON.stringify(geometry, (_, value: unknown) => (typeof value === "number" ? Math.round((value * factor) / ROUND_M) : value));
+}
+
+function signature({ shape, viewpoint, solids }: Placed, factor: number): string {
+  if (shape.kind === "body") return `${viewpoint}/${shape.bone}/${shape.role}/c/${shape.of.map((id) => solidSignature(solids.get(id), id, factor)).join("|")}`;
   const sized = scaled(shape, factor);
   const flat = flattenGeometry(sized);
   const rounded = sized.kind === "loft" ? loftRings(sized).map((ring) => ring.map((p) => p.map((value) => Math.round(value / ROUND_M)).join(",")).join(";")).join("|") : flat.rings.map((ring) => ring.map((p) => `${Math.round(p.x / ROUND_M)},${Math.round(p.y / ROUND_M)}`).join(";")).join("|");
@@ -75,10 +87,10 @@ function multisetEqual(a: readonly string[], b: readonly string[]): boolean {
   return true;
 }
 
-/** 🔬️ Compares the elevation, front and plan geometry of two authored representations; `coarse` is the one with the larger denominator. */
-export function compareRepresentations(coarse: AuthoredRepresentation, fine: AuthoredRepresentation): Similarity {
-  const a = placed(coarse);
-  const b = placed(fine);
+/** 🔬️ Compares the elevation, front and plan geometry of two authored representations; `coarse` is the one with the larger denominator. `bodyOf` gives the body solids the `body` shapes of a scale name (none by default: a drawing without such shapes needs no volume). */
+export function compareRepresentations(coarse: AuthoredRepresentation, fine: AuthoredRepresentation, bodyOf: BodySolids = () => []): Similarity {
+  const a = placed(coarse, bodyOf);
+  const b = placed(fine, bodyOf);
   const sa = signatures(a);
   const sb = signatures(b);
   const pool = new Map<string, number>();

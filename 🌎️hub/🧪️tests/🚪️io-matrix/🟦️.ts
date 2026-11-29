@@ -30,7 +30,7 @@ import { join, resolve } from "node:path";
 import type { Download, FileChooser, Page } from "playwright";
 import { PLAYWRIGHT_MODULE_SPECIFIER } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import {ensureRepositoryBrowserPathV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts";
-import { FAULT, NOISE, awaitBeacon, click, clickUncovered, dismissIntroduction, driveRenderedEdit, fillStagedArgument, keyOf, readMatrixPins, readShell, roleOf, seatLocale, unfoldActionsRail, windowIds, withDevServe, witness, type MatrixPins, type MatrixProgram, type MatrixRenderedEdit } from "@semio-tech/framework-os-dev/testing/program-matrix";
+import { FAULT, NOISE, awaitBeacon, click, clickCommandRow, clickUncovered, clickVerbRow, dismissIntroduction, driveRenderedEdit, fillStagedArgument, keyOf, readMatrixPins, readShell, roleOf, seatLocale, unfoldActionsRail, windowIds, withDevServe, witness, type MatrixPins, type MatrixProgram, type MatrixRenderedEdit } from "@semio-tech/framework-os-dev/testing/program-matrix";
 import { createKind, openSweepSpace, stagedKinds, type HubDocumentSweepOptions, type HubSweepRow } from "../🗂️document-sweep/🟦️.ts";
 import { acceptanceCheckResult, publishAcceptanceCheckResult, withAcceptanceRecord } from "@semio-tech/repo-test/acceptance/orchestration";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
@@ -41,13 +41,13 @@ import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID,
 export type IoFormat = "json" | "csv" | "text" | "svg" | "png" | "pdf" | "obj" | "stl" | "ply" | "gltf" | "glb" | "step" | "zip" | "xlsx" | "mp4" | "archive" | "any";
 
 /** 📤️ One export control: the rail verb, its staged arguments and the format its file must parse as. */
-export type IoExportPin = Readonly<{ id: string; verb: string; args?: Readonly<Record<string, string>>; format: IoFormat }>;
+export type IoExportPin = Readonly<{ id: string; verb: string; command?: true; args?: Readonly<Record<string, string>>; format: IoFormat }>;
 
 /** 📥️ One import control: the verb that opens the host file picker, or the argument the file text is staged into. */
-export type IoImportPin = Readonly<{ id: string; verb: string; via: "picker" | "argument"; argument?: string; args?: Readonly<Record<string, string>>; from: string; editedCell?: string }>;
+export type IoImportPin = Readonly<{ id: string; verb: string; command?: true; via: "picker" | "argument"; argument?: string; args?: Readonly<Record<string, string>>; from: string; editedCell?: string }>;
 
 /** 📌️ One program's export, import and reach pins. */
-export type IoProgramPins = Readonly<{ exports: readonly IoExportPin[]; imports: readonly IoImportPin[]; reach: readonly string[] }>;
+export type IoProgramPins = Readonly<{ exports: readonly IoExportPin[]; imports: readonly IoImportPin[]; reach: readonly string[]; reachCommands?: readonly string[] }>;
 
 /** 📌️ `semio.os-dev.io-matrix/v1`. */
 export type IoMatrixPins = Readonly<{ schema: "semio.os-dev.io-matrix/v1"; programs: Readonly<Record<string, IoProgramPins>> }>;
@@ -74,15 +74,15 @@ export function readIoMatrixPins(): IoMatrixPins {
 /** 🗺️ The program matrix's own move between a program's export and its import: the verb, its staged rail arguments, and —
  * for a revision-bound verb (`set-cell`, `set-node`) — the rendered edit that drives it through the program's own editor,
  * resolved like the matrix does (`<key>` beats `<base>` beats the origin plugin's pin). */
-type MatrixMove = Readonly<{ verb: string | null; args: Readonly<Record<string, string>>; edit: MatrixRenderedEdit | undefined }>;
+type MatrixMove = Readonly<{ verb: string | null; command: boolean; args: Readonly<Record<string, string>>; edit: MatrixRenderedEdit | undefined }>;
 
 function matrixVerbOf(pins: MatrixPins, key: string, pluginId: string): MatrixMove {
   const base = key.split("/").slice(0, 2).join("/");
   const origin = pins.kindOrigin[base] ?? pluginId;
   const verb = pins.kindVerbs[key] ?? pins.kindVerbs[base] ?? pins.pluginVerbs[origin] ?? null;
-  if (verb === null) return { verb, args: {}, edit: undefined };
+  if (verb === null) return { verb, command: false, args: {}, edit: undefined };
   const args = pins.kindArgs[`${key}.${verb}`] ?? pins.kindArgs[`${base}.${verb}`] ?? pins.pluginArgs[`${origin}.${verb}`] ?? {};
-  return { verb, args, edit: pins.kindEdits[`${key}.${verb}`] ?? pins.kindEdits[`${base}.${verb}`] ?? pins.pluginEdits[`${origin}.${verb}`] };
+  return { verb, command: pins.commandVerbs[`${key}.${verb}`] === true || pins.commandVerbs[`${base}.${verb}`] === true || pins.commandVerbs[`${origin}.${verb}`] === true, args, edit: pins.kindEdits[`${key}.${verb}`] ?? pins.kindEdits[`${base}.${verb}`] ?? pins.pluginEdits[`${origin}.${verb}`] };
 }
 //#endregion 🔖️Pins
 
@@ -385,13 +385,13 @@ async function installRecorders(page: Page): Promise<Recorders> {
 
 /** 🖱️ Presses one rail verb as a person does: its row fires a zero-argument verb, or unfolds its staged form, which is
  * filled and executed. Refusals and notices the press caused are part of the answer. */
-async function pressVerb(page: Page, recorders: Recorders, verb: string, args: Readonly<Record<string, string>>, liveId: string, settleMs = 2_500): Promise<Press> {
+async function pressVerb(page: Page, recorders: Recorders, verb: string, args: Readonly<Record<string, string>>, liveId: string, settleMs = 2_500, asCommand = false): Promise<Press> {
   const refusalCursor = recorders.refusals.length;
   const noticeCursor = (await recorders.notices()).length;
-  const rowSelector = `[data-slot="window-action-pane"] [id="action.${verb}"]`;
-  const executeSelector = `[data-slot="window-action-pane"] [id$=".action.${verb}.execute"]`;
-  if ((await page.locator(rowSelector).count()) === 0) await unfoldActionsRail(page, 12_000);
-  const row = await clickUncovered(page, rowSelector);
+  const rowSelector = asCommand ? `[id^="command."][id$=".${verb}"]:not([id^="command.category."])` : `[data-slot="window-action-pane"] [id="action.${verb}"]`;
+  const executeSelector = asCommand ? `[id^="command-"][id$=".${verb}-execute"]` : `[data-slot="window-action-pane"] [id$=".action.${verb}.execute"]`;
+  if (!asCommand && (await page.locator(rowSelector).count()) === 0) await unfoldActionsRail(page, 12_000);
+  const row = await clickVerbRow(page, verb, asCommand);
   await page.waitForTimeout(700);
   const staged = verb !== OPEN_ARTIFACT_FILE_ACTION_ID && ((await page.locator(rowSelector).first().textContent().catch(() => "")) ?? "").trim().endsWith("…");
   if (staged && (await page.locator(executeSelector).count()) === 0) {
@@ -453,7 +453,7 @@ async function saveDownloads(page: Page, downloads: readonly Download[], dir: st
 /** 📤️ One export control, pressed once. */
 async function runExport(page: Page, recorders: Recorders, pin: IoExportPin, liveId: string, dir: string, prefix: string) {
   const cursor = recorders.downloads.length;
-  const press = await pressVerb(page, recorders, pin.verb, pin.args ?? {}, liveId, 500);
+  const press = await pressVerb(page, recorders, pin.verb, pin.args ?? {}, liveId, 500, pin.command === true);
   const files = await saveDownloads(page, await takeDownloads(page, recorders, cursor, 60_000, 3_000), dir, prefix, pin.format);
   return { id: pin.id, press, files, ok: files.length > 0 && files.every((file) => file.verdict.ok) };
 }
@@ -462,7 +462,7 @@ async function runExport(page: Page, recorders: Recorders, pin: IoExportPin, liv
  * file is read back through the picker (or the staged argument) and the export is pressed again. */
 async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exportPin: IoExportPin, first: SavedFile | undefined, move: MatrixMove, liveId: string, dir: string) {
   if (first === undefined) return { id: pin.id, ok: false, detail: `export ${pin.from} wrote no file to read back` };
-  const moved = move.verb === null ? null : move.edit === undefined ? await pressVerb(page, recorders, move.verb, move.args, liveId) : await driveMove(page, recorders, move.verb, move.edit);
+  const moved = move.verb === null ? null : move.edit === undefined ? await pressVerb(page, recorders, move.verb, move.args, liveId, undefined, move.command) : await driveMove(page, recorders, move.verb, move.edit);
   const divergedExport = await runExport(page, recorders, exportPin, liveId, dir, `${pin.id}-moved`);
   const changedFile = divergedExport.files[0];
   const diverged = changedFile === undefined ? null : changedFile.sha256 !== first.sha256;
@@ -478,7 +478,7 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
   let press: Press;
   if (pin.via === "picker") {
     recorders.chooser.pending = first.path;
-    press = await pressVerb(page, recorders, pin.verb, pin.args ?? {}, liveId, 1_000);
+    press = await pressVerb(page, recorders, pin.verb, pin.args ?? {}, liveId, 1_000, pin.command === true);
     const chooserDeadline = Date.now() + 30_000;
     while (recorders.chooser.pending !== null && Date.now() < chooserDeadline) await page.waitForTimeout(250);
     recorders.chooser.pending = null;
@@ -490,7 +490,7 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
       }
     } else if (!nativeOpen) await page.waitForTimeout(8_000);
   } else {
-    press = await pressVerb(page, recorders, pin.verb, { ...(pin.args ?? {}), [pin.argument!]: readFileSync(first.path, "utf8") }, liveId, 8_000);
+    press = await pressVerb(page, recorders, pin.verb, { ...(pin.args ?? {}), [pin.argument!]: readFileSync(first.path, "utf8") }, liveId, 8_000, pin.command === true);
   }
   const after = witness(await readShell(page));
   const opened = !nativeOpen || openNotice?.startsWith("shell.documentTransfer.file-opened|") === true;
@@ -522,9 +522,9 @@ async function runImport(page: Page, recorders: Recorders, pin: IoImportPin, exp
 }
 
 /** 🎯️ One formerly batch-only verb pressed from its rail row with its first live options: it must reach its handler. */
-async function runReach(page: Page, recorders: Recorders, verb: string, liveId: string) {
-  const argIds = await page.evaluate((id) => [...document.querySelectorAll(`[data-slot="window-action-pane"] [id*=".action.${id}.arg."], [data-slot="window-action-pane"] [id^="action.${id}.arg."]`)].map((element) => /\.arg\.([^.]+)$/u.exec(element.id)?.[1] ?? "").filter(Boolean), verb);
-  const press = await pressVerb(page, recorders, verb, Object.fromEntries(argIds.map((id) => [id, liveId])), liveId);
+async function runReach(page: Page, recorders: Recorders, verb: string, liveId: string, asCommand: boolean) {
+  const argIds = await page.evaluate((id) => [...document.querySelectorAll(`[data-slot="window-action-pane"] [id*=".action.${id}.arg."], [data-slot="window-action-pane"] [id^="action.${id}.arg."], [id^="command."][id*=".${id}.arg."]`)].map((element) => /\.arg\.([^.]+)$/u.exec(element.id)?.[1] ?? "").filter(Boolean), verb);
+  const press = await pressVerb(page, recorders, verb, Object.fromEntries(argIds.map((id) => [id, liveId])), liveId, undefined, asCommand);
   const dead = press.refusals.find((line) => DEAD.test(line)) ?? null;
   return { verb, press, dispatched: press.row === "ok" && dead === null, dead };
 }
@@ -533,7 +533,7 @@ async function runReach(page: Page, recorders: Recorders, verb: string, liveId: 
 async function exportDocumentArchive(page: Page, recorders: Recorders, dir: string, prefix: string) {
   const cursor = recorders.downloads.length;
   const noticeCursor = (await recorders.notices()).length;
-  const pressed = (await pressVerb(page, recorders, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, {}, "", 500)).row;
+  const pressed = (await pressVerb(page, recorders, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, {}, "", 500, true)).row;
   const files = pressed === "ok" ? await saveDownloads(page, await takeDownloads(page, recorders, cursor, 30_000, 1_500), dir, prefix, "archive") : [];
   return { pressed, files, notices: (await recorders.notices()).slice(noticeCursor).slice(0, 3), ok: files.length === 1 && files[0]!.verdict.ok };
 }
@@ -549,7 +549,7 @@ async function runDocumentTransfer(page: Page, recorders: Recorders, dir: string
   const chooserCursor = recorders.chooser.log.length;
   const noticeCursor = (await recorders.notices()).length;
   recorders.chooser.pending = first.path;
-  const pressed = (await pressVerb(page, recorders, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, {}, "", 500)).row;
+  const pressed = (await pressVerb(page, recorders, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, {}, "", 500, true)).row;
   const began = Date.now();
   let outcome: string | null = null;
   while (pressed === "ok" && outcome === null && Date.now() - began < 180_000) {
@@ -689,7 +689,7 @@ async function driveProgram(page: Page, recorders: Recorders, key: string, plugi
   const exports: Awaited<ReturnType<typeof runExport>>[] = [];
   for (const pin of pins.exports) exports.push(await runExport(page, recorders, pin, liveId, dir, pin.id));
   const reach: Awaited<ReturnType<typeof runReach>>[] = [];
-  for (const verb of pins.reach) reach.push(await runReach(page, recorders, verb, liveId));
+  for (const verb of pins.reach) reach.push(await runReach(page, recorders, verb, liveId, pins.reachCommands?.includes(verb) === true));
   const imports: Awaited<ReturnType<typeof runImport>>[] = [];
   const move = matrixVerbOf(matrixPins, key, pluginId);
   for (const pin of pins.imports) {
@@ -795,7 +795,7 @@ export async function runIoMatrix(repoRoot: string, options: IoMatrixOptions): P
       const blocked = await openSweepSpace(page, sweep, probeRow);
       if (blocked) throw new Error(blocked);
       await unfoldActionsRail(page);
-      await click(page, '[data-slot="window-action-pane"] [id="action.createArtifact"]');
+      await clickCommandRow(page, "createArtifact");
       await page.waitForTimeout(2_000);
       const offered = await stagedKinds(page);
       report.census = { space: probeRow.spaceId, creatable: offered.map((kind) => kind.kindId) };

@@ -30,9 +30,9 @@ const landing:TableV1={name:"repo land gates (landRunV1)",steps:["typecheck","be
  write(root,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ESNext",module:"ESNext",moduleResolution:"bundler",strict:true,noEmit:true,skipLibCheck:true,allowImportingTsExtensions:true,types:[]}}));
  write(root,"package.json","{}");write(root,"landings.md","# landings\n");write(root,"lib/a.ts","export const a=1;\n");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",slot:true}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
  landCheckoutV1(root,stage,["lib/a.ts"],{lane:"T1",title:"Law"},root,limits);write(join(stage,"tree"),"lib/a.ts","export const a=2;\n");
- const ports:LandFlowPortsV1={signal:controller.signal,cacheDirectory:cache,now:()=>new Date(2026,10,27,12,3,0).getTime(),
+ const ports:LandFlowPortsV1={signal:controller.signal,cacheDirectory:cache,running:async()=>[],now:()=>new Date(2026,10,27,12,3,0).getTime(),
   typecheck:async()=>{worked.push("typecheck");if(cancelBefore===1)controller.abort();return{passed:true,lines:[]};},
   bench:async()=>{worked.push("bench");return{passed:true,lines:[]};},
   tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};

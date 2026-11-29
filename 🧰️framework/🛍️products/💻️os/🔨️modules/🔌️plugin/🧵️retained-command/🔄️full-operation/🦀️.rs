@@ -41,6 +41,11 @@ pub fn note_publication_unit_wait(operation: u64, wait: PublicationWait) {
     LAST_PUBLICATION_WAIT.with(|slot| slot.set(Some((operation, wait))));
 }
 
+/// 🧭️ Forgets the cause recorded for `operation`, so the next unit's silence is detectable.
+pub fn clear_publication_wait(operation: u64) {
+    LAST_PUBLICATION_WAIT.with(|slot| if slot.get().is_some_and(|(id, _)| id == operation) { slot.set(None) });
+}
+
 /// 🧭️ Reads the cause last recorded for `operation`, if any.
 pub fn last_publication_wait(operation: u64) -> Option<PublicationWait> {
     LAST_PUBLICATION_WAIT.with(|slot| slot.get().filter(|(id, _)| *id == operation).map(|(_, wait)| wait))

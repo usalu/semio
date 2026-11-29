@@ -94,6 +94,7 @@ pub struct Store<T, Id> {
 
 impl<T:semio_framework_value::retirement::RetireOwned,Id:ArenaId+'static> semio_framework_value::retirement::RetireOwned for Store<T,Id> {
     type RetirementCursor=semio_framework_value::retirement_fields_type!(semio_framework_value_persistent::list::PagedList<Slot<T>,{usize::MAX}>,Option<u32>);
+    fn retirement_cold_bytes(&self)->Option<usize> { self.slots.terminal_is_empty().then_some(0) }
     fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement_fields_seed!(self.slots,self.free_head)}
     fn controlled_retirement_supported()->bool {T::controlled_retirement_supported()}
 }

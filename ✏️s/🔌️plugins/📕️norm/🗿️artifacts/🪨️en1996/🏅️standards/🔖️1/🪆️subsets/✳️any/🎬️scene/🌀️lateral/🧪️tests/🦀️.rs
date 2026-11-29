@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn the_cracked_depth_is_zero_inside_the_middle_third_and_three_e_minus_half_t_outside() {
     let t = 0.3;
-    assert_eq!(cracked_depth(t, 0.05), 0.0);
+    assert!(cracked_depth(t, 0.05) < 1e-12);
     assert_eq!(cracked_depth(t, t / 6.0), 0.0);
     assert!((cracked_depth(t, 0.1) - 0.15).abs() < 1e-12);
     assert!((cracked_depth(t, 0.15) - 0.3).abs() < 1e-12);

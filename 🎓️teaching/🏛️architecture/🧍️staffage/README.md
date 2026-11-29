@@ -161,6 +161,17 @@ A part whose cross-section changes freely along its bone (an arm, a hand, a shoe
 - **When which.** A part that keeps its section along one bone axis is an `extruded` solid; a part that is round about an axis is `revolved` (elliptic with `lateralScale`); a straight bar is a `member`; everything else that turns is a `loft`. A part that is not convex across its bone (a hand with a thumb beside the palm) is two lofts.
 - Vectors: `🧫️fixtures/🧊️loft-shape` (hand-computed extents at rest and in the stride, refusals); test `🧪️tests/🧊️loft-shape` (gl-matrix for the section axes, the kernel's tessellation of the same sections as a volume loft, shapely with numpy and scipy for the outlines, ajv for the schema); demonstration: the right hand, both forearms and the left sleeve of `tour-guide`.
 
+### Body shapes
+
+A part that is neither a prism nor a body of revolution nor a loft (a channelled, arched leaf with a waved margin, a fan of leaves, a carved shell) cannot be stated as a profile: drawn as plates or as flat outlines it is right in one pose only. Draw it as a `body` shape: `{ "kind": "body", "of": ["leaf-03-b-core", "leaf-03-b-wing-l", …] }` plus the common shape fields. The shape states no geometry of its own: it IS the body solids of the volume of the same scale that `of` names. `evaluate` carries them by the frames that pose them (their bone, the blend of their skin weights, every copy of a `repeat`: the very meshes and frames of the silhouette guard and of the exported skin) and draws the union of what they cast in each view, so the same shape stands in `elevation`, `front` and `plan` and the drawing is the projection of the body at every pose and clip instant, by construction. Like a `member` and a `loft` it has no planar geometry and no `solid`.
+
+- **Outline.** The kernel cuts each mesh into disks of triangles that face the view the same way (`meshTopology`, `projectedOutline` of `🧰️framework/🔨️modules/🧊️3d/🗿️model/🌓️outline`); a disk casts one simple polygon, and `unionPolygons` unites the few polygons of the named solids instead of all their triangles. The outline of a view is kept while the frames of its solids stay where they were, so a static pose is built once.
+- **Paint order.** A body shape is one piece with one `z`: where a part passes both in front of and behind another, the piece is ranked by its nearest vertex (`shapeDepth`), as every shape is. Name the solids of one bone per shape (`body-of-bone`), so parts that move apart are ranked apart.
+- **Refusals.** `body-of` (a name the body of the volume of the scale does not have, or no name), `body-of-bone` (a solid of another bone), `body-of-repeated`, `body-solid` (a `solid` hint), `body-in-symbol` (a symbol has no volume); `evaluate` throws `BodyShapeError` (both languages) for a symbol, a scale without authored volume and an unknown name. Two scales whose body shapes name solids of the same geometry are copies (`representation-copied` reads the solids).
+- **When which.** A part the drawing can state as a profile stays a profile (`extruded`, `revolved`, `loft`, `member`): it is lighter to draw and to read. A `body` shape is for the part the volume models as a polyhedron or as several solids grown together; it is as fine as the solids of its scale, never finer.
+- **Guard.** An asset that draws a body shape is held to the silhouette gate in every pose that is no key pose, not only in its presentation pose (`everyPose` of `🧫️fixtures/🧊️catalog-silhouette`).
+- Vectors: `🧫️fixtures/🧊️body-shape` (hand-computed extents, areas and rings at rest and in the stride, refusals); test `🧪️tests/🧊️body-shape` (shapely with numpy for the union of the projected triangles, the posed solids of the guard on a lattice, ajv for the schema); kernel vectors `🧫️fixtures/🌓️outline` of the model kernel (shapely); demonstration: the leaves of `agave`, `hosta-clump` and `date-palm`, the foliage and the culms of `bamboo-clump`.
+
 ### Rest placement of a bone
 
 A bone frame has the axes `u` (along the bone, local x), `v` (its normal, local y) and `w` (its joint axis). The rig is one three-dimensional chain: `R(bone) = R(parent) · R(rest) · R(offset)` and `o(bone) = o(parent) + R(parent) · (x + dx, y + dy, z)`, with `R(angle, abduction, twist) = Rw(angle) · Rv(abduction) · Ru(twist)` for the rest placement and for the offset alike.
@@ -348,6 +359,7 @@ A level samples the same analytical state at canonical times (a thermal history 
 | `resolve(cast, lod=None, output_fps=None, revision=None, view=, viewpoint=, scale=, pose=, scenario=)` | the cast at a level of detail before anything is decoded: cache folder, level-independent descriptor (height, figure bounds, parts, clock, `maxPaths`) and checked provenance; declared axes are checked against the manifest and a mismatch names the casts that do match |
 | `bind_staffage(stage, entity_id, cast_ref, unit=, anchor=, rate=, ...)` | the morph stage binder `staffage`: bounds and anchors frozen from the descriptor, a factory per level |
 | `staffage_parts(cast, prefix="")` | the filled polygons of the first frame as world-metre arrays, for attachment points, from `logical.partsM` |
+| `staffage_strokes(cast, region)` | the open stroke shapes of a thermal region (the lamellae of a blind) as world-metre arrays, read from the catalog asset at the cast's scale, posed through the rig bones of the cast's pose and mirrored like the cast |
 | `ensure_casts(ids=None, progress=None, lod=None)` | renders every missing cast at the active level in one exporter call; `progress` receives each stderr line |
 
 - Sizing is figure-bounded: every cast has its width, height, top, bottom and centre measured on `logical.figureBoundsM` alone, so a
@@ -381,8 +393,8 @@ Meters and building stores are device casts: `gas-meter`, `electricity-meter` an
 ## Tests and oracles
 
 ```
-bun node_modules/vitest/vitest.mjs run --configLoader native --config 🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎚️config/🟦️.ts [filter…]     # library, from the repo root
-(cd 🎯️targets/⚛️react/📦️packages/🟦️typescript && bun <root>/node_modules/vitest/vitest.mjs run --configLoader native --config ../../🧪️tests/🎚️config/🟦️.ts)   # React target (its support reads the working directory)
+repo exec -- bun node_modules/vitest/vitest.mjs run --configLoader native --config 🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎚️config/🟦️.ts [filter…]     # library, from the repo root
+(cd 🎯️targets/⚛️react/📦️packages/🟦️typescript && repo exec -- bun <root>/node_modules/vitest/vitest.mjs run --configLoader native --config ../../🧪️tests/🎚️config/🟦️.ts)   # React target (its support reads the working directory)
 ```
 
 The Python oracles (shapely, numpy, scipy, svgelements, PyMuPDF, pikepdf, pypdfium2, ezdxf, reportlab, PyAV, imageio-ffmpeg, ezdwg) run from wheels that `🧪️tests/🧰️support/🐍️oracles/uv.lock` pins with hashes for macOS, Linux and Windows, through the pinned `uv`; their environments live in the machine cache of the repo, never in the worktree. `🧪️tests/🧊️model-catalog` exports every asset and checks it with Khronos `gltf-validator`, three and assimp (about 8 minutes, 2.6 GB; `SEMIO_STAFFAGE_MODELS_DIR=<output of export-models>` makes it read a finished batch instead).

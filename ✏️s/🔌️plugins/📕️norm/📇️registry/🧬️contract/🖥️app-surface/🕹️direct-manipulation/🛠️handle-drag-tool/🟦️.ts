@@ -158,7 +158,7 @@ export class HandleDragToolV1 {
       if (event.kind === "nudge") return handle === undefined ? [IDLE, NONE] : this.dragging(handle, state.s, nudgeV1(handle, state.s, event.direction, event.modifiers).s, "");
       if (event.kind === "commit") {
         const text = handle === undefined ? undefined : entryFieldTextV1(handle, state.s);
-        return handle !== undefined && text !== undefined ? this.typed(handle, state.s, state.s, text) : [state, NONE];
+        return handle !== undefined && text !== undefined ? this.dragging(handle, state.s, state.s, text) : [state, NONE];
       }
       if (event.kind === "entry" && isEntryChar(event.char)) return handle === undefined ? [IDLE, NONE] : this.typed(handle, state.s, state.s, event.char);
     }

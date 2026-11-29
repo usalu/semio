@@ -23,7 +23,7 @@ async fn set_active_example_loads_the_document_without_history() {
 #[semio_framework_async_macros::async_test]
 async fn set_active_example_is_a_load_effect_and_idempotent() {
     let definition = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "setActiveExample").expect("setActiveExample declared");
+    let action = definition.commands.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample declared");
     assert!(!action.args.is_empty(), "the palette stages the example choice via a declared select arg");
     let demo = example_document(DEFAULT_EXAMPLE_ID).expect("the demo resolves");
     let history = semio_plugin::HistoryView::empty();
@@ -57,7 +57,7 @@ async fn the_example_catalogue_resolves_declared_ids_and_faults_on_the_rest() {
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stages_exactly_the_catalogue_ids() {
     let definition = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "setActiveExample").expect("setActiveExample declared");
+    let action = definition.commands.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample declared");
     let arg = action.args.iter().find(|arg| arg.id == "exampleId").expect("the example choice is a declared arg");
     let semio_plugin::ArgSchema::String { options, .. } = &arg.schema else { panic!("exampleId is staged as a string choice: {arg:?}") };
     let staged: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
@@ -93,7 +93,7 @@ async fn propose_bounds_region_emits_one_intent_and_no_document_state() {
 #[semio_framework_async_macros::async_test]
 async fn propose_bounds_region_is_a_shell_action_that_emits_no_operations() {
     let definition = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "proposeBoundsRegion").expect("proposeBoundsRegion declared");
+    let action = definition.commands.iter().find(|action| action.id == "proposeBoundsRegion").expect("proposeBoundsRegion declared");
     assert!(matches!(action.kind, semio_plugin::ActionKind::Shell));
     let mut app = app().await;
     assert_eq!(dispatch(&mut app, Gis2dCommand::ProposeBoundsRegion(propose_bounds_region::ProposeBoundsRegion {})).await.artifact_publication_count(), 0);

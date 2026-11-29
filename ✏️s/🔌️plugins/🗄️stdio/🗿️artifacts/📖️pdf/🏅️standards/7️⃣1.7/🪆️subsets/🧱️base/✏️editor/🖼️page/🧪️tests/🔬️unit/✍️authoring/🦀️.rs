@@ -163,7 +163,12 @@ fn created_annotations_follow_the_fixture_and_round_trip_through_lopdf() {
     }
     let bytes = encode_pdf(&snapshot).unwrap();
     let drawn = oracle::reference_widget_appearances(&bytes).unwrap();
-    assert_eq!(drawn.len(), 5, "note, highlight, underline, strike-out and ink each carry a generated appearance: {drawn:?}");
+    let cases = fixture();
+    let colors: Vec<_> = cases["annotations"].as_array().unwrap().iter().filter_map(|case| case["appearanceColor"].as_str()).collect();
+    assert_eq!(drawn.len(), colors.len(), "{drawn:?}");
+    for ((_, content), color) in drawn.iter().zip(colors) {
+        assert!(content.lines().any(|line| line == color), "expected {color} in {content}");
+    }
     assert!(drawn.iter().any(|(_, content)| content.contains("gs") && content.lines().any(|line| line == "f")), "{drawn:?}");
     assert!(snapshot.ext_g_states.iter().any(|state| state.blend_mode.as_deref() == Some(&["Multiply".to_string()][..])));
     assert_eq!(oracle::reference_annotation_subtypes(&bytes).unwrap()[0], subtypes);
@@ -332,7 +337,7 @@ fn extract_and_pick_actions_emit_download_and_picker_effects() {
 
 #[test]
 fn authoring_actions_are_declared_with_english_and_german_labels() {
-    let edits = edit_action_definitions();
+    let edits = edit_command_definitions();
     for id in ["create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages"] {
         assert!(is_page_action(id), "{id}");
         assert_eq!(static_action(id), id);
@@ -456,7 +461,7 @@ fn every_typed_snapshot_field_has_a_declared_control_action() {
     assert!(fields.len() >= 30, "{fields:?}");
     let controls = fixture_controls();
     let (derived, mapped) = (controls["derived"].as_array().unwrap(), controls["controls"].as_object().unwrap());
-    let edits = edit_action_definitions();
+    let edits = edit_command_definitions();
     for field in &fields {
         let covered = derived.iter().any(|name| name == field) || mapped.get(field).is_some_and(|actions| !actions.as_array().unwrap().is_empty());
         assert!(covered, "typed field '{field}' has no control action");
@@ -564,7 +569,7 @@ fn guarded_annotation_and_form_edits_refuse_and_black_is_a_colour() {
 /// 🔢 The rail asks only for the numbers a handler needs: `set-annotation-markup` takes a title without a meaningless X, while `set-graphics-state` keeps its two required alphas.
 #[test]
 fn form_requires_only_the_numbers_the_handler_requires() {
-    let actions = edit_action_definitions();
+    let actions = edit_command_definitions();
     let required = |action: &str, arg: &str| actions.iter().find(|item| item.id == action).unwrap().args.iter().find(|item| item.id == arg).unwrap().required;
     for (action, arg) in [("set-annotation-markup", "x"), ("set-annotation-style", "red"), ("set-annotation-border", "x"), ("set-annotation-kind", "width"), ("create-annotation", "blue"), ("set-resource-detail", "x"), ("set-glyph", "height")] {
         assert!(!required(action, arg), "{action}.{arg}");

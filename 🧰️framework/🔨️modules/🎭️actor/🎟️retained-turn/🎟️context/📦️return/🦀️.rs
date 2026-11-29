@@ -63,7 +63,7 @@ if acquired{donors.pop()}else{None}
    let mut slot=OriginalActorReturnSlot::<Big>::empty();let mut parked=vec![];let mut epoch=1;
    for round in 0..300u64{
     let mut lent=None;for _ in 0..48{epoch+=1;lent=production_turn(&mut caller,&mut slot,business,epoch,&mut parked);if lent.is_some(){break}}
-    let mut donor=lent.unwrap_or_else(||panic!("round {round} never settled and lent again within {business:?}: {}",caller.refreshed_turn(business,|cx|Ok(cx.last_claim_reason())).unwrap()));
+    let mut donor=lent.unwrap_or_else(||panic!("round {round} never settled and lent again within {business:?}"));
     assert_eq!(donor.take(),if round==0{None}else{Some(Big([(round-1)%7;400]))});*donor=Some(Big([round%7;400]));slot.return_owner(&mut donor).unwrap();parked.push(donor);
    }
    let mut lent=None;for _ in 0..48{epoch+=1;lent=production_turn(&mut caller,&mut slot,business,epoch,&mut parked);if lent.is_some(){break}}

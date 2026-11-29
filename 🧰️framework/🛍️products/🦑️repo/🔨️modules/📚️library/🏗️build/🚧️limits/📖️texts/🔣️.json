@@ -1,7 +1,10 @@
 {
   "version": 1,
   "id": "limits",
-  "languages": ["en", "de"],
+  "languages": [
+    "en",
+    "de"
+  ],
   "messages": {
     "row.lines": {
       "en": "{status} {subject}: {value} of {limit} lines ({percent} %) - plan the split before the limit",
@@ -11,24 +14,33 @@
       "en": "{status} unit {subject}: recorded peak {value} MB of the {limit} MB ceiling ({percent} %, seen on {origin}) - carve the unit before it is refused",
       "de": "{status} Einheit {subject}: aufgezeichneter Spitzenwert {value} MB der {limit} MB Obergrenze ({percent} %, gesehen auf {origin}) - die Einheit aufteilen, bevor sie abgelehnt wird"
     },
-    "status.near": {"en": "NEAR", "de": "NAHE"},
-    "status.over": {"en": "OVER", "de": "DARÜBER"},
-    "status.ok": {"en": "ok", "de": "in Ordnung"},
+    "status.near": {
+      "en": "NEAR",
+      "de": "NAHE"
+    },
+    "status.over": {
+      "en": "OVER",
+      "de": "DARÜBER"
+    },
+    "status.ok": {
+      "en": "ok",
+      "de": "in Ordnung"
+    },
     "head": {
-      "en": "Limits: {over} over, {near} near ({warn} % of the {lines} line limit or the {memory} MB ceiling); {files} files and {crates} compile units looked at, {peaks} recorded peaks known",
-      "de": "Grenzen: {over} darüber, {near} nahe ({warn} % der {lines}-Zeilen-Grenze oder der {memory}-MB-Obergrenze); {files} Dateien und {crates} Kompilationseinheiten geprüft, {peaks} aufgezeichnete Spitzenwerte bekannt"
+      "en": "Limits: {over} over, {near} near (source lines from {warnLines} % of {lines}, memory from {warnMemory} % of {memory} MB, predicted units from {warnEstimate} %); {files} files, {manifests} manifests, {aggregates} aggregates and {crates} compile units looked at, {peaks} recorded peaks known",
+      "de": "Grenzen: {over} darüber, {near} nahe (Quellzeilen ab {warnLines} % von {lines}, Speicher ab {warnMemory} % von {memory} MB, vorhergesagte Einheiten ab {warnEstimate} %); {files} Dateien, {manifests} Manifeste, {aggregates} Aggregate und {crates} Kompilationseinheiten geprüft, {peaks} aufgezeichnete Spitzenwerte bekannt"
     },
     "clean": {
-      "en": "Limits: nothing at or above {warn} % of the {lines} line limit or the {memory} MB ceiling ({files} files, {crates} compile units).",
-      "de": "Grenzen: nichts bei oder über {warn} % der {lines}-Zeilen-Grenze oder der {memory}-MB-Obergrenze ({files} Dateien, {crates} Kompilationseinheiten)."
+      "en": "Limits: nothing near or over (source lines from {warnLines} % of {lines}, memory from {warnMemory} % of {memory} MB, predicted units from {warnEstimate} %; {files} files, {manifests} manifests, {crates} compile units).",
+      "de": "Grenzen: nichts nahe oder darüber (Quellzeilen ab {warnLines} % von {lines}, Speicher ab {warnMemory} % von {memory} MB, vorhergesagte Einheiten ab {warnEstimate} %; {files} Dateien, {manifests} Manifeste, {crates} Kompilationseinheiten)."
     },
     "truncated": {
       "en": "Limits: more than {maximum} rows, the largest are shown.",
       "de": "Grenzen: mehr als {maximum} Zeilen, die größten werden gezeigt."
     },
     "usage": {
-      "en": "Expected: repo limits [--all | <path>...] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source of the checkout)",
-      "de": "Erwartet: repo limits [--all | <Pfad>...] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle des Checkouts)"
+      "en": "Expected: repo limits [--all | <path>...] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout)",
+      "de": "Erwartet: repo limits [--all | <Pfad>...] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle und jedes Manifest des Checkouts)"
     },
     "path.missing": {
       "en": "Limits: {path} does not exist.",
@@ -37,6 +49,66 @@
     "machine.missing": {
       "en": "Limits: no machine record found, memory peaks of the fleet are not read (line limits are still checked).",
       "de": "Grenzen: kein Maschineneintrag gefunden, die Speicher-Spitzenwerte der Flotte werden nicht gelesen (die Zeilengrenzen werden trotzdem geprüft)."
+    },
+    "row.estimate": {
+      "en": "{status} unit {subject}: predicted peak {value} MB of the {limit} MB ceiling ({percent} %) from {variants} variants ({weighted} weighted) in {aggregates}, no recorded peak yet (model {base} MB plus {rate} MB per 1000 variants) - split the aggregate into #[mutations(group)] families of at most {capacity} variants below one #[mutations(grouped)] root before a build refuses the unit",
+      "de": "{status} Einheit {subject}: vorhergesagter Spitzenwert {value} MB der {limit} MB Obergrenze ({percent} %) aus {variants} Varianten ({weighted} gewichtet) in {aggregates}, noch kein aufgezeichneter Spitzenwert (Modell {base} MB plus {rate} MB je 1000 Varianten) - das Aggregat in #[mutations(group)]-Familien mit höchstens {capacity} Varianten unter einer #[mutations(grouped)]-Wurzel aufteilen, bevor ein Bau die Einheit ablehnt"
+    },
+    "lock.missing": {
+      "en": "{status} {file}: the workspace {item} has no {lock}, so a locked build refuses it. Fix: create it with {command}",
+      "de": "{status} {file}: dem Workspace {item} fehlt {lock}, ein gesperrter Bau lehnt ihn ab. Behebung: mit {command} erzeugen"
+    },
+    "lock.member": {
+      "en": "{status} {file}: package {item} {version} is not in {lock}. Fix: regenerate the lock with {command}",
+      "de": "{status} {file}: das Paket {item} {version} steht nicht in {lock}. Behebung: die Sperre mit {command} neu erzeugen"
+    },
+    "lock.version": {
+      "en": "{status} {file}: package {item} is {version} in the manifest but {locked} in {lock}. Fix: regenerate the lock with {command}",
+      "de": "{status} {file}: das Paket {item} ist im Manifest {version}, aber {locked} in {lock}. Behebung: die Sperre mit {command} neu erzeugen"
+    },
+    "lock.dependency": {
+      "en": "{status} {file}: {item} - {package} declares {dependency} in [{section}] but {lock} lists no such dependency for it. Fix: regenerate the lock with {command}",
+      "de": "{status} {file}: {item} - {package} deklariert {dependency} in [{section}], aber {lock} führt dafür keine solche Abhängigkeit. Behebung: die Sperre mit {command} neu erzeugen"
+    },
+    "lock.stale": {
+      "en": "{status} {file}: {item} - {lock} lists {dependency} for {package} but the manifest no longer declares it. Fix: regenerate the lock with {command}",
+      "de": "{status} {file}: {item} - {lock} führt {dependency} für {package}, aber das Manifest deklariert es nicht mehr. Behebung: die Sperre mit {command} neu erzeugen"
+    },
+    "lock.requirement": {
+      "en": "{status} {file}: {item} - {package} requires {dependency} {requirement} but {lock} holds {locked}. Fix: regenerate the lock with {command}",
+      "de": "{status} {file}: {item} - {package} verlangt {dependency} {requirement}, aber {lock} enthält {locked}. Behebung: die Sperre mit {command} neu erzeugen"
+    },
+    "lock.manifest": {
+      "en": "{status} {file}: the manifest does not parse ({reason}), so the lock cannot be compared. Fix: correct the TOML, then regenerate the lock with {command}",
+      "de": "{status} {file}: das Manifest lässt sich nicht lesen ({reason}), daher kann die Sperre nicht verglichen werden. Behebung: das TOML korrigieren, dann die Sperre mit {command} neu erzeugen"
+    },
+    "lock.workspace-dependency": {
+      "en": "{status} {file}: {item} inherits {dependency} with workspace = true but {workspace} declares no [workspace.dependencies] entry for it. Fix: add the entry there or give the dependency its own version",
+      "de": "{status} {file}: {item} erbt {dependency} mit workspace = true, aber {workspace} deklariert dafür keinen Eintrag in [workspace.dependencies]. Behebung: den Eintrag dort ergänzen oder der Abhängigkeit eine eigene Version geben"
+    },
+    "derive.retire-cold-missing": {
+      "en": "{status} {file}:{line}: {item} - the leaves {leaves} own hot values ({values}) but #[mutations({setting} = <fn(Self)>)] is missing; the plain drop it would get aborts the process when the store retires scratch edits and fails only when a built test runs. Fix: name the disposer in #[mutations(...)] or remove the hot value from the leaf",
+      "de": "{status} {file}:{line}: {item} - die Blätter {leaves} besitzen heiße Werte ({values}), aber #[mutations({setting} = <fn(Self)>)] fehlt; das einfache Verwerfen, das sonst gälte, bricht den Prozess ab, wenn der Speicher Entwurfsänderungen ausmustert, und fällt erst auf, wenn ein gebauter Test läuft. Behebung: die Ausmusterungsfunktion in #[mutations(...)] nennen oder den heißen Wert aus dem Blatt entfernen"
+    },
+    "derive.attribute-missing": {
+      "en": "{status} {file}:{line}: {item} - #[mutations(...)] lacks {keys}, which the derive refuses at compile time. Fix: add #[mutations(snapshot = <Snapshot>, diff = <Diff>, schema = \"<schema id>\")]",
+      "de": "{status} {file}:{line}: {item} - #[mutations(...)] fehlt {keys}, was das Derive beim Kompilieren ablehnt. Behebung: #[mutations(snapshot = <Snapshot>, diff = <Diff>, schema = \"<Schema-Kennung>\")] ergänzen"
+    },
+    "derive.reference-pair": {
+      "en": "{status} {file}:{line}: {item} - {present} is given without its partner, which the derive refuses. Fix: give reference and reference_diff together or neither",
+      "de": "{status} {file}:{line}: {item} - {present} steht ohne sein Gegenstück, was das Derive ablehnt. Behebung: reference und reference_diff zusammen angeben oder beide weglassen"
+    },
+    "derive.exclusive": {
+      "en": "{status} {file}:{line}: {item} - {keys} exclude each other, which the derive refuses. Fix: a group enum takes group, the root above it takes grouped",
+      "de": "{status} {file}:{line}: {item} - {keys} schließen einander aus, was das Derive ablehnt. Behebung: ein Gruppen-Enum erhält group, die Wurzel darüber erhält grouped"
+    },
+    "derive.grouped-conflict": {
+      "en": "{status} {file}:{line}: {item} - a grouped root takes no {keys}, which the derive refuses. Fix: move {keys} to the group enums below the root",
+      "de": "{status} {file}:{line}: {item} - eine gruppierte Wurzel nimmt kein {keys} an, was das Derive ablehnt. Behebung: {keys} zu den Gruppen-Enums unterhalb der Wurzel verschieben"
+    },
+    "derive.enum-only": {
+      "en": "{status} {file}:{line}: {item} - #[derive(Mutations)] supports enums only and this is a {kind}. Fix: wrap the leaves in an enum",
+      "de": "{status} {file}:{line}: {item} - #[derive(Mutations)] unterstützt nur Enums und dies ist ein {kind}. Behebung: die Blätter in ein Enum fassen"
     }
   }
 }

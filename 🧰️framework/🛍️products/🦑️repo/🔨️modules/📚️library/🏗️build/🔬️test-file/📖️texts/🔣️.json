@@ -51,6 +51,10 @@
       "en": "The suite table {table} is not readable: {reason}",
       "de": "Die Suite-Tabelle {table} ist nicht lesbar: {reason}"
     },
+    "policy.invalid": {
+      "en": "The test-file policy {file} of this checkout is not valid: {reason}",
+      "de": "Die test-file-Richtlinie {file} dieses Checkouts ist nicht gültig: {reason}"
+    },
     "result.invalid": {
       "en": "The test-file result violates its schema: {details}",
       "de": "Das test-file-Ergebnis verletzt sein Schema: {details}"
@@ -146,6 +150,34 @@
     "row.skipped": {
       "en": "SKIPPED (not passed)  {file} ({suite}: not declared for this host)",
       "de": "ÜBERSPRUNGEN (nicht bestanden)  {file} ({suite}: für diesen Rechner nicht deklariert)"
+    },
+    "row.not-verified": {
+      "en": "NOT VERIFIED (no capable worker)  {file} ({suite}): {missing}",
+      "de": "NICHT VERIFIZIERT (kein fähiger Worker)  {file} ({suite}): {missing}"
+    },
+    "row.ran-here": {
+      "en": ", ran HERE (not on a worker): {reason}",
+      "de": ", lief HIER (nicht auf einem Worker): {reason}"
+    },
+    "needs.managed": {
+      "en": "managed tool {id}",
+      "de": "verwaltetes Werkzeug {id}"
+    },
+    "needs.system": {
+      "en": "system tool {id}",
+      "de": "Systemwerkzeug {id}"
+    },
+    "needs.condition": {
+      "en": "condition {id}",
+      "de": "Bedingung {id}"
+    },
+    "run.not-verified": {
+      "en": "[test-file] {file} is not verified: no machine has {missing}",
+      "de": "[test-file] {file} ist nicht verifiziert: keine Maschine hat {missing}"
+    },
+    "run.provisioned": {
+      "en": "[test-file] {file}: provisioned {tools} through the repository tool setup",
+      "de": "[test-file] {file}: {tools} über das Werkzeug-Setup des Repositorys bereitgestellt"
     },
     "row.not-run": {
       "en": "not run  {file} ({suite}: stopped after the first failure)",

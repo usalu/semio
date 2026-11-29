@@ -29,7 +29,7 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Intr
 fn media_frontier_error() -> MediaValueError { MediaValueError::literal(MediaRefusal::OwnershipLimit, "intrinsic media frontier exceeds original receiving grant") }
 
 /// 🧾️ Projects an original snapshot failure onto the plain media value error without losing kind, message or retained progress.
-fn media_snapshot_error(failure: MediaFailure) -> MediaValueError { MediaValueError::new(failure.kind(), failure.message().to_owned()).with_retained_progress(failure.retained_progress()) }
+fn media_snapshot_error(failure: MediaFailure) -> MediaValueError { failure.to_value_error() }
 
 fn media_performed(effect: &mut MediaEffect<'_>) -> Result<(), MediaValueError> {
     if effect.performed(1)? { Ok(()) } else { Err(MediaValueError::literal(MediaRefusal::WorkLimit, "media encoder effect exceeded its original work")) }

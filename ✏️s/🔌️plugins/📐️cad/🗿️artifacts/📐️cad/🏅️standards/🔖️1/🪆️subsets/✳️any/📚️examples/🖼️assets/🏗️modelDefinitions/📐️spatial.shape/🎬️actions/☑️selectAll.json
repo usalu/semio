@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectAll",
   "version": "1.0.0",
-  "label": "SelectAll",
+  "label": {
+    "native": { "en": "Select All", "de": "Alles auswählen" },
+    "reuse": { "en": "Select All", "de": "Alles auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

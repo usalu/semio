@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.wall.constructWallFromHorizontalPathAndProfiles",
   "version": "1.0.0",
-  "label": "Construct Wall From Horizontal Path And Profiles",
+  "label": {
+    "native": { "en": "Construct Wall From Horizontal Path And Profiles", "de": "Wand aus horizontalem Pfad und Profilen konstruieren" },
+    "reuse": { "en": "Construct Wall From Horizontal Path And Profiles", "de": "Wand aus horizontalem Pfad und Profilen konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -21,6 +21,7 @@ export const contentHostsDe = {
   },
   host: {
     emptyScene: { label: { normal: "Keine Szene", beginner: "Keine Szene" } },
+    viewport3d: { label: { normal: "3D-Ansicht", beginner: "3D-Ansicht" } },
     inputDraftConflict: { label: { normal: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden.", beginner: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden." } },
     inputDraftDiscard: { label: { normal: "Entwurf verwerfen", beginner: "Entwurf verwerfen" } },
     sourceTextTooLong: { label: { normal: "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung.", beginner: "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung." } },
@@ -185,6 +186,7 @@ export const contentHostsEn = {
   },
   host: {
     emptyScene: { label: { normal: "No scene", beginner: "No scene" } },
+    viewport3d: { label: { normal: "3D view", beginner: "3D view" } },
     inputDraftConflict: { label: { normal: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value.", beginner: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value." } },
     inputDraftDiscard: { label: { normal: "Discard draft", beginner: "Discard draft" } },
     sourceTextTooLong: { label: { normal: "This text is too long. Shorten it or discard this edit.", beginner: "This text is too long. Shorten it or discard this edit." } },

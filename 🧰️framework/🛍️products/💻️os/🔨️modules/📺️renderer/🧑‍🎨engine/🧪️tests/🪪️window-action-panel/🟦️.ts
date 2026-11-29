@@ -11,6 +11,8 @@ import clipboardOrder from "../../🧱️elements/🛠️ShellHelpers/🧪️tes
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actionSemanticsForKind, type ActionDefinition, type AppDefinition, type AppWindowKindDefinition, createMemoryStoragePort } from "@semio-tech/framework";
+import { decodePackValue, encodePackValue, packUInt } from "@semio-tech/framework/packs";
+import { pasteArgumentsWithIntegerCarriers } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { buildActiveUtilityByWindowId, initialShellState, actionStageKey, actionRequiresStagedForm, resolveKeybindingIntent, WindowActionPane, type ResolvedActionArgDef, type ResolvedActionDefinition, shellReducer } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { windowActionPaneNode } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
 import {
@@ -376,6 +378,15 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     expect(pasteActionWithRetainedFragment({ action: "paste" }, fragment)).toEqual({ action: "paste", args: { fragment } });
     expect(pasteArgsFragment({ args: { fragment } })).toBe(fragment);
     expect(pasteArgsFragment({ args: {} })).toBeUndefined();
+  });
+
+  it("retains exact clipboard bytes through the paste invocation Pack boundary", () => {
+    const fragment = { schema: "stdio.pdf.clipboard.objects", dslText: "PDF text", packBytes: [0, 65, 255] };
+    const args = { fragment, position: [72, 720, 0] };
+    const wire = decodePackValue(encodePackValue(pasteArgumentsWithIntegerCarriers(args)));
+    expect(wire).toEqual({ fragment: { ...fragment, packBytes: [packUInt(0n), packUInt(65n), packUInt(255n)] }, position: args.position });
+    const textOnly = { fragment: { dslText: fragment.dslText } };
+    expect(pasteArgumentsWithIntegerCarriers(textOnly)).toBe(textOnly);
   });
 
   it("reads the latest workspace fragment in submission order while ordinary input continues", async () => {

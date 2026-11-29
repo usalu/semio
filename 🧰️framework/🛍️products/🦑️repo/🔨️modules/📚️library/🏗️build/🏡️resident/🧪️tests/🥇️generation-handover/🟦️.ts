@@ -71,3 +71,11 @@ test("a younger generation waits for the older busy one before it starts a worke
  older=undefined;(await next(1))!.emit("message",{type:"done",graph:{ok:1}});
  expect(await run).toEqual({graph:{ok:1}});await pool.close();
 });
+
+test("the declared wait for a busy older generation outlasts the longest graph plan seen on a loaded host (50+ minutes), so a younger generation never starts a second parallel worker beside a plan that is still reading",async()=>{
+ expect(HOST_POLICY_V1.predecessorWaitMilliseconds).toBeGreaterThanOrEqual(3600000);
+ const older={pid:77,busy:1},{pool,workers,decisions}=harness(()=>older,HOST_POLICY_V1.predecessorWaitMilliseconds),controller=new AbortController(),seen:string[]=[];
+ const run=pool.run({root:"/tmp/long-plan"},{signal:controller.signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision)seen.push(detail.decision.key);}}).then(()=>undefined,error=>error);
+ await wait(200);expect(workers.length).toBe(0);expect(seen.filter(key=>key==="predecessor").length).toBeGreaterThan(2);
+ controller.abort(new Error("stop"));await run;await pool.close();expect(decisions.length).toBe(0);
+});

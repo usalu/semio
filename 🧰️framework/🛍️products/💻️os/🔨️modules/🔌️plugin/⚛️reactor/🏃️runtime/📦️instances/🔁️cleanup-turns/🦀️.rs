@@ -118,7 +118,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
             eprintln!("[DEBUG] live-cleanup stall fault progress={:?} stage={} credit_us={credit_us}", job.progress, semio_plugin_reactor_app::LAST_MAINTENANCE_STAGE.load(Ordering::Relaxed));
             cell.maintenance_stall_credit_spent_us.store(credit_us, Ordering::SeqCst);
         }
-        #[cfg(test)]
+        #[cfg(any(test, feature = "artifact-app-testing"))]
         if matches!(job.progress, Some(semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::AwaitingInput { .. })) {
             cell.maintenance_probe_input_waits.fetch_add(1, Ordering::SeqCst);
         }

@@ -80,6 +80,7 @@ test("every norm component final links under the lean prototype row: no thin LTO
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const norms=["semio-hub-norm-component","semio-hub-norm-energy-component","semio-hub-norm-eurocode-component","semio-hub-norm-eurocode-materials-component","semio-hub-norm-eurocode-structural-component"];
  for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.prototype).toContain(name);}
+ expect(planCargoProfilePolicyV1(request(norms),owner).target).toEqual(settings["component-lean"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
 });

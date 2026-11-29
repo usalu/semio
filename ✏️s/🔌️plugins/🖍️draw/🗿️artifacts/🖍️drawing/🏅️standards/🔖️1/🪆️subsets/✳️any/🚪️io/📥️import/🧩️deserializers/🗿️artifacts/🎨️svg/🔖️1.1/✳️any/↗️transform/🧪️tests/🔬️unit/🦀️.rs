@@ -10,6 +10,7 @@ fn svg_transform_fixtures_retain_editable_affines() {
         assert_eq!(result,super::editable_svg_transform_operations(&operations));
         assert_eq!(operations,before);
         let matrix=semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&result.unwrap());
+        assert_eq!(matrix.len(),case["matrix"].as_array().unwrap().len(),"{}",case["name"]);
         for (actual,expected) in matrix.iter().zip(case["matrix"].as_array().unwrap()) {assert!((actual-expected.as_f64().unwrap()).abs()<1e-10,"{}",case["name"]);}
     }
 }

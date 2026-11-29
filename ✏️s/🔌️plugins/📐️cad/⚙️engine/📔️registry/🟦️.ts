@@ -34,7 +34,16 @@ export function importProfileFor(modelDefinitionId: string): ModelImportProfile 
   return importProfiles.get(modelDefinitionId) ?? null;
 }
 
-/** 🏷️ Maps a STEP presentation-layer token to a typology via registered import profiles. */
+/** 🚫️ Thrown by {@link typologyFromStepLayer} when no import profile is registered for the model definition; never answered with an empty typology. */
+export class ImportProfileMissingError extends Error {
+  readonly code = "cad.import-profile.missing";
+  constructor(readonly modelDefinitionId: string, readonly layerName: string) {
+    super(`cad.import-profile.missing: no STEP import profile is registered for model definition '${modelDefinitionId}' (layer '${layerName}')`);
+    this.name = "ImportProfileMissingError";
+  }
+}
+
+/** 🏷️ Maps a STEP presentation-layer token to a typology via registered import profiles; throws {@link ImportProfileMissingError} when the model definition registered none. */
 export function typologyFromStepLayer(layerName: string, modelDefinitionId: string): TypologyRef {
   const trimmed = layerName.trim();
   const namespaced = trimmed.match(/^([^:]+)::(.+)$/i);
@@ -48,7 +57,7 @@ export function typologyFromStepLayer(layerName: string, modelDefinitionId: stri
     }
   }
   const profile = importProfileFor(modelDefinitionId);
-  if (!profile) return "" as TypologyRef;
+  if (!profile) throw new ImportProfileMissingError(modelDefinitionId, layerName);
   const mapped = resolveImportLayerTypology(profile.layerTypology, trimmed.toLowerCase());
   return mapped ?? profile.fallbackTypology;
 }

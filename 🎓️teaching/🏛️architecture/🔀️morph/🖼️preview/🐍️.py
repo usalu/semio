@@ -73,6 +73,18 @@ def _pairs(transition, source, target):
     return pairs
 
 
+def _elements(transition, source, target, pairs):
+    """🔢 How many elements the full morph staggers, so that the preview spans exactly the time of the final job: paired couples plus the leftovers that vanish or grow, every source part of a gather plus its arriving target, every target part of a split or unfold; anything else is one animation. Counts come from the bound part names only, never from geometry."""
+    sources, targets = max(1, len(source.parts)), max(1, len(target.parts))
+    if transition.recipe == "gather":
+        return sources + 1
+    if transition.recipe in ("split", "unfold"):
+        return targets
+    if pairs is None:
+        return 1
+    return len(pairs) + (len(source.parts) - len({s for s, _ in pairs})) + (len(target.parts) - len({t for _, t in pairs}))
+
+
 def _lanes(source, target, transition, frames):
     """🛤 Lanes of one transition: per-element lanes for key/order/pairs n:n, otherwise one group lane; leftover source parts ride one rest lane."""
     placement, timing = transition.placement, transition.timing
@@ -82,8 +94,9 @@ def _lanes(source, target, transition, frames):
     group = _placement.affine(_bounds(source), _bounds(target), placement, frames=frames)
     pairs = _pairs(transition, source, target)
     if pairs is None:
-        return [Lane([source.mobject], [target.mobject], group, whole)], whole
-    windows = _timeline.expand(whole, len(pairs), timing.lag, timing.limit)
+        group_window = _timeline.span(_timeline.expand(whole, _elements(transition, source, target, None), timing.lag, timing.limit))
+        return [Lane([source.mobject], [target.mobject], group, group_window)], group_window
+    windows = _timeline.expand(whole, _elements(transition, source, target, pairs), timing.lag, timing.limit)
     lanes = [
         Lane([source.parts[s]], [target.parts[t]], _placement.affine(_part_bounds(source, s), _part_bounds(target, t), placement, frames=frames), w)
         for (s, t), w in zip(pairs, windows)

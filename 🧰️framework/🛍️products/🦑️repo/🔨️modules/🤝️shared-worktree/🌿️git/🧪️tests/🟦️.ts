@@ -5,7 +5,7 @@ import observedIndex from "./🧫️fixtures/🩺️observe-index.json" with {ty
 import presence from "./🧫️fixtures/🩺️presence.json" with {type:"json"};
 import stageRetry from "./🧫️fixtures/⏱️stage-retry.json" with {type:"json"};
 import {createHash} from "node:crypto";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -13,7 +13,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {formatHlcV1} from "../../📒️journal/🟦️.ts";
 import {refusePathV1} from "../../🚧️boundary/🟦️.ts";
-import {applyIndexV1,assembleViewV1,parseGitViewV1,crlfScriptsV1,diffTreeV1,emptyTreeV1,foldRegistersV1,forgetGitV1,gitCandidatesV1,gitGuardsV1,gitPinsHashV1,gitPresentV1,gitStateV1,gitViewDeltaV1,gitViewV1,GIT_PINS_V1,GIT_VIEW_PINS_V1,spellingV1,volumeV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,linearizeRefV1,mergeTreesV1,missingObjectsV1,normaliseGitConfigV1,sweepGitGarbageV1,publishIndexV1,readTreeV1,rebaseRequestedV1,requestRebaseV1,resolveGitV1,stageHealthV1,unmergedV1,updateIndexV1,verifyIndexV1,writeTreeV1,type IndexHostV1} from "../🟦️.ts";
+import {applyIndexV1,gitStageRetryDelayV1,observeTreeV1,assembleViewV1,parseGitViewV1,crlfScriptsV1,diffTreeV1,emptyTreeV1,foldRegistersV1,forgetGitV1,gitCandidatesV1,gitGuardsV1,gitPinsHashV1,gitPresentV1,gitStateV1,gitViewDeltaV1,gitViewV1,GIT_PINS_V1,GIT_VIEW_PINS_V1,spellingV1,volumeV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,linearizeRefV1,mergeTreesV1,missingObjectsV1,normaliseGitConfigV1,sweepGitGarbageV1,publishIndexV1,readTreeV1,rebaseRequestedV1,requestRebaseV1,resolveGitV1,stageHealthV1,unmergedV1,updateIndexV1,verifyIndexV1,writeTreeV1,type IndexHostV1} from "../🟦️.ts";
 
 type Tree={path:string;mode:string;file:string};
 type Fold=(typeof fixture.folds)[number];
@@ -150,6 +150,128 @@ gitTest("git state retries when a referenced object returns without an index edi
   expect((await gitStateV1(root)).indexTree).toBe(expected);
   expect(kind(lock)).toBe("held");
  }finally{rmSync(lock,{force:true});}
+});
+
+const observed=async()=>{
+ const root=repository("observe-tree"),blob=cli(root,["hash-object","-w","--stdin"],"one\n").trim(),other=cli(root,["hash-object","-w","--stdin"],"two\n").trim();
+ expect(await updateIndexV1(root,[{path:"d/e/x",mode:"100644",oid:blob},{path:"d/y",mode:"100644",oid:other}])).toBe(true);
+ const loose=():string[]=>readdirSync(join(root,".git","objects")).filter(name=>/^[0-9a-f]{2}$/u.test(name)).flatMap(name=>readdirSync(join(root,".git","objects",name)).map(file=>name+file)).sort();
+ const present=(oid:string)=>Bun.spawnSync(["git","cat-file","-e",oid],{cwd:root,env:environment}).exitCode===0;
+ const gitFiles=():string[]=>readdirSync(join(root,".git"),{recursive:true,encoding:"utf8"}).filter(name=>statSync(join(root,".git",name)).isFile()).sort();
+ const held=loose(),entries=gitFiles(),index=readFileSync(join(root,".git","index"));
+ return {root,blob,loose,present,held,entries,gitFiles,index,tree:await observeTreeV1(root)};
+};
+
+gitTest("observing the stage tree gives the tree git writes",async()=>{
+ const {root,tree}=await observed();
+ expect(tree).toMatch(/^[0-9a-f]{40}$/u);
+ expect(cli(root,["write-tree"]).trim()).toBe(tree!);
+});
+
+gitTest("observing the stage tree holds loose objects to begin with",async()=>{
+ const {held}=await observed();
+ expect(held.length).toBeGreaterThan(0);
+});
+
+gitTest("observing the stage tree adds no loose object",async()=>{
+ const {loose,held}=await observed();
+ expect(loose()).toEqual(held);
+});
+
+gitTest("observing the stage tree changes no file below .git and leaves the index bytes alone",async()=>{
+ const {root,entries,gitFiles,index}=await observed();
+ expect(gitFiles()).toEqual(entries);
+ expect(readFileSync(join(root,".git","index")).equals(index)).toBe(true);
+});
+
+gitTest("observing the stage tree leaves no cache-tree that names a missing tree",async()=>{
+ const {root}=await observed();
+ const check=Bun.spawnSync(["git","fsck","--no-dangling"],{cwd:root,env:environment});
+ expect(check.stderr.toString()).not.toContain("cache-tree");
+ expect(check.exitCode).toBe(0);
+});
+
+gitTest("the observed tree is absent from the repository until the archivist writes it",async()=>{
+ const {root,tree,present}=await observed();
+ expect(present(tree!)).toBe(false);
+ cli(root,["write-tree"]);
+ expect(present(tree!)).toBe(true);
+});
+
+gitTest("observing the stage tree removes its scratch directory and follows the stage",async()=>{
+ const {root,blob,tree}=await observed();
+ expect(readdirSync(join(root,".cache","f","tmp")).filter(name=>name.startsWith("observe-"))).toEqual([]);
+ expect(await updateIndexV1(root,[{path:"d/z",mode:"100644",oid:blob}])).toBe(true);
+ const next=await observeTreeV1(root);
+ expect(next).not.toBe(tree);
+ expect(cli(root,["write-tree"]).trim()).toBe(next!);
+});
+
+const looseOf=(root:string):string[]=>readdirSync(join(root,".git","objects")).filter(name=>/^[0-9a-f]{2}$/u.test(name)).flatMap(name=>readdirSync(join(root,".git","objects",name)).map(file=>name+file)).sort();
+const holds=(root:string,oid:string):boolean=>Bun.spawnSync(["git","cat-file","-e",oid],{cwd:root,env:environment}).exitCode===0;
+
+gitTest("two members attest the same stage tree and neither object store gains an object; the archivist's own path still writes the tree",async()=>{
+ const archivist=repository("two-archivist"),a=repository("two-a"),b=repository("two-b");
+ staging(archivist,"d/e/x",blobOf(archivist,"one\n"));staging(archivist,"d/y",blobOf(archivist,"two\n"));
+ for(const member of [a,b])cpSync(join(archivist,".git"),join(member,".git"),{recursive:true});
+ const held=[looseOf(a),looseOf(b)],states=await Promise.all([a,b].map(member=>gitStateV1(member,undefined,observeTreeV1)));
+ expect(states[0]!.indexTree).toMatch(/^[0-9a-f]{40}$/u);
+ expect(states[1]!.indexTree).toBe(states[0]!.indexTree);
+ expect([looseOf(a),looseOf(b)]).toEqual(held);
+ const tree=states[0]!.indexTree!;
+ expect(holds(a,tree)||holds(b,tree)).toBe(false);
+ expect((await gitStateV1(archivist)).indexTree).toBe(tree);
+ expect(holds(archivist,tree)).toBe(true);
+ expect(holds(a,tree)).toBe(false);
+ for(const member of [a,b])expect(Bun.spawnSync(["git","fsck","--no-dangling"],{cwd:member,env:environment}).exitCode).toBe(0);
+});
+
+gitTest("a member that needs the archivist's tree names it, retries within the declared bound and follows when the tree arrives",async()=>{
+ const archivist=repository("named-archivist"),root=repository("named-member"),member=fake(root),blob=blobOf(archivist,"x\n");
+ blobOf(root,"x\n");
+ const tree=treeFrom(archivist,{"x.txt":blob});
+ member.receive(INDEX_BASE_V1,{hlc:stamp(1,"g1-server"),operation:"link",target:`tree ${tree}`});
+ for(let round=0;round<8;round++){member.advance(40_000);await applyIndexV1(member);}
+ expect(await stageHealthV1(root)).toEqual({state:"waiting",reason:"objects-missing",waitingFor:[tree]});
+ expect(member.events.filter(event=>event.reason==="objects-missing")).toHaveLength(1);
+ for(let attempts=1;attempts<=64;attempts++)expect(gitStageRetryDelayV1(attempts)).toBeLessThanOrEqual(30_000);
+ const object=join(".git","objects",tree.slice(0,2),tree.slice(2));
+ mkdirSync(join(root,".git","objects",tree.slice(0,2)),{recursive:true});
+ writeFileSync(join(root,object),readFileSync(join(archivist,object)));
+ member.advance(40_000);
+ await applyIndexV1(member);
+ expect(await stageHealthV1(root)).toEqual({state:"shared",reason:null});
+ expect(files(root)).toEqual([`100644 ${blob} x.txt`]);
+});
+
+gitTest("a stage record names at most eight waiting objects and refuses a malformed name",async()=>{
+ const root=repository("named-many"),member=fake(root),late=Array.from({length:12},(_,index)=>cli(root,["hash-object","--stdin"],`late ${index}\n`).trim());
+ member.receive(INDEX_BASE_V1,{hlc:stamp(1,"g1-server"),operation:"link",target:`tree ${treeFrom(root,{"base.txt":blobOf(root,"base\n")})}`});
+ await applyIndexV1(member);
+ late.forEach((oid,index)=>member.receive(`${INDEX_PREFIX_V1}late-${index}.txt`,{hlc:stamp(2+index,"g1-server"),operation:"link",target:`100644 ${oid}`}));
+ member.advance(40_000);
+ await applyIndexV1(member);
+ const named=(await stageHealthV1(root)).waitingFor!;
+ expect(named).toEqual([...late].sort().slice(0,8));
+ const record=join(root,".cache","f","git-index.json"),value=JSON.parse(readFileSync(record,"utf8"));
+ writeFileSync(record,JSON.stringify({...value,waitingFor:["not an object id"]}));
+ expect(await stageHealthV1(root)).toEqual({state:"shared",reason:null});
+});
+
+gitTest("a tree a member observed stays readable for its own diffs without entering .git, and ages out of the sweep when nothing writes it again",async()=>{
+ const {root,blob,tree}=await observed();
+ expect(await updateIndexV1(root,[{path:"d/z",mode:"100644",oid:blob}])).toBe(true);
+ const next=await observeTreeV1(root),diff=await diffTreeV1(root,tree!,next!);
+ expect(diff).toHaveLength(1);
+ expect(diff![0]!.path).toBe("d/z");
+ expect(holds(root,tree!)).toBe(false);
+ expect((await sweepGitGarbageV1(root)).files).toBe(0);
+ expect((await sweepGitGarbageV1(root,{now:Date.now()+2*86_400_000})).files).toBeGreaterThan(0);
+ expect(await diffTreeV1(root,tree!,next!)).toBeNull();
+});
+
+gitTest("observing the tree of a directory that is no repository gives null",async()=>{
+ expect(await observeTreeV1(temp("observe-empty"))).toBeNull();
 });
 
 gitTest("diff-tree, update-index, read-tree and cat-file agree with git ls-tree",async()=>{
@@ -491,7 +613,7 @@ gitTest("an object that has not arrived is a waiting state with one event, the s
  host.receive(`${INDEX_PREFIX_V1}late.txt`,{hlc:stamp(2,"g1-server"),operation:"link",target:`100644 ${late}`});
  for(let round=0;round<3;round++){host.advance(40_000);await applyIndexV1(host);}
  expect(host.events.filter(event=>event.reason==="objects-missing")).toHaveLength(1);
- expect(await stageHealthV1(root)).toEqual({state:"waiting",reason:"objects-missing"});
+ expect(await stageHealthV1(root)).toMatchObject({state:"waiting",reason:"objects-missing"});
  expect(files(root)).toEqual([`100644 ${base} base.txt`]);
  blobOf(root,"late\n");
  host.advance(40_000);
@@ -548,7 +670,7 @@ gitTest("a new author register replaces a missing object while member stage repa
  staging(root,path,next);
  rmSync(join(root,".git","objects",old.slice(0,2),old.slice(2)));
  expect(await publishIndexV1(host)).toMatchObject({waiting:true});
- expect(await stageHealthV1(root)).toEqual({state:"waiting",reason:"objects-missing"});
+ expect(await stageHealthV1(root)).toMatchObject({state:"waiting",reason:"objects-missing"});
  host.receive(INDEX_PREFIX_V1+path,{hlc:stamp(2,"g1-server"),operation:"link",target:`100644 ${next}`});
  expect(await applyIndexV1(host)).toEqual({applied:1,queued:0});
  expect(await stageHealthV1(root)).toEqual({state:"shared",reason:null});
@@ -576,7 +698,7 @@ gitTest("a cold member adopts the exact current stage with an obsolete held obje
  expect(await applyIndexV1(member,undefined,hydrate)).toEqual({applied:0,queued:2});
  expect(hydrations).toBe(1);
  expect(readFileSync(index)).toEqual(before);
- expect(await stageHealthV1(root)).toEqual({state:"waiting",reason:"objects-missing"});
+ expect(await stageHealthV1(root)).toMatchObject({state:"waiting",reason:"objects-missing"});
  expect(lostEntries(root)).toEqual([]);
  blobOf(root,vector.late.content);
  const subtree=cli(root,["rev-parse",`${tree}:${vector.base.name.split("/")[0]}`]).trim(),objects=join(root,".git","objects");
@@ -1121,7 +1243,7 @@ gitTest("a tree whose objects have not arrived leaves the stage untouched with o
  const before=files(root);
  for(let round=0;round<3;round++){member.advance(40_000);await applyIndexV1(member);}
  expect(member.events.filter(event=>event.reason==="objects-missing")).toHaveLength(1);
- expect(await stageHealthV1(root)).toEqual({state:"waiting",reason:"objects-missing"});
+ expect(await stageHealthV1(root)).toMatchObject({state:"waiting",reason:"objects-missing"});
  expect(files(root)).toEqual(before);
  expect(existsSync(join(root,".git","index.lock"))).toBe(false);
  const dir=join(root,".git","objects",late.slice(0,2));mkdirSync(dir,{recursive:true});

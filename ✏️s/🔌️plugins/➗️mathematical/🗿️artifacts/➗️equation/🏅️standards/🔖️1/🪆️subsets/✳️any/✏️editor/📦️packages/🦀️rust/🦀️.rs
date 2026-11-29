@@ -101,6 +101,15 @@ pub mod editor {
         mod leaf_tests;
         }
         #[path = "."]
+        pub mod panels {
+            #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+
+        #[cfg(test)]
+        #[path = "../../📌️panels/🧪️tests/🔬️unit/🦀️.rs"]
+        mod leaf_tests;
+        }
+        #[path = "."]
         pub mod modes {
             #[path = "."]
             pub mod edit {

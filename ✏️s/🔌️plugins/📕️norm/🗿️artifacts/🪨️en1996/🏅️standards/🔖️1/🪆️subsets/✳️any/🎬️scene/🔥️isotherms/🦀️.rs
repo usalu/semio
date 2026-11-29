@@ -54,5 +54,5 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
 pub(crate) fn handles(wall: &MasonryWall, pose: &WallPose) -> Vec<Handle> {
     let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
     let entity = EntityRef::new(EntityKind::Solid, format!("{}:{}", wall.id, ISOTHERM_TAG), format!("walls[id={}]", wall.id));
-    vec![super::members::grip(&entity, "depth", HandleKind::ScalarAlong { axis: pose.axis_y() }, pose.at(0.5 * l, wall.isotherm_depth_m.min(0.5 * t), 0.5 * h), GripStyle::Arrow, super::members::field(format!("walls[id={}].isothermDepthM", wall.id), Affine::IDENTITY, "m", 0.005), 0.005, (0.0, 0.5 * t), loc("Isotherm depth", "Isothermentiefe"))]
+    vec![super::members::grip(pose, &entity, "depth", HandleKind::ScalarAlong { axis: pose.axis_y() }, pose.at(0.5 * l, wall.isotherm_depth_m.min(0.5 * t), 0.5 * h), GripStyle::Arrow, super::members::field(format!("walls[id={}].isothermDepthM", wall.id), Affine::IDENTITY, "m", 0.005), 0.005, (0.0, 0.5 * t), loc("Isotherm depth", "Isothermentiefe"))]
 }

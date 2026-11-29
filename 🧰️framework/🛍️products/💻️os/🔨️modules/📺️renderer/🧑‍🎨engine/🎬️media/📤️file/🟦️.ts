@@ -29,11 +29,11 @@ export type MediaFileExportOperationV1 = {
 
 /** 🔌️ Resolves one unambiguous app-owned export declaration without trusting invocation arguments. */
 export function declaredMediaFileExportV1(app: AppDefinition, actionId: MediaFileExportActionIdV1): MediaFileExportV1 | null {
-  const actions = [...(app.actions ?? []), ...app.windowKinds.flatMap(kind => kind.actions ?? [])].filter(action => action.id === actionId);
-  if (actions.length === 0) return null;
+  const commands = (app.commands ?? []).filter(command => command.id === actionId);
+  if (commands.length === 0) return null;
   const value = (id: string): string | null => {
-    const values = actions.map(action => {
-      const found = action.args.filter(arg => arg.id === id);
+    const values = commands.map(command => {
+      const found = command.args.filter(arg => arg.id === id);
       return found.length === 1 && typeof found[0]!.default === "string" ? found[0]!.default : null;
     });
     return values.every(value => value !== null && value === values[0]) ? values[0]! : null;

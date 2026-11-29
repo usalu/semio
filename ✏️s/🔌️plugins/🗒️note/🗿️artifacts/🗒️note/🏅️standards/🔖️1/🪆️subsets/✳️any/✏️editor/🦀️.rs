@@ -9,7 +9,7 @@
 use crate::editor::note::commands::ink_apply_events;
 use crate::editor::note::command_enum::{args_bridge, NoteCommand};
 use crate::editor::note::dispatch_ctx::NoteDispatchCtx;
-use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_internal_action, note_utility, NOTE_INTERACTION_BLOCKS, NOTE_INTERACTION_GRANULARITY};
+use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_internal_action, note_internal_command, note_utility, NOTE_INTERACTION_BLOCKS, NOTE_INTERACTION_GRANULARITY};
 use crate::editor::note::modes::edit;
 use crate::editor::note::modes::edit::windows::{composite, navigator};
 use crate::editor::note::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
@@ -375,25 +375,25 @@ pub fn create_note_app() -> AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"))
-            .mutation("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"))
-            .mutation("addBlock", LocalizedLabel::native("Add Block", "Block hinzufügen"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
-            .shell_action("saveDownload", LocalizedLabel::native("Export", "Exportieren"))
-            .action_with(note_internal_action("setGridVisible", LocalizedLabel::native("Set Grid Visible", "Rastersichtbarkeit festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setGridSpacing", LocalizedLabel::native("Set Grid Spacing", "Rasterabstand festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setGridSubdivisions", LocalizedLabel::native("Set Grid Subdivisions", "Rasterunterteilungen festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setGridOpacity", LocalizedLabel::native("Set Grid Opacity", "Rasterdeckkraft festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setSnapEnabled", LocalizedLabel::native("Set Snap Enabled", "Einrasten aktivieren"), ActionKind::Mutation))
-            .action_with(note_internal_action("setSnapGridSpacing", LocalizedLabel::native("Set Snap Grid Spacing", "Rasterabstand für Einrasten festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setPencilWidth", LocalizedLabel::native("Set Pencil Width", "Stiftbreite festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("setEraserRadius", LocalizedLabel::native("Set Eraser Radius", "Radiergummi-Radius festlegen"), ActionKind::Mutation))
-            .action_with(note_internal_action("moveBlock", LocalizedLabel::native("Move Block", "Block verschieben"), ActionKind::Mutation))
-            .action_with(note_internal_action("deleteBlock", LocalizedLabel::native("Delete Block", "Block löschen"), ActionKind::Mutation))
-            .action_with(note_internal_action("duplicateBlock", LocalizedLabel::native("Duplicate Block", "Block duplizieren"), ActionKind::Mutation))
-            .action_with(note_internal_action("patchBlocks", LocalizedLabel::native("Patch Blocks", "Blöcke aktualisieren"), ActionKind::Mutation))
+            .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
+            .mutation_command("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document")
+            .mutation_command("addBlock", LocalizedLabel::native("Add Block", "Block hinzufügen"), "document")
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
+            .shell_command("saveDownload", LocalizedLabel::native("Export", "Exportieren"), "transfer")
+            .command(note_internal_command("setGridVisible", LocalizedLabel::native("Set Grid Visible", "Rastersichtbarkeit festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setGridSpacing", LocalizedLabel::native("Set Grid Spacing", "Rasterabstand festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setGridSubdivisions", LocalizedLabel::native("Set Grid Subdivisions", "Rasterunterteilungen festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setGridOpacity", LocalizedLabel::native("Set Grid Opacity", "Rasterdeckkraft festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setSnapEnabled", LocalizedLabel::native("Set Snap Enabled", "Einrasten aktivieren"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setSnapGridSpacing", LocalizedLabel::native("Set Snap Grid Spacing", "Rasterabstand für Einrasten festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setPencilWidth", LocalizedLabel::native("Set Pencil Width", "Stiftbreite festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("setEraserRadius", LocalizedLabel::native("Set Eraser Radius", "Radiergummi-Radius festlegen"), "settings", ActionKind::Mutation))
+            .command(note_internal_command("moveBlock", LocalizedLabel::native("Move Block", "Block verschieben"), "document", ActionKind::Mutation))
+            .command(note_internal_command("deleteBlock", LocalizedLabel::native("Delete Block", "Block löschen"), "document", ActionKind::Mutation))
+            .command(note_internal_command("duplicateBlock", LocalizedLabel::native("Duplicate Block", "Block duplizieren"), "document", ActionKind::Mutation))
+            .command(note_internal_command("patchBlocks", LocalizedLabel::native("Patch Blocks", "Blöcke aktualisieren"), "document", ActionKind::Mutation))
             .action_with(note_internal_action("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"), ActionKind::Mutation))
-            .action_with(note_internal_action("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden"), ActionKind::Mutation))
+            .command(note_internal_command("loadDocumentJson", LocalizedLabel::native("Load Document JSON", "Dokument-JSON laden"), "document", ActionKind::Mutation))
             .action_with(note_internal_action("inkApplyEvents", LocalizedLabel::native("Apply Note Events", "Notiz-Ereignisse anwenden"), ActionKind::Mutation))
             .action_with(note_internal_action("nudgeSelection", LocalizedLabel::native("Nudge Selection", "Auswahl verschieben"), ActionKind::Mutation))
             .action_with(note_internal_action("nudgeSelectionUp", LocalizedLabel::native("Nudge Selection Up", "Auswahl nach oben verschieben"), ActionKind::Mutation))
@@ -408,7 +408,7 @@ pub fn create_note_app() -> AppDefinition {
             .action_with(note_internal_action("navigatorEngagementInput", LocalizedLabel::native("Navigator Engagement Input", "Navigator-Eingabe"), ActionKind::View))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_with(note_internal_action("setCameraZoom", LocalizedLabel::native("Set Camera Zoom", "Kamerazoom festlegen"), ActionKind::View))
-            .action_args("addBlock", vec![
+            .command_args("addBlock", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Typ"), vec![
                     ActionArgOption::new("text", LocalizedLabel::native("Text", "Text")),
                     ActionArgOption::new("image", LocalizedLabel::native("Image", "Bild")),
@@ -420,20 +420,20 @@ pub fn create_note_app() -> AppDefinition {
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).default_value(&0.0),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).default_value(&0.0),
             ])
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                     ActionArgOption::new(crate::standards::v1::subsets::any::examples::demo::ID, crate::standards::v1::subsets::any::examples::demo::label()),
                 ]).required().default_value(&crate::standards::v1::subsets::any::examples::demo::ID),
             ])
-            .action_args("loadDocumentJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Document JSON", "Dokument-JSON")).required()])
-            .action_args("setGridSpacing", vec![ActionArgDef::number("value", LocalizedLabel::native("Grid spacing", "Rasterabstand")).required()])
-            .action_args("setGridSubdivisions", vec![ActionArgDef::slider("value", LocalizedLabel::native("Subdivisions", "Unterteilungen"), 1.0, 16.0).required()])
-            .action_args("setGridOpacity", vec![ActionArgDef::slider("value", LocalizedLabel::native("Grid opacity", "Rasterdeckkraft"), 0.05, 1.0).required()])
-            .action_args("setSnapGridSpacing", vec![ActionArgDef::number("value", LocalizedLabel::native("Snap spacing", "Einrastabstand")).required()])
-            .action_args("setPencilWidth", vec![ActionArgDef::number("value", LocalizedLabel::native("Pencil width", "Stiftbreite")).required()])
-            .action_args("setEraserRadius", vec![ActionArgDef::number("value", LocalizedLabel::native("Eraser radius", "Radiergummi-Radius")).required()])
+            .command_args("loadDocumentJson", vec![ActionArgDef::text("json", LocalizedLabel::native("Document JSON", "Dokument-JSON")).required()])
+            .command_args("setGridSpacing", vec![ActionArgDef::number("value", LocalizedLabel::native("Grid spacing", "Rasterabstand")).required()])
+            .command_args("setGridSubdivisions", vec![ActionArgDef::slider("value", LocalizedLabel::native("Subdivisions", "Unterteilungen"), 1.0, 16.0).required()])
+            .command_args("setGridOpacity", vec![ActionArgDef::slider("value", LocalizedLabel::native("Grid opacity", "Rasterdeckkraft"), 0.05, 1.0).required()])
+            .command_args("setSnapGridSpacing", vec![ActionArgDef::number("value", LocalizedLabel::native("Snap spacing", "Einrastabstand")).required()])
+            .command_args("setPencilWidth", vec![ActionArgDef::number("value", LocalizedLabel::native("Pencil width", "Stiftbreite")).required()])
+            .command_args("setEraserRadius", vec![ActionArgDef::number("value", LocalizedLabel::native("Eraser radius", "Radiergummi-Radius")).required()])
             .action_args("setCameraZoom", vec![ActionArgDef::number("value", LocalizedLabel::native("Zoom", "Zoom")).required()])
-            .action_args("moveBlock", vec![
+            .command_args("moveBlock", vec![
                 ActionArgDef::text("blockId", LocalizedLabel::native("Block", "Block")).required(),
                 ActionArgDef::text("targetRowId", LocalizedLabel::native("Target row", "Zielzeile")).required(),
                 ActionArgDef::select("dropPosition", LocalizedLabel::native("Position", "Position"), vec![
@@ -442,9 +442,9 @@ pub fn create_note_app() -> AppDefinition {
                     ActionArgOption::new("after", LocalizedLabel::native("After", "Danach")),
                 ]).default_value(&"inside"),
             ])
-            .action_args("deleteBlock", vec![ActionArgDef::text("blockId", LocalizedLabel::native("Block", "Block")).required()])
-            .action_args("duplicateBlock", vec![ActionArgDef::text("blockId", LocalizedLabel::native("Block", "Block")).required()])
-            .action_args("patchBlocks", vec![
+            .command_args("deleteBlock", vec![ActionArgDef::text("blockId", LocalizedLabel::native("Block", "Block")).required()])
+            .command_args("duplicateBlock", vec![ActionArgDef::text("blockId", LocalizedLabel::native("Block", "Block")).required()])
+            .command_args("patchBlocks", vec![
                 ActionArgDef::text_list("blockIds", LocalizedLabel::native("Blocks", "Blöcke")).required(),
                 ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![
                     ActionArgOption::new("name", LocalizedLabel::native("Name", "Name")),

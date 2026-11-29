@@ -2,7 +2,10 @@
   "schema": "spatial.typology",
   "id": "structure.structure.onewayreinforcedconcreteslab",
   "version": "1.0.0",
-  "label": "One Way Reinforced Concrete Slab",
+  "label": {
+    "native": { "en": "One Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte" },
+    "reuse": { "en": "One Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte" }
+  },
   "actions": ["structure.structure.constructOneWayReinforcedConcreteSlabFrom2PointsAndHeight", "structure.structure.constructOneWayReinforcedConcreteSlabFromCurveAndHeight", "structure.structure.constructOneWayReinforcedConcreteSlabFromSurface"],
   "interactions": ["structure.structure.constructOneWayReinforcedConcreteSlab"],
   "primitiveKinds": ["surface"],

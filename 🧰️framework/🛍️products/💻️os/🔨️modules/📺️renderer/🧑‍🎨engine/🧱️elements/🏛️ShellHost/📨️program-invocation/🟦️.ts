@@ -1,4 +1,4 @@
-import { parseResolvedPluginViewState, type PluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
+import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, parseResolvedPluginViewState, resolveProgramCommandAddressV1, type CommandResolutionTargetV1, type PluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
 import { guestWindowIdV1, spawnedIdOfWindowInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
 /** 📨️ Selects the declared typed input channel while preserving the shell's operation lifecycle. */
 import type { ShellInputActionV1, InputOutcomeV1 } from "../🎯️input-ledger/🟦️.ts";
@@ -16,8 +16,20 @@ export function settledProgramOutputV1(immediate: unknown, pending: boolean, com
   return pending ? completion?.terminalOutput : immediate;
 }
 
+/** 🧲️ The verb id of an input: the addressed command's id, else the action id — what shell-owned special cases and example switching key on. */
+export function programVerbV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">): string {
+  return action.commandAddress?.commandId ?? action.action;
+}
+
+/** 🧭️ The ONE place a surface dispatch without `commandAddress` whose id is a declared command of the target program (active mode, then app, then plugin) gains that address; every surface (panel row, inspector, canvas, context menu, drop, MCP agent route, keybinding) then goes through the typed command port. */
+export function withDeclaredCommandAddressV1<A extends Pick<ShellInputActionV1, "action" | "commandAddress">>(action: A, target: CommandResolutionTargetV1): A {
+  if (action.commandAddress) return action;
+  const commandAddress = resolveProgramCommandAddressV1(target, action.action);
+  return commandAddress && commandAddress.owner !== "os" ? { ...action, commandAddress: commandAddress as NonNullable<ShellInputActionV1["commandAddress"]> } : action;
+}
+
 /** 🪪️ Resolves a command only against the addressed program's declarations. */
-export function declaredProgramCommandV1(action: ShellInputActionV1, target: OwnerV1): CommandV1 | null {
+export function declaredProgramCommandV1(action: Pick<ShellInputActionV1, "commandAddress">, target: OwnerV1): CommandV1 | null {
   const address = action.commandAddress;
   if (!address) return null;
   const owner = address.owner;
@@ -60,4 +72,30 @@ export function ownedCallerViewContextV1(caller: ResolvedPluginViewState, retain
     || normalized.sessionIdentity !== undefined && JSON.stringify(normalized.sessionIdentity) !== JSON.stringify(actual.sessionIdentity)
     || (normalized.windowInstances ?? []).some(window => !(actual.windowInstances ?? []).some(owned => owned.id === window.id && owned.windowKindId === window.windowKindId))) return null;
   return { ...actual, ...normalized, sessionIdentity: actual.sessionIdentity };
+}
+
+/** 🐚️ Whether the shell, never the program, performs the document transfer verb of an input: a surface that dispatched it as an action (the program declares it among its actions) or as a declared command; an undeclared command address is refused by the funnel instead. */
+export function shellPerformsDocumentTransferV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">, target: OwnerV1): boolean {
+  const verb = programVerbV1(action);
+  return (verb === "exportArtifactDocument" || verb === "importArtifactDocument") && (!action.commandAddress || declaredProgramCommandV1(action, target) !== null);
+}
+
+/** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
+export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: () => unknown }>): boolean {
+  switch (verb) {
+    case EXPORT_ARTIFACT_DOCUMENT_ACTION_ID:
+      void transfer.exportDocumentArchive();
+      return true;
+    case IMPORT_ARTIFACT_DOCUMENT_ACTION_ID:
+      void transfer.importDocumentArchive();
+      return true;
+    case SAVE_ARTIFACT_FILE_ACTION_ID:
+      void transfer.saveNaturalFile();
+      return true;
+    case OPEN_ARTIFACT_FILE_ACTION_ID:
+      void transfer.openNaturalFile();
+      return true;
+    default:
+      return false;
+  }
 }

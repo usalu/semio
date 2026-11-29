@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "vcs",
-    "label": "VCS",
+    "label": {
+      "native": { "en": "VCS", "de": "VCS" },
+      "reuse": { "en": "VCS", "de": "VCS" }
+    },
     "version": "0.1.0",
     "apps": [
       {

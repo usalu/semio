@@ -1,31 +1,26 @@
 /** 🟠️ The footer items phase of useCanvasAndFooter. */
 import { shellFooterCreditsCompact, shellFooterCreditsMenuItem, shellFooterNavbarItem } from "../../../🏛️ShellFooter/🟦️.tsx";
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { FRAMEWORK_PANEL_TAB_ARTIFACT_ID } from "@semio-tech/framework";
 import { documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
 import { type Anchor, navbarFillItem, type NavbarItem, PanelChromeTabBar, PresenceBar } from "@semio-tech/ui-react";
 import { PANEL_TAB_BAR_HOSTS } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { HubConnectionIndicator } from "../../../🔄️ShellSync/🟦️.tsx";
 import { AgentApprovalsNotice } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import { AgentPresence } from "../../../🚦️AgentPresence/🟦️.tsx";
 import { type ShellCatalogProbe, shellCatalogProbePlugins } from "../../🎚️shell-model/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 
-/** 🟡 Builds canvasChips (the bottom anchors' folded panel tab rows, glass chips on the canvas frame's bottom edge), footerItems, buildPanelProps, dispatchShellMenuAction of useCanvasAndFooter. */
+/** 🟡 Builds footer navigation, panel props and shell menu actions. */
 export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction">) {
-  const canvasChips = useMemo(
-    () => (mobile ? undefined : {
-      start: <PanelChromeTabBar anchor="bottom-left" compactLabels={uiDevice === "tablet"} {...buildPanelSelectionProps("bottom-left")} />,
-      center: <PanelChromeTabBar anchor="bottom-middle" compactLabels={uiDevice === "tablet"} {...buildPanelSelectionProps("bottom-middle")} />,
-      end: <PanelChromeTabBar anchor="bottom-right" compactLabels={uiDevice === "tablet"} {...buildPanelSelectionProps("bottom-right")} />,
-    }),
-    [buildPanelSelectionProps, mobile, uiDevice],
-  );
-
   const footerItems = useMemo((): NavbarItem[] => {
     const compactFooter = uiDevice === "tablet";
     const items: NavbarItem[] = [];
+    if (!mobile) items.push(
+      { key: "bottomLeftPanelTabs", content: <PanelChromeTabBar anchor="bottom-left" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-left")} /> },
+      { key: "bottomMiddlePanelTabs", centered: true, content: <PanelChromeTabBar anchor="bottom-middle" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-middle")} /> },
+    );
     const credits = brand?.footerItems ?? [];
     const compactCredits = shellFooterCreditsCompact(mobile, compactFooter);
     if (compactCredits) {
@@ -42,8 +37,9 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
     if (agentBridge.pendingApprovals.length > 0) items.push({ key: "agentApprovals", content: <AgentApprovalsNotice approvals={agentBridge.pendingApprovals} onReview={revealAgentApproval} /> });
     if (agentBridge.status === "unavailable" || agentBridge.status === "incompatible") items.push({ key: "agentBridgeNotice", content: <AgentPresence status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} /> });
     items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
+    if (!mobile) items.push({ key: "bottomRightPanelTabs", content: <PanelChromeTabBar anchor="bottom-right" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-right")} /> });
     return items;
-  }, [agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, timeTravelPeers.peers, uiDevice, uiLocale]);
+  }, [agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, timeTravelPeers.peers, uiDevice, uiLocale]);
 
   const buildPanelProps = useCallback(
     (anchor: Anchor) => ({
@@ -179,13 +175,13 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       }
       if (action === "shell.openArtifactWith") {
         dispatch({ type: "SET_OPEN_WITH_FOCUS_ROLE", value: null });
-        dispatch({ type: "SET_PANEL_PATH", anchor: "top-left", value: [FRAMEWORK_PANEL_TAB_ARTIFACT_ID] });
-        dispatch({ type: "SET_PANEL_VISIBLE", anchor: "top-left", value: true });
+        dispatch({ type: "SET_PANEL_PATH", anchor: "bottom-right", value: [FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID] });
+        dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
         return;
       }
       onAction({ controllerId: session.app.controllerId, action });
     },
     [session, activeWindowId, onAction, dispatch],
   );
-  return { dispatchShellMenuAction, footerItems, canvasChips, buildPanelProps };
+  return { dispatchShellMenuAction, footerItems, buildPanelProps };
 }

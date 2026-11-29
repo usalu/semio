@@ -1,6 +1,6 @@
 //! 🥫️ Exact distance to the finite profiles and caps of retained cylindrical Booleans.
 
-use semio_framework_3d_brep_construction::circular_prism::{CircleSupports, DiskPairOperation};
+use semio_framework_3d_brep_solid_boundaries::circular_prism::{CircleSupports, DiskPairOperation};
 use semio_framework_3d_brep_curve::Curve3;
 use semio_framework_3d_brep_vector::Vec3;
 use std::f64::consts::TAU;

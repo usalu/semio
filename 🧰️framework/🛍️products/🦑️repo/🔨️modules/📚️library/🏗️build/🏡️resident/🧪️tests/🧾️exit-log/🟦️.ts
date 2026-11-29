@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,rmSync,statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {appendServiceExitRowV1,completeServiceStartRowV1,explainServiceLossV1,readServiceExitRowsV1} from "../../🧾️exit-log/🟨️.mjs";
+import {appendServiceExitRowV1,completeServiceStartRowV1,explainServiceLossV1,readServiceExitRowsV1,startingServiceV1} from "../../🧾️exit-log/🟨️.mjs";
 
 test("a launchd start is one row that is completed with the pid of its service, and a starting launchd job is not yet lost",()=>{
  const root=directory(),dead=()=>false;
@@ -18,6 +18,21 @@ test("a launchd start is one row that is completed with the pid of its service, 
   appendServiceExitRowV1(root,{event:"start",at:Date.now(),pid:4301,cgroup:"/cg",limitMegabytes:4096});
   expect(completeServiceStartRowV1(root,{pid:4301})).toBe(false);
   expect(readServiceExitRowsV1(root)).toHaveLength(2);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a client that gave up leaves a starting service that the next client waits for instead of starting another",()=>{
+ const root=directory(),now=Date.now(),alive=(pid:number)=>pid===77;
+ try{
+  expect(startingServiceV1(root,"t",{alive,now,maximumAge:1000})).toBeUndefined();
+  appendServiceExitRowV1(root,{event:"start",at:now-10,pid:77,tag:"t"});
+  expect(startingServiceV1(root,"t",{alive,now,maximumAge:1000})?.pid).toBe(77);
+  expect(startingServiceV1(root,"t",{alive,now,maximumAge:1000})?.alive()).toBe(true);
+  expect(startingServiceV1(root,"other",{alive,now,maximumAge:1000})).toBeUndefined();
+  expect(startingServiceV1(root,"t",{alive,now:now+5000,maximumAge:1000})).toBeUndefined();
+  expect(startingServiceV1(root,"t",{alive:()=>false,now,maximumAge:1000})).toBeUndefined();
+  appendServiceExitRowV1(root,{event:"exit",at:now,pid:77,reason:"exit"});
+  expect(startingServiceV1(root,"t",{alive,now,maximumAge:1000})).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

@@ -146,3 +146,96 @@ Not before the morning (≈ 08:00–10:00):
 17. **Source-boundary alarms before the limit.** Warn at 80 % of the crate source boundary so splits happen before tests become unrunnable (`semio-plugin-host-poll` is at 104 %).
 18. **Lock-file freshness gate.** A cheap `cargo metadata --locked` preflight on every manifest edit, so a dependency added without a lock update fails the editing agent's run, not everyone else's 1.5 h describe.
 19. **Generated folders are not shared scratch.** Mark ticket `🗑️generated` folders as owned by the ticket, so cleanup tools from other agents leave them alone.
+
+## Update 2026-11-29 02:00
+
+- ✅ Command cursor mismatch: the host batch driver accepts `CommandPending` at the held page or at the terminal ([🔎️command-cursor-mismatch.md](🔎️command-cursor-mismatch.md)). 5 of 5 driver tests pass.
+- ✅ `semio-plugin-host-poll` was split into core, `-events` and `-session`, each under its source boundary. The tests pass 2 + 4 + 15, including the double-free law ([🔎️host-poll-split.md](🔎️host-poll-split.md)).
+- ✅ A failed Cargo preparation now keeps the head and the tail of its output (`🗂️workspaces/🦀️cargo/🟦️.ts`, `preparationDiagnosticV1`). Before, the cause was cut off and only the stack survived.
+- ✅ Describe attempt 5 died on `process.source.boundary-exceeded` for `semio-s-artifact-raster-raster-editor`, 4 bytes over. I removed the dead `🌉️wasm` tombstone module, which was a doc-only file about a deleted bridge.
+- 🔧 Interpreter throughput (≥ 4×) for the note open: the agent is iterating.
+- 🔧 `describe --all`: attempt 6 is running.
+- Proposal 17 (warn at 80 % of the source boundary) was confirmed three times today: host-poll, raster editor and interpreter.
+
+## Update 2026-11-29 04:00
+
+- ✅ Interpreter throughput step 1 (burst executor, windowed fuel, ControlTable): real guest 30.5 → 38.7 M fuel/s; note create now `BUDGET_EXCEEDED` at 212 s (was 596 s timeout). See [🔎️interpreter-throughput.md](🔎️interpreter-throughput.md).
+- 🔧 Three parallel Sonnet agents on the remaining hot spots: host post-turn history capture (~30 %, [🔎️history-capture-cost.md](🔎️history-capture-cost.md)), guest fixed per-poll overhead (~280k instr/poll, [🔎️guest-poll-overhead.md](🔎️guest-poll-overhead.md)), interpreter control ops in burst + the 6 failing instance tests + the interpreter boundary split.
+- 🔧 Describe attempt 6 running (raster boundary fixed); workspace test compile re-checked.
+
+## Update 2026-11-29 10:30
+
+- ✅ Interpreter burst covers control/calls/memory/i64: ~50 M fuel/s end to end (interpreter alone ~128 M). Instance tests 14/14, core laws 26/26; interpreter crate back under its boundary.
+- ✅ Origin lookup: digest-folding hasher, resolve's own share ~27 % → ~2 % ([🔎️instance-origin-resolve.md](🔎️instance-origin-resolve.md)).
+- ✅ History capture: one native entry per dispatch, ~4.5 s → ~1.5 s per turn ([🔎️history-capture-cost.md](🔎️history-capture-cost.md)); next: validate once, delta rows.
+- ❗ Probes still ran the stale 2026-11-25 note guest; the dev-launcher rebuild (3.4 h) installed no `s.note.note`. A dedicated agent now builds the guest from current sources ([🔎️fresh-note-guest.md](🔎️fresh-note-guest.md)).
+- ❗ Describe attempt 6 was SIGINT'd externally; the rerun hit `semio-framework-3d-brep-boolean` at 4033/4000 lines. Loop stopped; an agent splits the crate and fixes the stale `guest-input-slot.rs` test.
+- Latest note create: 40 turns / 15.67 G fuel in 226.6 s (budget 210 s).
+
+## Update 2026-11-29 10:45 (progress report)
+
+### Progress
+
+| Step of the end-to-end path | State |
+|---|---|
+| Native `semio-os-mcp` starts, lists tools, `capabilities_*`, `context_resolve`, non-artifact tools | ✅ working (earlier updates) |
+| Note create: guest trap (host double free in `GuestPoll`) | ✅ fixed, V8-differential proven |
+| Note create: `plugin.command-cursor-mismatch` | ✅ fixed (`CursorShape::Pending`), test 5/5 |
+| Note create within 210 s | 🔧 226.6 s / 40 turns on the stale guest; fresh guest being built |
+| Descriptor regeneration (`describe --all`) → remove stopgap `dependsOn` entries | 🔧 blocked by `semio-framework-3d-brep-boolean` boundary (agent splitting) |
+| `semio-os-mcp-workspace` long tests | 🔧 blocked by stale `guest-input-slot.rs` test (agent fixing) |
+| Official publish `repo run @semio-tech/framework-os-mcp-rs:build`, native flows `flow-no-artifact`, `flow-e2e` | ⏳ after the above |
+
+Speed-ups on the note open:
+
+| Lever | Before | After |
+|---|---|---|
+| Interpreter (burst executor, windowed fuel, ControlTable, burst control/calls/memory/i64) | 30.5 M fuel/s end to end | ~50 M end to end, ~128 M interpreter alone; synthetic 160–178 M |
+| Host post-turn history capture (one native entry per dispatch, validate once per entry) | ~4.5 s/turn, ratio to interpreter 1.5 | ~1.4 s/turn, ratio 0.41 |
+| Origin lookup (digest-folding hasher) | ~27 % self share of lookups | ~2 % |
+| Guest (fresh build: empty-Poll fast path, O(1) remaining fuel, batched encode/retire) | 8.1 G fuel (stale guest) | estimated ~2 G, measured once the fresh guest probe lands |
+
+### Fixed since the last report
+
+- Host-poll crate split (`semio-plugin-host-poll-events`, `-session`) under its boundary; raster editor tombstone removed; preparation diagnostics keep head and tail.
+- Six stale interpreter instance tests updated to the pool-based metering; interpreter crate back under its boundary.
+- `semio-framework-dsl-record-ownership` compiles again.
+- Old background watchers stopped; lower-priority workspace compile stopped to free memory.
+
+### Problems faced
+
+- **Stale guest.** Every probe ran a 2026-11-25 guest copy, so guest-side fixes in the sources never reached the measurement. The dev-launcher rebuild took 3.4 h and installed no `s.note.note`.
+- **Memory-bound host.** 16 GB, ~3 GB free, warden at danger, builds wait 20–40 min in `door.capacity`; one test waited 37 min for 1.5 GB.
+- **Describe is fragile and slow.** ~3.5 h per attempt; attempt 6 was killed by an external SIGINT (exit 130) with no reason given; reruns die on other crates crossing source boundaries.
+- **Concurrent churn.** Half-written edits by other agents broke unrelated crates during builds (`semio-plugin-interaction`, `document-media`, `instance-app`, `dsl-record-ownership`, a cancel retirement file).
+
+### Expected finish
+
+- Fresh guest probe: within ~2–4 h, dominated by the build queue. If the fresh guest's estimated 4× lower fuel holds, note create fits 210 s with margin.
+- Brep split + workspace test fix: ~1–2 h; then describe restarts (~3.5 h).
+- Publish + `flow-no-artifact` + `flow-e2e` + wrap-up: ~3–5 h after describe passes.
+- Realistic end to end: **2026-11-29 evening to 2026-11-30 morning**, provided no new boundary breach or external kill hits describe.
+
+### Anticipated
+
+- If the fresh guest still misses 210 s: the next levers are the guest's one-effect-per-crossing admission (return-escrow owner), `OriginalReturnBudgetSnapshot::remaining` and `memmove` in capture, and a predecoded instruction stream in the interpreter.
+- Further source-boundary breaches in other agents' crates during describe (the instance crate is at 31/32 files, raster editor at 99.8 %).
+- Delta capture needs a ledger law for zero deltas: a design ticket, not a quick change.
+- `guest poll: original unit reached its deadline` seen once under churn; re-checked with the fresh guest.
+
+### Resources
+
+- **Agents:** Opus coordinates; Sonnet agents ran in parallel on disjoint areas (interpreter, host capture, origin lookup, guest overhead, fresh guest, boundary/test fixes). Two are active now; more would not help because they would only queue for memory.
+- **CPU:** 10 cores, load ~6; not the limit.
+- **Memory:** the binding limit (16 GB, ~5 GB held by the app and the fleet daemon, warden suspending builds). I keep one heavy cargo per agent and stop lower-priority builds so the critical path gets memory.
+- **Disk:** 32–41 GiB free; no cleanup needed.
+
+### Additional long-term proposals
+
+20. **Guest artifacts are build outputs, never copied fixtures.** Native probe environments should reference the guest component through the build graph (content hash of current sources), so a probe can never run a stale guest silently; the probe prints the guest's source hash.
+21. **A fast, scoped guest build target.** One `repo run <plugin>:component` that builds exactly one plugin's wasm in minutes, instead of the multi-hour dev launcher that rebuilds everything and may drop plugins.
+22. **Incremental describe.** `describe` per plugin, cached by content hash, so one crate's change does not cost 3.5 h and one boundary breach elsewhere does not fail the whole run.
+23. **Boundary checks at edit time.** Run source admission for the edited crate on file save (or at ticket close), so breaches are caught by the author, not by the next agent's long run.
+24. **Memory reservations per agent session.** The capacity service should give each active agent session a guaranteed minimum slot and preempt batch work of idle sessions, so a critical-path test never waits 37 min.
+25. **Benchmarks of the real open in CI.** A recorded host log replayed against the interpreter and host capture with fuel/s and per-turn wall floors, so regressions are caught without a full native probe.
+26. **Metering laws designed for incremental work.** Ledger laws that define zero-delta and span charges up front make caching and delta capture provable instead of blocked.

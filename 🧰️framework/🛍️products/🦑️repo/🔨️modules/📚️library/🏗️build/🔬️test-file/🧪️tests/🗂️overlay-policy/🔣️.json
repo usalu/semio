@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "description": "What judges a test file in a checkout: the policy and schema the checkout holds, else the ones the tool ships. `staged` describes the policy file of the checkout: null holds none; `needs` replaces the rows of needs.files (the token @tool-first stands for the file of the first row the tool ships); `conditions` adds conditions; `kinds` extends the condition kinds of the schema the checkout holds (null holds no schema); `extra` adds an unknown top-level key; `raw` is the verbatim text of the file.",
+  "cases": [
+    {"id": "no-policy-file-the-tool-policy-judges", "staged": null, "file": "@tool-first"},
+    {"id": "staged-policy-adds-a-need-for-a-new-file", "staged": {"needs": [{"file": "x/new.test.ts", "conditions": ["overlay-gap"]}], "conditions": {"overlay-gap": {"kind": "overlay-gap"}}, "kinds": ["overlay-gap"]}, "file": "x/new.test.ts"},
+    {"id": "staged-policy-replaces-the-needs-of-the-tool-file", "staged": {"needs": [], "conditions": {}, "kinds": []}, "file": "@tool-first"},
+    {"id": "staged-policy-keeps-a-need-the-tool-also-declares", "staged": {"needs": ["@tool-first"], "conditions": {}, "kinds": []}, "file": "@tool-first"},
+    {"id": "a-new-kind-without-the-staged-schema-is-refused", "staged": {"needs": [{"file": "x/new.test.ts", "conditions": ["overlay-gap"]}], "conditions": {"overlay-gap": {"kind": "overlay-gap"}}, "kinds": null}, "file": "x/new.test.ts"},
+    {"id": "an-unknown-top-level-key-is-refused", "staged": {"needs": [], "conditions": {}, "kinds": [], "extra": true}, "file": "x/new.test.ts"},
+    {"id": "text-that-is-not-json-is-refused", "staged": {"raw": "{\"version\": "}, "file": "x/new.test.ts"},
+    {"id": "an-empty-policy-file-is-refused", "staged": {"raw": ""}, "file": "x/new.test.ts"}
+  ]
+}

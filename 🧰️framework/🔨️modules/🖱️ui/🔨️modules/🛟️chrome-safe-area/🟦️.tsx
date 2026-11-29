@@ -31,31 +31,6 @@ export function useShellNavbarTrailingEndWidthPx(root?: HTMLElement): number {
   );
 }
 
-/** 🔚️ Inline cap-row reserve that clears trailing navbar controls for chrome-hosted right panels. */
-export function shellNavbarTrailingEndReserveStyle(widthPx: number): React.CSSProperties | undefined {
-  if (widthPx <= 0) return undefined;
-  return { paddingInlineStart: `${widthPx}px` };
-}
-
-/** 🧢 One OPEN chrome-hosted dock's cap row: it sizes to its CONTENT and never below the body it
- * caps, so the fold control is laid out BESIDE the tab strip instead of underneath it.
- *
- * The cap row is a flex row of chips, `[tab strip | controls]`, over the content inside a panel root pinned to the body
- * width, and the strip is `flex: 0 1 auto` over a container with visible overflow. Pinned to the body,
- * a strip whose tabs need more room than is left after the fold control and the navbar reserve keeps
- * its own content width and simply PAINTS outside the box flex gave it — over the controls, which carry
- * `z-[2]` and therefore win the hit test. Measured on generation3d 6018 at 1600×1000
- * (`🐍️panel-tab-occlusion-recon.mjs`, `🗑️generated/react-reds/recon/recon.json`): cap `[1297,3,300,22]`,
- * chip box 144 px wide for a 238 px strip, fold `[1297,3,64,22]` — so the Inspection tab
- * `[1267,2,92,22]` had the fold button at its own centre and a user clicking the middle of that tab
- * COLLAPSED the dock instead of opening Inspection. A chrome-hosted cap lives in the shell chrome band
- * with free space beside it, so growing along the inline axis is what the band is for; `minWidth: 100%`
- * keeps the row flush with its body whenever the strip does fit. */
-export function chromeHostedPanelCapRowStyle(anchor: Anchor, trailingEndWidthPx: number): React.CSSProperties {
-  const reserve = anchor === "top-right" ? shellNavbarTrailingEndReserveStyle(trailingEndWidthPx) : undefined;
-  return { ...reserve, width: "max-content", minWidth: "100%" };
-}
-
 /** 📦️ An axis-aligned viewport box in CSS pixels — the one geometry currency of the safe area,
  * so a caller can state a box it has not laid out yet ({@link Window}'s right-edge chrome column) as
  * readily as one it measured ({@link safeAreaBoxFromRect}). */
@@ -201,11 +176,10 @@ export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaB
   return body.inlinePx + body.blockPx > head.inlinePx + head.blockPx ? body : head;
 }
 
-/** ✂️ The cut-out an open top-right chrome-hosted dock leaves over the navbar's trailing controls (fullscreen, chat): the dock's cap row already reserves `trailingEndWidthPx` there ({@link chromeHostedPanelCapRowStyle}), but the dock paints and hit-tests above the navbar band, so without the cut-out the reserved strip hides the very controls it was kept free for. `undefined` for any other anchor or when nothing is reserved. */
+/** ↔️ Fits the whole top-right panel beside the navbar's trailing controls. */
 export function chromeHostedPanelTrailingClearStyle(anchor: Anchor, trailingEndWidthPx: number): React.CSSProperties | undefined {
   if (anchor !== "top-right" || trailingEndWidthPx <= 0) return undefined;
-  const inner = `calc(100% - ${trailingEndWidthPx}px)`;
-  return { clipPath: `polygon(-100vmax -100vmax, ${inner} -100vmax, ${inner} var(--panel-header-height), 100vmax var(--panel-header-height), 100vmax 100vmax, -100vmax 100vmax)` };
+  return { right: trailingEndWidthPx, maxWidth: `calc(100% - ${trailingEndWidthPx}px)` };
 }
 
 /** 🪪️ The anchor-corner strip of an affordance (its header, `headPx` tall at its block edge): an open pane yields to the docks that cover ITS HEADER, not to every chip row or chrome band its tall body merely overlaps at the far end — those pinned it under the dock it should have cleared. */

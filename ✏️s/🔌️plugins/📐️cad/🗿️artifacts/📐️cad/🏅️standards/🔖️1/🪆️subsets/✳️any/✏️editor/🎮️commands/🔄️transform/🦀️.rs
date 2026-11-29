@@ -99,7 +99,7 @@ pub mod apply_transformation {
     pub fn handle(payload: &ApplyTransformation, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let entries = apply_transformation_entries(&cad_pane_models(doc.snapshot, &doc.children), &payload.qid);
         if entries.is_empty() {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.apply-transformation-unavailable"), format!("applyTransformation cannot bake \"{}\": no derivation rule bakes this transformation into a pane model yet", payload.qid)));
+            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.apply.transformation-unavailable"), format!("applyTransformation cannot bake \"{}\": no derivation rule bakes this transformation into a pane model yet", payload.qid)).with_param("qid", payload.qid.as_str()));
         }
         Ok(cad_transform_tool_emit(doc, "applyTransformation", entries))
     }

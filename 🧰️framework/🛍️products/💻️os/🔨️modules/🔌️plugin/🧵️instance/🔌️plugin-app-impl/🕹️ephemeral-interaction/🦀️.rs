@@ -44,7 +44,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         let mut encoded = Some(encoded);
         let delivered = query
             .take_reply_admitted(|reply| {
-                if protocol::encode_local_interaction_query_frame_into(reply, encoded.as_mut().expect("one admitted reply buffer")).is_err() {
+                if protocol::encode_local_interaction_query_frame_ref_into(reply, encoded.as_mut().expect("one admitted reply buffer")).is_err() {
                     return false;
                 }
                 frames.push(encoded.take().expect("one admitted reply buffer"));

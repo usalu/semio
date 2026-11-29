@@ -109,6 +109,7 @@ semio_ui_locale::app_labels! {
         column_actions: native_en "Actions", native_de "Aktionen", reuse_en "Actions", reuse_de "Aktionen";
         action_open: native_en "Open", native_de "Öffnen", reuse_en "Open", reuse_de "Öffnen";
         create_artifact: native_en "Create Artifact", native_de "Artefakt erstellen", reuse_en "Create Artifact", reuse_de "Artefakt erstellen";
+        none_placeholder: native_en "No artifacts yet", native_de "Noch keine Artefakte", reuse_en "No artifacts yet", reuse_de "Noch keine Artefakte";
     }
 }
 

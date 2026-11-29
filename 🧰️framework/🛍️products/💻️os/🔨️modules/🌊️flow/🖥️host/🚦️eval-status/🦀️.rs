@@ -38,7 +38,9 @@ pub fn preview_tessellate_node_hash(handle: &str, tolerance_bits: u64) -> u64 {
 }
 
 /// 🏠 Builds a host wired to `session`'s shared cache and converged baseline.
-pub fn flow_host_with_session(mut host:FlowHost,session:&FlowEvalSession,grant:RetainedCloneGrant)->Result<(FlowHost,RetainedCloneProgress),(ValueError,FlowHost)>{
+pub fn flow_host_with_session(snapshot: FlowHostSnapshot, session: &FlowEvalSession, grant: RetainedCloneGrant) -> Result<(FlowHost, RetainedCloneProgress), (ValueError, FlowHost)> {
+    let mut host = FlowHost::from_host_snapshot_with_cache(snapshot, session.neural_cache())
+        .with_history_store_factory(semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY);
     match session.install_baseline_into(&mut host,grant){
         Ok(progress)=>{if let Some(registry)=session.operator_registry.as_ref(){host.operator_registry=Some(registry.clone());}Ok((host,progress))},
         Err(error)=>Err((error,host)),

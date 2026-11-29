@@ -2,7 +2,13 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.structure.fem.surface",
   "version": "1.0.0",
-  "label": "Building Structure FEM Surface",
-  "description": "Surface finite element structural model definition assets.",
+  "label": {
+    "native": { "en": "Building Structure FEM Surface", "de": "Gebäudetragwerk FEM Fläche" },
+    "reuse": { "en": "Building Structure FEM Surface", "de": "Gebäudetragwerk FEM Fläche" }
+  },
+  "description": {
+    "native": { "en": "Surface finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Flächen-Finite-Elementen." },
+    "reuse": { "en": "Surface finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Flächen-Finite-Elementen." }
+  },
   "kinds": ["transformation", "typology"]
 }

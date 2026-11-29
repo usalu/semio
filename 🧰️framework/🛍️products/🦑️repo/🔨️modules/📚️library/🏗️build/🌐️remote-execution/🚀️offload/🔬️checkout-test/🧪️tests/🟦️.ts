@@ -2,9 +2,9 @@ import {afterEach,expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
@@ -14,12 +14,13 @@ import {executeRemoteExecutionActionV1} from "../../../👷️worker/🟦️.ts"
 import {selectRemoteExecutionSandboxV1} from "../../../🔒️sandbox/🟦️.ts";
 import type {OffloadSessionV1} from "../../🟦️.ts";
 import type {executeOffloadV1} from "../../🔌️client/🟦️.ts";
-import {followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client/🟦️.ts";
+import type {TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
+import {checkoutTestFaultOfV1,checkoutTestUnmetOfV1,followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
-import {createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
-import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1} from "../📐️policy/🟦️.ts";
+import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
+import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 
@@ -165,6 +166,7 @@ test("a worker runs a request only on a Ready machine whose replica holds the re
   expect(ready.argv).toEqual(["/bin/repo","test-file","--json","--","a/b.ts"]);
   expect(ready.cwd).toBe("/checkout");
   expect(ready.env).toMatchObject({PATH:"/bin",KEEP:"1",SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_LANGUAGE:"de"});
+  expect(ready.env.SEMIO_TEST_FILE_RESULT).toContain("verdict.json");
   expect("DROP" in ready.env).toBe(false);
   expect("SEMIO_TEST_BUDGET_STRETCH_BASIS_POINTS" in ready.env).toBe(false);
   const floored=await tests({}).begin(request({stretchBasisPoints:30000}),signal);
@@ -176,17 +178,25 @@ test("a worker runs a request only on a Ready machine whose replica holds the re
   for(const environment of [{SEMIO_TEST_SERVICE_ORIGIN:"file:///etc"},{SEMIO_TEST_SERVICE_ORIGIN:"http://u:p@h"},{PATH:"/evil"}])expect((await tests({}).begin(request({environment}),signal)).kind).toBe("fail");
   expect(checkoutTestForwardedV1({SEMIO_TEST_SERVICE_ORIGIN:"http://h:1",PATH:"/bin"})).toEqual({environment:{SEMIO_TEST_SERVICE_ORIGIN:"http://h:1"}});
   expect(checkoutTestForwardedV1({PATH:"/bin",SEMIO_TEST_SERVICE_ORIGIN:""})).toEqual({});
-  const inner={status:"passed"},wrapped=await ready.finish({exitCode:0,stdout:new TextEncoder().encode(JSON.stringify(inner)),stderr:new TextEncoder().encode("e")});
+  const inner={status:"passed"},verdictFile=(ready.env as Record<string,string>).SEMIO_TEST_FILE_RESULT!;
+  mkdirSync(dirname(verdictFile),{recursive:true});writeFileSync(verdictFile,JSON.stringify(inner));
+  const polluted=new TextEncoder().encode("bun test v1.4.2\n{\"status\":\"failed\"}\nerror TS2345: noise"),wrapped=await ready.finish({exitCode:0,stdout:polluted,stderr:new TextEncoder().encode("e")});
   expect(JSON.parse(new TextDecoder().decode(wrapped.stdout))).toEqual({version:1,origin:"g1-m06",cut:cut(2,50),result:inner});
   expect(new TextDecoder().decode(wrapped.stderr)).toBe("e");
-  const raw=await ready.finish({exitCode:2,stdout:new TextEncoder().encode("not json"),stderr:new Uint8Array()});
-  expect(new TextDecoder().decode(raw.stdout)).toBe("not json");expect(raw.exitCode).toBe(2);
+  expect(existsSync(verdictFile),"the verdict directory is removed").toBe(false);
  }
  const notReady=await tests({ready:async()=>({ready:false,detail:"working"})}).begin(request(),signal);
  expect(notReady).toMatchObject({kind:"refuse",reason:"not-ready"});
  expect((notReady as {message:string}).message).toContain("working");
- expect(await tests({cut:async()=>cut(1,1)}).begin(request(),signal)).toMatchObject({kind:"refuse",reason:"not-ready"});
- expect(await tests({digest:()=>sha("other")}).begin(request(),signal)).toMatchObject({kind:"refuse",reason:"not-ready"});
+ expect(await tests({cut:async()=>cut(1,1)}).begin(request(),signal),"behind is a fact about the request, not the machine").toMatchObject({kind:"refuse",reason:"replica-behind"});
+ expect(await tests({digest:()=>sha("other")}).begin(request(),signal)).toMatchObject({kind:"refuse",reason:"input-differs"});
+ {
+  const run=await tests({}).begin(request(),signal);
+  if(run.kind!=="run")throw Error("a run was expected");
+  const directory=dirname((run.env as Record<string,string>).SEMIO_TEST_FILE_RESULT!);
+  expect(existsSync(directory)).toBe(true);run.dispose();run.dispose();
+  expect(existsSync(directory),"dispose removes the verdict directory of a request that never finished, and twice is fine").toBe(false);
+ }
  for(const [name,bytes] of [["empty",new Uint8Array()],["json",new TextEncoder().encode("{")],["shape",request({extra:1})],["path",request({file:"../x.ts"})],["absolute",request({file:"/etc/passwd"})],["big",new Uint8Array(CHECKOUT_TEST_POLICY_V1.limits.maximumRequestBytes+1)]] as const){
   expect(await tests({}).begin(bytes,signal),name).toMatchObject({kind:"fail",code:3});
  }
@@ -194,12 +204,12 @@ test("a worker runs a request only on a Ready machine whose replica holds the re
 
 const RESULT=(file:string,failed:boolean)=>JSON.stringify({version:1,status:failed?"failed":"passed",seconds:0.1,bail:false,counts:{passed:failed?0:1,failed:failed?1:0,skipped:0,notRun:0},files:[{file,mode:"plain",table:null,suite:"plain",status:failed?"failed":"passed",seconds:0.1,pass:1,fail:failed?1:0}]});
 const program=(file:string,body:string)=>[process.execPath,"-e",`const file=${JSON.stringify(file)};${body}`];
-const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write(${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
+const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
 
-function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];busyFor?:number;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
- const memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
+function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
+ const verdicts=temporary(),memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
  const requester=replica({origin:"g1-server",cut:async()=>cut(2,50),digest:()=>sha("file"),...input.peers===undefined?{}:{peers:async()=>input.peers!}}),worker=replica({origin:"g1-m06",cut:async()=>cut(2,60),...input.worker});
- const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,sleep:async()=>{},...input.overlay?{overlay:input.overlay}:{}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
+ const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,scratch:verdicts,sleep:async()=>{},...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
  const execute=(async(call:Parameters<typeof executeOffloadV1>[0])=>{
   const actionBytes=memory.blobs.get(call.action.hash)!,action=decodeProtobufV1(REAPI_V1.action,actionBytes) as {platform:{properties:{name:string;value:string}[]}};
   log.properties=action.platform.properties;log.actions.push(call.action.hash);
@@ -208,7 +218,7 @@ function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Part
   const chosen=pin===undefined?tests:machines[pin];
   if(chosen===undefined)return{kind:"declined",reason:"no-idle-machine",detail:"no such machine"} as const;
   call.onStage?.("EXECUTING");log.stage.push("EXECUTING");
-  const result=await executeRemoteExecutionActionV1({instance:call.instance,action:{hash:call.action.hash,size:call.action.size_bytes},timeoutSeconds:60,content:memory,directory,workerName:"host-1",sandbox:selectRemoteExecutionSandboxV1("isolated-root"),materialize:"copy",inlineOutputBytes:1<<20,signal:call.signal??new AbortController().signal,actions:input.actions??"any",...input.mount===false?{}:{checkoutTests:chosen}});
+  const result=await executeRemoteExecutionActionV1({instance:call.instance,action:{hash:call.action.hash,size:call.action.size_bytes},timeoutSeconds:input.timeoutSeconds??60,content:memory,directory,workerName:"host-1",sandbox:selectRemoteExecutionSandboxV1("isolated-root"),materialize:"copy",inlineOutputBytes:1<<20,signal:call.signal??new AbortController().signal,actions:input.actions??"any",...input.mount===false?{}:{checkoutTests:chosen}});
   if(result.outcome==="refused")return{kind:"declined",reason:"no-idle-machine",detail:result.status.message} as const;
   if(result.outcome==="cancelled")return{kind:"declined",reason:"cancelled",detail:""} as const;
   if(result.outcome!=="completed")return{kind:"declined",reason:"worker-policy",detail:result.status.message} as const;
@@ -217,7 +227,7 @@ function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Part
  const session:OffloadSessionV1={endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};
  let clock=1_000_000;
  const ask=(file:string,extra:Partial<Parameters<typeof offloadCheckoutTestV1>[0]>={})=>offloadCheckoutTestV1({root,memoRoot:temporary(),environment:{},file,budgetSeconds:60,language:"en",...extra,ports:{replica:requester,openSession:async()=>session,execute,sleep:async milliseconds=>{log.pauses.push(milliseconds);clock+=milliseconds;},now:()=>clock}});
- return{ask,log,memory};
+ return{ask,log,memory,verdicts};
 }
 
 test("a test file goes through the scheduler to a worker and its result and exit status come back, attributed to the worker's origin, with the worker's own output and the offload mode never",async()=>{
@@ -274,8 +284,30 @@ test("every fault returns the file to this machine with its reason: worker not R
  expect(await reasons({worker:{digest:()=>sha("other")}})).toMatchObject({reason:"no-idle-machine"});
  expect(await reasons({mount:false})).toMatchObject({reason:"worker-policy"});
  expect(await reasons({actions:"none"})).toMatchObject({reason:"worker-policy"});
- expect(await reasons({argv:(_,file)=>program(file,"process.stdout.write('not json');")})).toMatchObject({reason:"remote-failed-local-redo",detail:expect.stringContaining("not JSON")});
- expect(await reasons({argv:(_,file)=>program(file,"process.stderr.write('boom');process.exit(2);")})).toMatchObject({reason:"remote-failed-local-redo",detail:expect.stringContaining("status 2")});
+ const polluted=await reasons({argv:(_,file)=>program(file,"process.stdout.write('bun test v1.4.2\\n{not json}\\n');process.stderr.write('boom');process.exit(2);")});
+ expect(polluted).toMatchObject({reason:"remote-failed-local-redo",fault:{fault:{reason:"no-verdict",exitCode:2,signal:null,stderrTail:"boom"}}});
+ expect(polluted?.fault?.fault.stdoutTail).toContain("bun test v1.4.2");
+ expect(polluted?.detail).toContain("no-verdict");
+ expect(polluted?.detail).toContain("Urteil");
+ expect(checkoutTestProblemV1("Fault",polluted?.fault)).toBeUndefined();
+ const invalid=await reasons({argv:(_,file)=>program(file,"require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,'{oops');process.exit(0);")});
+ expect(invalid?.fault?.fault).toMatchObject({reason:"invalid-verdict",exitCode:0});
+ const killed=await reasons({argv:(_,file)=>program(file,"process.stdout.write('x'.repeat(30000));process.exit(137);")});
+ expect(killed?.fault?.fault).toMatchObject({reason:"no-verdict",exitCode:137,signal:"SIGKILL"});
+ expect(killed?.fault?.fault.stdoutTail.length,"the tail is bounded").toBe(CHECKOUT_TEST_POLICY_V1.limits.maximumTailCharacters);
+});
+
+test("a verdict never travels on the standard output: the worker fault is typed and bilingual, and the schema refuses an unknown reason and a missing language",()=>{
+ const streams={exitCode:139,stdout:new TextEncoder().encode("out"),stderr:new TextEncoder().encode("é".repeat(10))},fault=checkoutTestFaultV1({origin:"g1-m06",cut:cut(1,1),reason:"no-verdict",streams,tail:4});
+ expect(fault.fault).toMatchObject({exitCode:139,signal:"SIGSEGV",stdoutTail:"out",stderrTail:"éééé"});
+ expect(fault.fault.message.en).toContain("without a verdict");expect(fault.fault.message.de).toContain("ohne Urteil");
+ expect(checkoutTestProblemV1("Fault",fault)).toBeUndefined();
+ expect(checkoutTestProblemV1("Fault",{...fault,fault:{...fault.fault,reason:"other"}})).toBeDefined();
+ expect(checkoutTestProblemV1("Fault",{...fault,fault:{...fault.fault,message:{en:"x"}}})).toBeDefined();
+ expect(checkoutTestProblemV1("Result",fault)).toBeDefined();
+ expect(checkoutTestFaultOfV1(new TextEncoder().encode(JSON.stringify(fault)))).toEqual(fault);
+ expect(checkoutTestFaultOfV1(new TextEncoder().encode("not json"))).toBeUndefined();
+ expect(checkoutTestFaultOfV1(new TextEncoder().encode(JSON.stringify({version:1,origin:"a",cut:{},result:{}})))).toBeUndefined();
 });
 
 test("no replica, no cut, an unreadable file and a declining session each end as a local run without throwing",async()=>{
@@ -291,9 +323,15 @@ test("no replica, no cut, an unreadable file and a declining session each end as
  expect(thrown).toMatchObject({kind:"local",reason:"infrastructure",detail:"store down"});
 });
 
+test("a request that runs past its timeout leaves no verdict directory on the worker",async()=>{
+ const {ask,verdicts}=fixture({argv:(_,file)=>program(file,"setInterval(()=>{},1000);"),timeoutSeconds:1}),answer=await ask("a/hang.ts");
+ expect(answer.kind).toBe("local");
+ expect(readdirSync(verdicts),"nothing of the timed out request is left").toEqual([]);
+});
+
 test("cancelling the request stops the test process on the worker and the requester answers cancelled; the scheduler's decline reasons pass through",async()=>{
  const pidFile=join(temporary(),"pid"),sleeper=`require('fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);`;
- const {ask}=fixture({argv:(_,file)=>program(file,sleeper)}),controller=new AbortController();
+ const {ask,verdicts}=fixture({argv:(_,file)=>program(file,sleeper)}),controller=new AbortController();
  const pending=ask("a/slow.ts",{signal:controller.signal});
  for(let waited=0;!existsSync(pidFile)&&waited<20000;waited+=50)await new Promise(done=>setTimeout(done,50));
  expect(existsSync(pidFile)).toBe(true);
@@ -303,6 +341,7 @@ test("cancelling the request stops the test process on the worker and the reques
  let alive=true;
  for(let waited=0;alive&&waited<10000;waited+=50){try{process.kill(pid,0);await new Promise(done=>setTimeout(done,50));}catch{alive=false;}}
  expect(alive,"the test process of the worker is gone").toBe(false);
+ expect(readdirSync(verdicts),"the verdict directory of the cancelled request is gone").toEqual([]);
  const memory=new Memory(),session:OffloadSessionV1={endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};
  const refused=await offloadCheckoutTestV1({root:temporary(),memoRoot:temporary(),environment:{},file:"a/ok.ts",budgetSeconds:5,language:"en",ports:{replica:replica({origin:"g1-server"}),openSession:async()=>session,execute:(async()=>({kind:"declined",reason:"no-idle-machine",detail:"nobody"})) as typeof executeOffloadV1}});
  expect(refused).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody"});
@@ -458,7 +497,7 @@ test("H44: the follower shows the pieces in order while a file runs, never split
  expect(ignoring.bytes()).toBe(0);
 });
 
-const SLOW=(file:string,milliseconds=1500):readonly string[]=>program(file,`process.stderr.write('first line of '+file+'\\n');setTimeout(()=>{process.stderr.write('second line\\n');process.stdout.write(${JSON.stringify(RESULT("X",false))}.replace('"X"',JSON.stringify(file)));process.exit(0);},${milliseconds});`);
+const SLOW=(file:string,milliseconds=1500):readonly string[]=>program(file,`process.stderr.write('first line of '+file+'\\n');setTimeout(()=>{process.stderr.write('second line\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT("X",false))}.replace('"X"',JSON.stringify(file)));process.exit(0);},${milliseconds});`);
 
 test("H44: a running test file shows its output live: the first line arrives long before the file ends, live text and the remainder add up to the whole output, and a store that refuses the pieces only means the output comes at the end",async()=>{
  const {ask}=fixture({argv:(_,file)=>SLOW(file,3000)}),received:{text:string;origin:string;at:number}[]=[],start=Date.now();
@@ -523,7 +562,7 @@ test("a worker builds the overlay of a changeset delta only on a replica that ho
  expect(tests.kind==="run"?tests.argv:[]).toEqual(["/bin/repo","test-file","--json","--","x/a.ts"]);
  held["x/a.ts"]=sha("drifted");
  const drifted=await make().begin(overlayRequest("tests"),signal,async()=>new Uint8Array());
- expect(drifted).toMatchObject({kind:"refuse",reason:"not-ready"});
+ expect(drifted,"a base that differs is a fact about the request, not the machine").toMatchObject({kind:"refuse",reason:"input-differs"});
  if(drifted.kind==="refuse")expect(drifted.message).toContain("differs from the base of the changeset at: x/a.ts");
  if(drifted.kind==="refuse")expect(drifted.message).toContain("weicht von der Basis des Änderungssatzes ab bei: x/a.ts");
  held["x/a.ts"]=sha("old");held["x/new.ts"]=sha("exists");
@@ -556,4 +595,43 @@ test("a gate of a changeset goes through the scheduler: the delta travels as inp
  const drift=fixture({overlay:port,worker:{digest:()=>sha("other")}}),refused=await drift.ask("x/a.ts",{overlay:{value,bytes}});
  expect(refused.kind,"a replica that differs from the base is refused, the gate then runs here").toBe("local");
  expect(checkoutTestOverlayInputV1(sha("new"))).toBe("checkout-test/overlay/"+sha("new"));
+});
+
+test("H159: a file that declares needs is claimed only by a machine that has them: the others answer typed and the next is asked, no machine with them is a typed answer and never a run",async()=>{
+ const lacking=async():Promise<TestFileNeedsOutcomeV1>=>({met:false,unmet:[{kind:"managed",id:"cargo-nextest"}],provisioned:[]}),equipped=async():Promise<TestFileNeedsOutcomeV1>=>({met:true,provisioned:["cargo-nextest"]}),needs={managed:["cargo-nextest"]};
+ const mixed=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),done=await mixed.ask("a/ok.ts",{needs});
+ expect(done.kind).toBe("done");
+ if(done.kind==="done")expect(done.origin).toBe("g1-m06");
+ expect(mixed.log.pins,"the machine without the tool is asked first and the next one takes the file").toEqual(["g1-m05","g1-m06"]);
+ const nobody=fixture({peers:["g1-m05","g1-m06"],others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":lacking}}),unmet=await nobody.ask("a/ok.ts",{needs});
+ expect(unmet).toMatchObject({kind:"unmet",origin:"g1-m06",unmet:[{kind:"managed",id:"cargo-nextest"}]});
+ expect(unmet.kind==="unmet"?unmet.detail:"").toContain("cargo-nextest");
+ expect(unmet.kind==="unmet"?unmet.detail:"").toContain("Maschinen");
+ expect(nobody.log.pins).toEqual(["g1-m05","g1-m06"]);
+ const crowded=fixture({peers:["g1-m06","g1-m05"],busyFor:1,others:{"g1-m05":{}},needsFor:{"g1-m05":lacking,"g1-m06":equipped}}),late=await crowded.ask("a/ok.ts",{needs});
+ expect(late.kind,"a machine that was too busy to answer may have the tool: it is asked again, not counted as lacking").toBe("done");
+ expect(crowded.log.pins).toEqual(["g1-m06","g1-m05","g1-m06"]);
+ const plain=fixture({needsFor:{"g1-m06":async()=>{throw Error("a file without needs is never checked");}}});
+ expect((await plain.ask("a/ok.ts")).kind).toBe("done");
+});
+
+test("H159: the typed answer of a machine that lacks a need satisfies its closed schema under both validators and is told from a verdict and from a fault",()=>{
+ const check=validator("Unmet"),good:CheckoutTestUnmetV1={version:1,origin:"g1-m05",cut:cut(1,2),unmet:[{kind:"managed",id:"cargo-nextest"}],message:{en:"x",de:"y"}};
+ expect(check(good),JSON.stringify(check.errors?.[0])).toBe(true);
+ expect(checkoutTestProblemV1("Unmet",good)).toBeUndefined();
+ const mutations:Record<string,(value:any)=>void>={extra:value=>{value.extra=1;},none:value=>{value.unmet=[];},kind:value=>{value.unmet[0].kind="magic";},noMessage:value=>{delete value.message;},noGerman:value=>{delete value.message.de;}};
+ for(const [name,mutate] of Object.entries(mutations)){
+  const copy=JSON.parse(JSON.stringify(good));mutate(copy);
+  expect(check(copy),name+" ajv").toBe(false);
+  expect(checkoutTestProblemV1("Unmet",copy),name+" in-repo").toBeDefined();
+ }
+ const bytes=new TextEncoder().encode(JSON.stringify(good));
+ expect(checkoutTestUnmetOfV1(bytes)).toEqual(good);
+ expect(checkoutTestUnmetOfV1(new TextEncoder().encode(JSON.stringify({version:1,origin:"g",cut:cut(1,1),result:{}})))).toBeUndefined();
+ expect(checkoutTestUnmetOfV1(new TextEncoder().encode("not json"))).toBeUndefined();
+ expect(checkoutTestFaultOfV1(bytes)).toBeUndefined();
+ const request={version:1,nonce:"0".repeat(32),file:"a/b.ts",fileSha256:sha("x"),cut:cut(1,2),language:"en",budgetSeconds:60,needs:{managed:["cargo-nextest"],system:["hdiutil"],conditions:["dependency-image-headroom"]}},checkRequest=validator("Request");
+ expect(checkRequest(request)).toBe(true);
+ expect(checkoutTestProblemV1("Request",request)).toBeUndefined();
+ for(const bad of [{managed:["Cargo"]},{extra:[]},{managed:"cargo-nextest"}]){expect(checkRequest({...request,needs:bad})).toBe(false);expect(checkoutTestProblemV1("Request",{...request,needs:bad})).toBeDefined();}
 });

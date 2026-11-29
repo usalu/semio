@@ -42,4 +42,4 @@ fn write(root:&R,out:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
  Ok(())
 }
 /// 🛂️ Complete authored seismic tables and copied semantic controls.
-pub fn admit(root:&R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<(),ValueError>{n::admit(root,native,limits,En1998Snapshot::SQLITE_SCHEMA,31,95,count(root)?,write)}
+pub fn admit(root:&R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<(),ValueError>{n::admit(root,native,limits,En1998Snapshot::SQLITE_SCHEMA,TABLE_COUNT,MAX_TABLE_COLUMNS,count(root)?,write)}

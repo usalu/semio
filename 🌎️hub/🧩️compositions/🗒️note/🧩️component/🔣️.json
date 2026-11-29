@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "note",
-    "label": "Note",
+    "label": {
+      "native": { "en": "Note", "de": "Notiz" },
+      "reuse": { "en": "Note", "de": "Notiz" }
+    },
     "version": "0.1.0",
     "apps": [
       {

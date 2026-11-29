@@ -17,6 +17,7 @@
           "caches",
           "processes",
           "typecheck",
+          "replica",
           "host",
           "doctor"
         ],
@@ -43,6 +44,7 @@
         "caches",
         "processes",
         "typecheck",
+        "replica",
         "host",
         "doctor"
       ]
@@ -1299,6 +1301,16 @@
         }
       }
     },
+    "ReplicaFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["over", "toolOutput"],
+      "description": "The replication backlog and the ticket tool output of the group store: replicas behind the declared bound with the busiest source of the events they still have to read, and ticket files that look like tool output with size and rewrite count.",
+      "properties": {
+        "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string", "minLength": 1}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string", "minLength": 1}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
+        "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}}
+      }
+    },
     "TypecheckFacts": {
       "type": "object",
       "additionalProperties": false,
@@ -1507,6 +1519,68 @@
           "items": {
             "type": "string"
           }
+        },
+        "remoteRetention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "puts",
+            "retainedPercent",
+            "warnBelowPercent",
+            "warnMinimumPuts"
+          ],
+          "properties": {
+            "puts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retainedPercent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "warnBelowPercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "warnMinimumPuts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fundedBelowMinimum": {
+              "const": true
+            },
+            "fundedHours": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimumHours": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "sidecarCode": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "staleMinutes"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "staleMinutes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         }
       }
     },
@@ -1628,6 +1702,9 @@
         },
         "typecheck": {
           "$ref": "#/definitions/TypecheckFacts"
+        },
+        "replica": {
+          "$ref": "#/definitions/ReplicaFacts"
         },
         "graph": {
           "$ref": "#/definitions/GraphFacts"

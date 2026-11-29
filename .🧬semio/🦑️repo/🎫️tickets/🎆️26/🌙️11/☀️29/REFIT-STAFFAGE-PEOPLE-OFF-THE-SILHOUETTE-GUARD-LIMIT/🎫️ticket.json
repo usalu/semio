@@ -1,0 +1,22 @@
+{
+  "title": "Refit Staffage People Off the Silhouette Guard Limit",
+  "emoji": "🧍",
+  "status": "open",
+  "description": "34 staffage people sit exactly on the silhouette guard's distance limit (48 checks at 100 %, 78 checks of 45 people above 97 %), found by 26/11/14/PERFECT-HANDCRAFTED-3D-MODELS-PER-SCALE-AND-MODE-FOR-EVERY-STAFFAGE (🧾️finish-2026-11-29.md, section 5). Refit each tight drawn shape (sleeves, shoes, hands, hems, equipment, hair) to its solid so every distance check uses at most 75 % of its limit, with the full proof chain per asset; never change a rule or tolerance.",
+  "goal": "animate",
+  "sessions": [
+    "4a27d7f0-b6e5-46eb-8788-101ec2a49fa0"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-29 10:56:55",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "34 staffage people sit exactly on the silhouette guard's distance limit (48 checks at 100 %, 78 checks of 45 people above 97 %), found by 26/11/14/PERFECT-HANDCRAFTED-3D-MODELS-PER-SCALE-AND-MODE-FOR-EVERY-STAFFAGE (🧾️finish-2026-11-29.md, section 5). Refit each tight drawn shape (sleeves, shoes, hands, hems, equipment, hair) to its solid so every distance check uses at most 75 % of its limit, with the full proof chain per asset; never change a rule or tolerance.",
+      "llm": "fable-5-2"
+    }
+  ]
+}

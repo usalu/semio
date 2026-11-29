@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "layout",
-    "label": "Layout",
+    "label": {
+      "native": { "en": "Layout", "de": "Layout" },
+      "reuse": { "en": "Layout", "de": "Layout" }
+    },
     "version": "0.1.0",
     "apps": [
       {

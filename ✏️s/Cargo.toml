@@ -3,8 +3,11 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🌉️generic-invoke/📦️packages/🦀️rust",
+    "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/📦️packages/🦀️rust",
     "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
     "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧩️component/📦️packages/🦀️rust",
+    "🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/📦️packages/🦀️rust",
     "🔨️modules/🏗️fem/⚙️engine/⚖️static/📦️packages/🦀️rust",
     "🔨️modules/🏗️fem/⚙️engine/➕️algebra/📦️packages/🦀️rust",
     "🔨️modules/🏗️fem/⚙️engine/➗️formulation/📦️packages/🦀️rust",

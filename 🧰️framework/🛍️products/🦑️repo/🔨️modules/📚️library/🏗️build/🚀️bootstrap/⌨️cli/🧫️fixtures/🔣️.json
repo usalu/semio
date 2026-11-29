@@ -1035,6 +1035,13 @@
       "profile": "rust"
     },
     {
+      "name": "dependencies-profile",
+      "args": [
+        "dependencies"
+      ],
+      "profile": "dependencies"
+    },
+    {
       "name": "no-profile",
       "args": [],
       "profile": null
@@ -1049,7 +1056,7 @@
     {
       "name": "closed-profile",
       "args": [
-        "dependencies"
+        "foreign"
       ],
       "profile": null
     },

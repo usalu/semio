@@ -91,7 +91,7 @@ pub(crate) mod context {
 }
 
 use crate::*;
-use crate::unit_tests::context::{Block2dApp, new_app};
+use crate::unit_tests::context::{Block2dApp, Block2dAppFixture, new_app};
 use semio_plugin::PluginApp;
 
 //#region 🔖️CommandSurface
@@ -118,8 +118,8 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(migrated.iter().copied().collect::<std::collections::BTreeSet<_>>(), BLOCK2D_RETAINED_TOOL_IDS.iter().copied().collect::<std::collections::BTreeSet<_>>());
     let resolved: Vec<&semio_plugin::ActionDefinition> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).collect();
     for tool_id in BLOCK2D_RETAINED_TOOL_IDS {
-        let action = resolved.iter().find(|action| action.id == *tool_id).unwrap_or_else(|| panic!("action {tool_id} is dispatchable from a window"));
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{tool_id} must be UI-dispatchable");
+        let interactive_job = resolved.iter().find(|action| action.id == *tool_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *tool_id).map(|command| command.semantics.execution.interactive_job)).unwrap_or_else(|| panic!("verb {tool_id} is dispatchable from a window or as a command"));
+        assert_eq!(interactive_job, InteractiveJobClassification::Migrated, "{tool_id} must be UI-dispatchable");
     }
 }
 
@@ -171,7 +171,7 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 #[semio_framework_async_macros::async_test]
 async fn command_from_action_covers_every_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block2dPlayApp>>(crate::unit_tests::context::block2d_app_manifest_for_tests).await;
-    assert!(Block2dPlayApp::command_from_action("noSuchAction", None, None).is_err());
+    assert!(Block2dPlayApp::command_from_action("noSuchAction", &mut None, &mut None).is_err());
 }
 //#endregion 🔖️CommandSurface
 
@@ -294,10 +294,10 @@ async fn undo_redo_round_trips_through_the_wrapper() {
     crate::unit_tests::context::dispatch(&mut app, Block2dCommand::AddHandleKind(add_handle_kind::AddHandleKind {})).await;
     assert_eq!(app.snapshot().expect("snapshot").handle_kinds.len(), kinds + 1);
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "undo", None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("undo settles");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo settles");
     assert_eq!(app.snapshot().expect("snapshot").handle_kinds.len(), kinds);
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "redo", None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("redo");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("redo settles");
+    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("redo settles");
     assert_eq!(app.snapshot().expect("snapshot").handle_kinds.len(), kinds + 1);
 }
 
@@ -321,7 +321,7 @@ async fn export_media_catalog_out_wraps_the_puzzle2d_fragment() {
 #[semio_framework_async_macros::async_test]
 async fn command_from_action_bridges_set_active_example() {
     let _app = Block2dPlayApp;
-    assert!(matches!(Block2dPlayApp::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "left" }))).clone()), None), Ok(Block2dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "left"));
+    assert!(matches!(Block2dPlayApp::command_from_action("setActiveExample", &mut Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "left" }))).clone()), &mut None), Ok(Block2dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "left"));
 }
 
 /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the old `setSelection` view
@@ -353,7 +353,7 @@ async fn example_announcements_keep_live_maintenance_within_its_contract() {
     const RUNTIME_LIVE_CLEANUP_BYTES: usize = 32 * 1_024;
     fn drain(app: &mut Block2dAppFixture, phase: &str) -> usize {
         for turn in 0..100_000 {
-            let demand = PluginApp::maintenance_retirement_demands(app, RUNTIME_LIVE_CLEANUP_BYTES).unwrap_or_else(|error| panic!("{phase}: maintenance turn {turn} refused its quote: {error:?}"));
+            let demand = PluginApp::maintenance_retirement_demands(&app.0, RUNTIME_LIVE_CLEANUP_BYTES, semio_plugin::artifact_app_laws::FIXTURE_EFFECT_WORK).unwrap_or_else(|error| panic!("{phase}: maintenance turn {turn} refused its quote: {error:?}"));
             let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: RUNTIME_LIVE_CLEANUP_BYTES.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
             match PluginApp::maintenance_step(&mut app.0, app.1.cx(), grant) {
                 Ok(PluginLifecycleStep::Progress(progress)) => {

@@ -29,6 +29,7 @@ use semio_s_fem_sparse_pcg::PcgJobConstruction;
 use semio_s_fem_sparse::SymmetricPencilConstruction;
 use semio_s_fem_sparse_subspace::SubspaceIterationJob;
 use semio_s_fem_sparse_subspace::SubspaceSpectrum;
+pub use semio_s_fem_sparse_subspace::{EigenCaptionTerms, EigenOutcome};
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::element_id;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::load_id;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemElement;

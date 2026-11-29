@@ -240,6 +240,11 @@ impl<'ctx> ActionsCtx<'ctx> {
             #[cfg(not(target_arch = "wasm32"))]
             if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
                 let session = self.docs.action_session(&action, &self.plugins).ok_or("media-export.document-owner")?;
+                let natural_save = action.action == semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID;
+                let primary = self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id);
+                if natural_save && primary && self.history.history_time_travel().is_some() {
+                    return Err("timeTravel.frozen".into());
+                }
                 if let Some(window_id) = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) {
                     let spawned = window_id == "spawned" && self.plugins.space_mode && self.docs.spawned_session.as_ref().is_some_and(|current| current.instance_id == session.instance_id);
                     if !spawned && !session.view_state.window_instances.iter().any(|window| window.id == window_id) {
@@ -249,25 +254,25 @@ impl<'ctx> ActionsCtx<'ctx> {
                 let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
                     .cloned().ok_or("media-export.program-unavailable")?;
                 if let Some(declaration) = program.declared_native_media_save(&session.app.id, &action.action) {
-                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration) {
+                    if !self.opening.start_media_save(program, session.app.id.clone(), session.instance_id, declaration, natural_save) {
                         return Err("media-export.transfer-busy".into());
                     }
                     return Ok(());
                 }
-                if action.action != semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID {
+                if !natural_save {
                     return Err("media-export.declaration-unavailable".into());
                 }
             }
             if !record_tutorial_after_acceptance && action.controller_id != "framework" {
                 if let Some(session) = self.docs.action_session(&action, &self.plugins).cloned() {
-                    if app_owns_command(&session.app, &action.action) {
+                    if let Some(address) = semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &action.action).filter(|_| !matches!(action.action.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)) {
                         if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) == Some("spawned") {
                             if let Some(id) = session.view_state.window_id.as_deref() { scope_action_to_window(&mut action, id); }
                         }
                         let arguments = action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().cloned().collect()).unwrap_or_default();
                         return self
                             .dispatch_session_command(semio_framework::manifest::CommandInvocation {
-                                address: semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone() }, command_id: action.action.clone() },
+                                address,
                                 arguments,
                             }, session)
                             .await;

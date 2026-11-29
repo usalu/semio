@@ -647,6 +647,26 @@
       }
     },
     {
+      "id": "graph-generations",
+      "root": "repository",
+      "kind": "nested",
+      "partition": "graph",
+      "budget": {
+        "remainder": true
+      },
+      "managed": {
+        "owner": "graph"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔖️journal/🟨️.mjs"
+      ],
+      "purpose": {
+        "en": "The generation store of the graph (manifests, fragments, indexes, build journals): the rest of the graph partition. The custody holder removes cut-off builds' journals after 6 h, after 1 h above 85 % volume use.",
+        "de": "Der Generationsspeicher des Graphen (Manifeste, Fragmente, Indizes, Bau-Journale): der Rest der Graph-Partition. Der Obhut-Halter entfernt Journale abgebrochener Baue nach 6 Std., nach 1 Std. über 85 % Volumenbelegung."
+      }
+    },
+    {
       "id": "bazel-actions",
       "root": "repository",
       "kind": "nested",

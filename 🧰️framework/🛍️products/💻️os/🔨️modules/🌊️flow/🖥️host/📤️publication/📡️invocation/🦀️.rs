@@ -31,6 +31,7 @@ impl FlowInvocationOrigin{
  /// 🧊️ The diagnostic wire borrows the original source on initial dispatch and every retry.
  pub fn request_json_cold(&self,resume:bool)->String{use semio_framework_value::DslValue as V;semio_framework_pack_json::to_json_string(&V::object([
   ("neuronId".into(),V::String(self.neuron_id.clone())),("operatorId".into(),V::String(self.operator_id.clone())),("inputJson".into(),V::String(if resume{String::new()}else{self.input_json.clone()})),("dependencyJson".into(),V::String(if resume{String::new()}else{self.dependency_json.clone()})),("operatorVersion".into(),V::String(self.operator_version.clone())),("nodeHash".into(),V::uint(self.node_hash)),("resume".into(),V::Bool(resume)),("windowId".into(),V::String(self.window_id.clone())),("windowKindId".into(),V::String(self.window_kind_id.clone())),("extensionId".into(),V::String(self.extension_id.clone())),
+  ("roundUnits".into(), V::uint(4096)),
  ]))}
  /// 🧊️ The genuine pending row supplies its identity and input; its caller supplies the original context.
  pub fn pending_origin_cold(&self,pending:neural::PendingExtensionEval)->Self{Self{window_id:self.window_id.clone(),window_kind_id:self.window_kind_id.clone(),neuron_id:pending.neuron_id,extension_id:pending.extension_id,operator_id:pending.operator_id,node_hash:pending.node_hash,input_json:pending.input_json,dependency_json:self.dependency_json.clone(),operator_version:self.operator_version.clone(),outer_node_hash:Some(self.node_hash),preview_source:None}}

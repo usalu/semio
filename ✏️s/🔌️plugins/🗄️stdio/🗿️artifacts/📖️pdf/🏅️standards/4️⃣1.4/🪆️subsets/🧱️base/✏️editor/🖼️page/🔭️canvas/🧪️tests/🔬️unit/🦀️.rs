@@ -129,7 +129,7 @@ fn lifted_pages_keep_size_text_and_one_text_object_per_inked_page() {
 
 #[test]
 fn canvas_window_offers_exactly_the_fixture_actions() {
-    let offered: Vec<String> = window_definition().actions.iter().chain(edit_action_definitions().iter()).map(|action| format!("{:?}", action.id)).collect();
+    let offered: Vec<String> = window_definition().actions.iter().chain(edit_command_definitions().iter()).map(|action| format!("{:?}", action.id)).collect();
     for expected in fixture()["actions"].as_array().unwrap() {
         let expected = expected.as_str().unwrap();
         assert!(offered.iter().any(|id| id.contains(expected)), "{expected} missing from {offered:?}");

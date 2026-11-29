@@ -1,3 +1,4 @@
+import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
@@ -255,8 +256,8 @@ export function publishUnitV1(root:string,input:Readonly<{key:string;crate:strin
 /** 📝️ Writes one entry as the newest variant of its key (written aside and renamed into place, the oldest variants beyond the bound dropped); shared by a compile that publishes and by a unit installed from the fleet cache. */
 export function writeEntryV1(root:string,entry:UnitEntryV1):void{
  holdHostObjectsV1(root);
- const directory=ensure(entryDirectory(root,entry.key)),temporary=join(ensure(join(root,layout.temporary)),randomBytes(8).toString("hex")),name=String(entry.createdMs).padStart(15,"0")+"-"+randomBytes(3).toString("hex")+".json";
- writeFileSync(temporary,JSON.stringify(entry));renameSync(temporary,join(directory,name));
+ const directory=ensure(entryDirectory(root,entry.key));
+ placeRecordV1(directory,entry.createdMs,JSON.stringify(entry));
  keepHostObjectsV1(root,entry);
  try{const names=readdirSync(directory).filter(file=>file.endsWith(".json")).sort();for(const old of names.slice(0,Math.max(0,names.length-policy.key.maximumVariants)))rmSync(join(directory,old),{force:true});}catch{}
 }
@@ -294,7 +295,7 @@ export function pruneEntriesV1(root:string,nowMs:number):{entries:number;tempora
   const base=join(root,kind);let shards:string[];try{shards=readdirSync(base);}catch{shards=[];}
   for(const shard of shards)for(const key of readdirSync(join(base,shard))){
    const directory=join(base,shard,key);let files:string[];try{files=readdirSync(directory);}catch{continue;}
-   for(const file of files){try{const entry=JSON.parse(readFileSync(join(directory,file),"utf8")) as {outputs:{sha256:string}[];stdout?:string|null;stderr?:string|null};if(lostObjectV1(root,entry)){rmSync(join(directory,file),{force:true});entries++;}}catch{rmSync(join(directory,file),{force:true});entries++;}}
+   for(const file of files){if(isPlacementV1(file)){if(dropDeadPlacementV1(join(directory,file),nowMs,3600000))temporary++;continue;}try{const entry=JSON.parse(readFileSync(join(directory,file),"utf8")) as {outputs:{sha256:string}[];stdout?:string|null;stderr?:string|null};if(lostObjectV1(root,entry)){rmSync(join(directory,file),{force:true});entries++;}}catch{rmSync(join(directory,file),{force:true});entries++;}}
    try{if(readdirSync(directory).length===0)rmSync(directory,{recursive:true,force:true});}catch{}
   }
  }
@@ -396,8 +397,8 @@ export function publishBuildRunV1(root:string,input:Readonly<{key:string;package
 /** 📝️ Writes one build script run as the newest variant of its key (written aside and renamed into place, the oldest variants beyond the bound dropped); shared by a run that publishes and by a run installed from the fleet cache. */
 export function writeBuildRunV1(root:string,entry:BuildEntryV1):void{
  holdHostObjectsV1(root);
- const directory=ensure(runDirectory(root,entry.key)),temporary=join(ensure(join(root,layout.temporary)),randomBytes(8).toString("hex")),name=String(entry.createdMs).padStart(15,"0")+"-"+randomBytes(3).toString("hex")+".json";
- writeFileSync(temporary,JSON.stringify(entry));renameSync(temporary,join(directory,name));
+ const directory=ensure(runDirectory(root,entry.key));
+ placeRecordV1(directory,entry.createdMs,JSON.stringify(entry));
  keepHostObjectsV1(root,entry);
  try{const names=readdirSync(directory).filter(file=>file.endsWith(".json")).sort();for(const old of names.slice(0,Math.max(0,names.length-policy.key.maximumVariants)))rmSync(join(directory,old),{force:true});}catch{}
 }

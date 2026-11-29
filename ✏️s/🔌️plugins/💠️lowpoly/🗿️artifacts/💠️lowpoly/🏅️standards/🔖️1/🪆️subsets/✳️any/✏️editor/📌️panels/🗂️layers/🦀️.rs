@@ -2,9 +2,11 @@
 
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{active_object, LowpolyView};
-use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_map, ui_value_number};
+use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_controller_id, ui_label, ui_value_map, ui_value_number};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyPaintLayer;
-use semio_plugin::tree_item_with_action;
+use semio_plugin::{Buildable, HasBase};
+use semio_plugin::row_target;
+use semio_ui_contract as ui;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -28,15 +30,19 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🗂️ One paint-layer row: its own `setActivePaintLayer` action, keyed by stack index. The layers panel
-/// binds no interaction domain — a paint layer is not a mesh pick target — so the row keeps its binding.
+/// 🗂️ One paint-layer row: its stack index is the row target's argument and `setActivePaintLayer` the verb a click on the row fires. The layers panel
+/// binds no interaction domain — a paint layer is not a mesh pick target — so the row selects through its own target.
 fn layer_row(index: usize, layer: &LowpolyPaintLayer) -> UiAssemblyResult<BuiltNode> {
-    let args = ui_value_map([("layerIndex", ui_value_number(index as f64))])?;
-    let mut node = tree_item_with_action(format!("lowpoly-layer:{index}"), layer.name.clone(), Some(format!("{} · {}", layer.opacity, layer.blend_mode)), lowpoly_action("setActivePaintLayer", Some(args))?)?;
-    if let semio_plugin::Component::TreeItem(props) = &mut node.component {
-        props.icon = Some(UiText::try_from_str("layers").ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer icon admission failed"))?);
-    }
-    Ok(node)
+    let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer row admission failed");
+    let target = row_target(lowpoly_controller_id(), Some(ui_value_map([("layerIndex", ui_value_number(index as f64))])?), Some("setActivePaintLayer"))?;
+    ui::tree_item(ui_label(&layer.name)?)
+        .try_id(format!("lowpoly-layer:{index}"))
+        .map_err(|_| full())?
+        .description(UiText::try_from_string(format!("{} · {}", layer.opacity, layer.blend_mode)).map_err(|_| full())?)
+        .icon(UiText::try_from_str("layers").ok_or_else(full)?)
+        .target(target)
+        .try_build()
+        .map_err(|_| full())
 }
 
 pub fn render(view: LowpolyView<'_>, labels: &LowpolyLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {

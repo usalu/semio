@@ -6,7 +6,7 @@
     "native": { "en": "Construct Reinforced Concrete Column", "de": "Stahlbetonstütze konstruieren" },
     "reuse": { "en": "Construct Reinforced Concrete Column", "de": "Stahlbetonstütze konstruieren" }
   },
-  "key": "r",
+  "key": "rc",
   "interaction": {
     "spatialGroundPick": true,
     "pickDisabledStates": ["choose_mode", "committed"],

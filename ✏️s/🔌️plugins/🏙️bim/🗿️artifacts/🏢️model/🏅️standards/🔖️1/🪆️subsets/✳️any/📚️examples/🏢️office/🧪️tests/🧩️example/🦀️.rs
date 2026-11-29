@@ -1,11 +1,12 @@
 use semio_s_artifact_bim_model_formula::examples::office::{ASSET_DIR, PRIMARY_TEXT};
-use crate::examples::checks::Asset;
+use crate::examples::checks::{Asset, Example};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind;
 use semio_framework_test_fixtures::fixture_text;
 static SNAPSHOT_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../🪆️subsets/✳️any/🖼️assets/🏢️office/📸️snapshot.json"));
 
 static ASSET: std::sync::LazyLock<Asset> = std::sync::LazyLock::new(|| Asset { dir: ASSET_DIR, text: PRIMARY_TEXT, json: *SNAPSHOT_JSON });
+static EXAMPLE: std::sync::LazyLock<Example> = std::sync::LazyLock::new(|| Example::of(&ASSET));
 
 fn walls_on(model: &ModelSnapshot, storey: &str) -> usize {
     model.walls.values().filter(|wall| wall.storey == storey).count()
@@ -34,8 +35,8 @@ async fn the_office_is_the_documented_building() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_schedules_list_every_door_window_room_and_finish() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let items = |id: &str| inferred.schedules[id].items as usize;
     assert_eq!((items("sch-doors"), items("sch-windows")), (17, 24), "a door and a window schedule list every one of them");
     let finished = model.spaces.keys().filter(|id| inferred.quantities.elements.get(*id).is_some_and(|quantity| !quantity.finishes.is_empty())).count();
@@ -54,8 +55,8 @@ async fn the_office_round_trips_and_validates() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_infers_levels_heights_and_valid_openings() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     for (id, elevation, top) in [("st-0", 0.0, 4.0), ("st-1", 4.0, 7.8), ("st-2", 7.8, 11.6), ("st-3", 11.6, 15.4), ("st-r", 15.4, 16.6)] {
         let level = inferred.storey_levels[id];
         assert!(near(level.elevation, elevation) && near(level.top_elevation, top), "{id}");
@@ -81,8 +82,8 @@ async fn a_storey_height_edit_moves_every_storey_above_it() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_quantities_and_rooms_match_the_hand_calculation() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let quantity = |id: &str| &inferred.quantities.elements[id];
     let floor = quantity("sl-1");
     assert!((floor.gross_area - 30.6 * 18.6).abs() < 1e-9 && (floor.net_area - (30.6 * 18.6 - 2.0 * 2.7 * 4.9)).abs() < 1e-9, "a 30.6 x 18.6 m slab with two 2.7 x 4.9 m shafts");
@@ -103,11 +104,11 @@ async fn the_office_is_reachable_through_the_mutation_api() {
 #[semio_framework_async_macros::async_test]
 async fn the_ground_floor_frame_is_existing_and_its_north_curtain_wall_demolished() {
     use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::ViewPhase;
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert!(model.columns.values().filter(|column| column.storey == "st-0").all(|column| column.phase == semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing));
     assert!(model.columns.values().filter(|column| column.storey == "st-1").all(|column| column.phase == semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::New));
     assert_eq!((model.slabs["sl-0"].phase, model.curtain_walls["cu-0-north"].phase), (semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Existing, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Phase::Demolished));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     assert_eq!(inferred.phase_visibility["st-0"].ids(ViewPhase::Demolished), ["cu-0-north"]);
     assert!(inferred.phase_visibility["st-0"].ids(ViewPhase::Existing).len() > 24, "24 columns and the slab");
     assert!(inferred.phase_visibility["st-1"].ids(ViewPhase::Existing).is_empty());
@@ -125,9 +126,9 @@ async fn the_example_views_are_the_ones_the_command_makes() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_dimensions_tags_notes_and_leaders_print_what_the_geometry_says() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.annotation_styles.len(), model.dimensions.len(), model.tags.len(), model.text_notes.len(), model.leaders.len()), (2, 5, 3, 1, 1));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let ground = &inferred.annotations["st-0"];
     let close = |found: f64, expected: f64| (found - expected).abs() < 1e-9;
     assert!(close(ground.dimensions["dim-0-axes-x"].total, 30.0) && close(ground.dimensions["dim-0-axes-y"].total, 18.0) && close(ground.dimensions["dim-0-core-west"].total, 3.0));
@@ -143,10 +144,10 @@ async fn the_office_dimensions_tags_notes_and_leaders_print_what_the_geometry_sa
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_zones_area_schemes_and_room_finishes_add_up() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.zones.len(), model.area_schemes.len()), (2, 3));
     assert!(model.spaces.values().all(|space| space.zone.is_some()), "every room of the office is in a zone");
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let net: f64 = inferred.spaces.values().map(|room| room.net_floor_area).sum();
     assert!((inferred.scheme_totals["as-nfa"].area - net).abs() < 1e-9 && inferred.scheme_totals["as-nfa"].spaces == model.spaces.len() as u32);
     let offices = model.spaces.values().filter(|space| space.usage == "Office" && space.zone.as_deref() == Some("z-office")).count();
@@ -157,8 +158,8 @@ async fn the_office_zones_area_schemes_and_room_finishes_add_up() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_suspended_ceilings_are_the_surface_the_office_ceiling_finish_covers() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let room = &inferred.spaces["sp-1-1"];
     assert!(!room.ceiling.is_empty(), "a suspended ceiling hangs over the open office");
     let area = inferred.quantities.elements["sp-1-1"].finishes.iter().find(|row| row.surface == semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::finishes::FinishSurface::Ceiling).expect("a ceiling row").area;
@@ -197,10 +198,10 @@ async fn a_column_row_is_the_array_of_its_first_column_and_a_beam_the_copy_of_it
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_families_resolve_the_hea_profile_and_the_table_from_their_formulas() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.families.len(), model.family_parameters.len(), model.family_solids.len()), (7, 35, 17));
     assert_eq!(model.beam_types["bt-hea-300"].profile, semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Profile::Family { family: "fam-hea-300".into() });
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let hea = &inferred.families["fam-hea-300"];
     assert!(hea.issues.is_empty() && hea.outline.len() == 12, "{:?}", hea.issues);
     let area = 2.0 * 0.3 * 0.014 + (0.29 - 2.0 * 0.014) * 0.0085;
@@ -218,14 +219,14 @@ async fn the_office_families_resolve_the_hea_profile_and_the_table_from_their_fo
 
 #[semio_framework_async_macros::async_test]
 async fn the_office_has_a_sheet_set_of_plans_sections_and_elevations_without_findings() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.sheets.len(), model.viewports.len(), model.sheet_revisions.len()), (3, 11, 2));
     let sheet = |id: &str| model.sheets.get(id).unwrap_or_else(|| panic!("the sheet {id}"));
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).number.as_str()), ["A-101", "A-201", "A-301"], "plans, sections and elevations");
     assert_eq!(["sh-plans", "sh-sections", "sh-elevations"].map(|id| sheet(id).paper.name()), ["A0", "A1", "A1"], "the smallest paper on which the windows fit");
     let drawn = |kinds: &[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind]| model.viewports.values().filter(|viewport| model.views.get(&viewport.view).is_some_and(|view| kinds.contains(&view.kind))).count();
     assert_eq!(drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section]) + drawn(&[semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation]), model.viewports.len());
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     assert_eq!(inferred.sheet_layouts.len(), model.sheets.len());
     for (id, layout) in &inferred.sheet_layouts {
         assert!(layout.findings.is_empty(), "{id}: the sheet of an example has no finding: {:?}", layout.findings);
@@ -236,11 +237,11 @@ async fn the_office_has_a_sheet_set_of_plans_sections_and_elevations_without_fin
 #[semio_framework_async_macros::async_test]
 async fn the_office_frame_has_an_arc_beam_a_leaning_column_and_a_facade_with_a_door_and_overrides() {
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CurtainPanel;
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!(model.curtain_wall_types.keys().map(String::as_str).collect::<Vec<_>>(), ["cwt-facade"]);
     assert!(model.curtain_walls.values().all(|wall| wall.curtain_wall_type == "cwt-facade"), "every façade wall follows the one type");
     assert_eq!(model.curtain_panel_overrides.len(), 4, "a door, a vent, a spandrel and a window");
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     let south = &inferred.curtain_layout["cu-0-south"];
     assert_eq!((south.u_panels, south.v_panels), (20, 2), "1.5 m bays and a 2.4 m door row under a top row");
     assert!(near(south.v_edges[1], 2.4) && near(south.v_edges[2], 4.0));
@@ -261,9 +262,9 @@ async fn the_office_frame_has_an_arc_beam_a_leaning_column_and_a_facade_with_a_d
 
 #[semio_framework_async_macros::async_test]
 async fn the_equipped_first_floor_has_desks_chairs_air_terminals_a_pantry_and_its_services() {
-    let model = ASSET.model();
+    let model = &EXAMPLE.model;
     assert_eq!((model.components.len(), model.component_overrides.len(), model.mep_elements.len()), (25, 20, 17));
-    let inferred = crate::examples::checks::infer(&model);
+    let inferred = &EXAMPLE.inferred;
     for (desk, width) in [("cmp-desk-1", 1.6), ("cmp-desk-2", 1.8), ("cmp-desk-3", 1.4)] {
         let value = &inferred.components[desk];
         assert!((value.footprint_area - width * 0.7).abs() < 1e-12, "{desk}: {}", value.footprint_area);
@@ -277,8 +278,8 @@ async fn the_equipped_first_floor_has_desks_chairs_air_terminals_a_pantry_and_it
 
 #[semio_framework_async_macros::async_test]
 async fn every_terminal_of_the_office_meets_a_run_of_its_service_and_no_two_services_clash() {
-    let model = ASSET.model();
-    let inferred = crate::examples::checks::infer(&model);
+    let model = &EXAMPLE.model;
+    let inferred = &EXAMPLE.inferred;
     let found: Vec<_> = inferred.diagnostics.iter().filter(|found| matches!(found.code.slug(), "mep.terminal-unconnected" | "mep.clash" | "mep.degenerate")).collect();
     assert!(found.is_empty(), "the services are connected and apart: {found:?}");
     assert_eq!(inferred.components.values().filter(|value| value.terminal()).count(), 13);

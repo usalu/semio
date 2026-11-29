@@ -3,7 +3,7 @@
 use crate::editor::sequence::panels::catalogue as catalogue_panel;
 use crate::editor::sequence::panels::document as document_panel;
 use crate::editor::sequence::panels::inspection as inspection_panel;
-use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, AppActionRegistry, AppDefinition, AppIo, ArtifactEditor, ArtifactView, ConfigView, ContextMenuItemSpec, ContextMenuRequest, DomainTopology, DraftView, DslValue, Editor, Emit, Fault, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, Media, MediaError, MediaPayload, MergeMode, NoConfig, NoConfigMutation, NoDraft, NoDraftMutation, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
+use semio_plugin::{ActionArgDef, ActionArgOption, ActionKind, CommandDefinition, AppActionRegistry, AppDefinition, AppIo, ArtifactEditor, ArtifactView, ConfigView, ContextMenuItemSpec, ContextMenuRequest, DomainTopology, DraftView, DslValue, Editor, Emit, Fault, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, Media, MediaError, MediaPayload, MergeMode, NoConfig, NoConfigMutation, NoDraft, NoDraftMutation, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
 use std::collections::BTreeMap;
 use semio_framework_artifact_reference::Dialect;
 use semio_framework_2d_compute::EngineHandles;
@@ -313,7 +313,7 @@ impl ArtifactEditor for SequencePlayApp {
             "disconnectSteps" => Ok(SequenceCommand::DisconnectSteps(disconnect_steps::DisconnectSteps { from_id: text_arg(&["fromId", "from_id", "from"]).unwrap_or_default(), to_id: text_arg(&["toId", "to_id", "to"]).unwrap_or_default() })),
             "setStepParams" => Ok(SequenceCommand::SetStepParams(set_step_params::SetStepParams { id: text_arg(&["id", "stepId"]).unwrap_or_default(), params_json: json_arg("params", "null") })),
             "setStepCollapsed" => Ok(SequenceCommand::SetStepCollapsed(set_step_collapsed::SetStepCollapsed { id: text_arg(&["id", "stepId", "value"]).unwrap_or_default() })),
-            "reorganize" => Ok(SequenceCommand::Reorganize(reorganize::Reorganize {})),
+            "reorganize" => Ok(SequenceCommand::Reorganize(reorganize::Reorganize { orientation: text_arg(&["orientation"]) })),
             "nodeGraphEdit" => Ok(SequenceCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: json_arg("operations", "[]") })),
             "setOrientation" => Ok(SequenceCommand::SetOrientation(set_orientation::SetOrientation { value: text_arg(&["value", "orientation"]).unwrap_or_else(|| "horizontal".into()) })),
             "run" => Ok(SequenceCommand::Run(run_command::Run {})),
@@ -417,7 +417,7 @@ impl ArtifactEditor for SequencePlayApp {
         }
 
     fn context_menu(request: &ContextMenuRequest, _doc: &ArtifactView<'_, SequenceSnapshot>, _cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
-        sequence_context_menu_items(registry, view_state, request.surface.as_ref(), &[])
+        sequence_context_menu_items(registry, view_state, &crate::editor::sequence::modes::edit::windows::main::config::current(_cfg).orientation, request.surface.as_ref(), &[])
     }
 }
 
@@ -429,13 +429,13 @@ impl ArtifactEditor for SequencePlayApp {
 /// itself. Factored out of `ArtifactApp::context_menu` (which carries no `InteractionView` — ticket
 /// 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM) so a test can exercise the selection-dependent
 /// rows directly with a real `selected` slice, matching `space`'s own precedent.
-pub fn sequence_context_menu_items(registry: &AppActionRegistry, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>, selected: &[String]) -> Vec<ContextMenuItemSpec> {
+pub fn sequence_context_menu_items(registry: &AppActionRegistry, view_state: &semio_plugin::ViewModel, orientation: &str, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>, selected: &[String]) -> Vec<ContextMenuItemSpec> {
     use semio_plugin::{node_graph_delete_selection_spec, selection_domains_from_surface, Menu, NodeGraphDeleteDispatch};
     let is_de = view_state.locale == semio_ui_locale::Locale::De;
 
     let (nodes, edges) = selection_domains_from_surface(surface, selected, &[]);
 
-    let mut menu = Menu::of(registry, view_state).action("run").action("stop").action("addStep").group("transform", |m| m.action("reorganize"));
+    let mut menu = Menu::of(registry, view_state).action("run").action("stop").action("addStep").group("transform", |m| m.action_args("reorganize", semio_framework_value::DslValue::object([("orientation".to_string(), semio_framework_value::DslValue::String(orientation.to_string()))])));
 
     if nodes.len() == 1 {
         let id = nodes[0].clone();
@@ -473,28 +473,34 @@ pub fn create_sequence_app() -> AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .action_with(ActionDefinition::bounded_catalog("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), ActionKind::Mutation).with_category("create"))
+            .command(CommandDefinition::bounded_catalog("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
             .mutation("addStepToSlot", LocalizedLabel::native("Add Step To Slot", "Schritt zu Slot hinzufügen"))
             .mutation("addStepDropped", LocalizedLabel::native("Add Step Dropped", "Schritt per Ablegen hinzufügen"))
             .action_audience("addStepDropped", semio_plugin::CapabilityAudience::Input)
-            .mutation("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"))
+            .mutation_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document")
             .action_destructive("removeStep")
-            .action_with(ActionDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), ActionKind::Mutation).with_category("selection"))
+            .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
             .action_destructive("deleteSelection")
-            .mutation("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"))
-            .mutation("connectSteps", LocalizedLabel::native("Connect Steps", "Schritte verbinden"))
-            .mutation("disconnectSteps", LocalizedLabel::native("Disconnect Steps", "Schritte trennen"))
-            .mutation("setStepParams", LocalizedLabel::native("Set Step Params", "Schrittparameter festlegen"))
-            .action_with(ActionDefinition::bounded_catalog("setStepCollapsed", LocalizedLabel::native("Set Step Collapsed", "Schritt einklappen"), ActionKind::Mutation).with_category("selection"))
-            .action_with(ActionDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), ActionKind::Mutation, "rotate-cw").with_category("transform"))
+            .mutation_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document")
+            .mutation_command("connectSteps", LocalizedLabel::native("Connect Steps", "Schritte verbinden"), "document")
+            .mutation_command("disconnectSteps", LocalizedLabel::native("Disconnect Steps", "Schritte trennen"), "document")
+            .mutation_command("setStepParams", LocalizedLabel::native("Set Step Params", "Schrittparameter festlegen"), "document")
+            .mutation_command("setStepCollapsed", LocalizedLabel::native("Set Step Collapsed", "Schritt einklappen"), "document")
+            .command(CommandDefinition::new("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document", "rotate-cw", ActionKind::Mutation))
             .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
             .view_action("setViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"))
             .view_action("setOrientation", LocalizedLabel::native("Set Orientation", "Ausrichtung festlegen"))
-            .action_with(ActionDefinition::new("run", LocalizedLabel::native("Run", "Ausführen"), ActionKind::View, "play").with_category("actions"))
-            .action_with(ActionDefinition::new("stop", LocalizedLabel::native("Stop", "Stopp"), ActionKind::View, "play").with_category("actions"))
-            .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+            .view_command("run", LocalizedLabel::native("Run", "Ausführen"), "play")
+            .view_command("stop", LocalizedLabel::native("Stop", "Stopp"), "play")
+            .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
             .action_destructive("setActiveExample")
-            .action_args("addStep", vec![
+            .command_args("reorganize", vec![
+                ActionArgDef::select("orientation", LocalizedLabel::native("Orientation", "Ausrichtung"), vec![
+                    ActionArgOption::new("leftRight", LocalizedLabel::native("Left to Right", "Links nach rechts")),
+                    ActionArgOption::new("topBottom", LocalizedLabel::native("Top to Bottom", "Oben nach unten")),
+                ]).default_value(&"leftRight"),
+            ])
+            .command_args("addStep", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("state.set", LocalizedLabel::native("Set State", "Zustand setzen")),
                     ActionArgOption::new("log.print", LocalizedLabel::native("Print", "Ausgeben")),
@@ -526,7 +532,7 @@ pub fn create_sequence_app() -> AppDefinition {
             .action_interactive_job("stop", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("setViewport", semio_plugin::InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", semio_plugin::InteractiveJobClassification::Migrated)
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])
                     .required()
                     .default_value(&crate::examples::demo::ID),
@@ -549,9 +555,8 @@ pub fn create_sequence_app() -> AppDefinition {
             })
             .window_kind_interactions(main::SEQUENCE_PLAY_WINDOW_MAIN, vec![InteractionRef::new(SEQUENCE_INTERACTION_STEPS)])
             .window_kind_action_refs(main::SEQUENCE_PLAY_WINDOW_MAIN, vec![
-                "reorganize".into(), "nodeGraphEdit".into(), "setOrientation".into(), "setViewport".into(),
+                "nodeGraphEdit".into(), "setOrientation".into(), "setViewport".into(),
             ])
-            .window_kind_action_refs(script::SEQUENCE_PLAY_WINDOW_SCRIPT, vec!["run".into(), "stop".into()])
             .io(sequence_io())
             .action_describe("reorganize", LocalizedLabel::native("Lays out every step of the sequence automatically along the window's flow direction, overwriting their manual positions.", "Ordnet alle Schritte der Sequenz automatisch entlang der Flussrichtung des Fensters an und überschreibt ihre manuellen Positionen."))
             .action_describe("setOrientation", LocalizedLabel::native("Sets the flow direction (such as left to right or top to bottom) that Reorganize lays the steps out along; only the window's setting changes.", "Legt die Flussrichtung fest (etwa links nach rechts oder oben nach unten), entlang der Neu anordnen die Schritte auslegt; nur die Einstellung des Fensters ändert sich."))

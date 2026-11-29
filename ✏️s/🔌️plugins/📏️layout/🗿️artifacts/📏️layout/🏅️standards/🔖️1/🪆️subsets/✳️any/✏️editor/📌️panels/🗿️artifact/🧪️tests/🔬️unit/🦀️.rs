@@ -39,6 +39,31 @@ async fn layout_labels_translate_document_tree_in_german() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn pages_section_carries_the_localized_pages_label_not_the_tab_label() {
+    let mut app = layout_app().await;
+    let english = render_body(&mut app, LAYOUT_PLAY_BODY_ARTIFACT).await;
+    assert!(english.contains("\"Pages\""));
+    let german = render_localized(&mut app, LAYOUT_PLAY_BODY_ARTIFACT, "de-DE").await;
+    assert!(german.contains("\"Seiten\""));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn rows_only_select_or_navigate_and_never_mutate() {
+    let document = oversized();
+    let tree = build(&document, &viewing(512, Vec::new()));
+    for section in &tree.children {
+        for row in &section.children {
+            let Component::TreeItem(props) = &row.component else { continue };
+            assert!(props.row_actions.iter().next().is_none(), "an entity row carries no row action: {}", row.key.as_str());
+            if let Some(target) = props.target.as_ref() {
+                let verb = target.activation.as_ref().map(|verb| verb.as_str());
+                assert!(matches!(verb, Some("setActivePage") | Some(INTERACTION_SELECT_ACTION_ID)), "row {} activates {verb:?}", row.key.as_str());
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn definition_binds_the_framework_document_tab_to_this_body_key() {
     let definition = definition();
     assert_eq!(definition.id(), FRAMEWORK_PANEL_TAB_ARTIFACT_ID);

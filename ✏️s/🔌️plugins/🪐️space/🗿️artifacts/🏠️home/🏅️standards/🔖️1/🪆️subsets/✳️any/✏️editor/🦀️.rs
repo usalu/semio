@@ -652,14 +652,14 @@ pub async fn create_home_app() -> semio_plugin::AppDefinition {
         .default_mode_id("explore")
         .window_kind_def(crate::editor::home::modes::explore::windows::main::definition())
         .default_layout(create_stack_layout(&[crate::editor::home::modes::explore::windows::main::S_HOME_WINDOW.into()], Some(&["Studios".into()])))
-        .mutation("createStudio", LocalizedLabel::native("Create Studio", "Studio erstellen"))
-        .shell_action("bindSpaceFile", LocalizedLabel::native("Bind Studio File", "Studio-Datei verknüpfen"))
-        .mutation("importSpace", LocalizedLabel::native("Import Studio", "Studio importieren"))
-        .action_with(semio_plugin::ActionDefinition::new("openSpace", LocalizedLabel::native("Open Studio", "Studio öffnen"), semio_plugin::ActionKind::Shell, "folder-open"))
-        .action_with(semio_plugin::ActionDefinition::new("navigateVirtualFileSystemNode", LocalizedLabel::native("Navigate File System Node", "Dateisystemknoten navigieren"), semio_plugin::ActionKind::Shell, "folder"))
-        .mutation("deleteVirtualFileSystemNode", LocalizedLabel::native("Remove Studio from Home", "Studio aus Home entfernen"))
-        .action_with(semio_plugin::ActionDefinition::new("goHome", LocalizedLabel::native("Go Home", "Zur Startseite"), semio_plugin::ActionKind::Shell, "home"))
-        .shell_action("createSpace", LocalizedLabel::native("Create Space", "Space erstellen"))
+        .app_command("createStudio", LocalizedLabel::native("Create Studio", "Studio erstellen"), "document", semio_plugin::ActionKind::Mutation)
+        .app_command("bindSpaceFile", LocalizedLabel::native("Bind Studio File", "Studio-Datei verknüpfen"), "document", semio_plugin::ActionKind::Shell)
+        .app_command("importSpace", LocalizedLabel::native("Import Studio", "Studio importieren"), "transfer", semio_plugin::ActionKind::Mutation)
+        .command(semio_plugin::CommandDefinition::new("openSpace", LocalizedLabel::native("Open Studio", "Studio öffnen"), "focus", "folder-open", semio_plugin::ActionKind::Shell))
+        .command(semio_plugin::CommandDefinition::new("navigateVirtualFileSystemNode", LocalizedLabel::native("Navigate File System Node", "Dateisystemknoten navigieren"), "focus", "folder", semio_plugin::ActionKind::Shell))
+        .app_command("deleteVirtualFileSystemNode", LocalizedLabel::native("Remove Studio from Home", "Studio aus Home entfernen"), "document", semio_plugin::ActionKind::Mutation)
+        .command(semio_plugin::CommandDefinition::new("goHome", LocalizedLabel::native("Go Home", "Zur Startseite"), "focus", "home", semio_plugin::ActionKind::Shell))
+        .app_command("createSpace", LocalizedLabel::native("Create Space", "Space erstellen"), "document", semio_plugin::ActionKind::Shell)
         .dialog(
             DialogDefinition::new("createSpace", LocalizedLabel::native("Create Space", "Space erstellen"), ActionRef::new("createSpace"))
                 .args(vec![
@@ -679,19 +679,19 @@ pub async fn create_home_app() -> semio_plugin::AppDefinition {
                 ])
                 .submit_label(LocalizedLabel::native("Create", "Erstellen")),
         )
-        .shell_action("deleteSpace", LocalizedLabel::native("Delete Space", "Space löschen"))
+        .app_command("deleteSpace", LocalizedLabel::native("Delete Space", "Space löschen"), "document", semio_plugin::ActionKind::Shell)
         .dialog(
             DialogDefinition::new("deleteSpace", LocalizedLabel::native("Delete Space?", "Space löschen?"), ActionRef::new("deleteSpace"))
                 .body(LocalizedLabel::native("This cannot be undone.", "Dies kann nicht rückgängig gemacht werden."))
                 .submit_label(LocalizedLabel::native("Delete", "Löschen")),
         )
-        .shell_action("renameSpace", LocalizedLabel::native("Rename Space", "Space umbenennen"))
+        .app_command("renameSpace", LocalizedLabel::native("Rename Space", "Space umbenennen"), "document", semio_plugin::ActionKind::Shell)
         .dialog(
             DialogDefinition::new("renameSpace", LocalizedLabel::native("Rename Space", "Space umbenennen"), ActionRef::new("renameSpace"))
                 .args(vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required()])
                 .submit_label(LocalizedLabel::native("Rename", "Umbenennen")),
         )
-        .shell_action("shareSpace", LocalizedLabel::native("Share Space", "Space teilen"))
+        .app_command("shareSpace", LocalizedLabel::native("Share Space", "Space teilen"), "users", semio_plugin::ActionKind::Shell)
         .dialog(
             DialogDefinition::new("shareSpace", LocalizedLabel::native("Share Space", "Space teilen"), ActionRef::new("shareSpace"))
                 .args(vec![
@@ -705,10 +705,10 @@ pub async fn create_home_app() -> semio_plugin::AppDefinition {
                 ])
                 .submit_label(LocalizedLabel::native("Share", "Teilen")),
         )
-        .shell_action("manageSpace", LocalizedLabel::native("Manage Space", "Space verwalten"))
-        .shell_action("copyInviteLink", LocalizedLabel::native("Copy Invite Link", "Einladungslink kopieren"))
-        .shell_action("promoteToHubSpace", LocalizedLabel::native("Promote to hub", "Zum Hub hochstufen"))
-        .shell_action("persistLocally", LocalizedLabel::native("Persist locally", "Lokal speichern"))
+        .app_command("manageSpace", LocalizedLabel::native("Manage Space", "Space verwalten"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("copyInviteLink", LocalizedLabel::native("Copy Invite Link", "Einladungslink kopieren"), "users", semio_plugin::ActionKind::Shell)
+        .app_command("promoteToHubSpace", LocalizedLabel::native("Promote to hub", "Zum Hub hochstufen"), "document", semio_plugin::ActionKind::Shell)
+        .app_command("persistLocally", LocalizedLabel::native("Persist locally", "Lokal speichern"), "document", semio_plugin::ActionKind::Shell)
         .dialog(
             DialogDefinition::new("persistLocally", LocalizedLabel::native("Persist locally", "Lokal speichern"), ActionRef::new("persistLocally"))
                 .body(LocalizedLabel::native("Choose a folder to keep this ephemeral studio on disk.", "Wählen Sie einen Ordner, um dieses flüchtige Studio dauerhaft lokal zu speichern."))
@@ -746,23 +746,6 @@ pub async fn create_home_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("applyDirectoryEventPage", InteractiveJobClassification::Migrated)
         .action_interactive_job("applyLocalCatalogDocument", InteractiveJobClassification::Migrated)
         .action_interactive_job("presenceHeartbeat", InteractiveJobClassification::Migrated)
-        .window_kind_action_refs(crate::editor::home::modes::explore::windows::main::S_HOME_WINDOW, vec![
-            "createStudio".into(),
-            "bindSpaceFile".into(),
-            "importSpace".into(),
-            "openSpace".into(),
-            "navigateVirtualFileSystemNode".into(),
-            "deleteVirtualFileSystemNode".into(),
-            "goHome".into(),
-            "createSpace".into(),
-            "deleteSpace".into(),
-            "renameSpace".into(),
-            "shareSpace".into(),
-            "manageSpace".into(),
-            "copyInviteLink".into(),
-            "promoteToHubSpace".into(),
-            "persistLocally".into(),
-        ])
         .keybinding("mod+n", "createStudio")
         .keybinding("mod+o", "importSpace")
         .action_describe("createStudio", LocalizedLabel::native("Creates a new studio with the given name and kind, either a temporary local-only one or one kept in a folder when a folder path is given; sharing stays off until it is promoted.", "Erstellt ein neues Studio mit dem angegebenen Namen und der Art, entweder temporär und nur lokal oder mit Ordnerpfad in einem Ordner gespeichert; Teilen bleibt gesperrt, bis es hochgestuft wird."))

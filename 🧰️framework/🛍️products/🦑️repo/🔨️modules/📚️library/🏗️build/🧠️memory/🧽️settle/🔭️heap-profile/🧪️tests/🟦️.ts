@@ -2,7 +2,7 @@ import{expect,test}from"bun:test";
 import{existsSync,mkdtempSync,readdirSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{createHeapProfileStateV1,profileHeapV1,summariseHeapSnapshotV1}from"../🟨️.mjs";
+import{HEAP_PROFILE_POLICY_V1,createHeapProfileStateV1,heapProfileStepV1,profileHeapV1,summariseHeapSnapshotV1}from"../🟨️.mjs";
 
 const holder=new Map<string,{name:string;rows:string[]}>();
 
@@ -65,4 +65,11 @@ test("the budget of snapshot time stops further snapshots",()=>{
   expect(profileHeapV1({...common,managedMegabytes:5})).toBeDefined();
   expect(profileHeapV1({...common,managedMegabytes:9})).toBeUndefined();
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the step between snapshots follows the environment only with a whole number of at least the declared minimum",()=>{
+ const name=HEAP_PROFILE_POLICY_V1.stepEnvironment,declared=HEAP_PROFILE_POLICY_V1.stepManagedMegabytes,least=HEAP_PROFILE_POLICY_V1.minimumStepManagedMegabytes;
+ const table:[string|undefined,number][]=[[undefined,declared],["",declared],["128",128],[String(least),least],[String(least-1),declared],["0",declared],["-128",declared],["12.5",declared],["abc",declared],["2048",2048]];
+ for(const[value,expected]of table)expect(heapProfileStepV1({[name]:value}),String(value)).toBe(expected);
+ expect(name).toBe("SEMIO_GRAPH_HEAP_PROFILE_STEP_MEGABYTES");
 });

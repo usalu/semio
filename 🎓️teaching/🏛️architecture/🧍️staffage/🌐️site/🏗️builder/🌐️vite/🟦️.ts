@@ -136,6 +136,12 @@ export function staffageBrowserCastVitePlugin(): OwnedBuildPlugin {
   };
 }
 
+/** 👀️ Keep macOS hot reload on non-polling Node watchers so dependency watches do not consolidate into recursive FSEvents streams over the shared checkout. */
+export function staffageDevWatchOptions(platform: string, setting: string | undefined) {
+  if (setting === "off") return { hmr: false as const, watch: null };
+  return platform === "darwin" ? { watch: { useFsEvents: false, usePolling: false } } : {};
+}
+
 /** 🧍️ Vite: the staffage archive site, a static React and Tailwind bundle without a backend. Assets resolve from the domain root and land in the package's `dist`; a release build is what `https://${STAFFAGE_SITE_HOST}` serves. Vite's dependency cache is the one the repository issues for the build mode, and `TEACHING_ARCHITECTURE_STAFFAGE_WATCH=off` stops the dev server watching the sources.
  * @see ../../🟦️.ts — the entry
  * @see ../../📦️packages/🟦️typescript/📜️script.ts — the `dev-site` and `build` verbs */
@@ -164,7 +170,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
   define: { "import.meta.vitest": "undefined" },
   server: {
     fs: { allow: [repoRoot] },
-    ...(process.env.TEACHING_ARCHITECTURE_STAFFAGE_WATCH === "off" ? { hmr: false, watch: null } : {}),
+    ...staffageDevWatchOptions(process.platform, process.env.TEACHING_ARCHITECTURE_STAFFAGE_WATCH),
   },
   resolve: {
     alias: [

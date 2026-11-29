@@ -220,7 +220,7 @@ impl AppPresenter {
     }
 
     pub fn holds_presented_input_publication(&self) -> bool {
-        self.pending.as_ref().is_some_and(|cursor| matches!(cursor.phase, AppPresentPhase::Render | AppPresentPhase::CloseGpu | AppPresentPhase::Acknowledge)||cursor.phase==AppPresentPhase::Media&&super::media_holds_input_barrier(cursor.media_input_released,cursor.media_collect.output_donated()))
+        self.pending.as_ref().is_some_and(|cursor| matches!(cursor.phase, AppPresentPhase::Render | AppPresentPhase::CloseGpu | AppPresentPhase::Acknowledge)||cursor.phase==AppPresentPhase::Media&&cursor.media_input.holds_barrier(cursor.media_collect.output_donated()))
     }
 
     /// 🎞️ Hosts publish whether input is queued so the Media phase can return its tree loans on its own resident frame.
@@ -402,7 +402,7 @@ impl AppPresenter {
         let cursor = frame.cursor;
         self.pending = Some(AppPresentCursor {
             media_collect:Default::default(),
-            media_input_released:false,
+            media_input:Default::default(),
             media_close:None,
             media_slots: Vec::new(),
             has_animated_primitives: false,
@@ -444,12 +444,11 @@ impl AppPresenter {
     pub fn present_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<AppPresentStep, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield(){return Ok(AppPresentStep::Pending)}
         if let Some(cursor)=self.pending.as_mut().filter(|cursor|cursor.phase==AppPresentPhase::Media){
-            use super::{media_input_step,MediaInputStep};
-            match media_input_step(self.input_pending,&mut cursor.media_input_released,cursor.media_collect.output_donated()){
+            match cursor.media_input.step(self.input_pending,cursor.media_collect.output_donated()){
                 MediaInputStep::Hold=>return Ok(AppPresentStep::Pending),
                 MediaInputStep::Release=>{
                     if !semio_renderer_wgpu_ui_engine_dump::chrome_ledger::close_presented_media_slots(&mut cursor.media_collect,cx)?{return Ok(AppPresentStep::Pending)}
-                    cursor.media_collect=Default::default();cursor.media_input_released=true;return Ok(AppPresentStep::Pending)
+                    cursor.media_collect=Default::default();cursor.media_input=MediaInputState::Released;return Ok(AppPresentStep::Pending)
                 }
                 MediaInputStep::Collect=>{}
             }

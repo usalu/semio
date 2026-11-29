@@ -27,7 +27,7 @@ import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresM
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
-import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPaneExclusiveMaxWidthPx, windowQuickActionsCovered, windowViewportCoverMinShare, windowViewportInsetV1, windowBottomDockReservePx, type WindowViewportInsetV1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPaneExclusiveMaxWidthPx, windowQuickActionsCovered, windowBottomDockReservePx } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
 import { WindowFrameHostContext } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -233,34 +233,20 @@ const Window: React.FC<WindowProps> = ({
   const utilityExpanded = expanded.utility;
   const quickActionsCovered = windowQuickActionsCovered(expanded, exclusive);
   const utilityBarMaxHeightPx = useWindowUtilityBarMaxHeightPx(utilityExpanded, windowBodyRef);
-  const [viewportInset, setViewportInset] = reactHostPort.useState<WindowViewportInsetV1>({ leftPx: 0, rightPx: 0 });
   const [bottomDockPx, setBottomDockPx] = reactHostPort.useState(0);
   const chromePanels = useShellChromePanelBoxes(shellScope?.rootRef.current ?? undefined);
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
     if (!body || typeof ResizeObserver === "undefined") return;
-    const slots = ["window-engagement-overlay", "window-measures-overlay"] as const;
     const sync = () => {
       const bodyRect = body.getBoundingClientRect();
-      const tall = (top: number, bottom: number) => Math.min(bottom, bodyRect.bottom) - Math.max(top, bodyRect.top) >= bodyRect.height * windowViewportCoverMinShare;
-      const rects = [
-        ...slots.flatMap((slot) => body.querySelector(`[data-slot="${slot}"]:not([data-folded])`)?.getBoundingClientRect() ?? []),
-        ...chromePanels.map((panel) => panel.box),
-      ];
-      const spans = rects.filter((rect) => rect.right > rect.left && tall(rect.top, rect.bottom)).map((rect) => ({ leftPx: rect.left - bodyRect.left, rightPx: rect.right - bodyRect.left }));
-      const next = windowViewportInsetV1(bodyRect.width, spans);
-      setViewportInset((prev) => (prev.leftPx === next.leftPx && prev.rightPx === next.rightPx ? prev : next));
       setBottomDockPx(windowBottomDockReservePx(bodyRect, chromePanels.map((panel) => panel.box)));
     };
     sync();
     const ro = new ResizeObserver(sync);
     ro.observe(body);
-    for (const slot of slots) {
-      const overlay = body.querySelector(`[data-slot="${slot}"]`);
-      if (overlay) ro.observe(overlay);
-    }
     return () => ro.disconnect();
-  }, [chromePanels, engagementExpanded, measuresExpanded, measuresWidthPx, fill]);
+  }, [chromePanels, fill]);
   const paneBlockEndReserve = bottomDockPx > 0 ? `calc(${windowBottomChipReserve} + ${bottomDockPx}px)` : windowBottomChipReserve;
   const togglePane = (pane: WindowPaneId, shown: boolean, setFolded: (folded: boolean) => void) => {
     if (shown) return setFolded(true);
@@ -386,7 +372,7 @@ const Window: React.FC<WindowProps> = ({
       >
         {hasControls ? <div ref={controlsRef} data-slot="window-controls-anchor" className="absolute top-0 right-0 z-panel flex items-stretch">{controlsContent}</div> : null}
         <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
-          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)} style={viewportInset.leftPx || viewportInset.rightPx ? { paddingLeft: viewportInset.leftPx, paddingRight: viewportInset.rightPx } : undefined}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
+          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
           {measures ? (
             <Pane
               id={childElementId("framework.window", id, "measures")}

@@ -55,13 +55,6 @@ semio_ui_locale::app_labels! {
         duplicate_layer: native_en "Duplicate Layer", native_de "Ebene duplizieren", reuse_en "Duplicate Layer", reuse_de "Ebene duplizieren";
         delete_layer: native_en "Delete Layer", native_de "Ebene löschen", reuse_en "Delete Layer", reuse_de "Ebene löschen";
         merge_down: native_en "Merge Down", native_de "Nach unten vereinen", reuse_en "Merge Down", reuse_de "Nach unten vereinen";
-        import_png: native_en "Import PNG", native_de "PNG importieren", reuse_en "Import PNG", reuse_de "PNG importieren";
-        export_png: native_en "Export PNG", native_de "PNG exportieren", reuse_en "Export PNG", reuse_de "PNG exportieren";
-        flatten_image: native_en "Flatten Image", native_de "Bild reduzieren", reuse_en "Flatten Image", reuse_de "Bild reduzieren";
-        flattened_image: native_en "Flattened Image", native_de "Reduziertes Bild", reuse_en "Flattened Image", reuse_de "Reduziertes Bild";
-        add_pixel: native_en "Add Pixel", native_de "Pixel hinzufügen", reuse_en "Add Pixel", reuse_de "Pixel hinzufügen";
-        add_adjustment: native_en "Add Adjustment", native_de "Anpassung hinzufügen", reuse_en "Add Adjustment", reuse_de "Anpassung hinzufügen";
-        add_group: native_en "Add Group", native_de "Gruppe hinzufügen", reuse_en "Add Group", reuse_de "Gruppe hinzufügen";
         layer_kinds: native_en "Layer kinds", native_de "Ebenenarten", reuse_en "Layer kinds", reuse_de "Ebenenarten";
         layer: native_en "Layer", native_de "Ebene", reuse_en "Layer", reuse_de "Ebene";
         pixel_layer: native_en "Pixel layer", native_de "Pixelebene", reuse_en "Pixel layer", reuse_de "Pixelebene";

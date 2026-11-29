@@ -236,7 +236,7 @@ fn closed<R>(outcome: semio_os_flow::FlowHostScopeOutcome<R>) -> Result<R, semio
 
 /// 🔗️ A host that shares `session`'s neural cache and converged evaluation baseline, installed under `grant`.
 pub fn host_with_session(host_snapshot: &FlowHostSnapshot, session: &FlowEvalSession, grant: semio_framework_value::RetainedCloneGrant) -> Result<FlowHost, (semio_framework_value::ValueError, FlowHost)> {
-    match flow_host_with_session(FlowHost::from_host_snapshot(host_snapshot.clone()).with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY), session, grant) {
+    match flow_host_with_session(host_snapshot.clone(), session, grant) {
         Ok((host, _)) => Ok(host),
         Err((error, host)) => {
             Err((error, host))

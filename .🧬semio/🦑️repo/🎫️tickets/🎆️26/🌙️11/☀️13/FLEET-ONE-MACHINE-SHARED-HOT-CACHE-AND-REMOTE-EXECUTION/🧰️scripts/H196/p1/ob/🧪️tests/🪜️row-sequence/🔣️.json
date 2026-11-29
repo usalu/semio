@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "files": 40,
+ "directories": 7,
+ "expected": {
+  "capture": {"rows": 117, "sha256": "e39bd008dbbe964478be096bbd12ac40723f38274546eff9386190f4a962915b"},
+  "records": [
+   {"round": 0, "value": 8, "rows": 1, "sha256": "437554b3618d49c0d6e0744d5fbb3974654243f6809cb2bba4c9e9d2ec2330a6"},
+   {"round": 1, "value": 10, "rows": 1, "sha256": "c1691808111b31134e2b11f083586ce2b5d9cd35ebb91fb84df99efa20485650"}
+  ]
+ }
+}

@@ -42,6 +42,7 @@ pub struct Lowering<'a> {
     pub widget_parents: HashMap<[u32; 2], ObjRef>,
     pub(crate) codecs: HashMap<String, FontCodec>,
     pub(crate) artifacts:NativePdfArtifactResources<'a>,
+    pub(crate) full_font_programs: HashMap<String, ObjRef>,
     pub(crate) used_glyphs: HashMap<String, BTreeSet<u16>>,
 }
 
@@ -78,7 +79,7 @@ impl<'a> Lowering<'a> {
     pub fn new(snapshot: &'a PdfSnapshot, first_number: u32, options: LowerOptions) -> PResult<Self> {
         let artifacts=NativePdfArtifactResources::from_objects(&snapshot.objects);
         let codecs = snapshot.fonts.iter().map(|font| Ok((font.id.clone(), FontCodec::new(font,&artifacts)?))).collect::<PResult<_>>()?;
-        Ok(Self { snapshot, options, objects: Vec::new(), next: first_number.max(1), refs: HashMap::new(), annotation_refs: Vec::new(), field_refs: Vec::new(), widget_parents: HashMap::new(), codecs, artifacts, used_glyphs: HashMap::new() })
+        Ok(Self { snapshot, options, objects: Vec::new(), next: first_number.max(1), refs: HashMap::new(), annotation_refs: Vec::new(), field_refs: Vec::new(), widget_parents: HashMap::new(), codecs, artifacts, full_font_programs: HashMap::new(), used_glyphs: HashMap::new() })
     }
 
     pub(crate) fn reserve(&mut self) -> ObjRef {

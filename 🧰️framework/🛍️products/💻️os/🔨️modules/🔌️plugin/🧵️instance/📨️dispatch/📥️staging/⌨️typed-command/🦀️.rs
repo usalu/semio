@@ -146,10 +146,10 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let (gesture,gesture_progress)=admitted?;
         cx.consume_retained(gesture_progress).map_err(FaultFrom::into_fault)?;
         cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
-        let command=pending.command.take().ok_or_else(||plugin_sdk_fault("typed mount lost its original command"))?;
-        let admission=pending.admission.take().ok_or_else(||plugin_sdk_fault("typed mount lost its exact admitted wire"))?;
-        let cancellation_lease=pending.lease.take().ok_or_else(||plugin_sdk_fault("typed mount lost its cancellation lease"))?;
-        let captured_children=pending.children.take().ok_or_else(||plugin_sdk_fault("typed mount lost its captured child content"))?;
+        let command=pending.command.as_ref().ok_or_else(||plugin_sdk_fault("typed mount lost its original command"))?;
+        let admission=pending.admission.as_ref().ok_or_else(||plugin_sdk_fault("typed mount lost its exact admitted wire"))?;
+        let cancellation_lease=pending.lease.as_ref().ok_or_else(||plugin_sdk_fault("typed mount lost its cancellation lease"))?;
+        if pending.children.is_none(){return Err(plugin_sdk_fault("typed mount lost its captured child content"))}
         let verb = admission.verb.clone();
         let TypedCommandRoots {
             snapshot,
@@ -185,7 +185,6 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         drop(identity_observer);
         completion.install_authoring_identity(identity, &cancellation_lease)?;
         let app_owned_retained_route = matches!(&admission.proof, QualifiedToolProof::AppOwned(_));
-        let mut retained_wire = Some(admission.raw_wire);
         let output_chunks = ArtifactOutputChunks::new(admission.proof.contract().max_output_bytes);
         let mut request_snapshot_read = if app_owned_retained_route { Some(self.stores.store.snapshot_read().map_err(FaultFrom::into_fault)?) } else { None };
         let mut request_window_config = if app_owned_retained_route { window_config_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())? } else { None };
@@ -214,6 +213,11 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             artifact_owned_tool_birth_grant(),
             cx,
         ).0.admitted().map_err(|error| error.into_fault())?) } else { None };
+        let command=pending.command.take().expect("typed mount keeps its original command until every fallible step passed");
+        let admission=pending.admission.take().expect("typed mount keeps its exact admitted wire until every fallible step passed");
+        let cancellation_lease=pending.lease.take().expect("typed mount keeps its cancellation lease until every fallible step passed");
+        let captured_children=pending.children.take().expect("typed mount keeps its captured child content until every fallible step passed");
+        let mut retained_wire = Some(admission.raw_wire);
         let producer_request = Some(ArtifactOwnedToolJobRequest::new(ArtifactOwnedToolJobInputs {
             source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
                 retained:self.mounted_policy.maintenance,

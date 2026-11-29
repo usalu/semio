@@ -58,7 +58,7 @@ pub mod load_model_request {
     ) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
         Ok(Emit::effect(Effect::RequestFileOpen {
             req: semio_plugin::RequestId(111),
-            accept: ".stp,.step,.obj,.stl,.glb".into(),
+            accept: semio_s_artifact_process_process3d_io::process3d_model_import_accept(),
             read_as: Some("dataUrl".into()),
             import_action: "importModelFile".into(),
             multiple: false,

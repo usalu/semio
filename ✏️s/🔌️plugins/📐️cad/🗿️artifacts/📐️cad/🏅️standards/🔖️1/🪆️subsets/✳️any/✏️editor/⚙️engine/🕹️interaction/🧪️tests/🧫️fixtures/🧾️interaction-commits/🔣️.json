@@ -1,0 +1,3146 @@
+{
+ "schema": "cad.interaction-commits/1",
+ "scene": {
+  "objects": [
+   {
+    "id": "box-a",
+    "typology": "spatial.shape.primitive.box",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "extent": [
+     2,
+     2,
+     2
+    ]
+   },
+   {
+    "id": "box-b",
+    "typology": "spatial.shape.primitive.box",
+    "origin": [
+     1,
+     1,
+     1
+    ],
+    "extent": [
+     2,
+     2,
+     2
+    ]
+   },
+   {
+    "id": "box-c",
+    "typology": "spatial.shape.primitive.box",
+    "origin": [
+     6,
+     0,
+     0
+    ],
+    "extent": [
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "id": "box-d",
+    "typology": "spatial.shape.primitive.box",
+    "origin": [
+     8.5,
+     -2,
+     -1
+    ],
+    "extent": [
+     3,
+     4,
+     3
+    ]
+   },
+   {
+    "id": "cyl-a",
+    "typology": "spatial.shape.solid.cylinder",
+    "origin": [
+     10,
+     0,
+     0
+    ],
+    "extent": [
+     2,
+     2,
+     4
+    ]
+   },
+   {
+    "id": "plane-1",
+    "typology": "spatial.shape.surface.plane",
+    "origin": [
+     0,
+     0,
+     1
+    ],
+    "extent": [
+     4,
+     4,
+     0.02
+    ]
+   }
+  ],
+  "wires": [
+   {
+    "id": "w-a",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-b",
+    "points": [
+     [
+      4,
+      1,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-c",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-cut2",
+    "points": [
+     [
+      2,
+      -1,
+      0
+     ],
+     [
+      2,
+      5,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-sq1",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      4,
+      0
+     ],
+     [
+      0,
+      4,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-sq2",
+    "points": [
+     [
+      1,
+      1,
+      3
+     ],
+     [
+      3,
+      1,
+      3
+     ],
+     [
+      3,
+      3,
+      3
+     ],
+     [
+      1,
+      3,
+      3
+     ],
+     [
+      1,
+      1,
+      3
+     ]
+    ]
+   },
+   {
+    "id": "w-rail",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      5
+     ]
+    ]
+   },
+   {
+    "id": "w-rail2",
+    "points": [
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      5
+     ]
+    ]
+   },
+   {
+    "id": "w-sec",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "w-rect",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      0,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "n1",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "n2",
+    "points": [
+     [
+      3,
+      0,
+      0
+     ],
+     [
+      3,
+      3,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "n3",
+    "points": [
+     [
+      3,
+      3,
+      0
+     ],
+     [
+      0,
+      3,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "n4",
+    "points": [
+     [
+      0,
+      3,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "j1",
+    "points": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "j2",
+    "points": [
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      0
+     ]
+    ]
+   },
+   {
+    "id": "j3",
+    "points": [
+     [
+      2,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "interaction": "solid.booleanUnion",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-union",
+    "volume": 15,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      3,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "solid.booleanIntersection",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-intersection",
+    "volume": 1,
+    "bounds": [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "solid.booleanDifference",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-difference",
+    "volume": 7,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "solid.booleanDifference",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "cyl-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "box-d"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "cyl-a",
+     "box-d"
+    ],
+    "created": 1,
+    "typology": "spatial.shape.solid.boolean-difference",
+    "volume": 6.283185307179586,
+    "tolerance": 0.001
+   }
+  },
+  {
+   "interaction": "edit.split",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-a"
+    ],
+    "created": 2,
+    "volume": 8.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.split",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-c"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "w-cut2"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "w-c/1",
+     "w-c/2"
+    ],
+    "created": 3,
+    "bars": 3,
+    "wires": 2,
+    "length": 7.0
+   }
+  },
+  {
+   "interaction": "edit.trim",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-cut2"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "w-c"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "w-c/1",
+     "w-c/2"
+    ],
+    "created": 2,
+    "bars": 2,
+    "wires": 1,
+    "length": 5.0,
+    "bounds": [
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.join",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "j1",
+      "j2",
+      "j3"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "j1/1",
+     "j2/1",
+     "j3/1"
+    ],
+    "created": 3,
+    "bars": 3,
+    "wires": 1,
+    "length": 6.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.explode",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-c"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "w-c/1",
+     "w-c/2"
+    ],
+    "created": 2,
+    "bars": 2,
+    "wires": 2,
+    "length": 7.0
+   }
+  },
+  {
+   "interaction": "edit.explode",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-c"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "box-c"
+    ],
+    "created": 6,
+    "area": 6.0,
+    "bounds": [
+     [
+      6,
+      0,
+      0
+     ],
+     [
+      7,
+      1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.fillet",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-a"
+     ]
+    },
+    {
+     "select": [
+      "w-b"
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "w-a/1",
+     "w-b/1"
+    ],
+    "wires": 1,
+    "length": 8.141592653589793,
+    "tolerance": 0.002,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.chamfer",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-a"
+     ]
+    },
+    {
+     "select": [
+      "w-b"
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [
+     "w-a/1",
+     "w-b/1"
+    ],
+    "created": 3,
+    "bars": 3,
+    "wires": 1,
+    "length": 7.82842712474619,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "surface.loft",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-sq1",
+      "w-sq2"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "dialog.ok"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.surface.loft",
+    "volume": 28.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      4,
+      3
+     ]
+    ],
+    "volumeBy": "mesh",
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "surface.sweep1",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-rail"
+     ]
+    },
+    {
+     "select": [
+      "w-sec"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "dialog.ok"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.surface.sweep1",
+    "volume": 5.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      5
+     ]
+    ],
+    "volumeBy": "mesh",
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "surface.sweep2",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-rail"
+     ]
+    },
+    {
+     "select": [
+      "w-rail2"
+     ]
+    },
+    {
+     "select": [
+      "w-sec"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "dialog.ok"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.surface.sweep2",
+    "volume": 5.0,
+    "size": [
+     1,
+     1,
+     5
+    ],
+    "volumeBy": "mesh",
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "surface.networkSrf",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "n1",
+      "n2",
+      "n3",
+      "n4"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "dialog.ok"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.surface.network-srf",
+    "area": 9.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      3,
+      0
+     ]
+    ],
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "feature.offsetSurface",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "set.distance",
+     "value": 2.0
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.feature.offset-surface",
+    "area": 16,
+    "bounds": [
+     [
+      0,
+      0,
+      3.0
+     ],
+     [
+      4,
+      4,
+      3.0
+     ]
+    ],
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "feature.extrudeWire",
+   "steps": [
+    {
+     "select": [
+      "w-rect"
+     ]
+    },
+    {
+     "event": "set.distance",
+     "value": 4.0
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.feature.extrude-wire",
+    "volume": 24.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      2,
+      4.0
+     ]
+    ],
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "interaction": "edit.split",
+   "prelude": [
+    {
+     "interaction": "solid.booleanUnion",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "select": [
+        "box-a",
+        "box-b"
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "$created.0"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 2,
+    "volume": 15,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      3,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "edit.split",
+   "prelude": [
+    {
+     "interaction": "feature.extrudeWire",
+     "steps": [
+      {
+       "select": [
+        "w-rect"
+       ]
+      },
+      {
+       "event": "set.distance",
+       "value": 4.0
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "$created.0"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 2,
+    "volume": 24.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      2,
+      4.0
+     ]
+    ],
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "interaction": "edit.split",
+   "prelude": [
+    {
+     "interaction": "surface.loft",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "select": [
+        "w-sq1",
+        "w-sq2"
+       ]
+      },
+      {
+       "event": "confirm"
+      },
+      {
+       "event": "confirm"
+      },
+      {
+       "event": "dialog.ok"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "$created.0"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 2,
+    "volume": 28.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      4,
+      3
+     ]
+    ],
+    "volumeBy": "mesh",
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "edit.trim",
+   "prelude": [
+    {
+     "interaction": "feature.extrudeWire",
+     "steps": [
+      {
+       "select": [
+        "w-rect"
+       ]
+      },
+      {
+       "event": "set.distance",
+       "value": 4.0
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "$created.0"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "volume": 18.0,
+    "bounds": [
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      3,
+      2,
+      4.0
+     ]
+    ],
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "interaction": "edit.trim",
+   "prelude": [
+    {
+     "interaction": "surface.loft",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "select": [
+        "w-sq1",
+        "w-sq2"
+       ]
+      },
+      {
+       "event": "confirm"
+      },
+      {
+       "event": "confirm"
+      },
+      {
+       "event": "dialog.ok"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "plane-1"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "select": [
+      "$created.0"
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "volume": 14.518518517777707,
+    "bounds": [
+     [
+      0.0,
+      0.0,
+      1
+     ],
+     [
+      4,
+      4,
+      3.0
+     ]
+    ],
+    "volumeBy": "mesh",
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "surface.extrudeCrv",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "w-a"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.distance",
+     "value": 2.0
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.surface.extrude-crv",
+    "area": 6.0,
+    "bounds": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      3,
+      0,
+      2.0
+     ]
+    ],
+    "tolerance": 0.0001
+   }
+  },
+  {
+   "interaction": "entity.createAnchor",
+   "steps": [
+    {
+     "select": [
+      "box-a"
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      1,
+      2
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "consumed": [],
+    "created": 1,
+    "typology": "spatial.shape.entity.anchor",
+    "objects": [
+     {
+      "typology": "spatial.shape.entity.anchor",
+      "origin": [
+       1,
+       1,
+       2
+      ],
+      "extent": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "measure.distance",
+   "steps": [
+    {
+     "select": [
+      "box-a#0"
+     ]
+    },
+    {
+     "select": [
+      "box-b#7"
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "measured"
+    ],
+    "quantity": "distance",
+    "value": 5.196152422706632
+   }
+  },
+  {
+   "interaction": "measure.area",
+   "steps": [
+    {
+     "select": [
+      "plane-1"
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "measured"
+    ],
+    "quantity": "area",
+    "value": 16
+   }
+  },
+  {
+   "interaction": "curve.arc",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.angle",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 2,
+    "bars": 2,
+    "wires": 1,
+    "length": 0.06292794239308784
+   }
+  },
+  {
+   "interaction": "primitive.box",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.diagonal"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.primitive.box",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "curve.circle",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 32,
+    "bars": 32,
+    "wires": 1,
+    "length": 11.308986410642563
+   }
+  },
+  {
+   "interaction": "curve.construct",
+   "steps": [
+    {
+     "event": "mode.line"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects",
+     "delegated"
+    ],
+    "created": 1,
+    "bars": 1,
+    "wires": 1,
+    "length": 1.8027756377319948
+   }
+  },
+  {
+   "interaction": "surface.construct",
+   "steps": [
+    {
+     "event": "mode.rectangle"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects",
+     "delegated"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.surface.plane",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.02
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "curve.controlPointCurve",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 2,
+    "bars": 2,
+    "wires": 1,
+    "length": 3.6055512754639896
+   }
+  },
+  {
+   "interaction": "transform.copy",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "copy"
+    ]
+   }
+  },
+  {
+   "interaction": "solid.cylinder",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.solid.cylinder",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       3.6055512754639896,
+       3.6055512754639896,
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "curve.interpolateCurve",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 2,
+    "bars": 2,
+    "wires": 1,
+    "length": 3.6055512754639896
+   }
+  },
+  {
+   "interaction": "curve.line",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "bars": 1,
+    "wires": 1,
+    "length": 1.8027756377319948
+   }
+  },
+  {
+   "interaction": "transform.mirror",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "copy"
+    ]
+   }
+  },
+  {
+   "interaction": "transform.move",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "move"
+    ]
+   }
+  },
+  {
+   "interaction": "surface.plane",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.surface.plane",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.02
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "curve.polyline",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "close"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 3,
+    "bars": 3,
+    "wires": 1,
+    "length": 7.211102550927979
+   }
+  },
+  {
+   "interaction": "transform.rotate",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "rotate"
+    ]
+   }
+  },
+  {
+   "interaction": "transform.scale1d",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "scale"
+    ]
+   }
+  },
+  {
+   "interaction": "transform.scale3d",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "select": [
+      "box-a",
+      "box-b"
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.5,
+      3,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "scale"
+    ]
+   }
+  },
+  {
+   "interaction": "solid.sphere",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.solid.sphere",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       3.6055512754639896,
+       3.6055512754639896,
+       3.6055512754639896
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeBeam",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeCeiling",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeColumn",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeDoor",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeFoundation",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeRailing",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeRoof",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeSlab",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeStair",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeWall",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "building.building.placeWindow",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "energy.energy.constructBasePlate",
+   "steps": [
+    {
+     "event": "mode.surface"
+    },
+    {
+     "event": "mode.rectangle"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects",
+     "delegated",
+     "objects"
+    ],
+    "created": 2,
+    "objects": [
+     {
+      "typology": "spatial.shape.surface.plane",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.02
+      ]
+     },
+     {
+      "typology": "energy.energy.baseplate",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructExternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "energy.energy.constructHull",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "energy.energy.constructRoof",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "energy.energy.constructWindows",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.linefem.constructLineElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.solidfem.constructSolidElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  },
+  {
+   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,374 @@
+{
+  "schema": "cad.interaction-spec.expression-operators",
+  "note": "Every expression decodes and evaluates to expect.value, or refuses to decode (expect.decodeError). An unknown operator is never evaluated to null.",
+  "cases": [
+    {
+      "name": "binop 2 == 2",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "const",
+          "value": 2
+        }
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "name": "binop 2 == 3",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "name": "binop 2 != 3",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "name": "binop 3 > 2",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "const",
+          "value": 3
+        },
+        "right": {
+          "kind": "const",
+          "value": 2
+        }
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "name": "binop 2 > 3",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "name": "binop 2 < 3",
+      "expr": {
+        "kind": "binop",
+        "operation": "<",
+        "left": {
+          "kind": "const",
+          "value": 2
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "name": "binop 3 >= 3",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "const",
+          "value": 3
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "name": "binop 4 <= 3",
+      "expr": {
+        "kind": "binop",
+        "operation": "<=",
+        "left": {
+          "kind": "const",
+          "value": 4
+        },
+        "right": {
+          "kind": "const",
+          "value": 3
+        }
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "name": "binop 1.5 + 2.0",
+      "expr": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {
+          "kind": "const",
+          "value": 1.5
+        },
+        "right": {
+          "kind": "const",
+          "value": 2.0
+        }
+      },
+      "expect": {
+        "value": 3.5
+      }
+    },
+    {
+      "name": "binop 1.5 - 2.0",
+      "expr": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "const",
+          "value": 1.5
+        },
+        "right": {
+          "kind": "const",
+          "value": 2.0
+        }
+      },
+      "expect": {
+        "value": -0.5
+      }
+    },
+    {
+      "name": "binop 3.0 * 2.5",
+      "expr": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {
+          "kind": "const",
+          "value": 3.0
+        },
+        "right": {
+          "kind": "const",
+          "value": 2.5
+        }
+      },
+      "expect": {
+        "value": 7.5
+      }
+    },
+    {
+      "name": "binop 7.5 / 2.5",
+      "expr": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {
+          "kind": "const",
+          "value": 7.5
+        },
+        "right": {
+          "kind": "const",
+          "value": 2.5
+        }
+      },
+      "expect": {
+        "value": 3.0
+      }
+    },
+    {
+      "name": "fold min",
+      "expr": {
+        "kind": "fold",
+        "operation": "min",
+        "args": [
+          {
+            "kind": "const",
+            "value": 3.0
+          },
+          {
+            "kind": "const",
+            "value": -1.0
+          },
+          {
+            "kind": "const",
+            "value": 2.0
+          }
+        ]
+      },
+      "expect": {
+        "value": -1.0
+      }
+    },
+    {
+      "name": "fold max",
+      "expr": {
+        "kind": "fold",
+        "operation": "max",
+        "args": [
+          {
+            "kind": "const",
+            "value": 3.0
+          },
+          {
+            "kind": "const",
+            "value": -1.0
+          },
+          {
+            "kind": "const",
+            "value": 2.0
+          }
+        ]
+      },
+      "expect": {
+        "value": 3.0
+      }
+    },
+    {
+      "name": "unknown binop '%'",
+      "expr": {
+        "kind": "binop",
+        "operation": "%",
+        "left": {
+          "kind": "const",
+          "value": 1
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "expect": {
+        "decodeError": true
+      }
+    },
+    {
+      "name": "unknown binop '**'",
+      "expr": {
+        "kind": "binop",
+        "operation": "**",
+        "left": {
+          "kind": "const",
+          "value": 1
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "expect": {
+        "decodeError": true
+      }
+    },
+    {
+      "name": "unknown binop 'and'",
+      "expr": {
+        "kind": "binop",
+        "operation": "and",
+        "left": {
+          "kind": "const",
+          "value": 1
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "expect": {
+        "decodeError": true
+      }
+    },
+    {
+      "name": "unknown binop ''",
+      "expr": {
+        "kind": "binop",
+        "operation": "",
+        "left": {
+          "kind": "const",
+          "value": 1
+        },
+        "right": {
+          "kind": "const",
+          "value": 1
+        }
+      },
+      "expect": {
+        "decodeError": true
+      }
+    },
+    {
+      "name": "unknown fold 'sum'",
+      "expr": {
+        "kind": "fold",
+        "operation": "sum",
+        "args": [
+          {
+            "kind": "const",
+            "value": 1
+          }
+        ]
+      },
+      "expect": {
+        "decodeError": true
+      }
+    },
+    {
+      "name": "unknown fold 'avg'",
+      "expr": {
+        "kind": "fold",
+        "operation": "avg",
+        "args": [
+          {
+            "kind": "const",
+            "value": 1
+          }
+        ]
+      },
+      "expect": {
+        "decodeError": true
+      }
+    }
+  ]
+}

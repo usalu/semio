@@ -17,6 +17,23 @@ use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+#[path = "🧲️scene/🦀️.rs"]
+pub mod scene;
+#[path = "🧱️results/🦀️.rs"]
+pub mod results;
+#[path = "〰️curves/🦀️.rs"]
+mod curves;
+#[path = "🔀️solids/🦀️.rs"]
+mod solids;
+#[path = "🌀️surfaces/🦀️.rs"]
+mod surfaces;
+#[path = "📏️measures/🦀️.rs"]
+pub mod measures;
+
+pub use measures::{Measurement, Quantity};
+pub use results::{CreatedObject, Replacement};
+pub use scene::CommitScene;
+
 //#region 🔖️Types
 /// 🧮️ Arbitrary interaction-statechart scratch data — genuinely opaque JSON with no `dsl`/`value`
 /// shape (per `CadConfig`'s own doc comment on `engagement_session_json`), so `ToValue`/`FromValue`
@@ -72,6 +89,19 @@ pub struct CadEngagementScratch {
     pub pane: CadPaneId,
     #[value(default)]
     pub last_response: Option<String>,
+    #[value(default)]
+    pub frames: Vec<CadCallFrame>,
+}
+
+/// 📞️ A suspended caller: the interaction that fired an `interaction.call`, the state it resumes in once the callee
+/// commits, its context at the call, and the state the call fired from (where the output mapping is read).
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct CadCallFrame {
+    pub interaction_id: String,
+    pub resume_state: String,
+    pub call_state: String,
+    pub context: CadEngagementContext,
 }
 
 #[derive(Clone, Debug)]
@@ -163,7 +193,7 @@ fn parse_vec3(value: &DslValue) -> Option<[f64; 3]> {
 
 pub fn start_session(interaction_id: &str, pane: CadPaneId) -> Option<CadEngagementScratch> {
     let spec = spec_by_id(interaction_id)?;
-    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None })
+    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None, frames: Vec::new() })
 }
 
 pub fn keyed_transitions(session: &CadEngagementScratch) -> Vec<KeyedTransition> {
@@ -211,6 +241,11 @@ fn context_target_field(target: &ExprPathTarget) -> Option<&str> {
         [ExprPathSegment::Field { name }] => Some(name.as_str()),
         _ => None,
     }
+}
+
+/// 🏷️ The object id a selection target names: an `{ id, kind }` record or a bare id string.
+fn target_id(target: &DslValue) -> Option<String> {
+    target.as_str().map(str::to_string).or_else(|| target.get("id").and_then(|id| id.as_str()).map(str::to_string))
 }
 
 /// 🧼️ Wraps a raw event payload into the shape the JSON specs' `event.*` path expressions expect:
@@ -275,7 +310,33 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         "command.addSelection" | "command.setSelection" => {
             let field = params.get("field").and_then(|value| value.as_str()).unwrap_or("targets").to_string();
             let targets = params.get("targets").cloned().unwrap_or_else(|| DslValue::Array(Vec::new()));
-            context.insert(field, targets);
+            match params.get("key").and_then(|value| value.as_str()) {
+                Some(key) => {
+                    let known: Vec<DslValue> = context.get(&field).and_then(|value| value.as_array()).map(<[DslValue]>::to_vec).unwrap_or_default();
+                    let added: Vec<DslValue> = targets.as_array().map(<[DslValue]>::to_vec).unwrap_or_default().into_iter().filter(|target| !known.iter().any(|known| target_id(known) == target_id(target))).collect();
+                    context.insert(key.to_string(), targets);
+                    context.insert(field, DslValue::Array(known.into_iter().chain(added).collect()));
+                }
+                None => {
+                    context.insert(field, targets);
+                }
+            }
+        }
+        "command.assignExtrusionDistance" => {
+            let origin = context.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+            let direction = context.get("direction").and_then(parse_vec3).unwrap_or([0.0, 0.0, 1.0]);
+            if let Some(point) = context.get("points").and_then(|points| points.get("distancePoint")).and_then(parse_vec3) {
+                let along = (0..3).map(|axis| (point[axis] - origin[axis]) * direction[axis]).sum::<f64>().abs();
+                context.insert("distance".into(), DslValue::float(if along > 1e-9 { along } else { distance(point, origin) }));
+            }
+        }
+        "command.assignDirectionFromPoint" => {
+            let origin = context.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+            if let Some(point) = params.get("point").and_then(parse_vec3).or_else(|| payload.and_then(|value| value.get("point")).and_then(parse_vec3)) {
+                if let Some(direction) = scene::unit(scene::sub(point, origin)) {
+                    context.insert("direction".into(), vec3_json(direction));
+                }
+            }
         }
         "command.constrainMoveCursor" => {
             let Some(point) = params.get("point").and_then(parse_vec3).or_else(|| payload.and_then(|value| value.get("point")).and_then(parse_vec3)) else { return };
@@ -289,12 +350,21 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         }
         "command.selectionBboxCenter" => {
             let field = params.get("field").and_then(|value| value.as_str()).unwrap_or("from").to_string();
-            let point = context.get("cursor").and_then(parse_vec3).unwrap_or([0.0, 0.0, 0.0]);
+            let selected = params.get("targets").or_else(|| context.get("targets")).and_then(|value| value.as_array()).map(<[DslValue]>::to_vec).unwrap_or_default();
+            let bounds: Vec<([f64; 3], [f64; 3])> = selected.iter().filter_map(|target| Some((parse_vec3(target.get("min")?)?, parse_vec3(target.get("max")?)?))).collect();
+            let point = match bounds.split_first() {
+                Some((first, rest)) => {
+                    let (low, high) = rest.iter().fold(*first, |(low, high), (min, max)| (std::array::from_fn(|axis| low[axis].min(min[axis])), std::array::from_fn(|axis| high[axis].max(max[axis]))));
+                    scene::scale(scene::add(low, high), 0.5)
+                }
+                None => context.get("cursor").and_then(parse_vec3).unwrap_or([0.0, 0.0, 0.0]),
+            };
             let entry = context.entry("points".into()).or_insert_with(|| DslValue::object(Vec::new()));
             if let DslValue::Object(object) = entry {
                 object.retain(|(k, _)| *k != field);
-                object.push((field, vec3_json(point)));
+                object.push((field.clone(), vec3_json(point)));
             }
+            context.insert(field, vec3_json(point));
         }
         "command.undoPick" => {
             let field = params.get("field").and_then(|value| value.as_str()).unwrap_or("points").to_string();
@@ -345,6 +415,14 @@ fn apply_effect(session: &mut CadEngagementScratch, payload: Option<&DslValue>, 
             }
         }
         Effect::Raise { event } => raised.push(event.clone()),
+        Effect::KernelQuery { query, assign_to, params } => {
+            let env = ExprEnv { context: &session.context.0, event: payload };
+            let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), <semio_s_artifact_cad_cad_interaction_spec::Expr as semio_framework_value::FromValue>::from_value(value.clone()).map_or_else(|_| value.clone(), |expr| evaluate_expr(&expr, &env, &empty_vars)))).collect();
+            if let (Some("face.resolveIds"), Some(field)) = (query.as_deref(), assign_to.as_ref().and_then(context_target_field)) {
+                let resolved: Vec<DslValue> = evaluated.get("faceId").filter(|id| !id.is_null()).map(|id| vec![DslValue::String(target_id(id).unwrap_or_default())]).unwrap_or_default();
+                session.context.0.insert(field.to_string(), DslValue::Array(resolved));
+            }
+        }
         Effect::Action { action, params, .. } => {
             let env = ExprEnv { context: &session.context.0, event: payload };
             let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, &env, &empty_vars))).collect();
@@ -380,6 +458,7 @@ fn apply_event_generic(session: &mut CadEngagementScratch, event_kind: &str, raw
         return false;
     };
     let mut raised = Vec::new();
+    let call_state = session.state.clone();
     for effect in &transition.effects {
         apply_effect(session, payload, effect, &mut raised);
     }
@@ -388,6 +467,17 @@ fn apply_event_generic(session: &mut CadEngagementScratch, event_kind: &str, raw
     }
     for raised_event in raised {
         apply_event_generic(session, &raised_event, None, depth + 1);
+    }
+    let called = transition.effects.iter().find_map(|effect| match effect {
+        Effect::InteractionCall { interaction, .. } => Some(interaction.as_str()),
+        _ => None,
+    });
+    if let Some(callee) = called.and_then(|interaction| start_session(interaction, session.pane)) {
+        let frame = CadCallFrame { interaction_id: session.interaction_id.clone(), resume_state: session.state.clone(), call_state, context: session.context.clone() };
+        let mut frames = std::mem::take(&mut session.frames);
+        frames.push(frame);
+        *session = CadEngagementScratch { frames, ..callee };
+        apply_event_generic(session, "start", None, depth + 1);
     }
     true
 }
@@ -422,14 +512,58 @@ pub fn accepts_selection(session: &CadEngagementScratch) -> bool {
     spec_by_id(&session.interaction_id).and_then(|spec| spec.state(&session.state).map(|state| state.on.iter().any(|handler| handler.event == "selection.changed"))).unwrap_or(false)
 }
 
-/// 🎯️ Feeds the framework selection into the session as one `selection.changed` event (targets =
-/// the domain's object ids), only where the current state declares that handler.
-pub fn inject_selection(session: &mut CadEngagementScratch, ids: &[String]) -> bool {
+/// 🏷️ One selection target as an interaction event carries it: the object's id, the kind of operand it is and its bounds.
+fn selection_record(scene: &CommitScene, id: &str) -> DslValue {
+    let mut fields = vec![("id".to_string(), DslValue::String(id.to_string())), ("kind".to_string(), DslValue::String(scene.object(id).map_or("object", |object| scene::operand_kind(object).selection_kind()).into()))];
+    if let Some((low, high)) = scene.bounds(id) {
+        fields.push(("min".to_string(), vec3_json(low)));
+        fields.push(("max".to_string(), vec3_json(high)));
+    }
+    DslValue::object(fields)
+}
+
+/// 🎯️ Feeds the framework selection into the session as one `selection.changed` event (targets = the domain's
+/// objects as `{ id, kind, min, max }` records), only where the current state declares that handler.
+pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene, ids: &[String]) -> bool {
     if ids.is_empty() || !accepts_selection(session) {
         return false;
     }
-    let targets = DslValue::Array(ids.iter().map(|id| DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("object".into()))])).collect());
+    let targets = DslValue::Array(ids.iter().map(|id| selection_record(scene, id)).collect());
     apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), targets)])))
+}
+
+/// 📞️ The caller a committed callee returns to: its saved context with the call's `outputs` evaluated against the
+/// callee's context, and the committed objects offered as the call's result (`faceId`, `wireId`, `wireIds`, `curves`).
+pub fn return_from_call(callee: &CadEngagementScratch, committed: &[CadObject]) -> Option<CadEngagementScratch> {
+    let mut frames = callee.frames.clone();
+    let frame = frames.pop()?;
+    let mut caller = CadEngagementScratch { interaction_id: frame.interaction_id.clone(), state: frame.resume_state.clone(), context: frame.context.clone(), pane: callee.pane, last_response: None, frames };
+    let empty_vars = HashMap::new();
+    if let Some(spec) = spec_by_id(&frame.interaction_id) {
+        let outputs = spec.state(&frame.call_state).into_iter().flat_map(|state| state.on.iter()).flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).find_map(|effect| match effect {
+            Effect::InteractionCall { interaction, outputs } if *interaction == callee.interaction_id => Some(outputs),
+            _ => None,
+        });
+        let env = ExprEnv { context: &callee.context.0, event: None };
+        for output in outputs.into_iter().flatten() {
+            let value = evaluate_expr(&output.value, &env, &empty_vars);
+            if let (false, Some(field)) = (value.is_null(), context_target_field(&output.target)) {
+                caller.context.0.insert(field.to_string(), value);
+            }
+        }
+    }
+    let kind_ids = |kind: scene::OperandKind| committed.iter().filter(|object| scene::operand_kind(object) == kind).map(|object| object.id.clone()).collect::<Vec<_>>();
+    let (surfaces, wires) = (kind_ids(scene::OperandKind::Surface), kind_ids(scene::OperandKind::Curve));
+    let mut offer = |field: &str, value: Option<DslValue>| {
+        if let Some(value) = value.filter(|_| caller.context.0.get(field).is_none_or(DslValue::is_null)) {
+            caller.context.0.insert(field.to_string(), value);
+        }
+    };
+    offer("faceId", surfaces.first().map(|id| DslValue::String(id.clone())));
+    offer("wireId", wires.first().map(|id| DslValue::String(id.clone())));
+    offer("wireIds", (!wires.is_empty()).then(|| DslValue::Array(wires.iter().map(|id| DslValue::String(id.clone())).collect())));
+    offer("curves", (!wires.is_empty()).then(|| DslValue::Array(wires.iter().map(|id| DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("wire".into()))])).collect())));
+    Some(caller)
 }
 
 /// 🪧️ The prompt the current state shows: its `selection.prompt`, else the display `label` item in
@@ -678,7 +812,7 @@ fn polyline_objects(kernel: &mut Brep, typology: &str, name: &CadObjectName, poi
 /// 🎯️ What a committed session asks the document to do.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CommitOutcome {
-    /// 🧱️ New objects for the session's pane.
+    /// 🧱️ New parametric objects for the session's pane.
     Objects(Vec<CadObject>),
     /// 🚚️ Move the selected `targets` by `delta`.
     Move { targets: Vec<String>, delta: [f64; 3] },
@@ -688,25 +822,64 @@ pub enum CommitOutcome {
     Rotate { targets: Vec<String>, axis: [f64; 3], angle: f64 },
     /// ⚖️ Scale the selected `targets` by `factors`.
     Scale { targets: Vec<String>, factors: [f64; 3] },
-    /// 🚧️ A commit action the persisted object model cannot represent yet (booleans, fillets, lofts,
-    /// sweeps, edits on existing topology) — the session still closes, and the HUD says why.
-    Unsupported(String),
+    /// 🔁️ A topology edit: objects created (parametric or carrying exact owned topology) and objects consumed.
+    Replace(Replacement),
+    /// 📏️ A measure: nothing changes in the document, the HUD shows the value.
+    Measured(Measurement),
+    /// 📞️ A caller whose result is the one its callee already committed.
+    Delegated,
+    /// 🚫️ The operands cannot take this commit (a cutter that misses, a kernel refusal); the session closes and the HUD says why.
+    Rejected(String),
 }
 
-/// 🎯️ The selected object ids a `command.addSelection` stored under `targets` — `{ id, kind }`
-/// records from `inject_selection`, or bare id strings from a hand-authored payload.
+/// 🎯️ The selected object ids under context field `field`: `{ id, kind }` records or bare id strings.
+fn context_ids(context: &HashMap<String, DslValue>, field: &str) -> Vec<String> {
+    context.get(field).and_then(|value| value.as_array()).map(|targets| targets.iter().filter_map(target_id).collect()).unwrap_or_default()
+}
+
 fn context_targets(context: &HashMap<String, DslValue>) -> Vec<String> {
-    context
-        .get("targets")
-        .and_then(|value| value.as_array())
-        .map(|targets| targets.iter().filter_map(|target| target.as_str().map(str::to_string).or_else(|| target.get("id").and_then(|id| id.as_str()).map(str::to_string))).collect())
-        .unwrap_or_default()
+    context_ids(context, "targets")
+}
+
+/// 📨️ Everything a commit family reads: the scene, the session context, the evaluated commit params, the typology
+/// and name a result takes, and the id source.
+pub(crate) struct Request<'a, F: Fn(&str) -> String> {
+    pub scene: &'a CommitScene,
+    pub context: &'a HashMap<String, DslValue>,
+    pub params: &'a HashMap<String, DslValue>,
+    pub typology: &'a str,
+    pub name: &'a CadObjectName,
+    pub next_id: &'a F,
+}
+
+fn rejected(result: Result<CommitOutcome, String>) -> CommitOutcome {
+    result.unwrap_or_else(CommitOutcome::Rejected)
+}
+
+/// 🔁️ The union of two optional edits (a curve part and a solid part of one selection).
+fn merge_edits(curves: Option<(Vec<scene::Wire>, Vec<CreatedObject>)>, solids: Option<(Vec<String>, Vec<CreatedObject>)>) -> Result<CommitOutcome, String> {
+    let (mut consumed, mut created) = (Vec::new(), Vec::new());
+    if let Some((wires, objects)) = curves {
+        consumed.extend(wires.into_iter().flat_map(|wire| wire.ids));
+        created.extend(objects);
+    }
+    if let Some((ids, objects)) = solids {
+        consumed.extend(ids);
+        created.extend(objects);
+    }
+    if created.is_empty() && consumed.is_empty() {
+        return Err("select curves or solids".into());
+    }
+    Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
 }
 
 /// 🍴️ `command.finish` dispatches by the commit's `resultKind` param, reading whatever context fields
 /// that interaction's machine populated (`points.<key>`, `radius`, `height`, `angle`, …).
-fn commit_command_finish(kernel: &mut Brep, params: &HashMap<String, DslValue>, context: &HashMap<String, DslValue>, name: &CadObjectName, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
-    let result_kind = params.get("resultKind").and_then(|value| value.as_str())?;
+fn commit_command_finish(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Option<CommitOutcome> {
+    let (params, context, name, next_id) = (request.params, request.context, request.name, request.next_id);
+    let Some(result_kind) = params.get("resultKind").and_then(|value| value.as_str()) else {
+        return Some(CommitOutcome::Delegated);
+    };
     let radius_of = |center: [f64; 3]| context.get("radius").and_then(|value| value.as_f64()).or_else(|| context_named_point(context, "radiusPoint").map(|point| distance(point, center))).unwrap_or(1.0).max(0.02);
     match result_kind {
         "sphere" => {
@@ -766,22 +939,87 @@ fn commit_command_finish(kernel: &mut Brep, params: &HashMap<String, DslValue>, 
             let normal = [-(b[1] - a[1]), b[0] - a[0], 0.0];
             let length = (normal[0] * normal[0] + normal[1] * normal[1]).sqrt();
             if length <= 1e-9 || targets.is_empty() {
-                return Some(CommitOutcome::Unsupported(format!("command.finish/{result_kind}")));
+                return Some(CommitOutcome::Rejected("mirror needs a mirror line and a selection".into()));
             }
             let unit = [normal[0] / length, normal[1] / length, 0.0];
             let anchor = context.get("cursor").and_then(parse_vec3).unwrap_or(a);
             let signed = (anchor[0] - a[0]) * unit[0] + (anchor[1] - a[1]) * unit[1];
             Some(CommitOutcome::Copy { targets, delta: [-2.0 * signed * unit[0], -2.0 * signed * unit[1], 0.0] })
         }
-        other => Some(CommitOutcome::Unsupported(format!("command.finish/{other}"))),
+        "booleanUnion" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Union))),
+        "booleanIntersection" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Intersection))),
+        "booleanDifference" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Difference))),
+        "split" | "trim" => {
+            let trim = result_kind == "trim";
+            let (cutters, targets) = (context_ids(context, "cutters"), context_ids(context, if trim { "trimmedObjects" } else { "splitObjects" }));
+            Some(rejected(solids::cutting_planes(request.scene, &cutters).and_then(|planes| {
+                let typology = request.typology;
+                let on_curves = if trim { curves::trim_wires(kernel, request.scene, &targets, &planes, typology, name, next_id)?.map(|outcome| match outcome {
+                    CommitOutcome::Replace(replacement) => (replacement.consumed, replacement.created),
+                    _ => (Vec::new(), Vec::new()),
+                }) } else { curves::split_wires(kernel, request.scene, &targets, &planes, typology, name, next_id)?.map(|(wires, created)| (wires.into_iter().flat_map(|wire| wire.ids).collect(), created)) };
+                let on_solids = solids::cut_targets(kernel, request, &targets, &planes, trim)?;
+                let (consumed, created): (Vec<String>, Vec<CreatedObject>) = on_curves.into_iter().chain(on_solids).fold((Vec::new(), Vec::new()), |(mut consumed, mut created), (ids, objects)| {
+                    consumed.extend(ids);
+                    created.extend(objects);
+                    (consumed, created)
+                });
+                if consumed.is_empty() {
+                    return Err("select curves or solids to cut".into());
+                }
+                Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
+            })))
+        }
+        "fillet" | "chamfer" => {
+            let (first, second) = (context_ids(context, "firstCurve"), context_ids(context, "secondCurve"));
+            let size = |key: &str| context.get(key).and_then(|value| value.as_f64());
+            Some(rejected(curves::corner_wire(kernel, request.scene, (first.as_slice(), second.as_slice()), size("radius"), size("distance"), request.typology, name, next_id, result_kind == "fillet")))
+        }
+        "explode" => {
+            let targets = context_ids(context, "targets");
+            let curve_part = match curves::explode_wires(kernel, request.scene, &targets, request.typology, name, next_id) {
+                Ok(outcome) => outcome,
+                Err(reason) => return Some(CommitOutcome::Rejected(reason)),
+            };
+            let solid_part = match solids::explode_solids(request, &targets) {
+                Ok(outcome) => outcome,
+                Err(reason) => return Some(CommitOutcome::Rejected(reason)),
+            };
+            let (mut consumed, mut created) = (Vec::new(), Vec::new());
+            for outcome in curve_part.into_iter().chain(solid_part) {
+                if let CommitOutcome::Replace(replacement) = outcome {
+                    consumed.extend(replacement.consumed);
+                    created.extend(replacement.created);
+                }
+            }
+            Some(if created.is_empty() { CommitOutcome::Rejected("select curves or solids to explode".into()) } else { CommitOutcome::Replace(Replacement::new(created, consumed)) })
+        }
+        "join" => Some(rejected(curves::join_wires(kernel, request.scene, &context_ids(context, "targets"), request.typology, name, next_id))),
+        "loftedSurface" => Some(rejected(surfaces::loft(kernel, request))),
+        "sweptSurface" => Some(rejected(if params.get("commandId").and_then(|value| value.as_str()) == Some("surface.sweep2") { surfaces::sweep2(kernel, request) } else { surfaces::sweep1(kernel, request) })),
+        "networkSurface" => Some(rejected(surfaces::network(kernel, request))),
+        "extrusion" => Some(rejected(surfaces::extrude_curves(kernel, request))),
+        other => Some(CommitOutcome::Rejected(format!("unknown command.finish result {other}"))),
     }
+}
+
+/// 🟫️ The base plate of a surface: a slab over the surface's rectangle, `height` thick (default 25 cm).
+fn base_plate_from_surface(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Option<CommitOutcome> {
+    let context = request.context;
+    let corners = context.get("faceId").and_then(|value| value.as_str()).and_then(|id| request.scene.plane_corners(id)).map(|[a, _, c, _]| (a, c)).or_else(|| Some((context_named_point(context, "cornerA")?, context_named_point(context, "cornerB")?)))?;
+    let (a, b) = corners;
+    let height = context.get("height").and_then(|value| value.as_f64()).unwrap_or(0.25);
+    let origin = [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])];
+    let extent = [(b[0] - a[0]).abs(), (b[1] - a[1]).abs(), height];
+    let object = solid_object(kernel, request.params.get("typology").and_then(|value| value.as_str()).unwrap_or("energy.energy.baseplate"), request.name.clone(), origin, extent, [0.0, 0.0, 0.0, 1.0], request.next_id)?;
+    Some(CommitOutcome::Objects(vec![object]))
 }
 
 /// 🎯️ Runs the spec's `commit.operation` against the session context — every commit family the
 /// model-definition assets declare: `primitive.createBoxFromCorners`, the `*From2PointsAndHeight`/
-/// `*FromSurface` constructions, `curve.line`/`curve.polyline`, `command.finish` result kinds, and
-/// the `transform.*` verbs on the injected selection.
-pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
+/// `*FromSurface` constructions, `curve.line`/`curve.polyline`, `command.finish` result kinds, the `transform.*`
+/// verbs on the injected selection, and the topology edits, constructions and measures over the scene's operands.
+pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
     let spec = spec_by_id(&session.interaction_id)?;
     let env = ExprEnv { context: &session.context.0, event: None };
     let empty_vars = HashMap::new();
@@ -790,21 +1028,25 @@ pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, label_c
     let name = CadObjectName::Interaction { interaction_id: spec.id.clone(), ordinal: u32::try_from(label_count).unwrap_or(u32::MAX).saturating_add(1), part: None };
     let typology = spec.produces.typology.clone().unwrap_or_else(|| format!("spatial.shape.{}", spec.id));
     let context = &session.context.0;
+    let request = Request { scene, context, params: &params, typology: &typology, name: &name, next_id: &next_id };
     if action == "primitive.createBoxFromCorners" {
-        return commit_primitive_box(kernel, &params, name, next_id).map(|object| CommitOutcome::Objects(vec![object]));
+        return commit_primitive_box(kernel, &params, name.clone(), &next_id).map(|object| CommitOutcome::Objects(vec![object]));
     }
-    if action.ends_with("From2PointsAndHeight") || action.ends_with("FromSurface") {
-        return commit_from_2_points_and_height(kernel, &params, &name, next_id).map(|object| CommitOutcome::Objects(vec![object]));
+    if action == "energy.energy.constructBasePlateFromSurface" {
+        return base_plate_from_surface(kernel, &request);
     }
-    if action == "command.finish" {
-        return commit_command_finish(kernel, &params, context, &name, next_id);
-    }
-    if action == "curve.line" {
+    if action == "curve.line" || action == "building.building.placeBeamFrom2PointsAndHeight" || action == "building.building.placeRailingFrom2PointsAndHeight" {
         let p0 = params.get("p0").and_then(parse_vec3).or_else(|| context_named_point(context, "start"))?;
         let p1 = params.get("p1").and_then(parse_vec3).or_else(|| context_named_point(context, "end"))?;
         let lower = typology.to_lowercase();
         let thickness = if lower.contains("beam") { [0.3, 0.3] } else if lower.contains("railing") { [0.05, 1.0] } else { [0.02, 0.02] };
-        return bar_object(kernel, &typology, name.clone(), p0, p1, thickness, next_id).map(|object| CommitOutcome::Objects(vec![object]));
+        return bar_object(kernel, &typology, name.clone(), p0, p1, thickness, &next_id).map(|object| CommitOutcome::Objects(vec![object]));
+    }
+    if action.ends_with("From2PointsAndHeight") || action.ends_with("FromSurface") {
+        return commit_from_2_points_and_height(kernel, &params, &name, &next_id).map(|object| CommitOutcome::Objects(vec![object]));
+    }
+    if action == "command.finish" {
+        return commit_command_finish(kernel, &request);
     }
     if action == "curve.polyline" {
         let points = context_points_list(context);
@@ -841,13 +1083,57 @@ pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, label_c
         let factors = if action == "transform.scale1d" { [factor, 1.0, 1.0] } else { [factor; 3] };
         return Some(CommitOutcome::Scale { targets, factors });
     }
-    Some(CommitOutcome::Unsupported(action.to_string()))
+    Some(match action {
+        "feature.offsetFaces" => rejected(surfaces::offset_surfaces(&request)),
+        "feature.extrudeWireToSolid" => rejected(surfaces::extrude_wire_to_solid(kernel, &request)),
+        "entity.createAnchor" => rejected(measures::create_anchor(&request)),
+        "measure.vertexDistance" => rejected(measures::vertex_distance(&request)),
+        "measure.faceArea" => rejected(measures::face_area(kernel, &request)),
+        other => CommitOutcome::Rejected(format!("unknown commit action {other}")),
+    })
+}
+
+/// 🏁️ What committing a session produced: every outcome in order (a delegating caller commits after its callee), and
+/// the caller left waiting in a state of its own when the callee returned to one that is not yet committable.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CommitRun {
+    pub outcomes: Vec<CommitOutcome>,
+    pub resumed: Option<CadEngagementScratch>,
+}
+
+fn outcome_objects(outcome: &CommitOutcome) -> Vec<CadObject> {
+    match outcome {
+        CommitOutcome::Objects(objects) => objects.clone(),
+        CommitOutcome::Replace(replacement) => replacement.created.iter().map(|created| created.object.clone()).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// 🏁️ Commits `session`, then every caller it returns to while the caller is itself committable. A rejected step ends the run.
+pub fn commit_run(kernel: &mut Brep, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> CommitRun {
+    let (mut current, mut scene, mut produced) = (session.clone(), scene.clone(), 0usize);
+    let mut run = CommitRun { outcomes: Vec::new(), resumed: None };
+    loop {
+        let outcome = commit_session(kernel, &current, &scene, label_count + produced, &next_id).unwrap_or_else(|| CommitOutcome::Rejected("nothing to commit".into()));
+        let created = outcome_objects(&outcome);
+        let rejected = matches!(outcome, CommitOutcome::Rejected(_));
+        run.outcomes.push(outcome);
+        scene = scene.with_created(&created);
+        produced += created.len();
+        let Some(caller) = (!rejected).then(|| return_from_call(&current, &created)).flatten() else { break };
+        if !can_commit(&caller) {
+            run.resumed = Some(caller);
+            break;
+        }
+        current = caller;
+    }
+    run
 }
 
 /// 🧱️ The first object a committed session produces — the shape the single-object tests read.
 #[cfg(test)]
 pub(crate) fn commit_object(kernel: &mut Brep, session: &CadEngagementScratch, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CadObject> {
-    match commit_session(kernel, session, label_count, next_id)? {
+    match commit_session(kernel, session, &CommitScene::default(), label_count, next_id)? {
         CommitOutcome::Objects(objects) => objects.into_iter().next(),
         _ => None,
     }

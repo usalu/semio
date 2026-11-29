@@ -4718,6 +4718,7 @@ dependencies = [
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-reconstruction",
  "semio-framework-3d-rigid",
+ "semio-framework-3d-testing-support",
  "semio-framework-mesh-engine",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -4734,6 +4735,7 @@ dependencies = [
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-validation",
@@ -4761,9 +4763,11 @@ name = "semio-framework-3d-brep-boolean"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-analysis",
+ "semio-framework-3d-brep-boolean-certified",
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-mesh-io",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-surface",
@@ -4780,6 +4784,19 @@ dependencies = [
  "semio-framework-value",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-boolean-certified"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -4870,6 +4887,7 @@ dependencies = [
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-shape-value",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-sweep",
  "semio-framework-3d-brep-tessellation",
@@ -4900,6 +4918,7 @@ dependencies = [
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-testing-support",
  "semio-framework-async-macros",
  "semio-framework-job",
  "semio-framework-pack-json",
@@ -4939,6 +4958,7 @@ dependencies = [
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-kernel-contract",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-3d-brep-tolerance",
@@ -4963,6 +4983,7 @@ dependencies = [
  "semio-framework-3d-brep-mesh-io",
  "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-solid-topology",
  "semio-framework-3d-brep-solid-transaction",
  "semio-framework-3d-brep-spline-construction",
@@ -5062,6 +5083,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-solid-boundaries"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-solid-topology"
 version = "0.1.0"
 dependencies = [
@@ -5069,6 +5103,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tolerance",
  "semio-framework-3d-brep-vector",
@@ -5083,6 +5118,7 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
  "semio-framework-3d-brep-solid-topology",
  "semio-framework-3d-brep-spline-construction",
  "semio-framework-3d-brep-surface",
@@ -7978,9 +8014,9 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication-error",
  "semio-framework-trace",
- "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-persistent",
+ "semio-framework-value-testing-allocator",
  "serde",
  "serde_json",
 ]

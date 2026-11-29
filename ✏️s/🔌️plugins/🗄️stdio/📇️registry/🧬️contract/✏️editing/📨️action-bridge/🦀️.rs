@@ -107,12 +107,12 @@ pub fn snapshot_editing_command_id<C>(command: &SnapshotEditingCommand<C>, nativ
     }
 }
 
-pub fn snapshot_edit_actions() -> Vec<ActionDefinition> {
+pub fn snapshot_edit_commands() -> Vec<semio_plugin::CommandDefinition> {
     let path = || ActionArgDef::text("path", LocalizedLabel::native("Path", "Pfad")).min_length(0);
     let path_chunks = || ActionArgDef::text_list("pathChunks", LocalizedLabel::native("Path Chunks", "Pfadsegmente"));
     let value = || ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required();
     let encoding = || ActionArgDef::text("valueEncoding", LocalizedLabel::native("Value Encoding", "Wertkodierung"));
-    let mutation = |id, en, de, args| ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args);
+    let mutation = |id, en, de, args| semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
     vec![
         mutation(SET_SNAPSHOT_VALUE_ACTION_ID, "Set Value", "Wert setzen", vec![path(), path_chunks(), value(), encoding()]),
         mutation(INSERT_SNAPSHOT_VALUE_ACTION_ID, "Insert Value", "Wert einfügen", vec![path(), path_chunks(), value(), encoding()]),
@@ -128,11 +128,12 @@ pub fn snapshot_edit_actions() -> Vec<ActionDefinition> {
     ]
 }
 
-/// 🧰 Adds the complete snapshot-edit action catalog to an artifact editor manifest.
-pub fn snapshot_edit_actions_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
-    snapshot_edit_actions().into_iter().fold(builder, |builder, action| {
-        let id = action.id.clone();
-        builder.action_with(action).action_interactive_job(id, InteractiveJobClassification::Migrated)
+/// 🧰 Adds the complete snapshot-edit command catalog and the artifact tree tab to an artifact editor manifest.
+pub fn snapshot_edit_commands_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
+    let builder = crate::artifact_tree_with(builder);
+    snapshot_edit_commands().into_iter().fold(builder, |builder, command| {
+        let id = command.id.clone();
+        builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)
     })
 }
 

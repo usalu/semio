@@ -86,6 +86,21 @@ test("the re-layout gives every declared sub-area its own image at its logical p
   const again=await run();expect(again.steps.map(step=>step.result)).toEqual(Array(6).fill("attached"));expect(again.movedBytes).toBe(0);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+test.skipIf(process.platform==="win32")("a crash-aside discards process-local FIFO and socket endpoints while ordinary cache content resumes",async()=>{
+ const{directory,home,run}=fixture();
+ try{
+  for(const row of cases.special){
+   const path=join(home.mountPoint,row.path);
+   mkdirSync(join(path,".."),{recursive:true});
+   const made=python(`import json,os,sys\np=json.loads(sys.argv[1]);os.mkfifo(p["path"],0o600);print(json.dumps({"kind":p["kind"],"present":True}))`,{...row,path});
+   expect(made).toEqual({kind:"fifo",present:true});
+  }
+  const moved=await run();expect(moved.status).toBe("done");
+  const paths=cases.special.map(row=>({id:row.id,source:join(home.mountPoint,row.path),aside:join(home.mountPoint,".relayout-cargo",row.path.slice("cargo/".length))}));
+  const independent=python(`import json,os,sys\nprint(json.dumps([{"id":r["id"],"source":os.path.lexists(r["source"]),"aside":os.path.lexists(r["aside"])} for r in json.loads(sys.argv[1])]))`,paths) as readonly Readonly<{id:string;source:boolean;aside:boolean}>[];
+  expect(independent).toEqual(cases.special.map(row=>({id:row.id,source:false,aside:false})));
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 test("a volume below its reserve stops the move cleanly and a repeat resumes it; an unmounted home image is left alone",async()=>{
  const{directory,home,run,mounted}=fixture();
  try{

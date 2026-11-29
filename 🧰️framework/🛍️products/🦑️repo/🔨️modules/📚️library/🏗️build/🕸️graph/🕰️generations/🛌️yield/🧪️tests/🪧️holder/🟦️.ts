@@ -13,7 +13,7 @@ const ownStart=()=>Math.round(Date.now()-process.uptime()*1000);
 const door=(holder:{pid:number;startedMs:number}={pid:process.pid,startedMs:ownStart()})=>{
  const root=realpathSync(mkdtempSync(join(tmpdir(),"yield-door-")));roots.push(root);const directory=join(root,"s"),token="a".repeat(24);mkdirSync(directory);
  writeFileSync(join(directory,token+".json"),JSON.stringify({version:1,token,ticket:1,owners:[],structural:true,state:"held",queuedMs:1,holder:{pid:holder.pid,command:"script.ts repo show projects",startedMs:holder.startedMs,digest:"c".repeat(64)}}));
- writeFileSync(join(directory,token+".progress.json"),JSON.stringify({phase:"owners",done:120,total:482,advancedMs:Date.now()}));
+ writeFileSync(join(directory,token+".progress.json"),JSON.stringify({phase:"owners",done:120,total:482,advancedMs:Date.now(),beats:0,beatMs:Date.now(),finishDone:120,finishTotal:482}));
  return{root,directory};
 };
 

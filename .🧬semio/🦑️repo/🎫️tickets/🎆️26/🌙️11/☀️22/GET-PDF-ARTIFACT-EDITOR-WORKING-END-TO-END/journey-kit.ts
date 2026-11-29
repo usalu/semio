@@ -1,6 +1,8 @@
 import { python } from "./command-python.ts";
 import { strict as assert } from "node:assert";
-import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { finished } from "node:stream/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import type { Browser, ConsoleMessage, Download, Page } from "playwright";
@@ -23,16 +25,25 @@ const { ensureRepositoryBrowserPathV1 } = await import(join(root, "🧰️framew
 export const { awaitBeacon, clickUncovered, dismissIntroduction, unfoldActionsRail } = await import(join(root, osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const require = createRequire(join(root, osDev, "📦️packages/🟦️typescript/package.json"));
 ensureRepositoryBrowserPathV1(root, process.env);
-export const { chromium } = require("playwright") as typeof import("playwright");
+const playwright = require("playwright") as typeof import("playwright");
+export const { chromium } = playwright;
+const deviceName = process.env.PDF_JOURNEY_DEVICE;
+const device = deviceName ? playwright.devices[deviceName] : undefined;
+if (deviceName && !device) throw new Error(`Unknown Playwright device ${deviceName}`);
 await mkdir(out, { recursive: true });
 
 export type Verdict = { step: string; pass: boolean; evidence: Record<string, unknown> };
 export const verdicts: Verdict[] = [];
+const consoleWrites: Promise<void>[] = [];
 export const labels = { en: { save: "Save File", open: "Open File…", insertPage: "Insert Page…", title: "Title", pageSize: ["Page width", "Page height"], range: /^Page 99 does not exist\. Enter a page number from 1 to \d+\.$/u, unknownField: /^The document has no field nonexistent\.$/u }, de: { save: "Datei speichern", open: "Datei öffnen …", insertPage: "Seite einfügen …", title: "Titel", pageSize: ["Seitenbreite", "Seitenhöhe"], range: /^Seite 99 existiert nicht\. Geben Sie eine Seitenzahl von 1 bis \d+ ein\.$/u, unknownField: /^Das Dokument hat kein Feld nonexistent\.$/u } };
 
 /** 🪟️ One pane session in one browser locale with notice, console-fault and download recorders. */
-export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string) {
-  const context = await browser.newContext({ locale, acceptDownloads: true, viewport: { width: 1600, height: 1000 } });
+export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string, viewport?: { width: number; height: number }) {
+  const context = await browser.newContext({
+    locale, acceptDownloads: true, viewport: viewport ?? device?.viewport ?? { width: 1600, height: 1000 },
+    hasTouch: device?.hasTouch, isMobile: device?.isMobile, deviceScaleFactor: device?.deviceScaleFactor, userAgent: device?.userAgent,
+  });
+  if (process.env.SEMIO_RUNTIME_DIAGNOSTICS === "1") await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   const page = await context.newPage();
   await page.addInitScript(() => {
     const seen: string[] = [];
@@ -50,9 +61,11 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   });
   const faults: string[] = [];
   const trace = join(out, `console-${step}-${locale}.log`);
-  await writeFile(trace, "");
-  page.on("pageerror", error => { faults.push(`pageerror: ${error.message}`.slice(0, 300)); void appendFile(trace, `pageerror: ${error.stack ?? error.message}\n`); });
-  page.on("console", message => { if (!/^\[DEBUG\] (?:admit|scope|end)/u.test(message.text())) void appendFile(trace, `${message.type()}: ${message.text()}\n`); if ((message.type() === "error" || /failed|refused/u.test(message.text())) && !/semio-stream-mux|^\[DEBUG\]/u.test(message.text())) faults.push(`${message.type()}: ${message.text()}`.slice(0, 400)); });
+  const stream = createWriteStream(trace);
+  consoleWrites.push(finished(stream));
+  context.once("close", () => stream.end());
+  page.on("pageerror", error => { faults.push(`pageerror: ${error.message}`.slice(0, 300)); stream.write(`pageerror: ${error.stack ?? error.message}\n`); });
+  page.on("console", message => { if (!/^\[DEBUG\] (?:admit|scope|end)/u.test(message.text())) stream.write(`${message.type()}: ${message.text()}\n`); if ((message.type() === "error" || /failed|refused/u.test(message.text())) && !/semio-stream-mux|^\[DEBUG\]/u.test(message.text())) faults.push(`${message.type()}: ${message.text()}`.slice(0, 400)); });
   const notices = () => page.evaluate(() => [...((window as unknown as { __journeyNotices?: string[] }).__journeyNotices ?? [])]);
   await page.goto(url);
   const beacon = await awaitBeacon(page, Date.now() + 240_000);
@@ -67,7 +80,11 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     const previous = page.locator("[data-semio-transient-notice] button");
     if (await previous.count()) await previous.first().click({ timeout: 1500 }).catch(() => undefined);
     const cursor = (await notices()).length;
-    const [chooser, pressed] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), press("openArtifactFile")]);
+    const button = page.locator('[data-slot="window-action-pane"] [id="action.openArtifactFile"]:visible').first();
+    if (!await button.count()) await unfoldActionsRail(page);
+    await button.scrollIntoViewIfNeeded();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), device?.hasTouch ? button.tap({ timeout: 15_000 }) : button.click({ timeout: 15_000 })]);
+    const pressed = "ok";
     await chooser.setFiles(path);
     let notice: string | undefined;
     for (const deadline = Date.now() + timeout; notice === undefined && Date.now() < deadline; await page.waitForTimeout(500)) notice = (await notices()).slice(cursor).find(line => OPENED.test(line));
@@ -130,7 +147,13 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     const first = Object.keys(args)[0];
     let pressed = await press(id);
     if (await page.locator(`[id$="action.${camel}.arg.${first}.input"]`).count() === 0) pressed = await press(id);
-    for (const [key, entry] of Object.entries(args)) await page.locator(`[id$="action.${camel}.arg.${key}.input"]`).first().fill(entry);
+    for (const [key, entry] of Object.entries(args)) {
+      const field = page.locator(`[id$="action.${camel}.arg.${key}.input"]`).first();
+      if (await field.getAttribute("role") === "combobox") {
+        await field.click();
+        await page.getByRole("listbox").locator(`[role="option"][data-value=${JSON.stringify(entry)}]`).click();
+      } else await field.fill(entry);
+    }
     const form = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"],[id*="action."][id$=".input"]`)].map(element => `${element.id.slice(-48)}=${(element as HTMLInputElement).value}`), `action.${camel}.execute`);
     const executeState = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"]`)].map(element => `${(element as HTMLButtonElement).disabled}|${element.getAttribute("aria-disabled")}|${(element.textContent ?? "").trim()}`), `action.${camel}.execute`);
     const hit = await page.evaluate((suffix) => [...document.querySelectorAll(`[id$="${suffix}"]`)].map(element => { const box = element.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return `${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)} top=${top === element || element.contains(top) ? "self" : `${top?.tagName}#${top?.id}.${(top?.className as string | undefined)?.toString().slice(0, 60)}`}`; }), `action.${camel}.execute`);
@@ -193,6 +216,7 @@ export async function runSteps(defaults: string[], handlers: Record<string, (bro
       } finally {
         closing = true;
         await active?.close().catch(() => undefined);
+        await Promise.all(consoleWrites.splice(0));
         active = undefined;
         await checkpoint();
       }

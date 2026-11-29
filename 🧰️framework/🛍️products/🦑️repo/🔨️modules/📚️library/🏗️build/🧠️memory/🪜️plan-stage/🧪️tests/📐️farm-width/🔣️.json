@@ -75,6 +75,148 @@
       "others": 0,
       "grant": 2304,
       "available": 99999
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 4096
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 4096,
+      "live": 3500
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 8299
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 8299,
+      "live": 4000
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 8299,
+      "live": 5400
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "grant": 3072,
+      "available": 20000,
+      "live": 5400
+    },
+    {
+      "host": 32768,
+      "others": 0
+    },
+    {
+      "host": 32768,
+      "others": 0,
+      "available": 4096,
+      "live": 5400
+    },
+    {
+      "host": 16384,
+      "others": 0,
+      "grant": 3072,
+      "available": 4096
+    },
+    {
+      "host": 16384,
+      "others": 0,
+      "grant": 3072,
+      "available": 8299,
+      "live": 3900
+    },
+    {
+      "host": 16384,
+      "others": 0,
+      "live": 3900
+    },
+    {
+      "host": 16384,
+      "others": 0,
+      "live": 1300
+    },
+    {
+      "host": 16384,
+      "others": 900,
+      "grant": 3072,
+      "available": 12000,
+      "live": 2000
+    },
+    {
+      "host": 8192,
+      "others": 0,
+      "grant": 3072,
+      "available": 6000
     }
+  ],
+  "plain": [
+    {
+      "host": 4096,
+      "resident": 1300,
+      "worker": 1536
+    },
+    {
+      "host": 8192,
+      "resident": 1300,
+      "worker": 1536
+    },
+    {
+      "host": 16384,
+      "resident": 1300,
+      "worker": 1536
+    },
+    {
+      "host": 16384,
+      "resident": 2800,
+      "worker": 1536
+    },
+    {
+      "host": 16384,
+      "resident": 9000,
+      "worker": 1536
+    },
+    {
+      "host": 20000,
+      "resident": 1300,
+      "worker": 1536
+    },
+    {
+      "host": 23999,
+      "resident": 3500,
+      "worker": 1536
+    },
+    {
+      "host": 24000,
+      "resident": 1300,
+      "worker": 1536
+    },
+    {
+      "host": 32768,
+      "resident": 1300,
+      "worker": 1536
+    }
+  ],
+  "alone": [
+    0,
+    4096,
+    8192,
+    16384,
+    24000,
+    29000,
+    32768
   ]
 }

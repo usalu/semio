@@ -57,7 +57,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
     return refuse("dispatch-failed", notice.code, true);
   }
   if (directBrowserActor !== null) {
-    try {
+    for (let attempt = 0; ; attempt += 1) try {
       const result = await dispatchDirectBrowserActorCommand(
         directBrowserActor,
         action.commandAddress
@@ -74,6 +74,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
+      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
       const mailboxReason = browserActorActionRefusalReasonV1(actionError);
       const mapped = refusalReasonForError(actionError);
       const { reason, detail, diagnostic, draftDisposition } = mailboxReason === null ? mapped : { ...mapped, reason: mailboxReason, detail: String(actionError instanceof Error ? actionError.message : actionError) };
@@ -90,6 +91,18 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
 /** 🔁️ A command whose base root moved before it published was cancelled unapplied (`interactive-job.stale`): it runs again against the latest root, so back-to-back relative commands such as keyboard nudges chain instead of being lost. */
 const STALE_FAULT_CODE = "interactive-job.stale";
 const STALE_RETRY_LIMIT = 8;
+const staleLanes = new Map<string, Promise<void>>();
+
+/** 🛤️ Reruns of stale commands of one program instance take turns, each against the latest root, so concurrent stale commands cannot keep refusing one another. */
+async function enterStaleLane(session: ActiveSession): Promise<() => void> {
+  const key = `${session.pluginId}#${session.instanceId}`;
+  const previous = staleLanes.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const mine = new Promise<void>(resolve => { release = resolve; });
+  staleLanes.set(key, previous.then(() => mine));
+  await previous;
+  return release;
+}
 
 /** 🎬️ Runs an action through the program handler, applies its history patch and host effects and settles the ledger entry. */
 export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, refusalReasonForError, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "sessionWorkRef" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "historyStore" | "refreshHistorySnapshot" | "applyHostEffects" | "observeLocalInteraction" | "awaitOperationSettle" | "uiTerminologyRef" | "uiLocale" | "dropForSealedInstance" | "dropForRetiredInstance"> & {
@@ -122,7 +135,15 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     }) : undefined;
   try {
     for (let attempt = 0; ; attempt += 1) {
-      const response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+      const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
+      try {
+      let response: Awaited<ReturnType<typeof invokeProgramInputV1>>;
+      try {
+        response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+      } catch (invokeError) {
+        if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+        throw invokeError;
+      }
       const startedOperation = startedTypedOperationV1(response.output);
       releaseSourceWork?.admit(startedOperation?.operation);
       if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) lifecycle?.started({
@@ -140,6 +161,11 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       if (!isCurrentEffectOwner(actionOwner)) {
         const completion = await awaitOperationSettle(targetSession.instanceId, startedOperation?.operation);
         if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+        if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
+          releaseSourceWork?.finish();
+          releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
+          continue;
+        }
         if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault)), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
         return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       }
@@ -155,6 +181,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
       if (loadRefusal !== undefined) return programInputResultV1(refuse("not-applied", loadRefusal, true), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       return programInputResultV1(applied(completion === null ? undefined : inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
+    
+      } finally {
+        lane?.();
+      }
     }
   } catch (actionError) {
     let outcome: InputOutcomeV1;

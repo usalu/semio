@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import vectors from "./🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {INTERFACE_POLICY_V1,currentHashV1,dependenciesFileV1,identityFileV1,interfaceDigestV1,interfaceEligibilityV1,interfaceIdentityV1,lexRustV1,maskRustSourceV1,parseListRootV1,rebaseMetadataV1,rebaseRestoredUnitV1,restoredClosureViolationV1,dependencyLibrariesV1,settleUnitInterfaceV1,svhBytesV1,writeDependenciesV1,writeIdentitiesV1} from "../🟦️.ts";
+import {INTERFACE_POLICY_V1,archiveSymbolsV1,canaryDueV1,canaryFaultV1,disableInterfaceV1,interfaceDisabledV1,normalizedOutputDigestV1,exportsDigestV1,unitExportsV1,currentHashV1,dependenciesFileV1,identityFileV1,interfaceDigestV1,interfaceEligibilityV1,interfaceIdentityV1,lexRustV1,maskRustSourceV1,parseListRootV1,rebaseMetadataV1,rebaseRestoredUnitV1,restoredClosureViolationV1,dependencyLibrariesV1,settleUnitInterfaceV1,svhBytesV1,writeDependenciesV1,writeIdentitiesV1} from "../🟦️.ts";
 import {parseRustcUnitV1} from "../../🔏️key/🟦️.ts";
 
 /** 🧣️ Interface laws: a body-only edit leaves the interface digest of the source alone exactly where no dependant can observe the body, the Python model and the compiler itself agree, and a dependant compiled against the old library, rebased onto the new one, behaves like a dependant compiled against the new one. */
@@ -37,7 +37,7 @@ const digestOf=(text:string)=>interfaceDigestV1([{name:"lib.rs",bytes:Buffer.fro
 
 test("the policy is a closed constant of the schema",()=>{
  expect(schema.definitions.Policy.const).toEqual(policy);
- expect(Object.keys(policy).sort()).toEqual(["namespace","rebase","sidecars","source","unit","version"]);
+ expect(Object.keys(policy).sort()).toEqual(["canary","exports","namespace","rebase","sidecars","source","unit","version"]);
 });
 
 test("every vector gives equal interface digests exactly where it says (TypeScript model)",()=>{
@@ -85,7 +85,7 @@ test("a set of files: other files count by bytes, one unreadable file or one inc
  expect(interfaceDigestV1([rust(one),rust(two)]).bodies).toBe(2);
 });
 
-test("a unit qualifies only as a library with a plain, unoptimised, metadata-only command line",()=>{
+test("a unit qualifies only as a plain, unoptimised library command line",()=>{
  const check=(extra:readonly string[],base:readonly string[]=["--crate-name","a","--edition=2021","src/lib.rs","--crate-type","lib","--emit=dep-info,metadata","-C","metadata=x","-Z","threads=0"])=>{const args=[...base,...extra];return interfaceEligibilityV1(parseRustcUnitV1(args),args);};
  expect(check([])).toBeUndefined();
  expect(check(["-C","opt-level=0"])).toBeUndefined();
@@ -98,7 +98,8 @@ test("a unit qualifies only as a library with a plain, unoptimised, metadata-onl
  expect(check([],["--crate-name","a","src/lib.rs","--crate-type","bin","--emit=dep-info,metadata"])).toBe("crate-type");
  expect(check([],["--crate-name","a","src/lib.rs","--crate-type","proc-macro","--emit=dep-info,metadata"])).toBe("crate-type");
  expect(check([],["--crate-name","a","src/lib.rs","--crate-type","lib","--emit=dep-info,link"])).toBe("no-metadata");
- expect(check([],["--crate-name","a","src/lib.rs","--crate-type","lib","--emit=dep-info,metadata,link"]),"a unit that emits code is linked to").toBe("emits-code");
+ expect(check([],["--crate-name","a","src/lib.rs","--crate-type","lib","--emit=dep-info,metadata,link"]),"a code unit is linked to and does not qualify before the key is wired to the exports digest").toBe("emits-other");
+ expect(check([],["--crate-name","a","src/lib.rs","--crate-type","lib","--emit=dep-info,metadata,link,asm"])).toBe("emits-other");
 });
 
 test("metadata is rebased only where every old hash occurs exactly once, and exchanged hashes do not chain",()=>{
@@ -163,7 +164,7 @@ for(const row of vectors.cases.filter(row=>row.rustc&&(row.equal||row.observable
  },180000);
 }
 
-real("compiler law (why there is no code tier): a dependant's object may call an instance the old library defined and the new one does not, with or without shared generics",()=>{
+real("compiler law (why code needs the exports digest): a dependant's object may call an instance the old library defined and the new one does not, with or without shared generics, and the exports digests of the two libraries differ",()=>{
  const row=vectors.cases.find(row=>row.label.startsWith("shared generic instance"))!;
  for(const flag of["-Zshare-generics=yes","-Zshare-generics=no"]){
   const full=pipeline("code-full"),old=pipeline("code-old"),target=pipeline("code-rebased"),extra=[flag];
@@ -179,6 +180,7 @@ real("compiler law (why there is no code tier): a dependant's object may call an
   const linked=binary(target,["b"],extra);
   expect(linked.status,flag+": the rebased object still refers to the instance of the old library, so it does not link").not.toBe(0);
   expect(linked.stderr).toContain("Undefined symbols");
+  expect(exportsDigestV1(readFileSync(join(old.deps,"liba-a.rlib"))),flag+": the exports name the difference").not.toBe(exportsDigestV1(readFileSync(join(full.deps,"liba-a.rlib"))));
  }
 },180000);
 
@@ -291,4 +293,65 @@ test("a missing library in a declared Cargo unit directory prevents cache reuse"
   return {code,metadata};
  });
  expect(actual).toEqual(JSON.parse(oracle.stdout));
+});
+
+const member=(name:string,data:Buffer)=>{const header=Buffer.alloc(60,0x20);header.write(name,0,"latin1");header.write(String(data.length),48,"latin1");header.write("`\n",58,"latin1");return Buffer.concat([header,data,data.length%2?Buffer.from("\n"):Buffer.alloc(0)]);};
+const gnuArchive=(names:string[])=>{const body=Buffer.alloc(4+names.length*4);body.writeUInt32BE(names.length,0);return Buffer.concat([Buffer.from("!<arch>\n"),member("/",Buffer.concat([body,...names.map(name=>Buffer.from(name+"\0"))]))]);};
+const bsdArchive=(names:string[])=>{const strings=Buffer.concat(names.map(name=>Buffer.from(name+"\0"))),table=Buffer.alloc(4+names.length*8+4);table.writeUInt32LE(names.length*8,0);let at=0;names.forEach((name,index)=>{table.writeUInt32LE(at,4+index*8);table.writeUInt32LE(0,8+index*8);at+=name.length+1;});table.writeUInt32LE(strings.length,4+names.length*8);const label=Buffer.from("__.SYMDEF SORTED\0\0\0\0");return Buffer.concat([Buffer.from("!<arch>\n"),member("#1/"+label.length,Buffer.concat([label,table,strings]))]);};
+
+test("an archive's symbol table is read in the GNU and in the BSD layout, in any order, and the digest names exactly the defined symbols",()=>{
+ const names=["_ZN1a1fE","_ZN5alloc7raw_vec6RawVecINtCs_1a1SE8grow_oneE","b"];
+ for(const make of[gnuArchive,bsdArchive]){
+  expect(archiveSymbolsV1(make(names))).toEqual([...names].sort());
+  expect(exportsDigestV1(make(names))).toBe(exportsDigestV1(make([...names].reverse())));
+  expect(exportsDigestV1(make(names))).not.toBe(exportsDigestV1(make(names.slice(1))));
+  expect(exportsDigestV1(make(names))).not.toBe(exportsDigestV1(make([...names,"c"])));
+ }
+ expect(exportsDigestV1(Buffer.from("not an archive"))).toBeUndefined();
+ expect(unitExportsV1(["liba.rmeta"],()=>null)).toBeUndefined();
+ expect(unitExportsV1(["liba.rlib"],()=>null)).toBeNull();
+ expect(unitExportsV1(["liba.rlib"],()=>gnuArchive(["x"]))).toBe(exportsDigestV1(gnuArchive(["x"])));
+});
+
+test("a code unit qualifies at opt-level 0 and loses the interface identity under optimisation, bitcode or LTO",()=>{
+ const args=(extra:string[])=>["--crate-name","a","src/lib.rs","--crate-type","lib","--emit=dep-info,metadata","-C","embed-bitcode=no",...extra];
+ const check=(extra:string[])=>{const parsed=parseRustcUnitV1(args(extra));return interfaceEligibilityV1(parsed,args(extra));};
+ expect(check([])).toBeUndefined();
+ expect(check(["-C","opt-level=0","-C","debuginfo=2","-Zshare-generics=no"])).toBeUndefined();
+ expect(check(["-C","opt-level=3"])).toBe("optimised");
+ expect(check(["-C","opt-level=s"])).toBe("optimised");
+ expect(check(["-C","lto=thin"])).toBe("codegen:lto");
+ expect(check(["-C","linker-plugin-lto"])).toBe("codegen:linker-plugin-lto");
+ expect(check(["-C","embed-bitcode=yes"])).toBe("embed-bitcode");
+ expect(check(["--emit=dep-info,metadata,asm"])).toBe("emits-other");
+});
+
+real("compiler law (code tier): the exports digest follows exactly the edits after which a rebased dependant stops linking, and the masked source follows the edits that renumber definitions",()=>{
+ const digestOfRlib=(pipeline:Pipeline,source:string)=>{const made=library(pipeline,"a",source,[],"code",["-Zshare-generics=no"]);expect(made.status,made.stderr).toBe(0);return exportsDigestV1(readFileSync(made.library.rlib));};
+ const base="pub struct S;\nfn p(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { p(x) }\npub fn v() -> u32 { let mut v: Vec<S> = Vec::new(); v.push(S); v.len() as u32 }\n";
+ const sameExports=digestOfRlib(pipeline("exports-a"),base.replace("{ x + 1 }","{ x + 2 }"));
+ expect(sameExports,"a private body edit leaves the exports alone").toBe(digestOfRlib(pipeline("exports-b"),base));
+ expect(digestOfRlib(pipeline("exports-c"),base.replace("let mut v: Vec<S> = Vec::new(); v.push(S); v.len() as u32","0")),"a body that stops instantiating Vec<S>::push changes the exports").not.toBe(sameExports);
+ const closure=base.replace("{ x + 1 }","{ let h = |v: u32| v + 1; h(x) }");
+ expect(digestOf(closure),"a closure in a body changes the masked source").not.toBe(digestOf(base));
+},180000);
+
+test("the canary samples by key, compares outputs with the crate hashes cleared and turns the interface identity off on a mismatch",()=>{
+ const fixture={files:[{name:"liba.rlib",hex:"ffeeddccbbaa99887766554433221100"+"aa".repeat(40)},{name:"liba.rmeta",hex:"aa".repeat(8)+"ffeeddccbbaa99887766554433221100"+"bb".repeat(8)}],hashes:["00112233445566778899aabbccddeeff","0011223344556677889900aabbccddee"]};
+ const oracle=spawnSync("python3",["-I",join(here,"🐍️.py"),join(here,"🔣️.json"),join(here,"../🧬️schema/🔣️.json"),"canary",JSON.stringify(fixture)],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ const files=fixture.files.map(file=>({name:file.name,bytes:Buffer.from(file.hex,"hex")}));
+ const digest=normalizedOutputDigestV1(files,fixture.hashes);
+ expect(digest).toBe(oracle.stdout.trim());
+ const other=files.map(file=>({...file,bytes:Buffer.from(file.bytes).fill(1,0,8)}));
+ expect(normalizedOutputDigestV1(other,fixture.hashes),"bytes outside the hashes count").not.toBe(digest);
+ expect(normalizedOutputDigestV1(files,[]),"the hashes are cleared").not.toBe(digest);
+ const keys=Array.from({length:4096},(_,index)=>sha(String(index)));
+ const due=keys.filter(canaryDueV1).length;
+ expect(due).toBeGreaterThan(4096/policy.canary.sampleOneIn/2);expect(due).toBeLessThan(4096/policy.canary.sampleOneIn*2);
+ expect(keys.map(canaryDueV1)).toEqual(keys.map(canaryDueV1));
+ expect(canaryFaultV1("a","a")).toBeUndefined();
+ const fault=canaryFaultV1("a","b")!;expect(fault.fault).toBe("interface-canary-mismatch");
+ const root=directory("canary");expect(interfaceDisabledV1(root)).toBeUndefined();
+ disableInterfaceV1(root,fault,"liba");expect(interfaceDisabledV1(root)).toBe("interface-canary-mismatch:liba");
 });

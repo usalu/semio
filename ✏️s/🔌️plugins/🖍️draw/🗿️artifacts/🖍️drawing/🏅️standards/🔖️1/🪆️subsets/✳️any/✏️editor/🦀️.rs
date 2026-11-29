@@ -21,7 +21,7 @@ extern crate semio_framework_schema as framework_schema;
 
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{import_image, import_svg, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
+use semio_s_artifact_draw_drawing_editor_commands::{import_image, import_svg, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
 use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
@@ -131,6 +131,7 @@ semio_plugin::app_commands! {
         "nudgeSelectionDownFast" as "nudge-selection-down-fast" => nudge_selection_down_fast::NudgeSelectionDownFast,
         "importImage" as "import-image" => import_image::ImportImage,
         "importSvg" as "import-svg" => import_svg::ImportSvg,
+        "dropOnLayerTree" as "drop-on-layer-tree" => drop_on_layer_tree::DropOnLayerTree,
     }
 }
 
@@ -160,14 +161,45 @@ pub use gesture_jobs::*;
 mod bounded_commands;
 pub use bounded_commands::*;
 
-#[path="🎮️commands/📤️export-document/🧵️export/🦀️.rs"]
-pub mod export_job;
+/// 🚪️ The export job lives in the IO commands crate; this module pins it to the editor's app and command enum.
+pub mod export_job {
+    use super::{DrawingCommand, DrawingPlayApp};
+    use semio_s_artifact_draw_drawing_editor_io_commands::export as io;
+    pub use io::{EXECUTION_CONTRACT, Work};
+    pub type App = semio_plugin::EditorApp<DrawingPlayApp>;
+    pub type DrawingExportCommandJobFactory = io::DrawingExportCommandJobFactory<App>;
+    fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_commands::export_document::ExportDocument> {
+        match command.downcast_ref::<DrawingCommand>()? { DrawingCommand::ExportDocument(payload) => Some(payload), _ => None }
+    }
+    pub fn build(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        io::build::<App>(request, output, cx, DrawingCommand::command_id, extract)
+    }
+    #[cfg(feature = "testkit")]
+    pub mod testkit {
+        pub use super::io::testkit::*;
+        pub fn handoff(work: &mut super::Work, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<super::App>, semio_framework_job::OriginalTurnFailure> {
+            super::io::testkit::handoff::<super::App>(work, cx)
+        }
+    }
+}
 use export_job::DrawingExportCommandJobFactory;
 #[path="🎮️commands/📥️import-image/🧵️admission/🦀️.rs"]
 pub mod image_job;
 use image_job::DrawingImageCommandJobFactory;
-#[path="🎮️commands/📥️import-svg/🧵️admission/🦀️.rs"]
-pub mod svg_job;
+/// 🚪️ The SVG import job lives in the IO commands crate; this module pins it to the editor's app and command enum.
+pub mod svg_job {
+    use super::{DrawingCommand, DrawingPlayApp};
+    use semio_s_artifact_draw_drawing_editor_io_commands::svg as io;
+    pub use io::Work;
+    pub type App = semio_plugin::EditorApp<DrawingPlayApp>;
+    pub type DrawingSvgCommandJobFactory = io::DrawingSvgCommandJobFactory<App>;
+    fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_commands::import_svg::ImportSvg> {
+        match command.downcast_ref::<DrawingCommand>()? { DrawingCommand::ImportSvg(payload) => Some(payload), _ => None }
+    }
+    pub fn build(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        io::build::<App>(request, output, cx, DrawingCommand::command_id, extract)
+    }
+}
 use svg_job::DrawingSvgCommandJobFactory;
 #[path="🎮️commands/✏️edit-path/🧵️simplify/🦀️.rs"]
 pub mod path_job;

@@ -4,9 +4,10 @@ use super::*;
 #[path = "🎞️present-state-and-engine-closers/🦀️.rs"]
 mod present_state_and_engine_closers;
 pub use present_state_and_engine_closers::{
-    media_holds_input_barrier, media_input_step, MediaInputStep, note_present_stall_signature, AppPresentInputWait, AppPresentPhase, AppPresentProgress,
+    note_present_stall_signature, AppPresentInputWait, AppPresentPhase, AppPresentProgress,
     AppPresentStallWatch, AppPresentStep, AppPresenter, APP_PRESENT_STALL_STEPS,
 };
+pub(crate) use present_state_and_engine_closers::{MediaInputState, MediaInputStep};
 use present_state_and_engine_closers::{
     AppPresentCursor, AppPresentedRetirement, AppSurfaceResizeCursor, AppSurfaceResizePhase,
     RasterCandidateRetirement,

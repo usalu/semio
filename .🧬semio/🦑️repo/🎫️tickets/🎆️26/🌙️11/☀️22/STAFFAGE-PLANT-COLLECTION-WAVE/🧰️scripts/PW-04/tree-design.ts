@@ -27,7 +27,7 @@ export function stem(stations: readonly Station[], rootLengthM: number, trunkTit
 export type LimbRow = { id: string; on: string; t: number; az: number; r0: number; segs: [elevationDeg: number, lengthM: number, radiusEnd: number, azimuthTurnDeg?: number][]; title: Text };
 
 /** 🦴️ The bones of a limb row, its foliage bone and the points along it. */
-export function limb(row: LimbRow, stemBones: readonly WoodBone[]): { wood: WoodBone[]; foliage: FoliageBone; points: V3[] } {
+export function limb(row: LimbRow, stemBones: readonly WoodBone[], stubM = 0.4): { wood: WoodBone[]; foliage: FoliageBone; points: V3[] } {
   const host = stemBones.find((b) => b.id === row.on)!;
   let a = lerp(host.a, host.b, row.t);
   let r0 = row.r0;
@@ -45,7 +45,7 @@ export function limb(row: LimbRow, stemBones: readonly WoodBone[]): { wood: Wood
   });
   const last = row.segs[row.segs.length - 1]!;
   const tipDir = dir(az, Math.min(70, last[0] + 15));
-  const foliage: FoliageBone = { id: `fol-${row.id}`, parent: wood[wood.length - 1]!.id, a, b: add(a, mul(tipDir, 0.4)), title: T(`Foliage of ${row.title.en.toLowerCase()}`, `Laub von ${row.title.de}`) };
+  const foliage: FoliageBone = { id: `fol-${row.id}`, parent: wood[wood.length - 1]!.id, a, b: add(a, mul(tipDir, stubM)), title: T(`Foliage of ${row.title.en.toLowerCase()}`, `Laub von ${row.title.de}`) };
   return { wood, foliage, points };
 }
 

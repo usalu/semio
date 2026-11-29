@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Structured control, calls and returns: nested typed blocks, br_table, br_if, select, if/else with results, a looping label with a parameter, return from inside an if, and calls and indirect calls into functions with locals, memory.fill and memory.copy, and i64 arithmetic, rotation and comparison. Any engine runs moduleHex export 'work' with each case argument and answers its expected value; the interpreter must post the same fuel whatever the call granularity.",
+  "moduleHex": "0061736d01000000010c0260017f017f60027f7f017f030403000100040401700002050301000107080104776f726b00000908010041000b0202020aab02038f0102027f017e02400340200220004e0d0120012002200110016a21012002411f71410474200141ff01714110fc0b004180042002410f714103746a2002411f714104744108fc0a00004180042002410f714103746a29030022034295f8a9fa97b7de9b9e7f7e420d892003852203421f88a720016a2101200342e8075420016a2101200241016a21020c000b0b20010b6201017f027f02400240024020004103710e020001020b200141076a0c020b200120006c41056a0c010b20014101742000730b2202200241d5007320004101711b2202410871047f2002410111000005200241036c0b220245044041e3000f0b20020b3501027f0340200220016a2102200141016a22014105490d000b200020026a030041036a220120014128490d000b200141ff01716a0b",
+  "export": "work",
+  "cases": [
+    {
+      "argument": 0,
+      "expected": 0
+    },
+    {
+      "argument": 1,
+      "expected": 1276002120
+    },
+    {
+      "argument": 2,
+      "expected": -1491589907
+    },
+    {
+      "argument": 3,
+      "expected": -1951523086
+    },
+    {
+      "argument": 7,
+      "expected": -152234939
+    },
+    {
+      "argument": 40,
+      "expected": 73022715
+    },
+    {
+      "argument": 500,
+      "expected": -113653136
+    }
+  ]
+}

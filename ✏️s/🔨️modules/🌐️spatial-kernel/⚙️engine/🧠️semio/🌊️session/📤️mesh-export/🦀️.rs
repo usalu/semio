@@ -1,6 +1,9 @@
 //! 📤️ Shares original certified tessellation and bounded mesh-text writing for exchange.
 
-use super::*;
+use semio_framework_3d_brep_engine::Brep;
+use semio_framework_3d_brep_tessellation::TessellationJob;
+use semio_framework_mesh_engine::MeshData;
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, ValueError, ValueRefusalKind};
 use semio_framework_3d_brep_engine::{MeshTextExport, MeshTextFormat, PrimitivePreviewJob};
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
@@ -18,7 +21,7 @@ pub struct NativeMeshExport {
     revision: u64,
     format: MeshTextFormat,
     preview: Preview,
-    mesh: Option<semio_framework::MeshData>,
+    mesh: Option<MeshData>,
     writer: Option<MeshTextExport>,
 }
 
@@ -38,7 +41,8 @@ impl NativeMeshExport {
         Ok(())
     }
 
-    fn demand(&self, kernel: &Brep, handle: &str) -> Result<RetirementDemand, ValueError> {
+    /// 📏️ Quotes the next retained preview or output event.
+    pub fn demand(&self, kernel: &Brep, handle: &str) -> Result<RetirementDemand, ValueError> {
         self.check(kernel, handle)?;
         let mut quote = if let Some(writer) = &self.writer { writer.demand() }
         else if self.mesh.is_some() { RetirementDemand { depth: 1, ..Default::default() } }
@@ -51,7 +55,8 @@ impl NativeMeshExport {
         Ok(quote)
     }
 
-    fn step(&mut self, kernel: &Brep, handle: &str, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
+    /// 🪜️ Advances one funded preview or output event.
+    pub fn step(&mut self, kernel: &Brep, handle: &str, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
         let grant = effect.grant();
         let quote = self.demand(kernel, handle)?;
         if grant.maximum_items == 0 || !retained_clone_grant_admits(grant, quote) { return Ok(Progress::default()); }
@@ -72,34 +77,26 @@ impl NativeMeshExport {
         if let Some(mesh) = mesh { self.mesh = Some(mesh); }
         Ok(receipt)
     }
-}
 
-impl Session {
     /// 🎟️ Admits export of one live analytic primitive or certified planar solid.
-    pub fn plan_mesh_export(&self, handle: &str, tolerance: f64, format: MeshTextFormat) -> Result<NativeMeshExport, ValueError> {
+    pub fn plan(kernel: &Brep, handle: &str, tolerance: f64, format: MeshTextFormat) -> Result<Self, ValueError> {
         if !tolerance.is_finite() || tolerance <= 0.0 {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mesh export requires positive finite deflection"));
         }
-        self.with_original_geometry_query(|kernel| {
-            let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained mesh export requires a certified analytic or planar solid");
-            if !kernel.original_validation_is_certified(handle)? { return Err(unsupported()); }
-            let preview = if let Some(job) = kernel.admit_primitive_preview(handle, tolerance)? {
-                Preview::Primitive(job)
-            } else {
-                let (job, needs_validation) = kernel.admit_tessellation_job(handle, tolerance)?;
-                if needs_validation || !job.is_planar_preview() { return Err(unsupported()); }
-                Preview::Planar(job)
-            };
-            Ok(NativeMeshExport { kernel: std::ptr::from_ref(kernel) as usize, source: handle.as_ptr() as usize, revision: kernel.preview_validation_revision(),
-                format, preview, mesh: None, writer: None })
+        let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained mesh export requires a certified analytic or planar solid");
+        if !kernel.original_validation_is_certified(handle)? { return Err(unsupported()); }
+        let preview = if let Some(job) = kernel.admit_primitive_preview(handle, tolerance)? {
+            Preview::Primitive(job)
+        } else {
+            let (job, needs_validation) = kernel.admit_tessellation_job(handle, tolerance)?;
+            if needs_validation || !job.is_planar_preview() { return Err(unsupported()); }
+            Preview::Planar(job)
+        };
+        Ok(Self {
+            kernel: std::ptr::from_ref(kernel) as usize,
+            source: handle.as_ptr() as usize,
+            revision: kernel.preview_validation_revision(),
+            format, preview, mesh: None, writer: None,
         })
-    }
-
-    pub fn mesh_export_demand(&self, handle: &str, export: &NativeMeshExport) -> Result<RetirementDemand, ValueError> {
-        self.with_original_geometry_query(|kernel| export.demand(kernel, handle))
-    }
-
-    pub fn step_mesh_export(&self, handle: &str, export: &mut NativeMeshExport, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
-        self.with_original_geometry_query(|kernel| export.step(kernel, handle, effect))
     }
 }

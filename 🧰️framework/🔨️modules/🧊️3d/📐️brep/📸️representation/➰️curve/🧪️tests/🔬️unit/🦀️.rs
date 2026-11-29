@@ -217,3 +217,20 @@ fn original_spline_jets_match_independent_rational_and_nonuniform_curves() {
         }
     }
 }
+
+/// 🧪 A chain of cubic Bézier segments joined by triple knots (the shape the intersection tracer emits) answers [`closest_parameter`] like a dense sampling of the same curve does, and its evaluation and derivatives read only the local span.
+#[semio_framework_async_macros::async_test]
+async fn bezier_chain_closest_parameter_matches_dense_sampling() {
+    let controls: Vec<Pnt3> = [(0.0, 0.0), (1.0, 2.0), (2.0, 2.0), (3.0, 0.0), (4.0, -2.0), (5.0, -2.0), (6.0, 0.0), (7.0, 2.0), (8.0, 2.0), (9.0, 0.0)].iter().map(|&(x, y)| Pnt3::new(x, y, 0.1 * x)).collect();
+    let curve = Curve3::Nurbs { knots: KnotVector::new(vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0, 3.0], 3, controls.len()).unwrap(), weights: vec![1.0; controls.len()], controls };
+    for (x, y, z) in [(0.5, 1.5, 0.0), (4.4, -2.5, 0.3), (7.5, 0.7, 0.9), (-1.0, 0.0, 0.0), (9.5, 0.2, 0.9)] {
+        let target = Pnt3::new(x, y, z);
+        let found = curve_ops::closest_parameter(&curve, (0.0, 3.0), target, 1e-10);
+        let dense = (0..=300_000).map(|i| curve.eval(3.0 * i as f64 / 300_000.0).distance(target)).fold(f64::INFINITY, f64::min);
+        assert!((found.distance - dense).abs() < 1e-8, "target {target:?}: {} vs {dense}", found.distance);
+    }
+    let t = 1.37;
+    let step = 1e-6;
+    let numeric = (curve.eval(t + step) - curve.eval(t - step)) * (0.5 / step);
+    assert!((curve.d1(t) - numeric).norm() < 1e-6);
+}

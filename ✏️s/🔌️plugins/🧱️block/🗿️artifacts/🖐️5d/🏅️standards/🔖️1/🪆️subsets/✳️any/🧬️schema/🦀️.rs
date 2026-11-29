@@ -12,9 +12,6 @@ use semio_s_artifact_block_5d_model::{Block5dSnapshot, Block5dPart2d, Block5dPar
 
 use ::semio_framework_schema::ArtifactSchema;
 
-#[path = "♻️retirement/🦀️.rs"]
-pub mod retirement;
-
 //#region 🔖️Artifact
 /// 🧬️ block5d document artifact state.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema)]

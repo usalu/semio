@@ -41,14 +41,24 @@ pub(super) const ENTRIES: &[Entry] = &[
 fn m40(c: &Case) -> R {
     let (b, d, a_s) = (c.n("b_m")?, c.n("d_m")?, c.n("as_m2")?);
     let (fyd, fd, m_ed) = (c.o("fyd_pa", f_yd_b500_pa(c.annex)), c.f_d_pa()?, c.n("m_ed_nm")?);
-    let z = (d * (1.0 - 0.5 * a_s * fyd / (b * d * fd))).min(0.95 * d);
+    let lever_arm = |area: f64| (d * (1.0 - 0.5 * area * fyd / (b * d * fd))).min(0.95 * d);
+    let z = lever_arm(a_s);
     let m_steel = a_s * fyd * z;
     let m_cap = 0.4 * fd * b * d * d;
     let m_rd = m_steel.min(m_cap);
     let (rho_min, rho_max) = (0.0005 * b * d, 0.04 * b * d);
+    let mut moment = Outcome::limit(QuantityKind::Moment, "m-rd", "M_Ed ≤ min(A_s f_yd z, 0.4 f_d b d²)", "M_Ed ≤ min(A_s f_yd z, 0,4 f_d b d²)", m_ed, m_rd.max(1e-9), format!("M_Rd,steel={:.1} kN·m, cap={:.1} kN·m", m_steel / 1e3, m_cap / 1e3)).basis(&["ndp.en1996.m40.flexure"]);
+    if m_ed > m_rd && m_ed <= m_cap && fyd > 0.0 && b > 0.0 && d > 0.0 && fd > 0.0 {
+        let mu = m_ed / (fd * b * d * d);
+        let area = (2.0 * m_ed / (fyd * d * (1.0 + (1.0 - 2.0 * mu).sqrt()))).max(m_ed / (0.95 * d * fyd));
+        let required = ceil_to(area.max(rho_min), 1e-6);
+        if required > a_s && required <= rho_max && required * fyd * lever_arm(required) >= m_ed {
+            moment = moment.fix("as_m2", QuantityKind::Area, a_s, required, true);
+        }
+    }
     Ok(vec![
         Outcome::info(QuantityKind::Length, "z", "lever arm z", "Hebelarm z", z, format!("z={:.2} mm ≤ 0.95 d={:.2} mm", z * 1e3, 0.95 * d * 1e3)).basis(&["ndp.en1996.m40.flexure"]),
-        Outcome::limit(QuantityKind::Moment, "m-rd", "M_Ed ≤ min(A_s f_yd z, 0.4 f_d b d²)", "M_Ed ≤ min(A_s f_yd z, 0,4 f_d b d²)", m_ed, m_rd.max(1e-9), format!("M_Rd,steel={:.1} kN·m, cap={:.1} kN·m", m_steel / 1e3, m_cap / 1e3)).basis(&["ndp.en1996.m40.flexure"]).fix("as_m2", QuantityKind::Area, a_s, ceil_to(m_ed / (fyd * z.max(1e-9)), 1e-6), true),
+        moment,
         Outcome::limit(QuantityKind::Area, "as-min", "A_s ≥ 0.05 % b d", "A_s ≥ 0,05 % b d", rho_min, a_s.max(1e-12), format!("A_s,min={rho_min:.6} m²")).basis(&["ndp.en1996.m40.flexure"]).fix("as_m2", QuantityKind::Area, a_s, ceil_to(rho_min, 1e-6), true),
         Outcome::limit(QuantityKind::Area, "as-max", "A_s ≤ 4 % b d", "A_s ≤ 4 % b d", a_s, rho_max, format!("A_s,max={rho_max:.6} m²")).basis(&["ndp.en1996.m40.flexure"]).fix("as_m2", QuantityKind::Area, a_s, rho_max, false),
     ])
@@ -97,7 +107,7 @@ fn m42(c: &Case) -> R {
 }
 
 fn m43(c: &Case) -> R {
-    let basis = ["m43.confined"];
+    let basis = ["ndp.en1996.m43.confined"];
     let (a_col, side, as_col, spacing) = (c.n("col_a_m2")?, c.n("col_min_m")?, c.n("col_as_m2")?, c.n("col_spacing_m")?);
     let as_min = (0.008 * a_col).max(200e-6);
     let mut area = Outcome::limit(QuantityKind::Area, "col-area", "tie column area ≥ 0.02 m²", "Fläche Einfassungsstütze ≥ 0,02 m²", 0.02, a_col, format!("{a_col:.4} m²")).basis(&basis).fix("col_a_m2", QuantityKind::Area, a_col, 0.02, true);
@@ -128,7 +138,7 @@ fn bearing_fix(c: &Case, outcome: Outcome, required_area: f64, area: f64) -> Out
 }
 
 fn m44(c: &Case) -> R {
-    let basis = ["m43.prestress"];
+    let basis = ["ndp.en1996.m43.prestress"];
     let (p0, ap, fpk, ep) = (c.n("p0_n")?, c.n("ap_m2")?, c.n("fpk_pa")?, c.n("ep_pa")?);
     let (e, phi, a) = (c.n("e_pa")?, c.o("phi_inf", 1.5), c.n("a_m2")?);
     let sigma_p0 = p0 / ap;

@@ -137,18 +137,7 @@
         let meta=ActionMeta{ expected_document_revision:None,actor:"local".into(),instance_id:1,view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock()))};
         let cell=runtime.instances.borrow().get(1).cloned().expect("original mounted receiver");
         let mut original_args=Some(DslValue::Object(std::mem::take(&mut invocation.arguments).into_iter().collect()));let mut original_fault=None;
-        let mut admitted=None;let mut original_meta=Some(meta.clone());
-        semio_framework_job::testkit::issue_initiating_event(cx,semio_plugin_testing_caller::OriginalFixtureCaller::event_stock()).expect("the addressed event is issued its stock");
-        let (fresh_fuel,fresh_grant)=(semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
-        for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
-            artifact_app_laws::fixture_renew_turn(cx,fresh_fuel,fresh_grant).expect("renew the addressed turn");
-            semio_framework_job::testkit::renew_payload_page_grant(cx);
-            let mut instance=cell.host_instance().expect("original exclusive receiver");
-            admitted=instance.app.handle_action_invocation(&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&mut original_meta,&mut identity,cx).await.expect("actual original addressed receiver");
-            if admitted.is_some(){break}
-            instance.app.maintenance_step(cx,cx.retained_grant()).expect("original receiving maintenance");
-        }
-        let admitted=admitted.expect("finite original addressed admission reached acceptance");
+        let admitted={let mut instance=cell.host_instance().expect("original exclusive receiver");semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut instance.app,&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&meta,&mut identity,cx).await.expect("finite original addressed admission reached acceptance")};
         assert!(
             admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
             "export first turn must admit Isolated framework.reserved.tool, got {:?}",

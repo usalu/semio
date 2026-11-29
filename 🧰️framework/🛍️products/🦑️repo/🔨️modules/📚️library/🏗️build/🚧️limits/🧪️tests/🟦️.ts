@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {limitsCheckV1,limitsFilesV1,limitsFormatV1,limitsLinesV1,limitsPeaksV1,limitsStatusV1,validateLimitsReportV1,type LimitsStatusV1} from "../🟦️.ts";
+import {limitsCheckV1,limitsFilesV1,limitsFormatV1,limitsLinesV1,limitsPeaksV1,limitsStatusV1,validateLimitsReportV1,type LimitsMeasureRowV1,type LimitsReportV1,type LimitsStatusV1} from "../🟦️.ts";
 import {runLimitsCliV1} from "../⌨️command/🟦️.ts";
 import {landRunGatesV1,type LandGatePortsV1} from "../../🚉️land/🔬️gates/🟦️.ts";
 import {readLandPolicyV1} from "../../🚉️land/🟦️.ts";
@@ -16,11 +16,12 @@ const body=(lines:number,end="\n")=>Array.from({length:lines},(_,at)=>"let x"+at
 const alarm=(unit:string,megabytes:number,atMs:number)=>({version:1,atMs,reason:"ceiling",owner:`semio-build-scheduler rustc --crate-name ${unit} --edition=2021 `,megabytes,ceiling:{unit:unit+"|host",kind:"library",megabytes:1536,listed:false}});
 const warden=(store:string,origin:string,alarms:unknown[])=>write(store,`v1/origins/${origin}/memory.json`,JSON.stringify({version:1,lastAlarms:alarms}));
 const NOW=1795827800000;
+const measured=(report:LimitsReportV1):readonly LimitsMeasureRowV1[]=>report.rows.filter((row):row is LimitsMeasureRowV1=>row.kind!=="lock"&&row.kind!=="derive");
 
-test("both languages have every text and the declared limits are 4000 lines, 1536 MB and 85 percent",()=>{
+test("both languages have every text and the declared limits are 4000 lines, 1536 MB and one 80 percent warning value per limit kind",()=>{
  for(const row of Object.values(texts.messages))expect(row.en.length>0&&row.de.length>0).toBe(true);
  for(const [key,row] of Object.entries(texts.messages)){const names=(text:string)=>[...text.matchAll(/\{(\w+)\}/gu)].map(match=>match[1]).sort().join();expect(names(row.en),key).toBe(names(row.de));}
- expect([policy.lines.maximum,policy.memory.ceilingMegabytes,policy.lines.warnBasisPoints,policy.memory.warnBasisPoints]).toEqual([4000,1536,8500,8500]);
+ expect([policy.lines.maximum,policy.memory.ceilingMegabytes]).toEqual([4000,1536]);expect(policy.warnBasisPoints).toEqual({lines:8000,memory:8000,estimate:8000});
 });
 
 test("the line count equals wc -l for terminated files and counts an unterminated last line (oracle: wc and Python)",scratch(directory=>{
@@ -35,12 +36,12 @@ test("the line count equals wc -l for terminated files and counts an unterminate
  });
 }));
 
-test("the status thresholds are exact in integer arithmetic around 85 percent and the limit (oracle: Python)",scratch(directory=>{
- const values=[0,1,3399,3400,3401,3999,4000,4001,9000],cases=values.map(value=>({kind:"status",value,limit:4000,warn:8500})).concat([1305,1306,1536,1537].map(value=>({kind:"status",value,limit:1536,warn:8500})));
+test("the status thresholds are exact in integer arithmetic around 80 percent and the limit (oracle: Python)",scratch(directory=>{
+ const values=[0,1,3199,3200,3201,3999,4000,4001,9000],cases=values.map(value=>({kind:"status",value,limit:4000,warn:8000})).concat([1228,1229,1536,1537].map(value=>({kind:"status",value,limit:1536,warn:8000})));
  write(directory,"cases.json",JSON.stringify(cases));
  const python=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py"),join(directory,"cases.json")],{encoding:"utf8"}),expected=JSON.parse(python.stdout) as {status:string;bp:number}[];
  cases.forEach((one,at)=>expect(limitsStatusV1(one.value,one.limit,one.warn),`${one.value}/${one.limit}`).toBe(expected[at]!.status as LimitsStatusV1));
- expect(limitsStatusV1(3399,4000,8500)).toBe("ok");expect(limitsStatusV1(3400,4000,8500)).toBe("near");expect(limitsStatusV1(4000,4000,8500)).toBe("near");expect(limitsStatusV1(4001,4000,8500)).toBe("over");
+ expect(limitsStatusV1(3199,4000,policy.warnBasisPoints.lines)).toBe("ok");expect(limitsStatusV1(3200,4000,policy.warnBasisPoints.lines)).toBe("near");expect(limitsStatusV1(1228,1536,policy.warnBasisPoints.memory)).toBe("ok");expect(limitsStatusV1(1229,1536,policy.warnBasisPoints.memory)).toBe("near");expect(limitsStatusV1(4000,4000,8000)).toBe("near");expect(limitsStatusV1(4001,4000,8000)).toBe("over");
 }));
 
 test("files below a folder are walked in order, generated folders, declaration files and other extensions are skipped",scratch(directory=>{
@@ -49,11 +50,11 @@ test("files below a folder are walked in order, generated folders, declaration f
  expect(limitsFilesV1(directory,["a/z.ts","a/readme.md","missing.ts"]).files).toEqual(["a/z.ts"]);
 }));
 
-test("a file at 85 percent of the line limit warns near, above the limit over, below nothing",scratch(directory=>{
- write(directory,"src/ok.ts",body(3399));write(directory,"src/near.ts",body(3400));write(directory,"src/full.ts",body(4000));write(directory,"src/over.ts",body(4001,""));
+test("a file at 80 percent of the line limit warns near, above the limit over, below nothing",scratch(directory=>{
+ write(directory,"src/ok.ts",body(3199));write(directory,"src/near.ts",body(3200));write(directory,"src/full.ts",body(4000));write(directory,"src/over.ts",body(4001,""));
  const report=limitsCheckV1(directory,["src"]);
  expect(validateLimitsReportV1(report)).toEqual([]);
- expect(report.rows.map(row=>[row.subject,row.status,row.value])).toEqual([["src/over.ts","over",4001],["src/full.ts","near",4000],["src/near.ts","near",3400]]);
+ expect(measured(report).map(row=>[row.subject,row.status,row.value])).toEqual([["src/over.ts","over",4001],["src/full.ts","near",4000],["src/near.ts","near",3200]]);
  expect(report.counts).toEqual({near:2,over:1});expect(report.files).toBe(4);
 }));
 
@@ -66,17 +67,17 @@ test("memory peaks come from the wardens of all machines, the highest per unit, 
  expect(peaks.has("semio_s_old")).toBe(false);expect(peaks.get("semio_s_small")!.megabytes).toBe(100);
 }));
 
-test("a changed Rust file warns for its compile unit at 85 percent of the memory ceiling and never guesses an unknown unit",scratch(directory=>{
+test("a changed Rust file warns for its compile unit at 80 percent of the memory ceiling and never guesses an unknown unit",scratch(directory=>{
  write(directory,"✏️s/big/Cargo.toml",'[package]\nname="semio-s-big"\nversion="0.1.0"\n');write(directory,"✏️s/big/src/lib.rs","pub fn a(){}\n");
  write(directory,"✏️s/mid/Cargo.toml",'[package]\nname="semio_s_mid"\nversion="0.1.0"\n');write(directory,"✏️s/mid/src/lib.rs","pub fn a(){}\n");
  write(directory,"✏️s/new/Cargo.toml",'[package]\nname="semio_s_new"\nversion="0.1.0"\n');write(directory,"✏️s/new/src/lib.rs","pub fn a(){}\n");
- warden(directory,"g1-m10",[alarm("semio_s_big",1750,NOW),alarm("semio_s_mid",1305,NOW)]);
+ warden(directory,"g1-m10",[alarm("semio_s_big",1750,NOW),alarm("semio_s_mid",1228,NOW)]);
  const report=limitsCheckV1(directory,["✏️s/big/src/lib.rs","✏️s/mid/src/lib.rs","✏️s/new/src/lib.rs"],{store:directory,nowMs:NOW});
- expect(report.rows.map(row=>[row.kind,row.subject,row.status,row.value,row.origin])).toEqual([["memory","semio-s-big","over",1750,"g1-m10"]]);
+ expect(measured(report).map(row=>[row.kind,row.subject,row.status,row.value,row.origin])).toEqual([["memory","semio-s-big","over",1750,"g1-m10"]]);
  const near=limitsCheckV1(directory,["✏️s/mid"],{store:directory,nowMs:NOW});
- expect(near.rows).toEqual([]);expect(near.crates).toBe(1);expect(near.peaks).toBe(2);
- warden(directory,"g1-m11",[alarm("semio_s_mid",1306,NOW)]);
- expect(limitsCheckV1(directory,["✏️s/mid"],{store:directory,nowMs:NOW}).rows.map(row=>[row.subject,row.status])).toEqual([["semio_s_mid","near"]]);
+ expect(measured(near)).toEqual([]);expect(near.crates).toBe(1);expect(near.peaks).toBe(2);
+ warden(directory,"g1-m11",[alarm("semio_s_mid",1229,NOW)]);
+ expect(measured(limitsCheckV1(directory,["✏️s/mid"],{store:directory,nowMs:NOW})).map(row=>[row.subject,row.status])).toEqual([["semio_s_mid","near"]]);
 }));
 
 test("the report prints in the chosen language only, with the head, one line per finding and the clean line",scratch(directory=>{
@@ -84,7 +85,7 @@ test("the report prints in the chosen language only, with the head, one line per
  const report=limitsCheckV1(directory,["src"]),english=limitsFormatV1(report,"en"),german=limitsFormatV1(report,"de");
  expect(english[0]).toContain("1 over");expect(english[1]).toContain("src/over.ts: 4100 of 4000 lines (103 %)");expect(german[1]).toContain("4100 von 4000 Zeilen");expect(german[1]).not.toContain("lines");
  write(directory,"clean/a.ts","x\n");
- expect(limitsFormatV1(limitsCheckV1(directory,["clean"]),"en")[0]).toContain("nothing at or above 85 %");
+ expect(limitsFormatV1(limitsCheckV1(directory,["clean"]),"en")[0]).toContain("nothing near or over (source lines from 80 % of 4000");
 }));
 
 test("the command exits 0 for near, 1 for over or near with --strict, 2 for usage, and prints JSON that matches the schema",scratch(async directory=>{

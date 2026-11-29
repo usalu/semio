@@ -27,6 +27,8 @@ export interface TreeSectionAction {
   busy?: boolean;
   /** 💬️ Why a disabled action cannot run: its description (`aria-describedby`) and part of its tooltip. */
   reason?: string;
+  /** 🔘️ A toggle action's state, announced as `aria-pressed`; unset for a plain action. */
+  pressed?: boolean;
   /** 📍️ Row actions paint on the header; menu actions appear in the row context menu. */
   placement?: TreeActionPlacement;
 }
@@ -234,6 +236,7 @@ function TreeRowActionButton({ action }: { readonly action: TreeSectionAction })
       text={action.text ?? action.title}
       aria-disabled={disabled ? true : undefined}
       aria-busy={action.busy || undefined}
+      pressed={action.pressed}
       disabled={!action.busy && action.disabled && !reason}
       aria-describedby={reason ? reasonId : undefined}
       {...(reason ? { title: undefined } : {})}

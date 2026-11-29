@@ -112,7 +112,7 @@ class SceneIntegrationTest(unittest.TestCase):
         expected = CASES["physical"]["radiator_height_m"] * metre
         self.assertAlmostEqual(radiator.height, expected, delta=CASES["physics"]["radiator_tolerance"] * expected)
         self.assertGreaterEqual(radiator.get_bottom()[1], winter_room["y_f"] - 0.02 * expected)
-        self.assertLess(radiator.get_bottom()[1] - winter_room["y_f"], 0.1 * metre)
+        self.assertLess(radiator.get_bottom()[1] - winter_room["y_f"], CASES["physical"]["clearance_m"] * metre)
         self.assertLessEqual(radiator.width, CASES["physical"]["radiator_width_m"] * metre + 1e-6)
         self.assertLess(radiator.get_top()[1], winter_room["win_lo"])
         self.assertAlmostEqual(radiator.get_left()[0], winter_room["x_l"], delta=0.05 * expected)

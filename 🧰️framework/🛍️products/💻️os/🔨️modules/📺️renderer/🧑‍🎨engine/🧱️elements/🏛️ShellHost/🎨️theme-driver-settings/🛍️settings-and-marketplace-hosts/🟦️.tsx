@@ -1,5 +1,5 @@
-/** 🛍️ The settings host, the marketplace host and the task manager tab of the theme driver settings hook. */
-import { useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
+/** 🛍️ Settings, app extensions and task manager tabs for the active shell. */
+import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type VideoRenderJobRow } from "@semio-tech/framework";
 import { setAppearance, setLayout, setLocale, setTerminology } from "@semio-tech/framework/config/mutations";
 import { type ElementsSurfaceAppearance, UI_TERMINOLOGY_NATIVE, type UiChromeLayout, type UiLocale } from "@semio-tech/ui-react";
@@ -10,19 +10,16 @@ import { toolRunPanelTasksV1, type ToolRunPanelControlV1 } from "../../../🛠�
 import { createFrameworkChatPanelTab, createFrameworkTaskManagerPanelTab, createFrameworkSettingsPanelTab } from "../../../📌️ChromePanels/🟦️.tsx";
 import { createFrameworkDisplayPanelTabs } from "../../../📌️ChromePanels/🖥️display-panel/🟦️.tsx";
 import { type SettingsHostApi } from "../../../📌️ChromePanels/⚙️settings-general/🟦️.tsx";
-import { createFrameworkMarketplacePanelTab, type MarketplaceExtensionEntry, type MarketplaceHostApi, type MarketplacePluginEntry } from "../../../📌️ChromePanels/🏪️marketplace-panel/🟦️.tsx";
-import { hubCatalogOnlyPluginsV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
-import type { TrustedPluginModuleIndexV1 } from "@semio-tech/framework/plugin-module";
+import { createAppExtensionsPanelTab, type MarketplaceExtensionEntry } from "../../../📌️ChromePanels/🏪️marketplace-panel/🟦️.tsx";
 import { AgentChatPanel } from "../../../💬️AgentChatPanel/🟦️.tsx";
 import { TaskManagerWindow, installTasksV1, spawnedJobTasksV1, taskManagerToolRunIdV1, toolCallTasksV1, toolRunTasksV1, videoRenderExportTasksV1, iconRenderExportTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerSourcesV1, type TaskManagerTaskV1 } from "../../../🧵️TaskManager/🟦️.tsx";
 import { cancelIconExport, iconExportJobsSnapshot, subscribeIconExportJobs, type IconExportRow } from "../../../🖼️IconRenderHost/📤️export/🟦️.ts";
 import { cancelVideoRenderExportV1, subscribeVideoRenderExportJobsV1, videoRenderExportJobsSnapshotV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
 import { cancelSpawnedJobV1, pluginRuntimeActivationRegistryV1, spawnedJobsSnapshotV1, subscribeSpawnedJobsV1, type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
-import { HUB_CATALOG_REFRESH_MS } from "../../🔌️extension-runtime/🟦️.ts";
 import type { useThemeAndDriverState, useThemeSaveAndSettingsHostRef } from "../🎨️theme-and-driver-state/🟦️.tsx";
 
-/** ⚙ Builds the settings host api and the marketplace host ref. */
-export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, hubPluginSource, registry, extensionRegistry }: Pick<ReturnType<typeof useThemeAndDriverState>, "session" | "uiTerminology" | "uiDriverId" | "uiDriverList" | "uiAppearance" | "commitUiPreference" | "noteOsCommand" | "uiLayout" | "mobile" | "dispatch" | "dockLayoutStore" | "dockUiStateStore" | "uiLocale" | "uiThemeBase" | "uiThemeId" | "uiThemeDirty" | "uiThemeList" | "setThemeId" | "setThemeColor" | "setThemeSpacing" | "setThemeFontStack" | "setThemeStroke" | "setThemeRadius" | "setThemeOpacity" | "setThemeMetric" | "setThemeAppearancePaint" | "resetTheme" | "controlKeybindings" | "controlKeybindingLabel" | "locks" | "mergePolicy" | "dispatchSetMergePolicy" | "displayHostRef" | "displayHost" | "defaultAppsHostRef" | "conflictsHostRef" | "defaultAppsHost" | "conflictsHost" | "hubPluginSource" | "registry" | "extensionRegistry"> & Pick<ReturnType<typeof useThemeSaveAndSettingsHostRef>, "uiDriverBase" | "uiDriverDirty" | "setDriverId" | "setDriverField" | "saveDriver" | "deleteDriver" | "driverSaveLabel" | "setDriverSaveLabel" | "saveTheme" | "deleteTheme" | "exportTheme" | "importTheme" | "themeSaveLabel" | "setThemeSaveLabel" | "keybindingCaptureControlId" | "setKeybindingCaptureControlId" | "setKeybindingOverride" | "resetKeybindingOverride" | "settingsHostRef">) {
+/** ⚙ Builds the settings host and display tabs. */
+export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost }: Pick<ReturnType<typeof useThemeAndDriverState>, "session" | "uiTerminology" | "uiDriverId" | "uiDriverList" | "uiAppearance" | "commitUiPreference" | "noteOsCommand" | "uiLayout" | "mobile" | "dispatch" | "dockLayoutStore" | "dockUiStateStore" | "uiLocale" | "uiThemeBase" | "uiThemeId" | "uiThemeDirty" | "uiThemeList" | "setThemeId" | "setThemeColor" | "setThemeSpacing" | "setThemeFontStack" | "setThemeStroke" | "setThemeRadius" | "setThemeOpacity" | "setThemeMetric" | "setThemeAppearancePaint" | "resetTheme" | "controlKeybindings" | "controlKeybindingLabel" | "locks" | "mergePolicy" | "dispatchSetMergePolicy" | "displayHostRef" | "displayHost" | "defaultAppsHostRef" | "conflictsHostRef" | "defaultAppsHost" | "conflictsHost"> & Pick<ReturnType<typeof useThemeSaveAndSettingsHostRef>, "uiDriverBase" | "uiDriverDirty" | "setDriverId" | "setDriverField" | "saveDriver" | "deleteDriver" | "driverSaveLabel" | "setDriverSaveLabel" | "saveTheme" | "deleteTheme" | "exportTheme" | "importTheme" | "themeSaveLabel" | "setThemeSaveLabel" | "keybindingCaptureControlId" | "setKeybindingCaptureControlId" | "setKeybindingOverride" | "resetKeybindingOverride" | "settingsHostRef">) {
   const settingsHost: SettingsHostApi = useMemo(
     () => ({
       appId: session?.app.id,
@@ -155,117 +152,43 @@ export function useSettingsHost({ session, uiTerminology, uiDriverId, uiDriverBa
     [settingsHost, defaultAppsHost, conflictsHost],
   );
 
-  /** 🌎️ The serving hub's current catalog of plugin modules, read when the shell starts and once a minute after (a
-   * catalog generation changes rarely and publishes no stream); `null` without a hub or before its first answer. A read
-   * that fails keeps the last catalog: one unanswered read is not a hub without plugins. */
-  const [hubCatalog, setHubCatalog] = useState<TrustedPluginModuleIndexV1 | null>(null);
-  useEffect(() => {
-    if (hubPluginSource === null) {
-      setHubCatalog(null);
-      return;
-    }
-    const abort = new AbortController();
-    const read = (): void => {
-      void hubPluginSource.catalog(abort.signal).then((index) => {
-        if (!abort.signal.aborted && index !== null) setHubCatalog((current) => (current?.generationId === index.generationId ? current : index));
-      }, () => undefined);
-    };
-    read();
-    const timer = setInterval(read, HUB_CATALOG_REFRESH_MS);
-    return () => {
-      abort.abort();
-      clearInterval(timer);
-    };
-  }, [hubPluginSource]);
-  /** 🧩️ The shell's plugin registry is this device's build plus every plugin the serving hub's catalog carries that the build
-   * lacks ({@link hubCatalogOnlyPluginsV1}): a hub-only plugin is listed, installs from the hub (verified, into the store) through
-   * the same `installPlugin`, and then runs like any other device program. */
-  const hubOnlyPlugins = useMemo(() => (hubCatalog === null ? [] : hubCatalogOnlyPluginsV1(hubCatalog, new Set([...registry, ...extensionRegistry].map((entry) => entry.pluginId)))), [hubCatalog, registry, extensionRegistry]);
-  const marketplaceHostRef = useRef<MarketplaceHostApi | null>(null);
-  return { hubOnlyPlugins, marketplaceHostRef, frameworkDisplayTabs, frameworkSettingsTab };
+  return { frameworkDisplayTabs, frameworkSettingsTab };
 }
 
-/** 🏪 Builds the marketplace host api and the framework task manager tab. */
-export function useMarketplaceHostAndTaskManager({ canManageExtensions, registry, extensionIdSet, pluginSource, hubOnlyPlugins, loadedPlugins, pluginStatusById, primaryPluginId, session, catalog, extensionLedger, installPlugin, uninstallPlugin, reloadPlugin, installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled, marketplaceHostRef, uiLocale, uiTerminology, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram }: Pick<ReturnType<typeof useThemeAndDriverState>, "registry" | "extensionIdSet" | "pluginSource" | "loadedPlugins" | "pluginStatusById" | "primaryPluginId" | "session" | "catalog" | "extensionLedger" | "installPlugin" | "uninstallPlugin" | "reloadPlugin" | "installExtension" | "installExtensionFromFile" | "uninstallExtension" | "setExtensionEnabled" | "uiLocale" | "uiTerminology" | "agentBridge" | "onActionStable" | "pluginInstallAbortsRef" | "uiLocaleRef" | "installingPluginIds" | "toolRunPanelNode" | "focusedProgram"> & Pick<ReturnType<typeof useSettingsHost>, "hubOnlyPlugins" | "marketplaceHostRef"> & Readonly<{ canManageExtensions: boolean }>) {
-  const marketplaceHost: MarketplaceHostApi = useMemo(
-    () => ({
-      plugins: [
-        ...registry.filter((entry) => !extensionIdSet.has(entry.pluginId)).map((entry) => ({ pluginId: entry.pluginId, sourceId: pluginSource.id })),
-        ...hubOnlyPlugins.map((entry) => ({ pluginId: entry.pluginId, sourceId: `hub · ${entry.generationId.slice(0, 12)}` })),
-      ].map(({ pluginId, sourceId }): MarketplacePluginEntry => {
-        const loadedEntry = loadedPlugins.find((candidate) => candidate.handle.pluginId === pluginId);
-        return {
-          pluginId,
-          label: loadedEntry ? resolveManifestLabel(loadedEntry.manifest.label, uiTerminology, uiLocale) : pluginId,
-          version: loadedEntry?.manifest.version,
-          status: pluginStatusById[pluginId] ?? "available",
-          sourceId,
-          canUninstall: pluginId !== primaryPluginId && session?.pluginId !== pluginId,
-        };
-      }),
-      extensions: (() => {
-        const byId = new Map<string, MarketplaceExtensionEntry>();
-        for (const target of catalog.extensions) {
-          const ledger = extensionLedger.find((entry) => entry.extensionId === target.pluginId);
-          const loadedEntry = loadedPlugins.find((candidate) => candidate.handle.pluginId === target.pluginId);
-          byId.set(target.pluginId, {
-            extensionId: target.pluginId,
-            label: loadedEntry ? resolveManifestLabel(loadedEntry.manifest.label, uiTerminology, uiLocale) : target.pluginId,
-            version: ledger?.version ?? loadedEntry?.manifest.version,
-            extendsHost: ledger?.extendsHost ?? target.extends ?? "unscoped",
-            enabled: ledger?.enabled ?? false,
-            status: pluginStatusById[target.pluginId] ?? (ledger ? "loaded" : "available"),
-          });
-        }
-        for (const ledger of extensionLedger) {
-          if (byId.has(ledger.extensionId)) continue;
-          const loadedEntry = loadedPlugins.find((candidate) => candidate.handle.pluginId === ledger.extensionId);
-          byId.set(ledger.extensionId, {
-            extensionId: ledger.extensionId,
-            label: loadedEntry ? resolveManifestLabel(loadedEntry.manifest.label, uiTerminology, uiLocale) : ledger.extensionId,
-            version: ledger.version,
-            extendsHost: ledger.extendsHost,
-            enabled: ledger.enabled,
-            status: pluginStatusById[ledger.extensionId] ?? "loaded",
-          });
-        }
-        return [...byId.values()];
-      })(),
-      installPlugin: (pluginId) => void installPlugin(pluginId),
-      uninstallPlugin: (pluginId) => void uninstallPlugin(pluginId),
-      reloadPlugin: (pluginId) => void reloadPlugin(pluginId),
-      ...(canManageExtensions ? { extensionManagement: {
-        installFromUrl: installExtension,
-        installFromFile: installExtensionFromFile,
-        remove: uninstallExtension,
-      } } : {}),
-      setExtensionEnabled: (extensionId, enabled) => void setExtensionEnabled(extensionId, enabled),
-    }),
-    [
-      catalog,
-      registry,
-      hubOnlyPlugins,
-      extensionIdSet,
-      extensionLedger,
-      loadedPlugins,
-      pluginStatusById,
-      pluginSource.id,
-      primaryPluginId,
-      session?.pluginId,
-      canManageExtensions,
-      installPlugin,
-      uninstallPlugin,
-      reloadPlugin,
-      installExtension,
-      installExtensionFromFile,
-      uninstallExtension,
+/** 🏪 Builds the app extension panel and the framework task manager tab. */
+export function useExtensionsAndTaskManager({ canManageExtensions, loadedPlugins, pluginStatusById, session, catalog, extensionLedger, uninstallExtension, setExtensionEnabled, uiLocale, uiTerminology, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram }: Pick<ReturnType<typeof useThemeAndDriverState>, "loadedPlugins" | "pluginStatusById" | "session" | "catalog" | "extensionLedger" | "uninstallExtension" | "setExtensionEnabled" | "uiLocale" | "uiTerminology" | "agentBridge" | "onActionStable" | "pluginInstallAbortsRef" | "uiLocaleRef" | "installingPluginIds" | "toolRunPanelNode" | "focusedProgram"> & Readonly<{ canManageExtensions: boolean }>) {
+  const frameworkExtensionsTab = useMemo(() => {
+    const byId = new Map<string, MarketplaceExtensionEntry>();
+    for (const target of catalog.extensions) {
+      const ledger = extensionLedger.find((entry) => entry.extensionId === target.pluginId);
+      const loadedEntry = loadedPlugins.find((candidate) => candidate.handle.pluginId === target.pluginId);
+      byId.set(target.pluginId, {
+        extensionId: target.pluginId,
+        label: loadedEntry ? resolveManifestLabel(loadedEntry.manifest.label, uiTerminology, uiLocale) : target.pluginId,
+        version: ledger?.version ?? loadedEntry?.manifest.version,
+        extendsHost: ledger?.extendsHost ?? target.extends ?? "unscoped",
+        enabled: ledger?.enabled ?? false,
+        status: pluginStatusById[target.pluginId] ?? (ledger ? "loaded" : "available"),
+      });
+    }
+    for (const ledger of extensionLedger) {
+      if (byId.has(ledger.extensionId)) continue;
+      const loadedEntry = loadedPlugins.find((candidate) => candidate.handle.pluginId === ledger.extensionId);
+      byId.set(ledger.extensionId, {
+        extensionId: ledger.extensionId,
+        label: loadedEntry ? resolveManifestLabel(loadedEntry.manifest.label, uiTerminology, uiLocale) : ledger.extensionId,
+        version: ledger.version,
+        extendsHost: ledger.extendsHost,
+        enabled: ledger.enabled,
+        status: pluginStatusById[ledger.extensionId] ?? "loaded",
+      });
+    }
+    return createAppExtensionsPanelTab(session?.pluginId, {
+      extensions: [...byId.values()],
       setExtensionEnabled,
-      uiTerminology,
-      uiLocale,
-    ],
-  );
-  marketplaceHostRef.current = marketplaceHost;
-  const frameworkMarketplaceTab = useMemo(() => createFrameworkMarketplacePanelTab(() => marketplaceHostRef.current), [marketplaceHost, uiLocale]);
+      ...(canManageExtensions ? { extensionManagement: { remove: uninstallExtension } } : {}),
+    });
+  }, [catalog, extensionLedger, loadedPlugins, pluginStatusById, session?.pluginId, canManageExtensions, uninstallExtension, setExtensionEnabled, uiTerminology, uiLocale]);
   const frameworkChatTab = useMemo(
     () => createFrameworkChatPanelTab(() => <AgentChatPanel status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} conversation={agentBridge.conversation} onSendMessage={agentBridge.sendAgentMessage} onCancelToolCall={agentBridge.cancelToolCall} onResolveApproval={agentBridge.resolveApproval} />),
     [agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, agentBridge.conversation, agentBridge.sendAgentMessage, agentBridge.cancelToolCall, uiLocale],
@@ -346,5 +269,5 @@ export function useMarketplaceHostAndTaskManager({ canManageExtensions, registry
     for (const listener of [...taskManagerListenersRef.current]) listener();
   }, [agentBridge.conversation, installingPluginIds, toolRunPanelNode, focusedProgram?.pluginId, focusedProgram?.spawnedId]);
   const frameworkTaskManagerTab = useMemo(() => createFrameworkTaskManagerPanelTab(() => <TaskManagerWindow sources={taskManagerSources} />), [taskManagerSources, uiLocale]);
-  return { frameworkMarketplaceTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab };
+  return { frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab };
 }

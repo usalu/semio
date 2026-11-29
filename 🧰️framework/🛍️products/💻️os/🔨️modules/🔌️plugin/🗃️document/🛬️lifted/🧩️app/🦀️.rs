@@ -59,4 +59,5 @@ impl MediaArtifact {
 
 include!("../../../🎞️media/🛫️intrinsic/🦀️.rs");
 
+#[cfg(any(test, feature = "media-turn-testing"))]
 include!("../../../🎞️media/💥️fault/🦀️.rs");

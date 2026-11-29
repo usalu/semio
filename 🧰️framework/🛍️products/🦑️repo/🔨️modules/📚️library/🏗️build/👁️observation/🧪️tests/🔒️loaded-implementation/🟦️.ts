@@ -117,3 +117,18 @@ console.log(JSON.stringify(result));`);
  const second=run("export const a=3;");
  expect(second.loaded).toBe(first.current);expect(second.beforeEdit).toBe("ok");expect(second.finishingEdited).toBe("ok");
 },60000);
+
+test("a worker that finishes on its loaded code holds the recorded fact of a data file a peer edited after load, so the owner pass seals instead of ending with the restart code, while a file it never loaded is still judged on disk",()=>{
+ const path=join(base,"held-data.json"),unread=join(base,"held-unread.json"),module=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url));writeFileSync(path,'{"policy":1}\n');writeFileSync(unread,'{"a":1}\n');
+ const script=join(base,"held-child.mjs");
+ writeFileSync(script,`import{createHash}from"node:crypto";import{readFileSync,writeFileSync,statSync}from"node:fs";import*as observation from${JSON.stringify(module)};
+const path=${JSON.stringify(path)},unread=${JSON.stringify(unread)},hash=file=>createHash("sha256").update(readFileSync(file)).digest("hex"),fact=file=>({size:statSync(file).size,mtimeMs:statSync(file).mtimeMs,ctimeMs:statSync(file).ctimeMs,ino:statSync(file).ino,sha256:hash(file)});
+const stale=fact(unread);observation.observedFs.readFileSync(path);observation.inferenceAuthorityDigestV1();
+writeFileSync(path,'{"policy":2}'+String.fromCharCode(10));writeFileSync(unread,'{"a":2}'+String.fromCharCode(10));
+const before=await observation.observationsHold([{kind:"file",path,fact:observation.loadedImplementationRecordedFactV1("file",path,fact(path))}]);
+observation.finishOnLoadedImplementationV1();
+const recorded=observation.loadedImplementationRecordedFactV1("file",path,fact(path)),held=await observation.observationsHold([{kind:"file",path,fact:recorded}]),other=await observation.observationsHold([{kind:"file",path,fact:{...recorded,sha256:"0".repeat(64)}}]),notLoaded=await observation.observationsHold([{kind:"file",path:unread,fact:stale}]);
+console.log(JSON.stringify({before,held,other,notLoaded}));`);
+ const run=Bun.spawnSync([process.execPath,script],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});expect(run.exitCode,run.stderr.toString()).toBe(0);
+ expect(JSON.parse(run.stdout.toString().trim().split("\n").at(-1)!)).toEqual({before:true,held:true,other:false,notLoaded:false});
+},60000);

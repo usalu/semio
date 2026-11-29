@@ -70,8 +70,8 @@ impl ExportProducer{
   if !self.output.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:self.output.next_copy_byte_demand()?,capacity_bytes:self.output.next_capacity_byte_demand(body)?,release_bytes:self.output.next_release_byte_demand()?,depth:self.output.next_depth_demand()?});}
   if let Some(read)=&self.read_close{return store::os_store::snapshot_read::artifact_retirement_box_demands(read,body);}
   if self.read.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.read);}
-  if let Some(close)=&self.vector_close{return Ok(semio_framework_value::RetirementDemand{copy_bytes:close.next_copy_byte_demand()?,capacity_bytes:close.next_capacity_byte_demand(body)?,release_bytes:close.next_release_byte_demand()?,depth:close.next_depth_demand()?});}
-  if let Some(close)=&self.raster_close{return Ok(semio_framework_value::RetirementDemand{copy_bytes:close.next_copy_byte_demand()?,capacity_bytes:close.next_capacity_byte_demand(body)?,release_bytes:close.next_release_byte_demand()?,depth:close.next_depth_demand()?});}
+  if let Some(close)=&self.vector_close{return Ok(semio_framework_value::RetirementDemand{copy_bytes:close.next_copy_byte_demand()?,capacity_bytes:close.next_capacity_byte_demand(body)?,release_bytes:close.next_release_byte_demand()?,depth:close.next_depth_demand()?.max(1)});}
+  if let Some(close)=&self.raster_close{return Ok(semio_framework_value::RetirementDemand{copy_bytes:close.next_copy_byte_demand()?,capacity_bytes:close.next_capacity_byte_demand(body)?,release_bytes:close.next_release_byte_demand()?,depth:close.next_depth_demand()?.max(1)});}
   Ok(Default::default())
  }
  pub fn advance(&mut self,generation:u64,revision:[u8;32],cx:&mut StepContext<'_>)->Result<bool,Fault>{

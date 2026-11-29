@@ -138,7 +138,7 @@ async fn results_panel_source_options_are_canonical_identities_and_the_selection
 #[semio_framework_async_macros::async_test]
 async fn results_panel_renders_the_chosen_mode_and_index() {
     let idle = panel_json(&Fem3dResultsWindowConfig::default());
-    let chosen = panel_json(&Fem3dResultsWindowConfig { result_mode: semio_s_fem_app_surface::ResultMode::Modal, result_mode_index: 3, ..Fem3dResultsWindowConfig::default() });
+    let chosen = panel_json(&Fem3dResultsWindowConfig { result_mode: semio_s_fem_app_surface::ResultMode::Modal, result_mode_index: 2, ..Fem3dResultsWindowConfig::default() });
     assert_ne!(idle, chosen);
     assert!(chosen.contains("\"modal\"") && chosen.contains("\"3\""), "{chosen}");
 }
@@ -168,8 +168,8 @@ async fn results_panel_number_rows_bind_the_commit_trigger_3d() {
     let json = panel_json(&Fem3dResultsWindowConfig::default());
     for row in ["mode-index", "modal-count", "buckling-count", "deformation-scale"] {
         let at = json.find(&format!("fem3d-play-results.{row}.control")).unwrap_or_else(|| panic!("missing {row}: {json}"));
-        let node = &json[at..json.len().min(at + 1500)];
-        let node = &node[..node.find("\"trigger\":\"").map_or(node.len(), |i| node.len().min(i + 40))];
+        let before = &json[..at];
+        let node = &before[before.rfind("\"bindings\":[").unwrap_or_else(|| panic!("{row} has no bindings: {before}"))..];
         assert!(node.contains("\"trigger\":\"commit\""), "{row} is not bound on commit: {node}");
     }
 }

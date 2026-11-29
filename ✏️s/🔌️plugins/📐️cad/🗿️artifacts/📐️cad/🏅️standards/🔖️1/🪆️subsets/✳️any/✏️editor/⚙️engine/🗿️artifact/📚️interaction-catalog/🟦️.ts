@@ -5,6 +5,8 @@ import { InteractionSpec, compileInteraction, parseInteractionSpec } from "@semi
 import { SpatialInteraction, listActionsForModelDefinition, listSpatialInteractionsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { onModelDefinitionAssetsChanged, modelDefinitionInteractionCatalog } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { type LocalizedLabel, LABEL_LOCALES, LABEL_TERMINOLOGIES, dataLabel, resolveLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
+import { shippedActionCatalog } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
 import { SelectionApplyOperation, SelectionApplyParams, SelectionOperationInteractionDef } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
 
 // #region 📦️📄️document
@@ -39,14 +41,14 @@ const SELECTION_ACTION_META: Readonly<Record<string, { readonly operation: Selec
   "selection.selectObjects": { operation: "selectKinds", kinds: ["object"] },
 };
 
-function selectionOperationDefForActionId(actionId: string, label?: string): SelectionOperationInteractionDef | null {
+function selectionOperationDefForActionId(actionId: string, label?: LocalizedLabel): SelectionOperationInteractionDef | null {
   if (!actionId.startsWith("selection.") || actionId === "selection.apply") return null;
   const meta = SELECTION_ACTION_META[actionId];
   const key = SELECTION_INTERACTION_KEYS[actionId];
   if (!meta || !key) return null;
   return {
     id: actionId,
-    label: label ?? actionId.slice("selection.".length),
+    label: label ?? dataLabel(actionId.slice("selection.".length)),
     key,
     operation: meta.operation,
     ...(meta.kinds ? { kinds: [...meta.kinds] } : {}),
@@ -55,8 +57,9 @@ function selectionOperationDefForActionId(actionId: string, label?: string): Sel
 
 export function selectionOperationsForModelDefinitionFromActions(modelDefinitionId: string): readonly SelectionOperationInteractionDef[] {
   const out: SelectionOperationInteractionDef[] = [];
+  const labels = new Map(shippedActionCatalog().flatMap((spec) => (spec.label ? [[spec.id, spec.label] as const] : [])));
   for (const actionId of listActionsForModelDefinition(modelDefinitionId)) {
-    const defn = selectionOperationDefForActionId(actionId);
+    const defn = selectionOperationDefForActionId(actionId, labels.get(actionId));
     if (defn) out.push(defn);
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));
@@ -86,7 +89,7 @@ function shippedInteractionJsons(): readonly ModelDefinitionInteractionRecord[] 
 }
 
 function interactionCatalogRow(spec: ModelDefinitionInteractionRecord): SpatialInteraction {
-  return { id: spec.id, label: spec.label ?? spec.id, key: typeof spec.key === "string" ? spec.key : (spec.id[0] ?? "?") };
+  return { id: spec.id, label: spec.label ?? dataLabel(spec.id), key: typeof spec.key === "string" ? spec.key : (spec.id[0] ?? "?") };
 }
 
 function shippedSpatialInteractionCatalog(): readonly SpatialInteraction[] {
@@ -100,8 +103,8 @@ export function resolveSpatialInteractionKeyForModelDefinition(modelDefinitionId
   for (const p of listSpatialInteractionsForModelDefinition(modelDefinitionId)) {
     if (p.key.toLowerCase() === t) return p;
     if (p.id.toLowerCase() === t) return p;
-    const slug = p.label.toLowerCase().replace(/\s+/g, "");
-    if (slug === t) return p;
+    const compact = (text: string) => text.toLowerCase().replace(/\s+/g, "");
+    if (LABEL_TERMINOLOGIES.some((terminology) => LABEL_LOCALES.some((locale) => compact(resolveLocalizedLabel(p.label, terminology, locale)) === t))) return p;
   }
   return null;
 }

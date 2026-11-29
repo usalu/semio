@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "rule": {
+    "paths": [
+      "/🗂️suites/🔣️.json",
+      "/📋️project.json"
+    ],
+    "testSegment": "/🧪️tests/",
+    "testExtension": ".ts"
+  },
+  "cases": [
+    {
+      "name": "no entry selects nothing",
+      "entries": [],
+      "expected": []
+    },
+    {
+      "name": "a product script written over its base selects nothing",
+      "entries": [
+        {
+          "path": "lib/🟦️.ts",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a route table written over its base selects the table reason",
+      "entries": [
+        {
+          "path": "lib/🗂️suites/🔣️.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table"
+      ]
+    },
+    {
+      "name": "a project target file selects the table reason",
+      "entries": [
+        {
+          "path": "lib/📋️project.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table"
+      ]
+    },
+    {
+      "name": "a table that is merely named alike selects nothing",
+      "entries": [
+        {
+          "path": "lib/🗂️suites/🔣️.json.md",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "path": "lib/not-🗂️suites/🔣️.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a test file written without a base is added",
+      "entries": [
+        {
+          "path": "lib/💓️renewal/🧪️tests/🟦️.ts",
+          "op": "write",
+          "base": null
+        }
+      ],
+      "expected": [
+        "test-added"
+      ]
+    },
+    {
+      "name": "a test file written over a base is changed",
+      "entries": [
+        {
+          "path": "lib/🧪️tests/🟦️.ts",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "test-changed"
+      ]
+    },
+    {
+      "name": "a deleted test file is removed",
+      "entries": [
+        {
+          "path": "lib/🧪️tests/🟦️.ts",
+          "op": "delete",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "test-removed"
+      ]
+    },
+    {
+      "name": "a move is a removal and an addition",
+      "entries": [
+        {
+          "path": "lib/old/🧪️tests/🟦️.ts",
+          "op": "delete",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "path": "lib/new/🧪️tests/🟦️.ts",
+          "op": "write",
+          "base": null
+        }
+      ],
+      "expected": [
+        "test-added",
+        "test-removed"
+      ]
+    },
+    {
+      "name": "a fixture beside a test is not a test file",
+      "entries": [
+        {
+          "path": "lib/🧪️tests/🧫️fixtures/🔣️.json",
+          "op": "write",
+          "base": null
+        },
+        {
+          "path": "lib/🧪️tests/🐍️.py",
+          "op": "write",
+          "base": null
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a script outside a tests directory is not a test file",
+      "entries": [
+        {
+          "path": "lib/tests/🟦️.ts",
+          "op": "write",
+          "base": null
+        },
+        {
+          "path": "🧪️tests",
+          "op": "write",
+          "base": null
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "every reason at once keeps the fixed order",
+      "entries": [
+        {
+          "path": "lib/🧪️tests/b🟦️.ts",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "path": "lib/🧪️tests/a🟦️.ts",
+          "op": "delete",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "path": "lib/🧪️tests/c🟦️.ts",
+          "op": "write",
+          "base": null
+        },
+        {
+          "path": "lib/🗂️suites/🔣️.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table",
+        "test-added",
+        "test-removed",
+        "test-changed"
+      ]
+    }
+  ],
+  "real": [
+    {
+      "name": "the process route table selects the table reason",
+      "entries": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🔣️.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table"
+      ]
+    },
+    {
+      "name": "the caching project file selects the table reason",
+      "entries": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📋️project.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table"
+      ]
+    },
+    {
+      "name": "the platform evidence rules select the table reason",
+      "entries": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🖥️platforms/🔣️.json",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": [
+        "table"
+      ]
+    },
+    {
+      "name": "a new test file of the build library selects the added reason",
+      "entries": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💓️renewal/🧪️tests/🟦️.ts",
+          "op": "write",
+          "base": null
+        }
+      ],
+      "expected": [
+        "test-added"
+      ]
+    },
+    {
+      "name": "a product file of the build library selects nothing",
+      "entries": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💓️renewal/🟦️.ts",
+          "op": "write",
+          "base": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expected": []
+    }
+  ]
+}

@@ -47,11 +47,13 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// exhausting the host's continuation budget with `more-work`. Bounded by
     /// [`INTERACTIVE_TURN_WORKER_PUMPS`] and [`INTERACTIVE_TURN_WORKER_WALL_US`].
     ///
+    /// 🏗️ Only a turn whose WHOLE grant reached this drive untouched is evidence of an unfundable producer build: a turn that sibling owners (command ingress, receiving) already spent offers this drive nothing, so its empty drive neither counts toward [`WORKER_PRODUCER_UNFUNDED_CEILING`] nor resets the streak.
+    ///
     /// 🛑️ ONE operation's structural fault is that operation's fault, never the turn's:
     /// see [`Self::fault_typed_operation_worker`].
     /// 🏃️ Spends ONE host turn's grant on consecutive worker steps of one mounted operation: every step receives what the turn still owns, the receipts are summed into the one original receipt the host takes, and the drive hands the turn back when the grant is exhausted, a step made no progress, the operation left the worker stage or its close mode changed.
     pub fn drive_typed_operation_worker(&mut self, mounted_policy: &semio_plugin_mounted_owner::MountedOwnerPolicyV1,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-        let retained=cx.retained_grant();let started_us=cx.now_us();
+        let retained=cx.retained_grant();let started_us=cx.now_us();let whole_turn_offered=cx.retained_turn_untouched();
         let mut turn: Option<(bool, RetainedCloneGrant)> = None;
         let mut spent = RetainedCloneProgress::default();
         let mut failure = None;
@@ -79,8 +81,12 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let unfunded=failure.is_none()&&spent==RetainedCloneProgress::default()&&!cx.should_yield();
         let stalled=self.tool_operations.get_mut(operation_id).filter(|operation|operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
             if !(unfunded&&operation.producer_build_pending()){operation.publication_stall_streak=0;return None}
+            if !whole_turn_offered{return None}
             operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
-            (operation.publication_stall_streak>=WORKER_PRODUCER_UNFUNDED_CEILING).then(||format!("typed operation '{}' made no producer build progress for {} worker turns under its preparation grant {:?}",operation.verb,operation.publication_stall_streak,mounted_policy.preparation))
+            (operation.publication_stall_streak>=WORKER_PRODUCER_UNFUNDED_CEILING).then(||{
+                let offered=turn.map(|(_,grant)|grant).unwrap_or_default();
+                format!("'{}' producer stalled for {} turns; offered items={} copy={} capacity={} release={} depth={}",operation.verb,operation.publication_stall_streak,offered.maximum_items,offered.maximum_copy_bytes,offered.maximum_capacity_bytes,offered.maximum_release_bytes,offered.maximum_depth)
+            })
         });
         if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.producer-unfunded"),message))?;}
         #[cfg(target_arch="wasm32")]

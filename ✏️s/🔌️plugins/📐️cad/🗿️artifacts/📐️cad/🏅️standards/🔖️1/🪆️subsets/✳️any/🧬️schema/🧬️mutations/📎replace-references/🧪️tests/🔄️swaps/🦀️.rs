@@ -90,8 +90,8 @@ async fn declared_outcome_holds() {
     let map = produced.diff().references_by_model_definition_id.as_ref().expect("replace-references fills the references map");
     assert_eq!(map.len(), 1, "replace-references emits only the addressed model-definition bucket");
     let rows = map.get("spatial.shape").expect("the addressed bucket is keyed by its model definition id");
-    assert_eq!(rows.len(), 1, "replace-references emits the payload list verbatim as the bucket's new value");
-    assert_eq!(rows[0].id, "ref-2", "the emitted bucket is the payload list, not a merge with BASE");
+    assert!(rows.removed.len() == 1 && rows.removed[0].id == "ref-1" && rows.modified.is_empty(), "replace-references removes the BASE row positionally");
+    assert!(rows.inserted.len() == 1 && rows.inserted[0].row.id == "ref-2", "replace-references inserts the payload row, not a merge with BASE");
 }
 
 /// 🔺️ The sparse delta `replace-references` produces is exactly the committed diff — the most load-bearing

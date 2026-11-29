@@ -7964,6 +7964,7 @@ dependencies = [
  "semio-s-artifact-fem-2d-boundary",
  "semio-s-artifact-fem-2d-diff",
  "semio-s-artifact-fem-2d-editor-interaction",
+ "semio-s-artifact-fem-2d-guards",
  "semio-s-artifact-fem-2d-io",
  "semio-s-artifact-fem-2d-load",
  "semio-s-artifact-fem-2d-material",
@@ -8596,6 +8597,7 @@ dependencies = [
  "semio-s-artifact-fem-3d-boundary",
  "semio-s-artifact-fem-3d-diff",
  "semio-s-artifact-fem-3d-editor-interaction",
+ "semio-s-artifact-fem-3d-guards",
  "semio-s-artifact-fem-3d-io",
  "semio-s-artifact-fem-3d-load",
  "semio-s-artifact-fem-3d-material",
@@ -9090,6 +9092,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-fem-2d-model",
  "semio-s-artifact-fem-3d-engine",
+ "semio-s-artifact-fem-3d-io",
  "semio-s-artifact-fem-3d-model",
  "semio-s-fem-app-surface",
  "semio-s-fem-model",
@@ -9321,6 +9324,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-stdio-contract-assembly",
  "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-artifact-tree-view",
  "semio-s-artifact-stdio-contract-editing-details",
  "semio-s-artifact-stdio-contract-editing-patch",
  "semio-s-artifact-stdio-contract-list-delta",
@@ -9362,6 +9366,19 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract-window-kit",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-contract-editing-artifact-tree-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract-editing",
+ "semio-s-artifact-stdio-contract-editing-details",
+ "semio-ui-contract",
  "semio-ui-locale",
 ]
 

@@ -9719,6 +9719,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-spatial-kernel-semio-invoke"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-mesh-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-operator-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
 name = "semio-s-spatial-kernel-semio-session"
 version = "0.1.0"
 dependencies = [
@@ -9735,6 +9767,9 @@ dependencies = [
  "semio-os-flow-geometry",
  "semio-os-flow-mesh",
  "semio-os-kernel-neural-engine",
+ "semio-s-spatial-kernel-semio-invoke",
+ "semio-s-spatial-kernel-semio-mesh-export",
+ "semio-s-spatial-kernel-semio-operator-registration",
 ]
 
 [[package]]

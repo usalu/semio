@@ -328,6 +328,7 @@ impl ArtifactEditor for BmpEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.bmp@v3/*#editor").map(semio_plugin::built_to_component_tree),
             editing::SNAPSHOT_DETAILS_BODY_KEY => editing::render_snapshot_details(doc, view_state.locale, "s.stdio.bmp@v3/*#editor", &semio_plugin::TreeWindows::for_body(view_state, editing::SNAPSHOT_DETAILS_BODY_KEY))
                 .map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -428,41 +429,33 @@ fn palette_edit(event: &editing::SnapshotEditEvent, snapshot: &BmpSnapshot) -> R
 }
 
 //#region 🔖️Manifest
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-/// 🖌️ The main window kind extended with the region paint actions this editor owns.
-pub(crate) fn main_window_definition() -> semio_plugin::WindowKindDefinition {
-    let mut definition = main::definition();
-    definition.actions.extend([paint_region::indexed_action(), paint_region::direct_action()]);
-    definition
-}
-
 pub fn create_bmp_editor() -> semio_plugin::AppDefinition {
     let builder = Editor::builder(BMP_DIALECT)
         .document(["semio", "bmp"])
         .icon_id("image")
         .mode_def(edit::definition())
         .default_mode_id(edit::MODE_ID)
-        .window_kind_def(main_window_definition())
+        .window_kind_def(main::definition())
         .window_kind_def(editing::snapshot_details_window_definition())
         .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID))
-        .action_with(semio_s_artifact_stdio_contract::set_active_example_action())
-        .action_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
+        .command(semio_s_artifact_stdio_contract::set_active_example_command())
+        .command_args(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_args(&[(crate::examples::demo::ID, crate::examples::demo::label())], crate::examples::demo::ID))
         .action_destructive(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID)
         .action_describe(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, semio_s_artifact_stdio_contract::set_active_example_description())
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(paint_region::indexed_action())
+        .command(paint_region::indexed_command())
         .action_describe(
             paint_region::INDEXED_ACTION_ID,
             LocalizedLabel::native("Paints palette indices directly without color matching and keeps duplicate palette identities distinct.", "Malt Palettenindizes direkt ohne Farbabgleich und erhält doppelte Palettenidentitäten."),
         )
         .action_interactive_job(paint_region::INDEXED_ACTION_ID, InteractiveJobClassification::Migrated)
-        .action_with(paint_region::direct_action())
+        .command(paint_region::direct_command())
         .action_describe(
             paint_region::DIRECT_ACTION_ID,
             LocalizedLabel::native("Paints declared direct-color channels while preserving unmasked sample bits and unrelated BMP bytes.", "Malt deklarierte Direktfarbkanäle und erhält unmaskierte Sample-Bits sowie unabhängige BMP-Bytes."),
         )
         .action_interactive_job(paint_region::DIRECT_ACTION_ID, InteractiveJobClassification::Migrated);
-    editing::snapshot_edit_actions_with(builder).build_definition()
+    editing::snapshot_edit_commands_with(builder).build_definition()
 }
 //#endregion 🔖️Manifest
 
@@ -601,3 +594,16 @@ pub const BMP_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.bmp", standar
 //#endregion 🔖️Dialect
 }
 //#endregion 🧩️ArtifactItems9
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::create_bmp_editor();
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::BmpEditor>(&definition, &(<super::BmpEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}

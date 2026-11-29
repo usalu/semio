@@ -191,7 +191,7 @@ async function wasm32ReactJourney(run: JourneyRun): Promise<void> {
   run.measured.editWasm32ToReactMs = reactSees.afterMs ?? -1;
   record("the wasm32 edit reaches React without a reload", aEdit === "activated" && reactSees.afterMs !== null, { aEdit, handleKinds: [reactBefore, reactSees.reading.handleKinds], afterMs: reactSees.afterMs });
   const wasmBefore = await wasmCount();
-  const bEdit = await b.runAction("addHandleKind");
+  const bEdit = await b.runCommand("addHandleKind");
   const wasmSees = await a.waitFor((view) => kind.count(view) > wasmBefore && view, HUB_COLLABORATION_BOUNDS.editSeenMs);
   run.measured.editReactToWasm32Ms = wasmSees.value === null ? -1 : wasmSees.afterMs;
   record("the React edit reaches wasm32 without a reload", bEdit === "ok" && wasmSees.value !== null, { bEdit, counts: [wasmBefore, kind.count(wasmSees.view)], afterMs: wasmSees.afterMs });
@@ -252,7 +252,7 @@ async function nativeJourney(run: JourneyRun, browserShell: "wasm32" | "react", 
             return { afterMs: seen.afterMs, peers: seen.reading.peers };
           },
           count: async () => (await react.read()).handleKinds,
-          edit: () => react.runAction("addHandleKind"),
+          edit: () => react.runCommand("addHandleKind"),
           undo: () => react.runAction("undo"),
           reload: async (spaceId, documentId) => {
             await react.page.reload({ waitUntil: "domcontentloaded", timeout: HUB_COLLABORATION_BOUNDS.bootMs });

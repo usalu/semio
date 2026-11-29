@@ -95,6 +95,7 @@ fn wide_catalog(kinds: usize, templates: usize) -> semio_s_artifact_puzzle_3d_ed
 
 #[test]
 fn kinds_tree_object_drag_data_carries_object_kind_and_mesh_url() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(nakagin_scene_snapshot());
     let node = built(&envelope, &objects_open());
     assert!(matches!(node.component, ui::Component::Tree(_)));
@@ -123,6 +124,7 @@ fn kinds_tree_object_drag_data_carries_object_kind_and_mesh_url() {
 /// the first page were unreachable. Now the section reports all of them and the host scrolls.
 #[test]
 fn an_over_wide_catalog_stamps_its_total_and_materialises_only_its_window() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(wide_catalog(200, 40));
     let view = hosted(vec![request(&section_key("objects"), Some(true), 0, 10)]);
     let json = json_of(&envelope, &view);
@@ -142,6 +144,7 @@ fn an_over_wide_catalog_stamps_its_total_and_materialises_only_its_window() {
 /// 🪟️ A closed section costs one stamped `total` and nothing else.
 #[test]
 fn a_closed_catalogue_section_stamps_its_total_and_materialises_no_child() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(wide_catalog(50, 2));
     let view = hosted(vec![request(&section_key("objects"), Some(false), 0, 64)]);
     let tree = tree_of(&json_of(&envelope, &view));
@@ -154,6 +157,7 @@ fn a_closed_catalogue_section_stamps_its_total_and_materialises_no_child() {
 /// exact slice keyed by the entry's own id.
 #[test]
 fn a_tree_window_request_materialises_exactly_its_slice_of_the_catalog() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(wide_catalog(120, 12));
     let view = hosted(vec![request(&section_key("objects"), Some(true), 90, 4), request(&format!("{}{}kind-91", section_key("objects"), ui::TREE_WINDOW_PATH_SEPARATOR), Some(true), 3, 3)]);
     let tree = tree_of(&json_of(&envelope, &view));
@@ -175,6 +179,7 @@ fn a_tree_window_request_materialises_exactly_its_slice_of_the_catalog() {
 /// the row itself rather than on a leaf underneath it.
 #[test]
 fn every_object_kind_row_activates_add_object_kind_with_its_own_kind_id() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(nakagin_scene_snapshot());
     let node = built(&envelope, &objects_open());
     let objects = node.children.iter().find(|section| section.key.as_str() == "puzzle3d-play-kinds.objects").expect("objects section");
@@ -208,6 +213,7 @@ fn every_object_kind_row_activates_add_object_kind_with_its_own_kind_id() {
 /// under the panel is an object kind rather than a vortex template.
 #[test]
 fn the_catalogue_opens_its_object_kinds_and_folds_the_template_catalogs() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let envelope = scene(nakagin_scene_snapshot());
     drain();
     let node = render(&envelope, labels(), &TreeWindows::unhosted()).expect("catalogue tree");
@@ -274,6 +280,7 @@ fn the_default_concrete_forest_catalogue_declares_kinds_with_resolvable_mesh_url
 /// preview parses).
 #[test]
 fn the_default_concrete_forest_catalogue_renders_a_draggable_row_for_every_kind() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let scene_snapshot = semio_s_artifact_puzzle_3d_editor_snapshot::default_scene_snapshot();
     let declared = semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_catalog_entries(&scene_snapshot, "objects").len();
     let envelope = scene(scene_snapshot);

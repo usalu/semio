@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
-import { regionNameV1, regionSelectorV1 } from "../🧭️journey/🟦️.ts";
+import { namedRegionSelectorV1, regionNameV1, regionSelectorV1 } from "../🧭️journey/🟦️.ts";
 import { validateNormBrowserArgumentsV1 } from "../📋️arguments/🟦️.ts";
 
 const focusOrder = readFileSync(new URL("../../../📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/⌨️focus-order/🦀️.rs", import.meta.url), "utf8");
@@ -33,6 +33,13 @@ describe("norm browser journey", () => {
       const selector = `${regionSelectorV1("outliner")} [role="treeitem"][data-ui-node-key$="${member}"]`;
       expect([...document.querySelectorAll(selector)]).toEqual([document.querySelector("section button")!]);
     }
+  });
+  test("each accessible name belongs to its own window", () => {
+    const name = regionNameV1("outliner", "en");
+    const dom = new JSDOM(`<div aria-label="${name}"></div><section data-surface-window-kind-id="editor-outliner" aria-label="${name}"></section><article data-surface-window-kind-id="viewer.outliner"><b aria-label="${name}"></b></article>`);
+    const document = dom.window.document;
+    expect([...document.querySelectorAll(namedRegionSelectorV1("outliner", "en"))]).toEqual([document.querySelector("section")!, document.querySelector("b")!]);
+    dom.window.close();
   });
   test("arguments are validated", () => {
     expect(() => validateNormBrowserArgumentsV1(args)).not.toThrow();

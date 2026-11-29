@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-media",
-    "label": "Stdio Media",
+    "label": {
+      "native": { "en": "Stdio Media", "de": "Stdio Medien" },
+      "reuse": { "en": "Stdio Media", "de": "Stdio Medien" }
+    },
     "version": "0.1.0",
     "apps": [
       {

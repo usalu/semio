@@ -25,16 +25,16 @@ export const UI_WINDOW_SEARCH = {
   noMatches: "ui.windowSearch.noMatches",
 } as const satisfies Record<string, UiTranslationKey>;
 
-/** 🔤️ Normalizes an action NAME for display and matching: no separators, PascalCase tokens (`set height` → `SetHeight`, `box` → `Box`), preserving decimal points inside numbers (`3.5` stays `3.5`, not `35`). Names only — the typed engagement line reaches the program verbatim (a grammar like `move <dx> <dy>` needs its spaces), so this never touches {@link SearchInput.onChange}/`onSubmit` payloads. */
+/** 🔤️ Normalizes an action NAME for display and matching: no separators, PascalCase tokens (`set height` → `SetHeight`, `box` → `Box`, `Bestätigen` → `Bestätigen`: letters of every language are kept), preserving decimal points inside numbers (`3.5` stays `3.5`, not `35`). Names only — the typed engagement line reaches the program verbatim (a grammar like `move <dx> <dy>` needs its spaces), so this never touches {@link SearchInput.onChange}/`onSubmit` payloads. */
 export function normalizeEngagementActionText(text: string): string {
   const decimalMarker = "\u0001";
   const withProtectedDecimals = text.replace(/(\d)\.(\d)/g, `$1${decimalMarker}$2`);
   const words = withProtectedDecimals
-    .replace(new RegExp(`[^a-zA-Z0-9${decimalMarker}]+`, "g"), " ")
+    .replace(new RegExp(`[^\\p{L}\\p{N}${decimalMarker}]+`, "gu"), " ")
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .flatMap((word) => word.split(/(?=[A-Z])/))
+    .flatMap((word) => word.split(/(?=\p{Lu})/u))
     .filter(Boolean)
     .map((word) => word.split(decimalMarker).join("."));
   return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join("");

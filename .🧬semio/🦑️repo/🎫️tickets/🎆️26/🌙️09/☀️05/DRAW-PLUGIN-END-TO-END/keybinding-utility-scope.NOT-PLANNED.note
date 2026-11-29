@@ -1,0 +1,169 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧭️address/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧭️address/🦀️.rs
+@@ -17,6 +17,10 @@
+ #[value(rename_all = "camelCase")]
+ pub struct Keybinding {
+     pub keys: String,
++    /// 🎯️ Utilities of the addressed window under which the chord applies; empty = under every utility. Two bindings of one chord with disjoint utility lists pick their action by the armed utility.
++    #[serde(default)]
++    #[value(default)]
++    pub utilities: Vec<String>,
+     pub action: ActionDescriptor,
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📐️specs-and-validators/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📐️specs-and-validators/🦀️.rs
+@@ -186,6 +186,7 @@
+ 
+ pub struct KeybindingSpec {
+     pub keys: String,
++    pub utilities: Vec<String>,
+     pub controller_id: String,
+     pub action: String,
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🪟️window-kinds-and-panels/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🪟️window-kinds-and-panels/🦀️.rs
+@@ -158,8 +158,14 @@
+     }
+ 
+     pub async fn keybinding(mut self, keys: impl Into<String>, action: impl Into<String>) -> Self {
+-        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into() });
++        self.keybindings.push(KeybindingSpec { keys: keys.into(), utilities: Vec::new(), controller_id: self.controller_id.clone(), action: action.into() });
+         self
+     }
+ 
++    /// ⌨️ Binds `keys` to `action` only while the addressed window has one of `utilities` armed, so one chord can mean different actions under different utilities.
++    pub async fn keybinding_in_utilities(mut self, keys: impl Into<String>, utilities: &[&str], action: impl Into<String>) -> Self {
++        self.keybindings.push(KeybindingSpec { keys: keys.into(), utilities: utilities.iter().map(|utility| (*utility).to_string()).collect(), controller_id: self.controller_id.clone(), action: action.into() });
++        self
++    }
++
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs
+@@ -223,11 +223,11 @@
+         let app_roster: Vec<ActionDefinition> = actions.iter().filter(|action| !explicitly_owned_action_ids.contains(&action.id)).cloned().collect();
+         let mut bound_keys: BTreeSet<String> = self.keybindings.iter().map(|binding| binding.keys.clone()).collect();
+         let mut keybindings: Vec<Keybinding> =
+-            self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: None } }).collect();
++            self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, utilities: binding.utilities, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: None } }).collect();
+         for history_action in actions.iter().filter(|action| matches!(action.kind, ActionKind::History | ActionKind::Clipboard)) {
+             if let Some(keys) = &history_action.keys {
+                 if bound_keys.insert(keys.clone()) {
+-                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: history_action.id.clone(), args: None } });
++                    keybindings.push(Keybinding { keys: keys.clone(), utilities: Vec::new(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: history_action.id.clone(), args: None } });
+                 }
+             }
+         }
+@@ -236,6 +236,7 @@
+                 if bound_keys.insert(keys.clone()) {
+                     keybindings.push(Keybinding {
+                         keys: keys.clone(),
++                        utilities: Vec::new(),
+                         action: KeybindingActionDescriptor {
+                             controller_id: self.controller_id.clone(),
+                             action: SET_ACTIVE_UTILITY_ACTION_ID.to_string(),
+@@ -250,6 +251,7 @@
+                 if bound_keys.insert(keys.clone()) {
+                     keybindings.push(Keybinding {
+                         keys: keys.clone(),
++                        utilities: Vec::new(),
+                         action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: SET_ACTIVE_TOOL_ACTION_ID.to_string(), args: Some(DslValue::Object(vec![("toolId".into(), DslValue::String(tool.id.clone()))])) },
+                     });
+                 }
+@@ -553,7 +555,7 @@
+             if declared_action_ids.insert(action.id.clone()) {
+                 if let Some(keys) = &action.keys {
+                     if bound_keys.insert(keys.clone()) {
+-                        definition.keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: action.id.clone(), args: None } });
++                        definition.keybindings.push(Keybinding { keys: keys.clone(), utilities: Vec::new(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: action.id.clone(), args: None } });
+                     }
+                 }
+                 definition.actions.push(action);
+@@ -572,7 +574,7 @@
+         }
+         if fit_hosted {
+             if bound_keys.insert(semio_framework::NODE_GRAPH_FIT_KEY.to_string()) {
+-                definition.keybindings.push(Keybinding { keys: semio_framework::NODE_GRAPH_FIT_KEY.to_string(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: fit.id, args: None } });
++                definition.keybindings.push(Keybinding { keys: semio_framework::NODE_GRAPH_FIT_KEY.to_string(), utilities: Vec::new(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: fit.id, args: None } });
+             }
+         }
+         Ok(definition)
+--- a/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
+@@ -790,7 +790,11 @@
+  */
+ export type JobKindId = string;
+ 
+-export type Keybinding = { keys: string, action: ActionDescriptor, };
++export type Keybinding = { keys: string, 
++/**
++ * 🎯️ Utilities of the addressed window under which the chord applies; empty = under every utility.
++ */
++utilities: Array<string>, action: ActionDescriptor, };
+ 
+ export type MeasureSelectItem = { id: string, value: string, label: string, };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts
+@@ -103,6 +103,10 @@
+   const hovered = root?.querySelectorAll<HTMLElement>("[data-slot=\"window\"]:hover");
+   return hovered && hovered.length > 0 ? (hovered[hovered.length - 1]?.id || null) : null;
+ }
++/** 🎯️ Whether a chord bound `utilities` applies while `armed` is the addressed window's armed utility: an empty list applies under every utility, a non-empty one only under a listed utility (an unknown armed utility matches none, so a scoped chord never fires blind). */
++export function keybindingUtilityScopeAppliesV1(utilities: readonly string[] | undefined, armed: string | undefined): boolean {
++  return utilities === undefined || utilities.length === 0 || (armed !== undefined && utilities.includes(armed));
++}
+ //#endregion ⌨️KeybindingTarget
+ 
+ //#region 🛡️ReservedShellChords
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -4,7 +4,7 @@
+ import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveProgramCommandAddressV1, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
+ import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
+ import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
+-import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
++import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, routeAppKeybindingV1, keybindingUtilityScopeAppliesV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
+ import { SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@semio-tech/ui-react";
+ import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+ import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+@@ -98,10 +98,13 @@
+           return;
+         }
+       }
++      const armedKindId = mounted.find((instance) => instance.id === focusedWindowId)?.windowKindId ?? focusedWindowId;
++      const armedUtility = focusedWindowId === null || focusedWindowId === undefined ? undefined : (activeUtilityByWindowIdRef.current[focusedWindowId] ?? keyApp.windowKinds.find((kind) => kind.id === armedKindId)?.initialUtilityId);
+       for (const binding of keyApp.keybindings) {
+         for (const chord of effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides)) {
+           if (!keyboardEventMatchesChord(event, chord)) continue;
+           if (reservedChords.has(chord)) continue;
++          if (!keybindingUtilityScopeAppliesV1(binding.utilities, armedUtility)) continue;
+           const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action) !== null });
+           if (route.kind === "suppressed") return;
+           if (route.kind === "command") {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️window-scope/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️window-scope/🟦️.ts
+@@ -34,6 +34,7 @@
+   modeLayoutStacksV1,
+   reservedShellChordsV1,
+   resolveKeybindingTargetWindowV1,
++  keybindingUtilityScopeAppliesV1,
+   type WindowScopeInstanceV1,
+   type WindowScopeKindV1,
+   type WindowScopeStackV1,
+@@ -172,3 +173,14 @@
+     testWindowScope();
+   });
+ });
++
++describe("keybinding utility scope", () => {
++  it("applies an unscoped chord under every utility and a scoped chord only under a listed armed utility", () => {
++    assert.equal(keybindingUtilityScopeAppliesV1(undefined, "pen"), true);
++    assert.equal(keybindingUtilityScopeAppliesV1([], undefined), true);
++    assert.equal(keybindingUtilityScopeAppliesV1(["editNodes"], "editNodes"), true);
++    assert.equal(keybindingUtilityScopeAppliesV1(["editNodes"], "selectDirect"), false);
++    assert.equal(keybindingUtilityScopeAppliesV1(["selectDirect", "selectLasso"], "selectLasso"), true);
++    assert.equal(keybindingUtilityScopeAppliesV1(["editNodes"], undefined), false);
++  });
++});

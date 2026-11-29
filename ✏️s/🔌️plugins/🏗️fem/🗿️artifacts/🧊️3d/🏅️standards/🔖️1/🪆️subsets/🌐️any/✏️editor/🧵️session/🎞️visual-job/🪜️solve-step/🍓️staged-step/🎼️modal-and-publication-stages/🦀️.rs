@@ -3,16 +3,26 @@
 use semio_s_fem_payload_turns::NumericalStep;
 use super::*;
 
+/// 🔁️ Iterations the mass-pencil subspace job may spend before it is declared unconverged.
+const MODAL_SUBSPACE_ITERATIONS: usize = 30;
+
+/// 🔁️ Iterations the geometric-stiffness-pencil subspace job may spend: its lowest positive factors cluster, so the convergence ratio of the first one sits close to one and needs more iterations than the modes of a mass pencil.
+const BUCKLING_SUBSPACE_ITERATIONS: usize = 120;
+
 impl Fem3dNumericalChild {
     /// 🎯 The mode or buckling index this child solves for.
     pub(super) fn eigen_index(&self) -> usize {
         self.request.mode.or(self.request.buckling).unwrap_or(0)
     }
 
-    /// 🚫 Whether the finished and converged eigen solve holds no positive mode at the solved index, so the result carries no shape; an unconverged solve fails instead.
+    /// 🧭️ The typed outcome of the finished eigen solve at the solved index: a mode, or the one reason there is none (no load, tension dominated, not converged, index beyond the available modes).
+    pub(super) fn eigen_outcome(&self) -> EigenOutcome {
+        self.subspace.as_ref().map_or(EigenOutcome::Solved, |subspace| subspace.outcome(self.eigen_index(), self.request.buckling.is_some()))
+    }
+
+    /// 🚫 Whether the finished eigen solve holds no mode at the solved index, so the result carries a typed outcome instead of a shape.
     pub(super) fn eigen_unavailable(&self) -> bool {
-        let index = self.eigen_index();
-        !self.subspace.as_ref().is_some_and(|subspace| matches!(subspace.spectrum(), SubspaceSpectrum::Positive { available } if index < available))
+        self.eigen_outcome() != EigenOutcome::Solved
     }
 
     /// 🌀 Begins the geometric stiffness assembly of the buckling pencil.
@@ -91,7 +101,8 @@ impl Fem3dNumericalChild {
         context.consume_retained(progress).map_err(|_| b"fem3d.numerical-factor-transfer".to_vec())?;
         let mass = self.modal_mass.take().ok_or_else(|| b"fem3d.numerical-modal-mass".to_vec())?;
         let order = mass.n;
-        let job = SubspaceIterationJob::new(operation, factor, mass, order, self.eigen_index() + 1, 30).without_publication();
+        let iterations = if self.request.buckling.is_some() { BUCKLING_SUBSPACE_ITERATIONS } else { MODAL_SUBSPACE_ITERATIONS };
+        let job = SubspaceIterationJob::new(operation, factor, mass, order, self.eigen_index() + 1, iterations).without_publication();
         self.subspace = Some(if self.request.buckling.is_none() { job.with_positive_semidefinite_right() } else { job });
         self.stage = Fem3dNumericalStage::Subspace;
         Ok(self.stage == Fem3dNumericalStage::Complete)
@@ -101,12 +112,9 @@ impl Fem3dNumericalChild {
     pub(super) fn step_subspace(&mut self, context: &mut StepContext<'_>) -> Result<bool, Fem3dNumericalFailure> {
         let end = child_end(self.subspace.as_mut().ok_or_else(|| b"fem3d.numerical-subspace".to_vec())?.step_plain(context))?;
         if self.observe_child_end(end)? {
-            if self.subspace.as_ref().is_some_and(|subspace| matches!(subspace.spectrum(), SubspaceSpectrum::Unresolved)) {
-                return Err((b"fem3d.numerical-eigen-did-not-converge".to_vec()).into());
-            }
             self.node_cursor = 0;
             self.scalar_axis = 0;
-            self.stage = if self.eigen_unavailable() { Fem3dNumericalStage::PublishProgress } else { Fem3dNumericalStage::ReadModeScalar };
+            self.stage = Fem3dNumericalStage::ReadModeScalar;
         }
         return Ok(false);
         Ok(self.stage == Fem3dNumericalStage::Complete)
@@ -116,6 +124,10 @@ impl Fem3dNumericalChild {
     pub(super) fn step_read_mode_scalar(&mut self) -> Result<bool, Fem3dNumericalFailure> {
         if self.node_cursor == self.analysis_node_ids.len() {
             self.stage = Fem3dNumericalStage::PublishProgress;
+        } else if self.eigen_unavailable() {
+            self.scalar.eigen_estimate = self.eigen_outcome().carrier();
+            self.scalar_axis = 3;
+            self.stage = Fem3dNumericalStage::PublishModeScalar;
         } else {
             if let Some(equation) = self.equation(self.node_cursor, self.scalar_axis) {
                 let (component, eigenvalue) = self.subspace.as_ref().and_then(|subspace| subspace.visual_mode_scalar(self.eigen_index(), equation)).ok_or_else(|| b"fem3d.numerical-mode-scalar".to_vec())?;

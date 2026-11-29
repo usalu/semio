@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectSolids",
   "version": "1.0.0",
-  "label": "SelectSolids",
+  "label": {
+    "native": { "en": "Select Solids", "de": "Volumenkörper auswählen" },
+    "reuse": { "en": "Select Solids", "de": "Volumenkörper auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

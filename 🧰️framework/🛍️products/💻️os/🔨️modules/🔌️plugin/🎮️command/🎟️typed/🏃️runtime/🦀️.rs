@@ -92,6 +92,24 @@ mod tests{
   close_producer(&mut caller,&mut decoder,&mut producer);
   assert!(producer.terminal_is_empty());drop(producer);finish(caller,&mut decoder);
  }
+ /// 🛡️ A malformed action (its arguments do not decode, so the bridge's staged fault is the birth) fails only its own turn: the producer closes to terminal through paid closure, and the SAME caller and decoder then settle a valid command exactly as if nothing had failed, with every owner returned at teardown. Consistent with `declared_action_bridge_refusal_keeps_the_apps_fault_and_returns_every_owner`: the refusal is still the turn failure carrying the app's fault; what this law adds is that the failure leaves the caller reusable.
+ #[test]
+ fn a_malformed_birth_fails_its_own_turn_and_the_next_valid_command_settles_through_the_same_caller(){
+  let oracle=serde_json::to_vec(&serde_json::json!({"kind":"setWidget","count":41})).unwrap();
+  let mut caller=caller(905);let mut decoder=caller.admitted_decoder();
+  let mut refused=born(&mut caller,&mut decoder,None,Some(bridge));
+  let mut staged=Some(Fault::new(FaultOrigin::App,FaultCode::new("app.command.invalid-args"),"Drawing action 'moveLayer': missing field `layer_id`"));
+  let failure=caller.turn_with_decoder(grant(),&mut decoder,|cx|refused.advance("moveLayer",&mut None,&mut staged,cx)).unwrap_err();
+  assert!(format!("{failure:?}").contains("app.command.invalid-args"));
+  close_producer(&mut caller,&mut decoder,&mut refused);
+  assert!(refused.terminal_is_empty());drop(refused);
+  let mut next=born(&mut caller,&mut decoder,None,Some(bridge));let mut args=Some(DslValue::String("41".into()));
+  produce(&mut caller,&mut decoder,&mut next,"setWidget",&mut args);assert!(args.is_none());
+  let(mut command,mut wire)=(None,None);quoted(&mut caller,&mut decoder,next.take_demands(),|cx|next.take_into(&mut command,&mut wire,cx));
+  close_producer(&mut caller,&mut decoder,&mut next);assert!(next.terminal_is_empty());
+  assert_eq!(wire_bytes(wire.as_ref().unwrap()),oracle);assert_eq!(command.as_ref().unwrap().kind,"setWidget");
+  retire(&mut caller,&mut decoder,command);retire(&mut caller,&mut decoder,wire);drop(next);finish(caller,&mut decoder);
+ }
  #[test]
  fn producer_failed_mid_production_reports_its_fault_and_closes_to_terminal(){
   for turns in 1..5{

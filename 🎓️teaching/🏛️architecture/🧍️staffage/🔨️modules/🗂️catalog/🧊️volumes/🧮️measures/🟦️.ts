@@ -9,7 +9,8 @@ import type { VolumeSolid } from "../../../../🧬️schema/🟦️.ts";
 import { outwardOrientation } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { FLOOD_BLOCK, floodOutside } from "../🌊️flood/🟦️.ts";
 import { VOLUME_LIMITS } from "../🧱️rules/🟦️.ts";
-import { copyMesh, edt1, extentOf, type World } from "../🌓️silhouette/🟦️.ts";
+import { edt1, extentOf, type World } from "../🌓️silhouette/🟦️.ts";
+import { copyMesh } from "../../../🧊️volume/🥽️posed/🟦️.ts";
 
 type Vec = readonly [number, number, number];
 

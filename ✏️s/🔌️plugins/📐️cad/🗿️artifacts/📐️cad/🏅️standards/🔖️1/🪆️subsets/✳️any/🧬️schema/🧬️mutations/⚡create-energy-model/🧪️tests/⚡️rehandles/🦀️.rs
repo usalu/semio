@@ -96,7 +96,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "create-energy-model/rehandles-the-occupied-energy-slot: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let slot = produced.diff().energy_model.as_ref().expect("create-energy-model fills the `energy_model` slot diff");
-    let handle = slot.as_ref().expect("create-energy-model's diff sets the slot to the occupied arm");
+    let handle = slot.child.as_ref().expect("create-energy-model's diff sets the slot to the occupied arm");
     assert_eq!(handle.child_id, "cad-energy-2", "the slot diff carries the payload child id");
     assert!(produced.diff().drawings.is_none() && produced.diff().nodes.is_none(), "create-energy-model emits nothing but its own slot field");
 }

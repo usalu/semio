@@ -137,9 +137,10 @@ test("a stage without a budget is only held to the plan limit, and a stage budge
  await free.run(async()=>{free.mark("environment");free.operation("fields");free.mark("tests");});
 });
 
-test("a farm child that runs alone may reach the declared cap on a host with room for it and the plan ceiling less the parent on a small one",()=>{
- const declared=PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"].aloneCapMegabytes;
- expect(farmAloneCapV1(16384)).toBe(declared);expect(farmAloneCapV1(32768)).toBe(declared);expect(farmAloneCapV1(0)).toBe(declared);
- expect(farmAloneCapV1(8192)).toBe(Math.floor(8192*0.6)-PLAN_STAGE_POLICY_V1.parentFootprintMegabytes);
- expect(farmAloneCapV1(4096)).toBe(PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"].capMegabytes);
+test("a farm child that runs alone may reach the declared maximum only on a host whose lean plan ceiling beside the parent has room for it, the ceiling less the parent below it, never less than the child cap",()=>{
+ const child=PLAN_STAGE_POLICY_V1.farmChildFootprintMegabytes["project-farm"],declared=child.aloneCapMegabytes,parent=PLAN_STAGE_POLICY_V1.parentFootprintMegabytes;
+ for(const host of[0,32768,64000])expect(farmAloneCapV1(host)).toBe(declared);
+ for(const host of[8192,16384,24000,29000])expect(farmAloneCapV1(host)).toBe(Math.min(declared,Math.floor(host*0.6)-parent));
+ expect(farmAloneCapV1(16384)).toBe(8530);expect(farmAloneCapV1(8192)).toBe(3615);expect(farmAloneCapV1(29000)).toBe(16100);
+ expect(farmAloneCapV1(4096)).toBe(child.capMegabytes);
 });

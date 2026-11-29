@@ -264,6 +264,33 @@ pub fn export_process3d_model(scene: &ProcessWorkingScene, resolved_up_to: Optio
     Ok(Some(Process3dModelExport { filename: format!("process3d{extension}"), data, mime_type, encoding: descriptor.is_binary.then(|| "base64".into()) }))
 }
 
+/// 🗂️ The one table of picked-file formats the process import accepts: the stdio kind each declares and the file extensions
+/// it claims. The picker's accept list, the editor's declared import kinds and the import dispatch all read it.
+/// `stdio.json` is the document as JSON and `stdio.txt` the document in its own DSL; the rest are model files that
+/// become the stock of a fresh document.
+pub const PROCESS3D_MODEL_IMPORT_FORMATS: &[(&str, &[&str])] = &[
+    ("stdio.step", &["stp", "step"]),
+    ("stdio.obj", &["obj"]),
+    ("stdio.stl", &["stl"]),
+    ("stdio.gltf", &["glb"]),
+    ("stdio.json", &["json"]),
+    ("stdio.txt", &["txt"]),
+];
+
+/// 📂️ The file picker's accept list, read from [`PROCESS3D_MODEL_IMPORT_FORMATS`].
+pub fn process3d_model_import_accept() -> String {
+    PROCESS3D_MODEL_IMPORT_FORMATS.iter().flat_map(|(_, extensions)| extensions.iter()).map(|extension| format!(".{extension}")).collect::<Vec<_>>().join(",")
+}
+
+/// 🏷️ The stdio kinds the editor declares as importable, read from [`PROCESS3D_MODEL_IMPORT_FORMATS`].
+pub fn process3d_model_import_stdio_kinds() -> Vec<String> {
+    PROCESS3D_MODEL_IMPORT_FORMATS.iter().map(|(kind, _)| (*kind).to_string()).collect()
+}
+
+fn process3d_model_import_kind(extension: &str) -> Option<&'static str> {
+    PROCESS3D_MODEL_IMPORT_FORMATS.iter().find(|(_, extensions)| extensions.contains(&extension)).map(|(kind, _)| *kind)
+}
+
 pub use semio_s_artifact_process_process3d_model::snapshot::{PROCESS3D_MODEL_DATA_URL_BYTES, PROCESS3D_MODEL_FILE_BYTES};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -282,7 +309,7 @@ impl std::fmt::Display for Process3dImportError {
         match self {
             Self::InputTooLarge => write!(output, "Select a model file up to {PROCESS3D_MODEL_FILE_BYTES} bytes."),
             Self::InvalidData(cause) => write!(output, "The model file could not be decoded: {cause}"),
-            Self::UnsupportedFormat => output.write_str("Select a STEP, OBJ, STL, or GLB model."),
+            Self::UnsupportedFormat => output.write_str("Select a STEP, OBJ, STL, GLB, JSON, or TXT file."),
             Self::UnsupportedStepUnits => output.write_str("The STEP model must declare one supported metric length unit."),
             Self::MissingSolid => output.write_str("The model does not contain a closed solid."),
             Self::MultipleSolids => output.write_str("Select a model file with one closed solid for the workpiece."),
@@ -303,6 +330,9 @@ pub fn import_process3d_model(name: &str, data_url: &str) -> Result<Process3dSna
         return Err(Process3dImportError::InputTooLarge);
     }
     let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
+    if let Some(kind @ ("stdio.json" | "stdio.txt")) = extension.as_deref().and_then(process3d_model_import_kind) {
+        return import_process3d_document(kind, &bytes);
+    }
     let (importer, label) = match extension.as_deref() {
         Some("stp" | "step") => (ProcessSolidImporter::Step(StepSolidImporter), "Imported STEP"),
         Some("obj") => (ProcessSolidImporter::Obj(ObjSolidImporter), "Imported OBJ"),
@@ -343,6 +373,22 @@ pub fn import_process3d_model(name: &str, data_url: &str) -> Result<Process3dSna
     };
     let stock = Stock { id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
     Ok(semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock, steps: Vec::new() }, Default::default()))
+}
+
+/// 📥️ Imports a whole process document from its JSON or DSL text, refusing one that does not parse or does not replay;
+/// the document is rebuilt from its durable scene so its composed children are minted, never trusted from the file.
+fn import_process3d_document(kind: &str, bytes: &[u8]) -> Result<Process3dSnapshot, Process3dImportError> {
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot};
+
+    let parsed = if kind == "stdio.json" {
+        crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(bytes)
+    } else {
+        crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(bytes)
+    };
+    let snapshot = parsed.map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
+    let scene = process_working_scene_from_snapshot(&snapshot);
+    semio_s_artifact_process_process3d_inferences::processed_mesh(&scene, None).map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
+    Ok(process_working_scene_to_snapshot(&scene, snapshot.workshop))
 }
 
 //#endregion 🔖️MediaImportExport

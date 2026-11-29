@@ -123,6 +123,46 @@ fn controlled_terminal_ticket_has_an_explicit_native_header_release(){
 }
 
 #[test]
+fn original_controlled_cold_paged_list_releases_exactly_its_physical_backing(){
+ let law:serde_json::Value=serde_json::from_str(fixture_text!("../../🎮️controlled/🧪️tests/🧫️fixtures/❄️cold-root.json")).unwrap();
+ let wide=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+ let texts=|count:usize|{let mut list=PagedList::<String,{usize::MAX}>::with_page_items(4);for _ in 0..count{let mut text=String::with_capacity(8);text.push_str(law["text"].as_str().unwrap());list.try_push(text).unwrap();}list};
+ let list=texts(law["pagedElements"].as_u64().unwrap() as usize);
+ let quote=list.retirement_cold_bytes().unwrap();
+ assert!(quote>list.allocated_bytes(),"the quote covers the pages and every element heap");
+ let(mut owner,_)=crate::allocation_testing::observe_retirement_allocations(||ControlledRetirement::new(list).map_err(|(error,_)|error).unwrap());
+ let(step,heap)=stepped(&mut owner,RetainedCloneGrant{maximum_release_bytes:quote,..wide});
+ assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,released_bytes:quote,..Default::default()});
+ assert_eq!(heap,(0,quote));
+ assert!(owner.terminal_is_empty());
+ let warm=texts(law["warmElements"].as_u64().unwrap() as usize);
+ assert_eq!(warm.retirement_cold_bytes(),None);
+ let mut ladder=ControlledRetirement::new(warm).map_err(|(error,_)|error).unwrap();
+ let mut turns=0;while !ladder.terminal_is_empty(){turns+=1;assert!(turns<4096);stepped(&mut ladder,wide);}
+}
+/// ❄️ LAW: a cold quote is offered only while it fits the body bound the caller passes, and the step at that body agrees with the quote: cold bodies release exactly the quote in one item, smaller bodies keep the page-wise ladder.
+#[test]
+fn original_controlled_cold_quote_fits_the_body_bound_and_the_step_agrees_with_it(){
+ let large=||(0..12).map(|_|String::with_capacity(1000)).collect::<Vec<String>>();
+ let quote=large().retirement_cold_bytes().unwrap();
+ assert!(quote>4096&&quote<65536,"the owner must straddle the 4096-byte turn: {quote}");
+ for body in [1usize,4096,quote-1,quote,65536]{
+  let mut owner=ControlledRetirement::new(large()).map_err(|(error,_)|error).unwrap();
+  let cold=quote<=body;
+  let demand=owner.next_demand(body).unwrap();
+  assert_eq!(demand.release_bytes==quote,cold,"quote at body {body}");
+  assert_eq!(demand.depth==1&&demand.copy_bytes==quote,cold,"cold quote shape at body {body}: the quote charges its release against the copy body so a grant derived from it keeps quoting cold");
+  if cold{assert_eq!(owner.next_demand(demand.copy_bytes).unwrap(),demand,"re-quoting at the derived grant body is a fixed point at body {body}");}
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes.max(1<<16),maximum_release_bytes:demand.release_bytes.max(1<<16),maximum_depth:demand.depth.max(8)};
+  let(outcome,heap)=drove(grant,|effect|owner.step(body,effect));
+  let step=outcome.result.unwrap();
+  assert!(step.progress().fits(grant),"step fits its grant at body {body}");
+  assert_eq!(owner.terminal_is_empty(),cold,"one item retires the owner exactly when the quote was cold at body {body}");
+  if cold{assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,released_bytes:quote,..Default::default()});assert_eq!(heap,(0,quote));}
+  else{assert!(step.progress().released_bytes<quote,"a page-wise step never releases the whole quote at body {body}");let mut turns=0;while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);let wide=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(1<<12),maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};let(outcome,_)=drove(wide,|effect|owner.step(body.max(1<<12),effect));assert!(outcome.result.unwrap().progress().released_bytes<quote);}}
+ }
+}
+#[test]
 fn original_controlled_cold_original_retires_in_one_item_and_releases_exactly_its_quote(){
  let law:serde_json::Value=serde_json::from_str(fixture_text!("../../🎮️controlled/🧪️tests/🧫️fixtures/❄️cold-root.json")).unwrap();
  let texts=|count:usize|(0..count).map(|index|{let mut text=String::with_capacity(8+index);text.push_str(law["text"].as_str().unwrap());text}).collect::<Vec<String>>();

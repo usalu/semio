@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "energy.energy.hull",
   "version": "1.0.0",
-  "label": "Hull",
-  "description": "All external surfaces joined to a closed shell.",
+  "label": {
+    "native": { "en": "Hull", "de": "Hülle" },
+    "reuse": { "en": "Hull", "de": "Hülle" }
+  },
+  "description": {
+    "native": { "en": "All external surfaces joined to a closed shell.", "de": "Alle Außenflächen, zu einer geschlossenen Schale verbunden." },
+    "reuse": { "en": "All external surfaces joined to a closed shell.", "de": "Alle Außenflächen, zu einer geschlossenen Schale verbunden." }
+  },
   "actions": ["energy.energy.constructHullFrom2PointsAndHeight", "energy.energy.constructHullFromCurveAndHeight", "energy.energy.constructHullFromSurface"],
   "interactions": ["energy.energy.constructHull"],
   "properties": ["spatial.shape.volume", "energy.heatedvolume"],

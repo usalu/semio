@@ -1,4 +1,4 @@
-/** 🔀️ Contract: a host service that a newer one superseded keeps every load in flight that still progresses until it answers on the code it started with (drain), and ends only once idle; a load that observed no original work for the stall bound, and every load still running when the service ends for any other reason than missing file access, is handed over: its client receives the refusal `handover` (retry later, both languages) instead of a dead connection or `shutdown`, asks again, and the service that follows answers it while its progress keeps reaching the person. The drain decision matches an independent SQLite oracle on the shared case table.
+/** 🔀️ Contract: a host service that a newer one superseded keeps every load in flight that still progresses until it answers on the code it started with (drain), and ends only once idle; a load that observed no original work for the stall bound, and every load still running when the service ends for any other reason than missing file access, is handed over: its client receives the refusal `handover` (retry later, both languages) on the wire instead of a dead connection or `shutdown`; the client follows the successor itself, which answers it while its progress keeps reaching the person. The drain decision matches an independent SQLite oracle on the shared case table.
  * @see ../../🏛️service/🌐️host/🟨️.mjs `supersededDrainDueV1`, `drainAndExit`
  * @see ../../../🧭️invocation/🛰️plan/🟦️.ts `requestInvocationPlanV1` */
 import {afterAll,expect,test} from "bun:test";
@@ -6,13 +6,17 @@ import {Database} from "bun:sqlite";
 import table from "./🔣️.json" with {type:"json"};
 import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {connect} from "node:net";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {HERE} from "../🟦️.ts";
 import {createHostServiceV1,sameCheckoutV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
-import {PlanRefusedErrorV1,requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
-import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+import {requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
+import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
+import {mintCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
+import {canonicalRootV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
+import {hostEndpointsV1,workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {HOST_POLICY_V1,renderTextV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {requestInvocationPlanV1} from "../../../🧭️invocation/🛰️plan/🟦️.ts";
 
@@ -41,6 +45,18 @@ const setup=(name:string)=>{
  const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,root=join(dir,"w");
  mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));
  return{env,root:realpathSync(root)};
+};
+const wire=async(h:ReturnType<typeof host>,root:string)=>{
+ await h.service.start();
+ const canonical=canonicalRootV1(root),workspace=workspaceIdV1(canonical),agent="agent-1",frames:any[]=[],socket=connect(h.runtime.endpoint);
+ const cap=mintCapabilityV1(readFileSync(h.runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]);
+ let wake=()=>undefined as void;
+ const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{frames.push(frame);wake();}});
+ socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>undefined);
+ await new Promise<void>(resolve=>socket.once("connect",()=>resolve()));
+ socket.write(encodeFrameV1({t:"hello",v:1,client:{name:"repo",pid:process.pid,lane:agent},languages:["en","de"],cap,implementation:h.implementation})+encodeFrameV1({t:"plan",id:1,workspace,root:canonical,targets:["app:test"],agent,priority:5,language:"en",cap}));
+ const refusal=()=>new Promise<any>(resolve=>{const check=()=>{const hit=frames.find(frame=>frame.t==="refused");if(hit!==undefined)resolve(hit);return hit!==undefined;};if(!check())wake=()=>{if(check())wake=()=>undefined;};});
+ return{refusal,close:()=>socket.destroy()};
 };
 const supersede=(runtime:{directory:string;tag:string;identity?:unknown},identity:unknown=runtime.identity)=>writeFileSync(join(runtime.directory,"host-"+(runtime.tag==="0".repeat(12)?"1":"0").repeat(12)+".json"),JSON.stringify({v:1,pid:process.pid,instance:"newer",startedAt:9_000_000_000_000,endpoint:"none",protocol:1,implementation:"f".repeat(64),...identity?{identity}:{}}));
 
@@ -100,46 +116,44 @@ test("a burst of newer generations supersedes once and the service of another ch
  }finally{await h.service.stop("test");}
 },60000);
 
-test("a superseded load without original progress for the stall bound is handed over to its client, in both languages",async()=>{
- const{env,root}=setup("stall"),h=host("stall",env,{supersededGraceMilliseconds:1000,reload:{drainStallMilliseconds:30000}});
- const answer=h.ask(root).then(()=>undefined,(error:unknown)=>error);
+test("a superseded load without original progress for the stall bound is handed over to its client on the wire, in both languages",async()=>{
+ const{env,root}=setup("stall"),h=host("stall",env,{supersededGraceMilliseconds:1000,reload:{drainStallMilliseconds:30000}}),client=await wire(h,root),answer=client.refusal();
  await within(h.started);
  supersede(h.runtime);h.service.sweep();h.advance(31000);
  const ticking=setInterval(()=>h.advance(1000),5);
- try{h.service.sweep();const error=await within(answer) as PlanRefusedErrorV1&{message_:Record<string,string>};
-  expect(error).toBeInstanceOf(PlanRefusedErrorV1);expect(error.code).toBe("handover");expect(error.retry).toBe("later");
-  expect(error.message_.en).toContain("superseded");expect(error.message_.de).toContain("superseded");expect(error.message_.de).toContain("nachfolgenden Dienst");
+ try{h.service.sweep();const refused=await within(answer);
+  expect(refused.code).toBe("handover");expect(refused.retry).toBe("later");
+  expect(refused.message.en).toContain("superseded");expect(refused.message.de).toContain("superseded");expect(refused.message.de).toContain("nachfolgenden Dienst");
   expect(await within(h.service.closed)).toBe("superseded");
- }finally{clearInterval(ticking);}
+ }finally{clearInterval(ticking);client.close();}
 },60000);
 
-test("a service that stops while a load runs hands it over instead of ending it with shutdown",async()=>{
- const{env,root}=setup("stop"),h=host("stop",env);
- const answer=h.ask(root).then(()=>undefined,(error:unknown)=>error);
+test("a service that stops while a load runs hands it over on the wire instead of ending it with shutdown",async()=>{
+ const{env,root}=setup("stop"),h=host("stop",env),client=await wire(h,root),answer=client.refusal();
  await within(h.started);
  const ticking=setInterval(()=>h.advance(1000),5);
- try{void h.service.stop("stop");const error=await within(answer) as PlanRefusedErrorV1&{message_:Record<string,string>};
-  expect(error.code).toBe("handover");expect(error.retry).toBe("later");expect(error.message_.en).toContain("(stop)");
- }finally{clearInterval(ticking);}
+ try{void h.service.stop("stop");const refused=await within(answer);
+  expect(refused.code).toBe("handover");expect(refused.retry).toBe("later");expect(refused.message.en).toContain("(stop)");
+ }finally{clearInterval(ticking);client.close();}
 },60000);
 
-test("after a hand-over the client asks again, the following service answers, and progress of both reaches the person",async()=>{
+test("after a hand-over the client itself follows the successor, which answers, and progress of both reaches the person",async()=>{
  const{env,root}=setup("reattach"),first=host("first",env,{reload:{drainStallMilliseconds:30000}}),second=host("second",env);
- second.state.held=false;
- const written:string[]=[],answered:{instance?:string}[]=[];let asked=0;
+ second.state.held=false;await second.service.start();
+ const written:string[]=[],answered:{instance?:string}[]=[];let asked=0,begun=false;
  const ticking=setInterval(()=>first.advance(1000),5);
  const handOver=first.started.then(()=>first.service.stop("reload"));
  try{
   const outcome=await within(requestInvocationPlanV1({root:process.cwd(),request:{arguments:["run","app:test"],tool:"nx",targets:["app:test"]} as never,environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:(line:string)=>written.push(line),ports:{
-   requestPlanV1:async(options:any)=>{const target=asked++===0?first:second;const result=await requestPlanV1({...options,root,implementation:target.implementation,identify:undefined,environment:env,spawnService:async()=>{await target.service.start();}});answered.push({instance:result.welcome?.service?.instance});return result;},
+   requestPlanV1:async(options:any)=>{asked++;const result=await requestPlanV1({...options,root,implementation:first.implementation,identify:()=>second.implementation,environment:env,spawnService:async()=>{if(!begun){begun=true;await first.service.start();}}});answered.push({instance:result.welcome?.service?.instance});return result;},
    spawnHostServiceV1:()=>undefined,probeConsentV1:async()=>({state:"unprotected",folder:"Documents"}),
   }} as never).then(()=>undefined,(error:unknown)=>error));
   await handOver;
-  expect(asked).toBe(2);expect(answered.map(row=>row.instance)).toEqual([second.service.instance]);
+  expect(asked,"one request: the client follows the hand-over itself").toBe(1);expect(answered.map(row=>row.instance)).toEqual([second.service.instance]);
   expect(String((outcome as Error)?.message)).toContain("answered without a graph slice");
-  const handed=written.findIndex(line=>line.includes("handed over")&&line.includes("übergeben"));
-  expect(handed).toBeGreaterThan(-1);
-  expect(written.slice(0,handed).some(line=>/first 3 (of|von) 7/u.test(line)),"progress of the first service before the hand-over").toBe(true);
-  expect(written.slice(handed+1).some(line=>/second 3 (of|von) 7/u.test(line)),"progress of the following service after it").toBe(true);
+  const followed=written.findIndex(line=>line.includes("follows the successor"));
+  expect(followed).toBeGreaterThan(-1);
+  expect(written.slice(0,followed).some(line=>/first 3 of 7/u.test(line)),"progress of the first service before the hand-over").toBe(true);
+  expect(written.slice(followed+1).some(line=>/second 3 of 7/u.test(line)),"progress of the following service after it").toBe(true);
  }finally{clearInterval(ticking);await second.service.stop("test");}
 },60000);

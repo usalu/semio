@@ -434,6 +434,32 @@
         }
       }
     },
+    "Growth": {
+      "const": {
+        "version": 1,
+        "nextAnchor": "fixed.dir.next",
+        "nextReceipt": "image.json.next",
+        "receipt": "image.json",
+        "unitBytes": 1048576,
+        "maximumReceiptBytes": 4096,
+        "progressSteps": 4,
+        "outcomes": [
+          "clean",
+          "rolled-back",
+          "completed"
+        ],
+        "refusals": {
+          "damaged": {
+            "en": "The anchor and the receipt of the directory partition disagree in a way an interrupted growth does not explain; nothing was changed",
+            "de": "Anker und Beleg der Verzeichnis-Partition widersprechen sich auf eine Weise, die ein unterbrochenes Wachsen nicht erklärt; nichts wurde geändert"
+          },
+          "target": {
+            "en": "A larger unit-aligned capacity within the anchor limits is required",
+            "de": "Eine größere, auf die Einheit ausgerichtete Kapazität innerhalb der Ankergrenzen ist erforderlich"
+          }
+        }
+      }
+    },
     "ExchangeBindingLifecycleCase": {
       "type": "object",
       "additionalProperties": false,

@@ -20,7 +20,7 @@ async fn undo_redo_round_trips_added_node_through_wrapper() {
     settle(&mut app).await;
     assert_eq!(app.snapshot().expect("snapshot").nodes.len(), before + 1);
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
-    let undo = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("undo commits its reserved job");
+    let undo = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commits its reserved job");
     settle(&mut app).await;
     assert!(undo.events.iter().any(|event| event.kind == "history-changed"));
     assert_eq!(app.snapshot().expect("snapshot").nodes.len(), before);
@@ -76,7 +76,7 @@ async fn two_instances_converge_disjoint_edits_via_backbone() {
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's events");
     for (instance, actor) in [(&mut instance_a, "actor-a"), (&mut instance_b, "actor-b")] {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance.0, "commitCheckpoint", None, &meta(actor), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("pump {actor}: {fault:?}"));
-        semio_plugin::app::settle_framework_reserved_admission(&mut instance.0, admitted).await.unwrap_or_else(|fault| panic!("pump {actor} reserved job: {fault:?}"));
+        semio_plugin::app::settle_framework_reserved_admission(&mut instance.0, admitted, instance.1.cx()).await.unwrap_or_else(|fault| panic!("pump {actor} reserved job: {fault:?}"));
         settle(instance).await;
     }
     instance_a.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a folds b's checkpoint");
@@ -113,11 +113,11 @@ async fn ingest_operations_is_idempotent_for_cad() {
     let mut envelopes = Vec::new();
     for message in far.receive().await.expect("receive") {
         if let BackboneMessage::Mutations { envelopes: operations } = message {
-            envelopes.extend(operations);
+            envelopes.extend(protocol::decode_envelopes(&operations).expect("decode envelopes"));
         }
     }
     assert!(!envelopes.is_empty(), "expected the applied operation to flow onto the channel");
-    let operations = envelopes;
+    let operations = protocol::encode_envelopes(&envelopes);
 
     let mut receiver = new_app().await;
     let nodes_before = receiver.snapshot().expect("snapshot").nodes.len();

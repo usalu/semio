@@ -1,0 +1,12 @@
+{
+  "schema": null,
+  "id": null,
+  "shapeModel": null,
+  "buildingModel": null,
+  "energyModel": null,
+  "structureClassicModel": null,
+  "drawings": null,
+  "breps": null,
+  "referencesByModelDefinitionId": null,
+  "nodes": null
+}

@@ -448,6 +448,13 @@ async fn generate_mode_renders_three_surfaces() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = flow_app_with_registry().await;
+    let json = crate::editor::flow::unit_tests::context::render(&mut app, "flow.play.artifact").await;
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
     use crate::editor::flow::unit_tests::context::render;
     let mut app = flow_app().await;

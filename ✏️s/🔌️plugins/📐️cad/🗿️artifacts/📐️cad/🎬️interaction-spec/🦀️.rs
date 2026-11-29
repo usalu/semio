@@ -94,14 +94,48 @@ pub enum Expr {
         args: std::collections::HashMap<String, Expr>,
     },
     Binop {
-        operation: String,
+        operation: ExprBinop,
         left: Box<Expr>,
         right: Box<Expr>,
     },
     Fold {
-        operation: String,
+        operation: ExprFold,
         args: Vec<Expr>,
     },
+}
+
+/// 🔣️ The closed set of `binop` operators; any other operator text fails to decode with a typed value error instead of evaluating to `Null`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum ExprBinop {
+    #[value(rename = "==")]
+    Equal,
+    #[value(rename = "!=")]
+    NotEqual,
+    #[value(rename = ">")]
+    Greater,
+    #[value(rename = "<")]
+    Less,
+    #[value(rename = ">=")]
+    GreaterEqual,
+    #[value(rename = "<=")]
+    LessEqual,
+    #[value(rename = "+")]
+    Add,
+    #[value(rename = "-")]
+    Subtract,
+    #[value(rename = "*")]
+    Multiply,
+    #[value(rename = "/")]
+    Divide,
+}
+
+/// 🔣️ The closed set of `fold` operators; any other operator text fails to decode with a typed value error instead of evaluating to `Null`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum ExprFold {
+    #[value(rename = "min")]
+    Min,
+    #[value(rename = "max")]
+    Max,
 }
 
 /// ➕️ Evaluation environment for {@link Expr}: `context` is the engagement session's persistent
@@ -204,26 +238,24 @@ pub fn evaluate_expr(expr: &Expr, env: &ExprEnv<'_>, vars: &std::collections::Ha
         Expr::Binop { operation, left, right } => {
             let lv = evaluate_expr(left, env, vars);
             let rv = evaluate_expr(right, env, vars);
-            match operation.as_str() {
-                "==" => DslValue::Bool(lv == rv),
-                "!=" => DslValue::Bool(lv != rv),
-                ">" => DslValue::Bool(expr_as_f64(&lv) > expr_as_f64(&rv)),
-                "<" => DslValue::Bool(expr_as_f64(&lv) < expr_as_f64(&rv)),
-                ">=" => DslValue::Bool(expr_as_f64(&lv) >= expr_as_f64(&rv)),
-                "<=" => DslValue::Bool(expr_as_f64(&lv) <= expr_as_f64(&rv)),
-                "+" => DslValue::float(expr_as_f64(&lv) + expr_as_f64(&rv)),
-                "-" => DslValue::float(expr_as_f64(&lv) - expr_as_f64(&rv)),
-                "*" => DslValue::float(expr_as_f64(&lv) * expr_as_f64(&rv)),
-                "/" => DslValue::float(expr_as_f64(&lv) / expr_as_f64(&rv)),
-                _ => DslValue::Null,
+            match operation {
+                ExprBinop::Equal => DslValue::Bool(lv == rv),
+                ExprBinop::NotEqual => DslValue::Bool(lv != rv),
+                ExprBinop::Greater => DslValue::Bool(expr_as_f64(&lv) > expr_as_f64(&rv)),
+                ExprBinop::Less => DslValue::Bool(expr_as_f64(&lv) < expr_as_f64(&rv)),
+                ExprBinop::GreaterEqual => DslValue::Bool(expr_as_f64(&lv) >= expr_as_f64(&rv)),
+                ExprBinop::LessEqual => DslValue::Bool(expr_as_f64(&lv) <= expr_as_f64(&rv)),
+                ExprBinop::Add => DslValue::float(expr_as_f64(&lv) + expr_as_f64(&rv)),
+                ExprBinop::Subtract => DslValue::float(expr_as_f64(&lv) - expr_as_f64(&rv)),
+                ExprBinop::Multiply => DslValue::float(expr_as_f64(&lv) * expr_as_f64(&rv)),
+                ExprBinop::Divide => DslValue::float(expr_as_f64(&lv) / expr_as_f64(&rv)),
             }
         }
         Expr::Fold { operation, args } => {
             let values: Vec<f64> = args.iter().map(|arg| expr_as_f64(&evaluate_expr(arg, env, vars))).collect();
-            match operation.as_str() {
-                "min" => DslValue::float(values.into_iter().fold(f64::INFINITY, f64::min)),
-                "max" => DslValue::float(values.into_iter().fold(f64::NEG_INFINITY, f64::max)),
-                _ => DslValue::Null,
+            match operation {
+                ExprFold::Min => DslValue::float(values.into_iter().fold(f64::INFINITY, f64::min)),
+                ExprFold::Max => DslValue::float(values.into_iter().fold(f64::NEG_INFINITY, f64::max)),
             }
         }
     }
@@ -259,6 +291,8 @@ pub enum Effect {
         query: Option<String>,
         #[value(default, rename = "assignTo")]
         assign_to: Option<ExprPathTarget>,
+        #[value(default)]
+        params: std::collections::HashMap<String, DslValue>,
     },
     ResolveEditable,
     SetDiagnostic {

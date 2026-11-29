@@ -16,8 +16,7 @@ const left:Readonly<Record<string,string>>={
  "🔨️modules/🏃️process/🛠️repository-tooling/🟦️.ts":"resolves the tsc binary from an explicit directory given by the caller, in a framework module that cannot import the repo product",
  "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🔒️hermetic/🔌️providers/🔷️typescript/🟦️.ts":"spawns the tsc binary of the project it builds, not the tooling compiler",
  "🔨️modules/🏃️process/🏗️build/🟦️typescript/🟦️.ts":"spawns the tsc binary of the project it builds and records that project's version",
- "🛍️products/🦑️repo/🔨️modules/🧪️test/🗺️test-layout/🟦️.ts":"static import of a test-layout scan in the test module, which cannot import the repo library (types-heavy, 115 uses)",
- "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/🧪️.ts":"test support of a framework module, which cannot import the repo product"
+ "🛍️products/🦑️repo/🔨️modules/🧪️test/🗺️test-layout/🟦️.ts":"static import of a test-layout scan in the test module, which cannot import the repo library (types-heavy, 115 uses)"
 };
 const bare=[
  /(?<!\bimport)\(\s*["'`]typescript(?:\/[^"'`]*)?["'`]\s*[,)]/u,

@@ -59,7 +59,7 @@ import {
   UnknownComponentView
 } from "../🔤️display-views/🟦️.tsx";
 import { OrdinaryControlView } from "../🎛️control-port/🟦️.tsx";
-import { documentControlContext, type UiControlContext } from "../🎛️control-port/🟦️.ts";
+import { documentControlContext, hoverPreviewEvents, type UiControlContext } from "../🎛️control-port/🟦️.ts";
 import { UiContainerFrame, type UiContainerFrameProps } from "../🎛️control-port/container.tsx";
 import { fieldControlAssociation } from "../🎛️control-port/label-target.ts";
 import {
@@ -124,11 +124,7 @@ function SingleControlField({ store, context, frame, childId, field }: Omit<Reco
 }
 
 function hoverPreviewHandlers(context: UiInterpreterContext, record: UiNodeRecord) {
-  const binding = (record.bindings ?? []).find(item => item.trigger === "hoverPreview");
-  return {
-    onPointerEnter: binding ? () => dispatchTrigger(context, record, "hoverPreview") : undefined,
-    onPointerLeave: binding?.action.name === "interactionHover" ? () => dispatchTrigger(context, record, "hoverPreview", { targets: "[]" }) : undefined,
-  };
+  return hoverPreviewEvents(record, input => dispatchTrigger(context, record, "hoverPreview", input));
 }
 
 function ContainerView({ store, record, context }: RecordViewProps) {
@@ -204,6 +200,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     waiting: record.activity === "waiting",
     isHidden: props.dimmed ?? undefined,
     draggable: props.draggable ?? undefined,
+    onDropData: record.bindings?.some(binding => binding.trigger === "drop") && !record.disabled ? data => { void dispatchTrigger(context, record, "drop", data); } : undefined,
     dragData: props.dragData ? (Object.fromEntries(Object.entries(props.dragData).filter((entry): entry is [string, string] => entry[1] !== undefined)) as Record<string, string>) : undefined,
     control: controlRecords.length > 0 && controlRecords.length !== (activatableControl ? 1 : 0) ? <>{renderTreeItemControls(store, controlRecords.filter((child) => child !== activatableControl), { ...context, domScope: domId })}</> : undefined,
     content: content && hover.onPointerEnter ? <div {...hover}>{content}</div> : content,
@@ -270,7 +267,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
         rowReorderMime,
         handleDrop: async ({ data, target, targetKind, dropPosition }) => {
           if (targetKind !== "item" || !("dragData" in target && target.dragData?.[rowReorderMime]) || !target.windowKey || (dropPosition !== "before" && dropPosition !== "after")) return;
-          const encoded = data[rowReorderMime];
+          const encoded = data[rowReorderMime] ?? data[Object.keys(data).find((kind) => kind.startsWith("application/x-semio-") && kind !== CATALOGUE_DRAG_MIME && kind !== "application/x-semio-tree-section-reorder") ?? ""];
           if (!encoded) return;
           let payload: UiValue;
           try {

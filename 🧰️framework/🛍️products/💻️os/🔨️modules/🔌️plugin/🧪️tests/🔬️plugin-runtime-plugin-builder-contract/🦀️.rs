@@ -117,10 +117,8 @@ use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admiss
 use semio_ui_contract::*;
 use semio_framework::kernel::*;
 
-include!("👶️child-grant-and-maintenance-fixtures/🦀️.rs");
-include!("⌨️test-command-and-test-app-type/🦀️.rs");
-include!("📋️clipboard-and-retained-command-fixtures/🦀️.rs");
-include!("🎛️test-app-artifact-app/🦀️.rs");
+pub use semio_plugin_tests_05_5::plugin_runtime_plugin_builder_contract_support_1::*;
+
 include!("🗝️keyed-dispatch-fixtures/🦀️.rs");
 include!("🗃️contract-registries-and-reserved-helpers/🦀️.rs");
 include!("🏃️contract-app-drivers/🦀️.rs");

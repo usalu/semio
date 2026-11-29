@@ -96,120 +96,6 @@
         ],
         "actions": [
           {
-            "id": "addStep",
-            "label": {
-              "native": {
-                "en": "Add Step",
-                "de": "Schritt hinzufügen"
-              },
-              "reuse": {
-                "en": "Add Step",
-                "de": "Schritt hinzufügen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [
-              {
-                "id": "measure",
-                "label": {
-                  "native": {
-                    "en": "Measure",
-                    "de": "Maßnahme"
-                  },
-                  "reuse": {
-                    "en": "Measure",
-                    "de": "Maßnahme"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "cut",
-                      "label": {
-                        "native": {
-                          "en": "Cut",
-                          "de": "Schnitt"
-                        },
-                        "reuse": {
-                          "en": "Cut",
-                          "de": "Schnitt"
-                        }
-                      }
-                    },
-                    {
-                      "value": "drill",
-                      "label": {
-                        "native": {
-                          "en": "Drill",
-                          "de": "Bohrung"
-                        },
-                        "reuse": {
-                          "en": "Drill",
-                          "de": "Bohrung"
-                        }
-                      }
-                    },
-                    {
-                      "value": "attach",
-                      "label": {
-                        "native": {
-                          "en": "Attach",
-                          "de": "Anbau"
-                        },
-                        "reuse": {
-                          "en": "Attach",
-                          "de": "Anbau"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": false,
-                "default": "cut"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.",
-                  "de": "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."
-                },
-                "reuse": {
-                  "en": "Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.",
-                  "de": "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."
-                }
-              }
-            }
-          },
-          {
             "id": "placeCapability",
             "label": {
               "native": {
@@ -290,841 +176,6 @@
             }
           },
           {
-            "id": "setStock",
-            "label": {
-              "native": {
-                "en": "Set Stock",
-                "de": "Rohteil festlegen"
-              },
-              "reuse": {
-                "en": "Set Stock",
-                "de": "Rohteil festlegen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [
-              {
-                "id": "kind",
-                "label": {
-                  "native": {
-                    "en": "Kind",
-                    "de": "Art"
-                  },
-                  "reuse": {
-                    "en": "Kind",
-                    "de": "Art"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "box",
-                      "label": {
-                        "native": {
-                          "en": "Box",
-                          "de": "Quader"
-                        },
-                        "reuse": {
-                          "en": "Box",
-                          "de": "Quader"
-                        }
-                      }
-                    },
-                    {
-                      "value": "cylinder",
-                      "label": {
-                        "native": {
-                          "en": "Cylinder",
-                          "de": "Zylinder"
-                        },
-                        "reuse": {
-                          "en": "Cylinder",
-                          "de": "Zylinder"
-                        }
-                      }
-                    },
-                    {
-                      "value": "sphere",
-                      "label": {
-                        "native": {
-                          "en": "Sphere",
-                          "de": "Kugel"
-                        },
-                        "reuse": {
-                          "en": "Sphere",
-                          "de": "Kugel"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": false,
-                "default": "box"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.",
-                  "de": "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."
-                },
-                "reuse": {
-                  "en": "Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.",
-                  "de": "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."
-                }
-              }
-            }
-          },
-          {
-            "id": "setActiveExample",
-            "label": {
-              "native": {
-                "en": "Set Active Example",
-                "de": "Aktives Beispiel festlegen"
-              },
-              "reuse": {
-                "en": "Set Active Example",
-                "de": "Aktives Beispiel festlegen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "panel-left",
-            "args": [
-              {
-                "id": "exampleId",
-                "label": {
-                  "native": {
-                    "en": "Example",
-                    "de": "Beispiel"
-                  },
-                  "reuse": {
-                    "en": "Example",
-                    "de": "Beispiel"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "timber-beam-joinery",
-                      "label": {
-                        "native": {
-                          "en": "Timber Beam Joinery",
-                          "de": "Holzbalkenverbindung"
-                        },
-                        "reuse": {
-                          "en": "Timber Beam Joinery",
-                          "de": "Holzbalkenverbindung"
-                        }
-                      }
-                    },
-                    {
-                      "value": "drilled-plate",
-                      "label": {
-                        "native": {
-                          "en": "Drilled Plate",
-                          "de": "Gebohrte Platte"
-                        },
-                        "reuse": {
-                          "en": "Drilled Plate",
-                          "de": "Gebohrte Platte"
-                        }
-                      }
-                    },
-                    {
-                      "value": "concrete-forest",
-                      "label": {
-                        "native": {
-                          "en": "Concrete Forest",
-                          "de": "Betonwald"
-                        },
-                        "reuse": {
-                          "en": "Concrete Forest",
-                          "de": "Betonwald"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": true,
-                "default": "timber-beam-joinery"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.",
-                  "de": "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."
-                },
-                "reuse": {
-                  "en": "Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.",
-                  "de": "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."
-                }
-              }
-            }
-          },
-          {
-            "id": "removeSelectedStep",
-            "label": {
-              "native": {
-                "en": "Remove Selected Step",
-                "de": "Ausgewählten Schritt entfernen"
-              },
-              "reuse": {
-                "en": "Remove Selected Step",
-                "de": "Ausgewählten Schritt entfernen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes the process step currently selected in the 3D view; nothing happens without a selection.",
-                  "de": "Entfernt den aktuell in der 3D-Ansicht ausgewählten Prozessschritt; ohne Auswahl geschieht nichts."
-                },
-                "reuse": {
-                  "en": "Removes the process step currently selected in the 3D view; nothing happens without a selection.",
-                  "de": "Entfernt den aktuell in der 3D-Ansicht ausgewählten Prozessschritt; ohne Auswahl geschieht nichts."
-                }
-              }
-            }
-          },
-          {
-            "id": "exportModel",
-            "label": {
-              "native": {
-                "en": "Export Model",
-                "de": "Modell exportieren"
-              },
-              "reuse": {
-                "en": "Export Model",
-                "de": "Modell exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [
-              {
-                "id": "format",
-                "label": {
-                  "native": {
-                    "en": "Format",
-                    "de": "Format"
-                  },
-                  "reuse": {
-                    "en": "Format",
-                    "de": "Format"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "step",
-                      "label": {
-                        "native": {
-                          "en": "STEP",
-                          "de": "STEP"
-                        },
-                        "reuse": {
-                          "en": "STEP",
-                          "de": "STEP"
-                        }
-                      }
-                    },
-                    {
-                      "value": "obj",
-                      "label": {
-                        "native": {
-                          "en": "OBJ",
-                          "de": "OBJ"
-                        },
-                        "reuse": {
-                          "en": "OBJ",
-                          "de": "OBJ"
-                        }
-                      }
-                    },
-                    {
-                      "value": "stl",
-                      "label": {
-                        "native": {
-                          "en": "STL",
-                          "de": "STL"
-                        },
-                        "reuse": {
-                          "en": "STL",
-                          "de": "STL"
-                        }
-                      }
-                    },
-                    {
-                      "value": "glb",
-                      "label": {
-                        "native": {
-                          "en": "GLB",
-                          "de": "GLB"
-                        },
-                        "reuse": {
-                          "en": "GLB",
-                          "de": "GLB"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": true,
-                "default": "step"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Writes the processed model in the chosen format to a downloaded file on the user's machine.",
-                  "de": "Schreibt das bearbeitete Modell im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."
-                },
-                "reuse": {
-                  "en": "Writes the processed model in the chosen format to a downloaded file on the user's machine.",
-                  "de": "Schreibt das bearbeitete Modell im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."
-                }
-              }
-            }
-          },
-          {
-            "id": "loadModelRequest",
-            "label": {
-              "native": {
-                "en": "Load Model…",
-                "de": "Modell laden…"
-              },
-              "reuse": {
-                "en": "Load Model…",
-                "de": "Modell laden…"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Opens the host's file picker for a STEP, OBJ, STL or GLB model; the chosen file is then imported as the new stock.",
-                  "de": "Öffnet die Dateiauswahl des Hosts für ein STEP-, OBJ-, STL- oder GLB-Modell; die gewählte Datei wird dann als neues Rohteil importiert."
-                },
-                "reuse": {
-                  "en": "Opens the host's file picker for a STEP, OBJ, STL or GLB model; the chosen file is then imported as the new stock.",
-                  "de": "Öffnet die Dateiauswahl des Hosts für ein STEP-, OBJ-, STL- oder GLB-Modell; die gewählte Datei wird dann als neues Rohteil importiert."
-                }
-              }
-            }
-          },
-          {
-            "id": "setSnapshot",
-            "label": {
-              "native": {
-                "en": "Set Document",
-                "de": "Dokument festlegen"
-              },
-              "reuse": {
-                "en": "Set Document",
-                "de": "Dokument festlegen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Replaces the whole process document with the supplied document; nothing of the previous stock, workshop or steps is kept.",
-                  "de": "Ersetzt das gesamte Prozessdokument durch das übergebene; von Rohteil, Werkstatt und Schritten bleibt nichts erhalten."
-                },
-                "reuse": {
-                  "en": "Replaces the whole process document with the supplied document; nothing of the previous stock, workshop or steps is kept.",
-                  "de": "Ersetzt das gesamte Prozessdokument durch das übergebene; von Rohteil, Werkstatt und Schritten bleibt nichts erhalten."
-                }
-              }
-            }
-          },
-          {
-            "id": "addWorkshopMachine",
-            "label": {
-              "native": {
-                "en": "Add Machine",
-                "de": "Maschine hinzufügen"
-              },
-              "reuse": {
-                "en": "Add Machine",
-                "de": "Maschine hinzufügen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Adds a machine from the catalogue to the workshop under the given machine id, with the capabilities that catalogue entry provides.",
-                  "de": "Fügt der Werkstatt eine Maschine aus dem Katalog unter der angegebenen Maschinen-Id hinzu, mit den Fähigkeiten dieses Katalogeintrags."
-                },
-                "reuse": {
-                  "en": "Adds a machine from the catalogue to the workshop under the given machine id, with the capabilities that catalogue entry provides.",
-                  "de": "Fügt der Werkstatt eine Maschine aus dem Katalog unter der angegebenen Maschinen-Id hinzu, mit den Fähigkeiten dieses Katalogeintrags."
-                }
-              }
-            }
-          },
-          {
-            "id": "removeWorkshopMachine",
-            "label": {
-              "native": {
-                "en": "Remove Machine",
-                "de": "Maschine entfernen"
-              },
-              "reuse": {
-                "en": "Remove Machine",
-                "de": "Maschine entfernen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes one machine by id from the workshop.",
-                  "de": "Entfernt eine Maschine anhand ihrer Id aus der Werkstatt."
-                },
-                "reuse": {
-                  "en": "Removes one machine by id from the workshop.",
-                  "de": "Entfernt eine Maschine anhand ihrer Id aus der Werkstatt."
-                }
-              }
-            }
-          },
-          {
-            "id": "updateWorkshopMachine",
-            "label": {
-              "native": {
-                "en": "Update Machine",
-                "de": "Maschine aktualisieren"
-              },
-              "reuse": {
-                "en": "Update Machine",
-                "de": "Maschine aktualisieren"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Updates one workshop machine to the supplied definition, changing only its name, icon or capabilities where they differ.",
-                  "de": "Aktualisiert eine Werkstattmaschine auf die übergebene Definition und ändert nur Name, Symbol oder Fähigkeiten, wo sie abweichen."
-                },
-                "reuse": {
-                  "en": "Updates one workshop machine to the supplied definition, changing only its name, icon or capabilities where they differ.",
-                  "de": "Aktualisiert eine Werkstattmaschine auf die übergebene Definition und ändert nur Name, Symbol oder Fähigkeiten, wo sie abweichen."
-                }
-              }
-            }
-          },
-          {
-            "id": "importModelFile",
-            "label": {
-              "native": {
-                "en": "Import Model File",
-                "de": "Modelldatei importieren"
-              },
-              "reuse": {
-                "en": "Import Model File",
-                "de": "Modelldatei importieren"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Replaces the whole document with a stock read from the given model file (name and data-URL payload) and clears the process timeline.",
-                  "de": "Ersetzt das gesamte Dokument durch ein Rohteil aus der angegebenen Modelldatei (Name und Data-URL-Inhalt) und leert die Prozesszeitleiste."
-                },
-                "reuse": {
-                  "en": "Replaces the whole document with a stock read from the given model file (name and data-URL payload) and clears the process timeline.",
-                  "de": "Ersetzt das gesamte Dokument durch ein Rohteil aus der angegebenen Modelldatei (Name und Data-URL-Inhalt) und leert die Prozesszeitleiste."
-                }
-              }
-            }
-          },
-          {
-            "id": "removeStep",
-            "label": {
-              "native": {
-                "en": "Remove Step",
-                "de": "Schritt entfernen"
-              },
-              "reuse": {
-                "en": "Remove Step",
-                "de": "Schritt entfernen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes one process step by id from the timeline.",
-                  "de": "Entfernt einen Prozessschritt anhand seiner Id aus der Zeitleiste."
-                },
-                "reuse": {
-                  "en": "Removes one process step by id from the timeline.",
-                  "de": "Entfernt einen Prozessschritt anhand seiner Id aus der Zeitleiste."
-                }
-              }
-            }
-          },
-          {
-            "id": "moveStep",
-            "label": {
-              "native": {
-                "en": "Move Step",
-                "de": "Schritt verschieben"
-              },
-              "reuse": {
-                "en": "Move Step",
-                "de": "Schritt verschieben"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Moves one process step to a new position (index) in the timeline, changing the order in which it is applied.",
-                  "de": "Verschiebt einen Prozessschritt an eine neue Position (Index) der Zeitleiste und ändert damit die Reihenfolge seiner Anwendung."
-                },
-                "reuse": {
-                  "en": "Moves one process step to a new position (index) in the timeline, changing the order in which it is applied.",
-                  "de": "Verschiebt einen Prozessschritt an eine neue Position (Index) der Zeitleiste und ändert damit die Reihenfolge seiner Anwendung."
-                }
-              }
-            }
-          },
-          {
             "id": "dropStep",
             "label": {
               "native": {
@@ -1138,117 +189,26 @@
             },
             "kind": "mutation",
             "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Moves a dragged step before or after another step in the same timeline.",
-                  "de": "Verschiebt einen gezogenen Schritt vor oder hinter einen anderen Schritt derselben Zeitleiste."
-                },
-                "reuse": {
-                  "en": "Moves a dragged step before or after another step in the same timeline.",
-                  "de": "Verschiebt einen gezogenen Schritt vor oder hinter einen anderen Schritt derselben Zeitleiste."
-                }
-              }
-            }
-          },
-          {
-            "id": "updateStep",
-            "label": {
-              "native": {
-                "en": "Update Step",
-                "de": "Schritt aktualisieren"
-              },
-              "reuse": {
-                "en": "Update Step",
-                "de": "Schritt aktualisieren"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Updates one process step to the supplied definition, changing only the fields that differ.",
-                  "de": "Aktualisiert einen Prozessschritt auf die übergebene Definition und ändert nur die abweichenden Felder."
-                },
-                "reuse": {
-                  "en": "Updates one process step to the supplied definition, changing only the fields that differ.",
-                  "de": "Aktualisiert einen Prozessschritt auf die übergebene Definition und ändert nur die abweichenden Felder."
-                }
-              }
-            }
-          },
-          {
-            "id": "setStepEnabled",
-            "label": {
-              "native": {
-                "en": "Set Step Enabled",
-                "de": "Schrittaktivierung festlegen"
-              },
-              "reuse": {
-                "en": "Set Step Enabled",
-                "de": "Schrittaktivierung festlegen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
             "args": [
               {
-                "id": "id",
+                "id": "documentId",
+                "label": {
+                  "native": {
+                    "en": "Document",
+                    "de": "Dokument"
+                  },
+                  "reuse": {
+                    "en": "Document",
+                    "de": "Dokument"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "stepId",
                 "label": {
                   "native": {
                     "en": "Step",
@@ -1265,19 +225,36 @@
                 "required": true
               },
               {
-                "id": "enabled",
+                "id": "targetId",
                 "label": {
                   "native": {
-                    "en": "Enabled",
-                    "de": "Aktiviert"
+                    "en": "Target",
+                    "de": "Ziel"
                   },
                   "reuse": {
-                    "en": "Enabled",
-                    "de": "Aktiviert"
+                    "en": "Target",
+                    "de": "Ziel"
                   }
                 },
                 "schema": {
-                  "kind": "boolean"
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "dropPosition",
+                "label": {
+                  "native": {
+                    "en": "Drop Position",
+                    "de": "Ablageposition"
+                  },
+                  "reuse": {
+                    "en": "Drop Position",
+                    "de": "Ablageposition"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
                 },
                 "required": true
               }
@@ -1311,66 +288,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Sets one process step on or off, to exactly the value passed, so repeating it changes nothing; a disabled step stays in the timeline but is not applied to the stock.",
-                  "de": "Schaltet einen Prozessschritt genau nach dem übergebenen Wert ein oder aus, sodass eine Wiederholung nichts ändert; ein deaktivierter Schritt bleibt in der Zeitleiste, wird aber nicht auf das Rohteil angewendet."
+                  "en": "Moves a dragged step before or after another step in the same timeline.",
+                  "de": "Verschiebt einen gezogenen Schritt vor oder hinter einen anderen Schritt derselben Zeitleiste."
                 },
                 "reuse": {
-                  "en": "Sets one process step on or off, to exactly the value passed, so repeating it changes nothing; a disabled step stays in the timeline but is not applied to the stock.",
-                  "de": "Schaltet einen Prozessschritt genau nach dem übergebenen Wert ein oder aus, sodass eine Wiederholung nichts ändert; ein deaktivierter Schritt bleibt in der Zeitleiste, wird aber nicht auf das Rohteil angewendet."
-                }
-              }
-            }
-          },
-          {
-            "id": "patchInspector",
-            "label": {
-              "native": {
-                "en": "Patch Inspector",
-                "de": "Inspektor aktualisieren"
-              },
-              "reuse": {
-                "en": "Patch Inspector",
-                "de": "Inspektor aktualisieren"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Edits one inspector field of the stock, a process step or a workshop machine with a number or text value.",
-                  "de": "Bearbeitet ein Inspektorfeld des Rohteils, eines Prozessschritts oder einer Werkstattmaschine mit einem Zahlen- oder Textwert."
-                },
-                "reuse": {
-                  "en": "Edits one inspector field of the stock, a process step or a workshop machine with a number or text value.",
-                  "de": "Bearbeitet ein Inspektorfeld des Rohteils, eines Prozessschritts oder einer Werkstattmaschine mit einem Zahlen- oder Textwert."
+                  "en": "Moves a dragged step before or after another step in the same timeline.",
+                  "de": "Verschiebt einen gezogenen Schritt vor oder hinter einen anderen Schritt derselben Zeitleiste."
                 }
               }
             }
@@ -1518,7 +441,62 @@
             },
             "kind": "mutation",
             "iconId": "sparkles",
-            "args": [],
+            "args": [
+              {
+                "id": "normal",
+                "label": {
+                  "native": {
+                    "en": "Normal",
+                    "de": "Normale"
+                  },
+                  "reuse": {
+                    "en": "Normal",
+                    "de": "Normale"
+                  }
+                },
+                "schema": {
+                  "kind": "vector",
+                  "dims": 3
+                },
+                "required": true
+              },
+              {
+                "id": "startPoint",
+                "label": {
+                  "native": {
+                    "en": "Start Point",
+                    "de": "Startpunkt"
+                  },
+                  "reuse": {
+                    "en": "Start Point",
+                    "de": "Startpunkt"
+                  }
+                },
+                "schema": {
+                  "kind": "vector",
+                  "dims": 3
+                },
+                "required": true
+              },
+              {
+                "id": "distance",
+                "label": {
+                  "native": {
+                    "en": "Distance",
+                    "de": "Distanz"
+                  },
+                  "reuse": {
+                    "en": "Distance",
+                    "de": "Distanz"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -1618,7 +596,26 @@
             },
             "kind": "view",
             "iconId": "eye",
-            "args": [],
+            "args": [
+              {
+                "id": "delta",
+                "label": {
+                  "native": {
+                    "en": "Delta",
+                    "de": "Differenz"
+                  },
+                  "reuse": {
+                    "en": "Delta",
+                    "de": "Differenz"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -1829,7 +826,25 @@
             },
             "kind": "view",
             "iconId": "hand",
-            "args": [],
+            "args": [
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "reuse": {
+                    "en": "Value",
+                    "de": "Wert"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -1972,42 +987,6 @@
                       "required": true
                     },
                     {
-                      "id": "up",
-                      "label": {
-                        "native": {
-                          "en": "Up",
-                          "de": "Oben"
-                        },
-                        "reuse": {
-                          "en": "Up",
-                          "de": "Oben"
-                        }
-                      },
-                      "schema": {
-                        "kind": "vector",
-                        "dims": 3
-                      },
-                      "required": false
-                    },
-                    {
-                      "id": "zoom",
-                      "label": {
-                        "native": {
-                          "en": "Zoom",
-                          "de": "Zoom"
-                        },
-                        "reuse": {
-                          "en": "Zoom",
-                          "de": "Zoom"
-                        }
-                      },
-                      "schema": {
-                        "kind": "number",
-                        "integer": false
-                      },
-                      "required": false
-                    },
-                    {
                       "id": "fov",
                       "label": {
                         "native": {
@@ -2119,7 +1098,26 @@
             },
             "kind": "view",
             "iconId": "sun",
-            "args": [],
+            "args": [
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "en": "Azimuth",
+                    "de": "Azimut"
+                  },
+                  "reuse": {
+                    "en": "Azimuth",
+                    "de": "Azimut"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -2164,7 +1162,26 @@
             },
             "kind": "view",
             "iconId": "sun",
-            "args": [],
+            "args": [
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "en": "Elevation",
+                    "de": "Höhe"
+                  },
+                  "reuse": {
+                    "en": "Elevation",
+                    "de": "Höhe"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -2209,7 +1226,26 @@
             },
             "kind": "view",
             "iconId": "sun",
-            "args": [],
+            "args": [
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "en": "Intensity",
+                    "de": "Intensität"
+                  },
+                  "reuse": {
+                    "en": "Intensity",
+                    "de": "Intensität"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -5394,92 +4430,6 @@
                 }
               }
             }
-          },
-          {
-            "id": "exportArtifactDocument",
-            "label": {
-              "native": {
-                "en": "Export Document",
-                "de": "Dokument exportieren"
-              },
-              "reuse": {
-                "en": "Export Document",
-                "de": "Dokument exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "export",
-            "args": [],
-            "inPalette": true,
-            "category": "transfer",
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "chrome"
-            }
-          },
-          {
-            "id": "importArtifactDocument",
-            "label": {
-              "native": {
-                "en": "Import Document…",
-                "de": "Dokument importieren…"
-              },
-              "reuse": {
-                "en": "Import Document…",
-                "de": "Dokument importieren…"
-              }
-            },
-            "kind": "shell",
-            "iconId": "import",
-            "args": [],
-            "inPalette": true,
-            "category": "transfer",
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "audience": "chrome"
-            }
           }
         ],
         "panelTabs": [
@@ -5755,9 +4705,12 @@
                   }
                 },
                 "schema": {
-                  "kind": "string"
+                  "kind": "string",
+                  "format": {
+                    "kind": "json"
+                  }
                 },
-                "required": false
+                "required": true
               }
             ],
             "keybindings": [],
@@ -5789,6 +4742,1582 @@
                 "class": "interactive",
                 "interactiveJob": "migrated"
               }
+            }
+          },
+          {
+            "id": "addStep",
+            "label": {
+              "native": {
+                "en": "Add Step",
+                "de": "Schritt hinzufügen"
+              },
+              "reuse": {
+                "en": "Add Step",
+                "de": "Schritt hinzufügen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "measure",
+                "label": {
+                  "native": {
+                    "en": "Measure",
+                    "de": "Maßnahme"
+                  },
+                  "reuse": {
+                    "en": "Measure",
+                    "de": "Maßnahme"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "cut",
+                      "label": {
+                        "native": {
+                          "en": "Cut",
+                          "de": "Schnitt"
+                        },
+                        "reuse": {
+                          "en": "Cut",
+                          "de": "Schnitt"
+                        }
+                      }
+                    },
+                    {
+                      "value": "drill",
+                      "label": {
+                        "native": {
+                          "en": "Drill",
+                          "de": "Bohrung"
+                        },
+                        "reuse": {
+                          "en": "Drill",
+                          "de": "Bohrung"
+                        }
+                      }
+                    },
+                    {
+                      "value": "attach",
+                      "label": {
+                        "native": {
+                          "en": "Attach",
+                          "de": "Anbau"
+                        },
+                        "reuse": {
+                          "en": "Attach",
+                          "de": "Anbau"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "cut"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.",
+                  "de": "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."
+                },
+                "reuse": {
+                  "en": "Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.",
+                  "de": "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."
+                }
+              }
+            }
+          },
+          {
+            "id": "setStock",
+            "label": {
+              "native": {
+                "en": "Set Stock",
+                "de": "Rohteil festlegen"
+              },
+              "reuse": {
+                "en": "Set Stock",
+                "de": "Rohteil festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "kind",
+                "label": {
+                  "native": {
+                    "en": "Kind",
+                    "de": "Art"
+                  },
+                  "reuse": {
+                    "en": "Kind",
+                    "de": "Art"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "box",
+                      "label": {
+                        "native": {
+                          "en": "Box",
+                          "de": "Quader"
+                        },
+                        "reuse": {
+                          "en": "Box",
+                          "de": "Quader"
+                        }
+                      }
+                    },
+                    {
+                      "value": "cylinder",
+                      "label": {
+                        "native": {
+                          "en": "Cylinder",
+                          "de": "Zylinder"
+                        },
+                        "reuse": {
+                          "en": "Cylinder",
+                          "de": "Zylinder"
+                        }
+                      }
+                    },
+                    {
+                      "value": "sphere",
+                      "label": {
+                        "native": {
+                          "en": "Sphere",
+                          "de": "Kugel"
+                        },
+                        "reuse": {
+                          "en": "Sphere",
+                          "de": "Kugel"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "box"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.",
+                  "de": "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."
+                },
+                "reuse": {
+                  "en": "Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.",
+                  "de": "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."
+                }
+              }
+            }
+          },
+          {
+            "id": "setActiveExample",
+            "label": {
+              "native": {
+                "en": "Set Active Example",
+                "de": "Aktives Beispiel festlegen"
+              },
+              "reuse": {
+                "en": "Set Active Example",
+                "de": "Aktives Beispiel festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "exampleId",
+                "label": {
+                  "native": {
+                    "en": "Example",
+                    "de": "Beispiel"
+                  },
+                  "reuse": {
+                    "en": "Example",
+                    "de": "Beispiel"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "demo",
+                      "label": {
+                        "native": {
+                          "en": "Timber Beam Joinery",
+                          "de": "Holzbalkenverbindung"
+                        },
+                        "reuse": {
+                          "en": "Timber Beam Joinery",
+                          "de": "Holzbalkenverbindung"
+                        }
+                      }
+                    },
+                    {
+                      "value": "drilled-plate",
+                      "label": {
+                        "native": {
+                          "en": "Drilled Plate",
+                          "de": "Gebohrte Platte"
+                        },
+                        "reuse": {
+                          "en": "Drilled Plate",
+                          "de": "Gebohrte Platte"
+                        }
+                      }
+                    },
+                    {
+                      "value": "concrete-forest",
+                      "label": {
+                        "native": {
+                          "en": "Concrete Forest",
+                          "de": "Betonwald"
+                        },
+                        "reuse": {
+                          "en": "Concrete Forest",
+                          "de": "Betonwald"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true,
+                "default": "demo"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.",
+                  "de": "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."
+                },
+                "reuse": {
+                  "en": "Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.",
+                  "de": "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."
+                }
+              }
+            }
+          },
+          {
+            "id": "removeSelectedStep",
+            "label": {
+              "native": {
+                "en": "Remove Selected Step",
+                "de": "Ausgewählten Schritt entfernen"
+              },
+              "reuse": {
+                "en": "Remove Selected Step",
+                "de": "Ausgewählten Schritt entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the process step currently selected in the 3D view; nothing happens without a selection.",
+                  "de": "Entfernt den aktuell in der 3D-Ansicht ausgewählten Prozessschritt; ohne Auswahl geschieht nichts."
+                },
+                "reuse": {
+                  "en": "Removes the process step currently selected in the 3D view; nothing happens without a selection.",
+                  "de": "Entfernt den aktuell in der 3D-Ansicht ausgewählten Prozessschritt; ohne Auswahl geschieht nichts."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportModel",
+            "label": {
+              "native": {
+                "en": "Export Model",
+                "de": "Modell exportieren"
+              },
+              "reuse": {
+                "en": "Export Model",
+                "de": "Modell exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [
+              {
+                "id": "format",
+                "label": {
+                  "native": {
+                    "en": "Format",
+                    "de": "Format"
+                  },
+                  "reuse": {
+                    "en": "Format",
+                    "de": "Format"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "step",
+                      "label": {
+                        "native": {
+                          "en": "STEP",
+                          "de": "STEP"
+                        },
+                        "reuse": {
+                          "en": "STEP",
+                          "de": "STEP"
+                        }
+                      }
+                    },
+                    {
+                      "value": "obj",
+                      "label": {
+                        "native": {
+                          "en": "OBJ",
+                          "de": "OBJ"
+                        },
+                        "reuse": {
+                          "en": "OBJ",
+                          "de": "OBJ"
+                        }
+                      }
+                    },
+                    {
+                      "value": "stl",
+                      "label": {
+                        "native": {
+                          "en": "STL",
+                          "de": "STL"
+                        },
+                        "reuse": {
+                          "en": "STL",
+                          "de": "STL"
+                        }
+                      }
+                    },
+                    {
+                      "value": "glb",
+                      "label": {
+                        "native": {
+                          "en": "GLB",
+                          "de": "GLB"
+                        },
+                        "reuse": {
+                          "en": "GLB",
+                          "de": "GLB"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true,
+                "default": "step"
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Writes the processed model in the chosen format to a downloaded file on the user's machine.",
+                  "de": "Schreibt das bearbeitete Modell im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."
+                },
+                "reuse": {
+                  "en": "Writes the processed model in the chosen format to a downloaded file on the user's machine.",
+                  "de": "Schreibt das bearbeitete Modell im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."
+                }
+              }
+            }
+          },
+          {
+            "id": "loadModelRequest",
+            "label": {
+              "native": {
+                "en": "Load Model…",
+                "de": "Modell laden…"
+              },
+              "reuse": {
+                "en": "Load Model…",
+                "de": "Modell laden…"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Opens the host's file picker for a STEP, OBJ, STL or GLB model; the chosen file is then imported as the new stock.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein STEP-, OBJ-, STL- oder GLB-Modell; die gewählte Datei wird dann als neues Rohteil importiert."
+                },
+                "reuse": {
+                  "en": "Opens the host's file picker for a STEP, OBJ, STL or GLB model; the chosen file is then imported as the new stock.",
+                  "de": "Öffnet die Dateiauswahl des Hosts für ein STEP-, OBJ-, STL- oder GLB-Modell; die gewählte Datei wird dann als neues Rohteil importiert."
+                }
+              }
+            }
+          },
+          {
+            "id": "setSnapshot",
+            "label": {
+              "native": {
+                "en": "Set Document",
+                "de": "Dokument festlegen"
+              },
+              "reuse": {
+                "en": "Set Document",
+                "de": "Dokument festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "json",
+                "label": {
+                  "native": {
+                    "en": "Document",
+                    "de": "Dokument"
+                  },
+                  "reuse": {
+                    "en": "Document",
+                    "de": "Dokument"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "format": {
+                    "kind": "json"
+                  }
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the whole process document with the supplied document; nothing of the previous stock, workshop or steps is kept.",
+                  "de": "Ersetzt das gesamte Prozessdokument durch das übergebene; von Rohteil, Werkstatt und Schritten bleibt nichts erhalten."
+                },
+                "reuse": {
+                  "en": "Replaces the whole process document with the supplied document; nothing of the previous stock, workshop or steps is kept.",
+                  "de": "Ersetzt das gesamte Prozessdokument durch das übergebene; von Rohteil, Werkstatt und Schritten bleibt nichts erhalten."
+                }
+              }
+            }
+          },
+          {
+            "id": "addWorkshopMachine",
+            "label": {
+              "native": {
+                "en": "Add Machine",
+                "de": "Maschine hinzufügen"
+              },
+              "reuse": {
+                "en": "Add Machine",
+                "de": "Maschine hinzufügen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "catalogId",
+                "label": {
+                  "native": {
+                    "en": "Catalogue Entry",
+                    "de": "Katalogeintrag"
+                  },
+                  "reuse": {
+                    "en": "Catalogue Entry",
+                    "de": "Katalogeintrag"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "machineId",
+                "label": {
+                  "native": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  },
+                  "reuse": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Adds a machine from the catalogue to the workshop under the given machine id, with the capabilities that catalogue entry provides.",
+                  "de": "Fügt der Werkstatt eine Maschine aus dem Katalog unter der angegebenen Maschinen-Id hinzu, mit den Fähigkeiten dieses Katalogeintrags."
+                },
+                "reuse": {
+                  "en": "Adds a machine from the catalogue to the workshop under the given machine id, with the capabilities that catalogue entry provides.",
+                  "de": "Fügt der Werkstatt eine Maschine aus dem Katalog unter der angegebenen Maschinen-Id hinzu, mit den Fähigkeiten dieses Katalogeintrags."
+                }
+              }
+            }
+          },
+          {
+            "id": "removeWorkshopMachine",
+            "label": {
+              "native": {
+                "en": "Remove Machine",
+                "de": "Maschine entfernen"
+              },
+              "reuse": {
+                "en": "Remove Machine",
+                "de": "Maschine entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "id",
+                "label": {
+                  "native": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  },
+                  "reuse": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes one machine by id from the workshop.",
+                  "de": "Entfernt eine Maschine anhand ihrer Id aus der Werkstatt."
+                },
+                "reuse": {
+                  "en": "Removes one machine by id from the workshop.",
+                  "de": "Entfernt eine Maschine anhand ihrer Id aus der Werkstatt."
+                }
+              }
+            }
+          },
+          {
+            "id": "updateWorkshopMachine",
+            "label": {
+              "native": {
+                "en": "Update Machine",
+                "de": "Maschine aktualisieren"
+              },
+              "reuse": {
+                "en": "Update Machine",
+                "de": "Maschine aktualisieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "machine",
+                "label": {
+                  "native": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  },
+                  "reuse": {
+                    "en": "Machine",
+                    "de": "Maschine"
+                  }
+                },
+                "schema": {
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "id": "id",
+                      "label": {
+                        "native": {
+                          "en": "Id",
+                          "de": "Id"
+                        },
+                        "reuse": {
+                          "en": "Id",
+                          "de": "Id"
+                        }
+                      },
+                      "schema": {
+                        "kind": "string"
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "label",
+                      "label": {
+                        "native": {
+                          "en": "Name",
+                          "de": "Name"
+                        },
+                        "reuse": {
+                          "en": "Name",
+                          "de": "Name"
+                        }
+                      },
+                      "schema": {
+                        "kind": "string"
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "iconId",
+                      "label": {
+                        "native": {
+                          "en": "Icon",
+                          "de": "Symbol"
+                        },
+                        "reuse": {
+                          "en": "Icon",
+                          "de": "Symbol"
+                        }
+                      },
+                      "schema": {
+                        "kind": "string"
+                      },
+                      "required": true
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Updates one workshop machine to the supplied definition, changing only its name, icon or capabilities where they differ.",
+                  "de": "Aktualisiert eine Werkstattmaschine auf die übergebene Definition und ändert nur Name, Symbol oder Fähigkeiten, wo sie abweichen."
+                },
+                "reuse": {
+                  "en": "Updates one workshop machine to the supplied definition, changing only its name, icon or capabilities where they differ.",
+                  "de": "Aktualisiert eine Werkstattmaschine auf die übergebene Definition und ändert nur Name, Symbol oder Fähigkeiten, wo sie abweichen."
+                }
+              }
+            }
+          },
+          {
+            "id": "importModelFile",
+            "label": {
+              "native": {
+                "en": "Import Model File",
+                "de": "Modelldatei importieren"
+              },
+              "reuse": {
+                "en": "Import Model File",
+                "de": "Modelldatei importieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "payload",
+                "label": {
+                  "native": {
+                    "en": "Payload",
+                    "de": "Inhalt"
+                  },
+                  "reuse": {
+                    "en": "Payload",
+                    "de": "Inhalt"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Replaces the whole document with a stock read from the given model file (name and data-URL payload) and clears the process timeline.",
+                  "de": "Ersetzt das gesamte Dokument durch ein Rohteil aus der angegebenen Modelldatei (Name und Data-URL-Inhalt) und leert die Prozesszeitleiste."
+                },
+                "reuse": {
+                  "en": "Replaces the whole document with a stock read from the given model file (name and data-URL payload) and clears the process timeline.",
+                  "de": "Ersetzt das gesamte Dokument durch ein Rohteil aus der angegebenen Modelldatei (Name und Data-URL-Inhalt) und leert die Prozesszeitleiste."
+                }
+              }
+            }
+          },
+          {
+            "id": "removeStep",
+            "label": {
+              "native": {
+                "en": "Remove Step",
+                "de": "Schritt entfernen"
+              },
+              "reuse": {
+                "en": "Remove Step",
+                "de": "Schritt entfernen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "id",
+                "label": {
+                  "native": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  },
+                  "reuse": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes one process step by id from the timeline.",
+                  "de": "Entfernt einen Prozessschritt anhand seiner Id aus der Zeitleiste."
+                },
+                "reuse": {
+                  "en": "Removes one process step by id from the timeline.",
+                  "de": "Entfernt einen Prozessschritt anhand seiner Id aus der Zeitleiste."
+                }
+              }
+            }
+          },
+          {
+            "id": "moveStep",
+            "label": {
+              "native": {
+                "en": "Move Step",
+                "de": "Schritt verschieben"
+              },
+              "reuse": {
+                "en": "Move Step",
+                "de": "Schritt verschieben"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "id",
+                "label": {
+                  "native": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  },
+                  "reuse": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "index",
+                "label": {
+                  "native": {
+                    "en": "Index",
+                    "de": "Index"
+                  },
+                  "reuse": {
+                    "en": "Index",
+                    "de": "Index"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "min": 0.0,
+                  "max": 4294967295.0,
+                  "step": 1.0,
+                  "integer": true
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Moves one process step to a new position (index) in the timeline, changing the order in which it is applied.",
+                  "de": "Verschiebt einen Prozessschritt an eine neue Position (Index) der Zeitleiste und ändert damit die Reihenfolge seiner Anwendung."
+                },
+                "reuse": {
+                  "en": "Moves one process step to a new position (index) in the timeline, changing the order in which it is applied.",
+                  "de": "Verschiebt einen Prozessschritt an eine neue Position (Index) der Zeitleiste und ändert damit die Reihenfolge seiner Anwendung."
+                }
+              }
+            }
+          },
+          {
+            "id": "updateStep",
+            "label": {
+              "native": {
+                "en": "Update Step",
+                "de": "Schritt aktualisieren"
+              },
+              "reuse": {
+                "en": "Update Step",
+                "de": "Schritt aktualisieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "stepJson",
+                "label": {
+                  "native": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  },
+                  "reuse": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "format": {
+                    "kind": "json"
+                  }
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Updates one process step to the supplied definition, changing only the fields that differ.",
+                  "de": "Aktualisiert einen Prozessschritt auf die übergebene Definition und ändert nur die abweichenden Felder."
+                },
+                "reuse": {
+                  "en": "Updates one process step to the supplied definition, changing only the fields that differ.",
+                  "de": "Aktualisiert einen Prozessschritt auf die übergebene Definition und ändert nur die abweichenden Felder."
+                }
+              }
+            }
+          },
+          {
+            "id": "setStepEnabled",
+            "label": {
+              "native": {
+                "en": "Set Step Enabled",
+                "de": "Schrittaktivierung festlegen"
+              },
+              "reuse": {
+                "en": "Set Step Enabled",
+                "de": "Schrittaktivierung festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "id",
+                "label": {
+                  "native": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  },
+                  "reuse": {
+                    "en": "Step",
+                    "de": "Schritt"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "enabled",
+                "label": {
+                  "native": {
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                  },
+                  "reuse": {
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                  }
+                },
+                "schema": {
+                  "kind": "boolean"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets one process step on or off, to exactly the value passed, so repeating it changes nothing; a disabled step stays in the timeline but is not applied to the stock.",
+                  "de": "Schaltet einen Prozessschritt genau nach dem übergebenen Wert ein oder aus, sodass eine Wiederholung nichts ändert; ein deaktivierter Schritt bleibt in der Zeitleiste, wird aber nicht auf das Rohteil angewendet."
+                },
+                "reuse": {
+                  "en": "Sets one process step on or off, to exactly the value passed, so repeating it changes nothing; a disabled step stays in the timeline but is not applied to the stock.",
+                  "de": "Schaltet einen Prozessschritt genau nach dem übergebenen Wert ein oder aus, sodass eine Wiederholung nichts ändert; ein deaktivierter Schritt bleibt in der Zeitleiste, wird aber nicht auf das Rohteil angewendet."
+                }
+              }
+            }
+          },
+          {
+            "id": "patchInspector",
+            "label": {
+              "native": {
+                "en": "Patch Inspector",
+                "de": "Inspektor aktualisieren"
+              },
+              "reuse": {
+                "en": "Patch Inspector",
+                "de": "Inspektor aktualisieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "target",
+                "label": {
+                  "native": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  },
+                  "reuse": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "field",
+                "label": {
+                  "native": {
+                    "en": "Field",
+                    "de": "Feld"
+                  },
+                  "reuse": {
+                    "en": "Field",
+                    "de": "Feld"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "value",
+                "label": {
+                  "native": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "reuse": {
+                    "en": "Value",
+                    "de": "Wert"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Edits one inspector field of the stock, a process step or a workshop machine with a number or text value.",
+                  "de": "Bearbeitet ein Inspektorfeld des Rohteils, eines Prozessschritts oder einer Werkstattmaschine mit einem Zahlen- oder Textwert."
+                },
+                "reuse": {
+                  "en": "Edits one inspector field of the stock, a process step or a workshop machine with a number or text value.",
+                  "de": "Bearbeitet ein Inspektorfeld des Rohteils, eines Prozessschritts oder einer Werkstattmaschine mit einem Zahlen- oder Textwert."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              },
+              "reuse": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "export",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          },
+          {
+            "id": "importArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              },
+              "reuse": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              }
+            },
+            "category": "transfer",
+            "iconId": "import",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
             }
           }
         ],
@@ -6032,7 +6561,10 @@
             "importStdioKinds": [
               "stdio.step",
               "stdio.obj",
-              "stdio.stl"
+              "stdio.stl",
+              "stdio.gltf",
+              "stdio.json",
+              "stdio.txt"
             ]
           }
         ],
@@ -6124,6 +6656,45 @@
               "reuse": {
                 "en": "The model cannot be exported.",
                 "de": "Das Modell lässt sich nicht exportieren."
+              }
+            }
+          },
+          {
+            "code": "process3d.capability.stock-limit",
+            "label": {
+              "native": {
+                "en": "This stock does not satisfy the machine's limits for this operation.",
+                "de": "Das Rohteil erfüllt die Grenzen der Maschine für diese Operation nicht."
+              },
+              "reuse": {
+                "en": "This stock does not satisfy the machine's limits for this operation.",
+                "de": "Das Rohteil erfüllt die Grenzen der Maschine für diese Operation nicht."
+              }
+            }
+          },
+          {
+            "code": "process3d.stock.display-only",
+            "label": {
+              "native": {
+                "en": "This stock is a display-only mesh; load a closed solid to add process steps.",
+                "de": "Dieses Rohteil ist nur ein Anzeigenetz; für Prozessschritte ein geschlossenes Volumenmodell laden."
+              },
+              "reuse": {
+                "en": "This stock is a display-only mesh; load a closed solid to add process steps.",
+                "de": "Dieses Rohteil ist nur ein Anzeigenetz; für Prozessschritte ein geschlossenes Volumenmodell laden."
+              }
+            }
+          },
+          {
+            "code": "process3d.media.import",
+            "label": {
+              "native": {
+                "en": "The file cannot be imported.",
+                "de": "Die Datei lässt sich nicht importieren."
+              },
+              "reuse": {
+                "en": "The file cannot be imported.",
+                "de": "Die Datei lässt sich nicht importieren."
               }
             }
           }
@@ -6712,7 +7283,41 @@
                 }
               }
             }
-          },
+          }
+        ],
+        "panelTabs": [
+          {
+            "kind": {
+              "kind": "app",
+              "id": "framework.panel.history"
+            },
+            "label": {
+              "native": {
+                "en": "History",
+                "de": "Verlauf"
+              },
+              "reuse": {
+                "en": "History",
+                "de": "Verlauf"
+              }
+            },
+            "group": "settings",
+            "bodyKey": "framework.body.history",
+            "children": []
+          }
+        ],
+        "keybindings": [
+          {
+            "keys": "mod+c",
+            "action": {
+              "controllerId": "s.process.process3d@1/*#viewer",
+              "action": "copy"
+            }
+          }
+        ],
+        "utilities": [],
+        "tools": [],
+        "commands": [
           {
             "id": "exportArtifactDocument",
             "label": {
@@ -6725,11 +7330,12 @@
                 "de": "Dokument exportieren"
               }
             },
-            "kind": "shell",
-            "iconId": "export",
-            "args": [],
-            "inPalette": true,
             "category": "transfer",
+            "iconId": "export",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
             "semantics": {
               "effects": {
                 "external": false,
@@ -6768,11 +7374,12 @@
                 "de": "Dokument importieren…"
               }
             },
-            "kind": "shell",
-            "iconId": "import",
-            "args": [],
-            "inPalette": true,
             "category": "transfer",
+            "iconId": "import",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
             "semantics": {
               "effects": {
                 "external": false,
@@ -6800,39 +7407,6 @@
             }
           }
         ],
-        "panelTabs": [
-          {
-            "kind": {
-              "kind": "app",
-              "id": "framework.panel.history"
-            },
-            "label": {
-              "native": {
-                "en": "History",
-                "de": "Verlauf"
-              },
-              "reuse": {
-                "en": "History",
-                "de": "Verlauf"
-              }
-            },
-            "group": "settings",
-            "bodyKey": "framework.body.history",
-            "children": []
-          }
-        ],
-        "keybindings": [
-          {
-            "keys": "mod+c",
-            "action": {
-              "controllerId": "s.process.process3d@1/*#viewer",
-              "action": "copy"
-            }
-          }
-        ],
-        "utilities": [],
-        "tools": [],
-        "commands": [],
         "interactions": [],
         "namedLayouts": [],
         "defaultLayout": {

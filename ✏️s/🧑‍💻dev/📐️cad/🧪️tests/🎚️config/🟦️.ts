@@ -1,5 +1,5 @@
 // #region 🔌️Adapters
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineOwnedTestConfig, uiReactBuildPlugin } from "@semio-tech/ui-react/build-tooling";
 import { createWorkspaceViteResolveConfig } from "../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
@@ -11,6 +11,7 @@ const configDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../📦�
 const root = resolve(configDir, "../../../../🔌️plugins/📐️cad"); // ✏️s/🔌️plugins/📐️cad
 const repoRoot = resolve(configDir, "../../../../..");
 const fromRepo = (path: string): string => resolve(repoRoot, path);
+const fromRoot = (path: string): string => relative(testRoot, fromRepo(path)).split(sep).join("/");
 const reactRoot = resolve(repoRoot, "node_modules/react");
 const reactDomRoot = resolve(repoRoot, "node_modules/react-dom");
 const threeModule = resolve(repoRoot, "node_modules/three/build/three.module.js");
@@ -51,8 +52,8 @@ export default defineOwnedTestConfig({
   test: {
     root: testRoot,
     name: "@semio-tech/cad-js",
-    include: ["✏️s/🔌️plugins/📐️cad/🗿️artifacts/**/📚️examples/**/🧪️tests/🧩️example/🟦️.ts", "✏️s/🧑‍💻dev/📐️cad/🧪️tests/🔬️layering/🟦️.ts", ...INTEGRATION_TEST_FILES].map(fromRepo),
-    includeSource: SOURCE_TEST_FILES.map(fromRepo),
+    include: ["✏️s/🔌️plugins/📐️cad/🗿️artifacts/**/📚️examples/**/🧪️tests/🧩️example/🟦️.ts", "✏️s/🧑‍💻dev/📐️cad/🧪️tests/🔬️layering/🟦️.ts", ...INTEGRATION_TEST_FILES].map(fromRoot),
+    includeSource: SOURCE_TEST_FILES.map(fromRoot),
     coverage: { include: [...DOMAIN_FILES, `${ARTIFACT_EDITOR_ENGINE}/📺️renderer/*/🟦️.{ts,tsx}`].map(fromRepo) },
     environment: "node",
     passWithNoTests: false,

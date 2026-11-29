@@ -6,6 +6,7 @@ import { type TypologySpec, parseTypologySpec, shippedTypologyCatalog, typologyC
 import { Model } from "../🧊️model/🟦️.ts";
 import { loadTransformation } from "../🔄️transformation-spec/🟦️.ts";
 import type { ModelEntityKind, SpatialObjectRecord } from "../🟦️.ts";
+import { type LocalizedLabel, dataLabel } from "../🏷️localized-label/🟦️.ts";
 
 /** 🧭️ Throws when `actionId` is outside the active model definition catalog. */
 export function assertActionAvailableInModelDefinition(actionId: string, activeModelDefinitionId?: string | null): void {
@@ -138,7 +139,7 @@ export function modelDefinitionIdForTypology(typologyId: string): string | null 
 /** 📚️ Host-facing interaction row from model-definition interaction JSON. */
 export interface SpatialInteraction {
   readonly id: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
   /** ⌨️ Host interaction key; must stay unique and appear in `label`. */
   readonly key: string;
 }
@@ -150,7 +151,7 @@ function shippedInteractionJsons(): readonly ModelDefinitionInteractionRecord[] 
 }
 
 function interactionCatalogRow(spec: ModelDefinitionInteractionRecord): SpatialInteraction {
-  return { id: spec.id, label: spec.label ?? spec.id, key: typeof spec.key === "string" ? spec.key : (spec.id[0] ?? "?") };
+  return { id: spec.id, label: spec.label ?? dataLabel(spec.id), key: typeof spec.key === "string" ? spec.key : (spec.id[0] ?? "?") };
 }
 
 /** 🧭️ Interaction rows shipped from model-definition interaction assets (id/label/key catalog view). */

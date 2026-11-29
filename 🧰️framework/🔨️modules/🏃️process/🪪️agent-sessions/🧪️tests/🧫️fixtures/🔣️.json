@@ -854,5 +854,88 @@
    412
   ],
   "orphanFirst": 777
- }
+ },
+ "gateShares": [
+  {
+   "name": "live g1-m08: one agent in two worktrees holding waiters, the default session holding the graph plan",
+   "live": [
+    {
+     "agent": "ad141730",
+     "weight": 1
+    }
+   ],
+   "rows": [
+    {
+     "address": "a3fba9d52db0.a2klx2n0lb3",
+     "agent": "ad141730",
+     "weight": 1
+    },
+    {
+     "address": "df77b3d87cd9.a2klx2n0lb3",
+     "agent": "ad141730",
+     "weight": 1
+    },
+    {
+     "address": "a3fba9d52db0.d",
+     "agent": "default",
+     "weight": 1
+    }
+   ],
+   "shares": {
+    "a3fba9d52db0.a2klx2n0lb3": 2500,
+    "df77b3d87cd9.a2klx2n0lb3": 2500,
+    "a3fba9d52db0.d": 5000
+   }
+  },
+  {
+   "name": "weights: the agent counts once by its largest weight and the share is split between its rows by their weight",
+   "live": [
+    {
+     "agent": "x",
+     "weight": 3
+    }
+   ],
+   "rows": [
+    {
+     "address": "aaaaaaaaaaaa.s1",
+     "agent": "x",
+     "weight": 1
+    },
+    {
+     "address": "bbbbbbbbbbbb.s1",
+     "agent": "x",
+     "weight": 3
+    },
+    {
+     "address": "cccccccccccc.t",
+     "agent": "y",
+     "weight": 1
+    }
+   ],
+   "shares": {
+    "aaaaaaaaaaaa.s1": 1875,
+    "bbbbbbbbbbbb.s1": 5625,
+    "cccccccccccc.t": 2500
+   }
+  },
+  {
+   "name": "a live agent without gate rows still takes its share",
+   "live": [
+    {
+     "agent": "idle",
+     "weight": 1
+    }
+   ],
+   "rows": [
+    {
+     "address": "aaaaaaaaaaaa.s1",
+     "agent": "x",
+     "weight": 1
+    }
+   ],
+   "shares": {
+    "aaaaaaaaaaaa.s1": 5000
+   }
+  }
+ ]
 }

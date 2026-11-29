@@ -75,15 +75,31 @@ fn add_cut_step(app: &mut Process3dApp) {
 }
 //#endregion ⏱️Measure
 
+fn kernel_ms(app: &Process3dApp, label: &str) -> u128 {
+    let snapshot = app.snapshot().expect("snapshot");
+    let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(&snapshot);
+    let started = std::time::Instant::now();
+    let solid = semio_s_artifact_process_process3d_inferences::processed_mesh(&scene, None).expect("kernel replay").is_some();
+    let wall_ms = started.elapsed().as_millis();
+    eprintln!("[KERNEL] {label} steps={} shared_mesh_ms={wall_ms} solid={solid}", scene.steps.len());
+    wall_ms
+}
+
 #[test]
 fn undo_redo_of_one_edit_on_the_demo_document_is_bounded() {
     let mut app = unseeded_app_with_registry();
     let load = measure(&mut app, "load-demo", load_demo);
     let steps = app.snapshot().expect("snapshot").step_payloads.clone();
+    let demo_kernel = kernel_ms(&app, "demo");
     let add = measure(&mut app, "add-step", add_cut_step);
+    kernel_ms(&app, "added");
     let undo = measure(&mut app, "undo", |app| history_verb(app, "undo", None));
     assert_eq!(app.snapshot().expect("snapshot").step_payloads, steps, "undo restores the demo steps");
+    let undone_kernel = kernel_ms(&app, "undone");
+    assert!(undone_kernel * 5 <= demo_kernel.max(50), "undo reuses the memoized prefix: {undone_kernel} ms after {demo_kernel} ms cold");
     let redo = measure(&mut app, "redo", |app| history_verb(app, "redo", None));
+    let redone_kernel = kernel_ms(&app, "redone");
+    assert!(redone_kernel * 5 <= demo_kernel.max(50), "redo reuses the memoized output: {redone_kernel} ms after {demo_kernel} ms cold");
     let undo2 = measure(&mut app, "undo-again", |app| history_verb(app, "undo", None));
     eprintln!("[BENCH-SUMMARY] load={load:?}\nadd={add:?}\nundo={undo:?}\nredo={redo:?}\nundo2={undo2:?}");
 }

@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "cad-extension-aec-building-structure",
-    "label": "CAD AEC Building Structure",
+    "label": {
+      "native": {
+        "en": "CAD AEC Building Structure",
+        "de": "CAD AEC Gebäude Struktur"
+      },
+      "reuse": {
+        "en": "CAD AEC Building Structure",
+        "de": "CAD AEC Gebäude Struktur"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

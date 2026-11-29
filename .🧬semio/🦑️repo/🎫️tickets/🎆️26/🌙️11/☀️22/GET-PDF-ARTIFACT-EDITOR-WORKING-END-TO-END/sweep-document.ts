@@ -1,7 +1,7 @@
 import { python } from "./command-python.ts";
 import { fixtures as fx, runSteps, session, verdicts, root, out } from "./journey-kit.ts";
 import type { Browser } from "playwright";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { writeFileSync } from "node:fs";
 
@@ -317,9 +317,17 @@ async function transfer(browser: Browser, code: "en" | "de") {
     const importCursor = (await pane.notices()).length;
     const [chooser] = await Promise.all([pane.page.waitForEvent("filechooser", { timeout: 30_000 }), pane.press("importArtifactDocument")]);
     await chooser.setFiles(exported);
-    await settle(pane, 8000);
-    const afterImport = await pane.text();
+    const importDeadline = Date.now() + 30_000;
+    let afterImport = await pane.text();
+    while ((!afterImport.includes(body) || afterImport.includes("Doc Fixture Page One")) && Date.now() < importDeadline) {
+      await settle(pane, 250);
+      afterImport = await pane.text();
+    }
     verdicts.push({ step: `${code}: Export Document then Import Document restores the exported document`, pass: size > 0 && afterImport.includes(body) && !afterImport.includes("Doc Fixture Page One"), evidence: { suggested: download.suggestedFilename(), size, pressed, notices: (await pane.notices()).slice(importCursor), hasBody: afterImport.includes(body), openedPlain: again2.notice } });
+    const restored = await pane.save(`${code}-archive-restored.pdf`);
+    const originalContent = runOracle(restored.path, { pages: 1, info: { title }, text: { 0: "Plain Page" } });
+    const editedContent = runOracle(restored.path, { text: { 0: body } });
+    verdicts.push({ step: `${code}: PDF saved from an imported archive retains its original text, inserted text and title`, pass: originalContent.ok && editedContent.ok, evidence: { originalContent, editedContent, bytes: restored.bytes.byteLength } });
     const garbageCursor = (await announced(pane)).length;
     const [chooser2] = await Promise.all([pane.page.waitForEvent("filechooser", { timeout: 30_000 }), pane.press("importArtifactDocument")]);
     await chooser2.setFiles(join(fx, "garbage.pdf"));
@@ -331,7 +339,7 @@ async function transfer(browser: Browser, code: "en" | "de") {
     await pane.page.locator('[id="framework.category.command"]').first().click().catch(() => undefined);
     await settle(pane, 1000);
     const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"]')].map(element => element.id).concat(/Export PDF File|PDF-Datei exportieren/u.test(document.body.innerText) ? ["text"] : []));
-    verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action has no rail or palette entry (declared in_palette=false); its bytes are the Save File route verified above`, pass: palette.length === 0, evidence: { found: palette, note: "reachable only through the action funnel (agents, keyboard bindings); user route is Save File, checked by the oracle in this step" } });
+    verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action has no rail or palette entry (declared in_palette=false); its bytes are the Save File route verified above`, pass: palette.length === 0, evidence: { found: palette, note: "The chrome-scoped export supplies the Save File operation verified by the PDF oracle." } });
   } finally { await pane.context.close(); }
 }
 
@@ -361,7 +369,8 @@ async function large(browser: Browser, code: "en" | "de") {
     const original = new Uint8Array(await Bun.file(thesis).arrayBuffer());
     const prefix = file.bytes.byteLength > original.byteLength && original.every((value, index) => file.bytes[index] === value);
     const checked = compareOracle(thesis, file.path, title, marker);
-    verdicts.push({ step: `${code}: thesis title edit saves incrementally with visible cover text and 64 unchanged pages`, pass: checked.ok && prefix, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, output: checked.output } });
+    const rendered = Bun.spawnSync([...python, join(import.meta.dir, "real-world-oracle.py"), thesis, file.path, title, marker], { stdout: "pipe", stderr: "pipe" });
+    verdicts.push({ step: `${code}: thesis title edit saves incrementally with visible cover text and 64 unchanged pages`, pass: checked.ok && prefix && rendered.exitCode === 0, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, output: checked.output, rendered: (rendered.stdout.toString() + rendered.stderr.toString()).slice(-900) } });
     const again = await pane.open(file.path, transferTimeout);
     await settle(pane, 5000);
     verdicts.push({ step: `${code}: the saved thesis reopens with the new title`, pass: OPENED.test(again.notice) && (await pane.titleValue(code)) === title, evidence: { notice: again.notice, title: await pane.titleValue(code) } });
@@ -397,27 +406,68 @@ async function trySave(pane: Pane, name: string) {
   return { path: downloaded, fresh };
 }
 
+async function openEncryptedSave(pane: Pane, code: "en" | "de", path: string) {
+  const [chooser] = await Promise.all([pane.page.waitForEvent("filechooser"), pane.press("openArtifactFile")]);
+  await chooser.setFiles(path);
+  const prompt = pane.page.getByRole("dialog", { name: code === "de" ? "Passwort erforderlich" : "Password required" });
+  const secret = prompt.locator('input[name="secret"][type="password"]');
+  await secret.fill("user", { timeout: 60_000 });
+  await secret.press("Enter");
+  await prompt.waitFor({ state: "hidden" });
+  const notice = await pane.noticeWithCode("shell.documentTransfer.file-opened", new RegExp(basename(path).replaceAll(".", "\\."), "u"));
+  await pane.page.waitForFunction(() => document.body.innerText.includes("Doc Fixture Page One"));
+  return notice;
+}
+
 async function encryption(browser: Browser, code: "en" | "de") {
   const pane = await session(browser, lang(code), `encrypt-${code}`);
   try {
     const opened = await openFile(pane, join(fx, "doc.pdf"));
     verdicts.push({ step: `${code}: open doc.pdf for encryption`, pass: OPENED.test(opened.notice), evidence: opened });
     await settle(pane, 3000);
+    const downloads: { alg: string; path: string | undefined }[] = [];
     for (const item of encryptions) {
       const result = await pane.act("set-encryption", { object: "owner", text: item.alg, extra: "user", x: "-1" });
       await settle(pane);
       const saved = await trySave(pane, `${code}-encrypt-${item.alg}.pdf`);
-      const checked = saved.path === undefined ? undefined : runOracle(saved.path, { pages: 3, text: baseline.text, encrypt: { v: item.v, r: item.r } }, "user");
+      const checked = saved.path === undefined ? undefined : runOracle(saved.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, encrypt: { v: item.v, r: item.r } }, "user");
       verdicts.push({ step: `${code}: set-encryption ${item.alg} then Save File writes a PDF the oracle opens with the user password`, pass: checked?.ok === true, evidence: { saved: saved.path !== undefined, oracle: checked?.output, refusal: saved.fresh, covered: result.covered } });
       verdicts.push({ step: `${code}: set-encryption ${item.alg} Save refusal is a localized announced alert`, pass: checked?.ok === true || saved.fresh.some(entry => entry.role === "alert" && /^stdio\.pdf\.save-declined/u.test(entry.code)), evidence: { fresh: saved.fresh } });
       await pane.press("undo"); await settle(pane);
       const plain = await trySave(pane, `${code}-encrypt-${item.alg}-undone.pdf`);
-      const plainChecked = plain.path === undefined ? undefined : runOracle(plain.path, { pages: 3, text: baseline.text, encrypt: null });
+      const plainChecked = plain.path === undefined ? undefined : runOracle(plain.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, encrypt: null });
       verdicts.push({ step: `${code}: set-encryption ${item.alg} undo then Save writes the unencrypted document`, pass: plainChecked?.ok === true, evidence: { oracle: plainChecked?.output, refusal: plain.fresh } });
+      await pane.press("redo"); await settle(pane);
+      const redone = await trySave(pane, `${code}-encrypt-${item.alg}-redone.pdf`);
+      const redoCheck = redone.path === undefined ? undefined : runOracle(redone.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, encrypt: { v: item.v, r: item.r } }, "user");
+      verdicts.push({ step: `${code}: set-encryption ${item.alg} redo then Save restores encryption`, pass: redoCheck?.ok === true, evidence: { oracle: redoCheck?.output, refusal: redone.fresh } });
+      await pane.press("undo"); await settle(pane);
+      downloads.push({ alg: item.alg, path: saved.path });
     }
+    for (const download of downloads) {
+      const reader = await session(browser, lang(code), `reopen-${code}-${download.alg}`);
+      try {
+        const reopened = download.path === undefined ? null : await openEncryptedSave(reader, code, download.path);
+        verdicts.push({ step: `${code}: set-encryption ${download.alg} reopens the authored Save after a password prompt`, pass: reopened !== null, evidence: { reopened } });
+        if (download.alg.startsWith("aes")) {
+          const title = `Reopened ${download.alg} ${code}`;
+          let resaved: Awaited<ReturnType<typeof trySave>> | undefined;
+          if (reopened !== null) { await reader.setTitle(code, title); await settle(reader); resaved = await trySave(reader, `${code}-encrypt-${download.alg}-reopened-resaved.pdf`); }
+          const kept = resaved?.path === undefined ? undefined : runOracle(resaved.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, info: { title } }, "user");
+          verdicts.push({ step: `${code}: set-encryption ${download.alg} reopened download keeps the attachment attached.txt`, pass: kept?.ok === true, evidence: { reopened, saved: resaved?.path !== undefined, oracle: kept?.output, refusal: resaved?.fresh } });
+        }
+      } finally { await reader.context.close(); }
+    }
+    const beforeRemoval = await pane.act("set-encryption", { object: "owner", text: "aes128", extra: "user", x: "-1" });
+    await settle(pane);
+    const encrypted = await trySave(pane, `${code}-encrypt-before-removal.pdf`);
+    const encryptedCheck = encrypted.path === undefined ? undefined : runOracle(encrypted.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, encrypt: { v: 4, r: 4 } }, "user");
+    const reopened = encrypted.path === undefined ? null : await openEncryptedSave(pane, code, encrypted.path);
     const removal = await pane.act("set-encryption", { object: "", text: "", extra: "", x: "-1" });
     await settle(pane);
-    verdicts.push({ step: `${code}: set-encryption with an empty algorithm removes encryption without a refusal`, pass: !removal.covered, evidence: { alerts: removal.alerts.slice(0, 3) } });
+    const removed = await trySave(pane, `${code}-encrypt-removed.pdf`);
+    const removedCheck = removed.path === undefined ? undefined : runOracle(removed.path, { pages: 3, text: baseline.text, embedded: baseline.embedded, encrypt: null });
+    verdicts.push({ step: `${code}: set-encryption with an empty algorithm removes encryption and saves readable pages`, pass: !beforeRemoval.covered && !removal.covered && encryptedCheck?.ok === true && reopened !== null && removedCheck?.ok === true, evidence: { reopened, encrypted: encryptedCheck?.output, removed: removedCheck?.output, refusal: [...encrypted.fresh, ...removed.fresh], alerts: removal.alerts.slice(0, 3) } });
   } finally { await pane.context.close(); }
 }
 

@@ -246,7 +246,7 @@ fn isolate_recursive(b: &Bernstein, lo: f64, hi: f64, depth: u32, out: &mut Vec<
 // #region 🔖️Refine
 
 /// ∿ Safeguarded Newton (bisection fallback whenever a Newton step would leave the bracket or
-/// fails to shrink it) — guaranteed to converge given a valid sign-changing bracket `[lo, hi]`.
+/// fails to shrink it) — guaranteed to converge given a valid sign-changing bracket `[lo, hi]`; a bracket without a sign change (a tangential root the isolation could not separate) answers its better endpoint.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn refine_root(p: &Poly, mut lo: f64, mut hi: f64, tol: f64, max_iters: u32) -> f64 {
     let mut f_lo = p.eval(lo);
@@ -257,7 +257,9 @@ pub fn refine_root(p: &Poly, mut lo: f64, mut hi: f64, tol: f64, max_iters: u32)
     if f_hi == 0.0 {
         return hi;
     }
-    debug_assert!(f_lo.signum() != f_hi.signum(), "refine_root requires a sign-changing bracket");
+    if f_lo.signum() == f_hi.signum() {
+        return if f_lo.abs() <= f_hi.abs() { lo } else { hi };
+    }
     let mut x = 0.5 * (lo + hi);
     for _ in 0..max_iters {
         let (fx, dfx) = p.eval_with_derivative(x);

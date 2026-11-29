@@ -121,7 +121,7 @@ test("a store asks whether a peer is ahead with one short request and the answer
  const dead=remoteGenerationExchangeV1({environment:{SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_RETRIES:"0"},workspace:second,identity:()=>mock.host.identity(),platform})!;
  expect(await dead.ahead({root:join(second,".gen"),fs:files})).toBe(false);
  const source=readFileSync(new URL("../../🔌️load/🟨️.mjs",import.meta.url),"utf8");
- expect(source.indexOf("host.exchange.ahead(")).toBeLessThan(source.indexOf("builder&&host.exchange?await restoreRemoteGenerationV1"));
+ expect(source.indexOf("host.exchange.ahead(")).toBeLessThan(source.indexOf("host.exchange?await restoreRemoteGenerationV1"));
 });
 
 test("the snapshot of a generation travels beside it: the producer hands it over, the restoring machine installs it for the restored generation, a generation without one installs nothing and still restores",async()=>{

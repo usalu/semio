@@ -590,7 +590,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let inverse_mutations: Vec<InverseMutation> = mutations.iter().map(|mutation| mutation.inverse.clone()).collect();
 
         let parent_edit_id = receipt.member_edits.iter().find(|(reference, _)| reference.artifact_id == parent_id).map(|(_, edit_id)| edit_id.clone());
-        let kind = self.tools.registry.get(verb).map_or(ActionKind::Mutation, |def| def.kind);
+        let kind = self.tools.declared_action_kind(verb).unwrap_or(ActionKind::Mutation);
         let label = self.tools.verb_label(verb);
         self.tools.record_command(&mut *self.history, verb, kind, label, parent_edit_id, child_edit_ids, None);
 

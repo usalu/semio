@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}.
  */
 // #region 🔌️Adapters
-import { type ActionDefinition, type ActionDescriptor, type AppDefinition, type AppWindowKindDefinition, type ArtifactKindChoice, effectiveActionArgs, type PluginAppLabelsOverlay, resolveWindowActions, SHELL_LOCALES, unresolvedActionArgs } from "@semio-tech/framework";
+import { type ActionDefinition, type ActionDescriptor, type AppDefinition, type AppWindowKindDefinition, type ArtifactKindChoice, effectiveActionArgs, type PluginAppLabelsOverlay, resolveWindowPaneActionsV1, SHELL_LOCALES, unresolvedActionArgs } from "@semio-tech/framework";
 import { childElementId, Icon, type IconName, Tree, type TreeDataItem, type TreeDataSection, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { type ReactElement, type ReactNode } from "../../⚛️react-port/🟦️.ts";
@@ -189,7 +189,7 @@ export function windowActionPaneNode(
   manifests: readonly { readonly apps: readonly unknown[] }[] = [],
   selectedArtifactKinds?: readonly ArtifactKindChoice[],
 ): ReactNode {
-  const resolvedActions = resolveWindowActions(app, windowKind).filter((action) => action.inPalette);
+  const resolvedActions = resolveWindowPaneActionsV1(app, windowKind);
   if (resolvedActions.length === 0) return undefined;
   const actions = resolvedActions.map((action) => ({
     ...action,

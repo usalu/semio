@@ -8,7 +8,7 @@ import { shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
-import { declaredProgramCommandV1, ownedCallerViewContextV1, invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../📨️program-invocation/🟦️.ts";
+import { declaredProgramCommandV1, shellPerformsDocumentTransferV1, ownedCallerViewContextV1, invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../📨️program-invocation/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { startedTypedOperationV1, typedOperationCancellationActionV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { OS_MCP_SCHEMA_DOCUMENT, osMcpViolations, parseInvocationReport } from "../../../../../../🌉️mcp/🧬️schema/🟦️.ts";
@@ -455,4 +455,20 @@ test("projects explicit caller windows into genuine retained guest surface autho
  expect(ownedCallerViewContextV1({...caller,windowId:"note-b::editor"},actual,"note-a",["note-a","note-b"])).toBeNull();
  expect(ownedCallerViewContextV1({...caller,activeModeId:"other"},actual,"note-a",["note-a","note-b"])).toBeNull();
  expect(ownedCallerViewContextV1({...caller,sessionIdentity:{userId:"user-b",displayName:"B"}},actual,"note-a",["note-a","note-b"])).toBeNull();
+});
+
+describe("document transfer is shell-owned however it is addressed", () => {
+  const owner = { pluginId: "p", app: { id: "a", commands: [{ id: "exportArtifactDocument" }] } };
+  const address = (commandId: string) => ({ owner: { app: { pluginId: "p", appId: "a" } }, commandId }) as never;
+  test("an action-declared export or import carries no address and is shell-performed", () => {
+    expect(shellPerformsDocumentTransferV1({ action: "exportArtifactDocument" }, owner)).toBe(true);
+    expect(shellPerformsDocumentTransferV1({ action: "importArtifactDocument" }, owner)).toBe(true);
+  });
+  test("a declared command address is shell-performed, an undeclared one is left to the refusal", () => {
+    expect(shellPerformsDocumentTransferV1({ action: "exportArtifactDocument", commandAddress: address("exportArtifactDocument") }, owner)).toBe(true);
+    expect(shellPerformsDocumentTransferV1({ action: "importArtifactDocument", commandAddress: address("importArtifactDocument") }, owner)).toBe(false);
+  });
+  test("other verbs are never document transfer", () => {
+    expect(shellPerformsDocumentTransferV1({ action: "setStock" }, owner)).toBe(false);
+  });
 });

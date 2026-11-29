@@ -1,13 +1,11 @@
-//! 📄️ Note play app panel — the document tree: every block, with quick-add rows.
+//! 📄️ Note play app panel — the document tree: the artifact's blocks and nothing else; creation is the whole-artifact `addBlock` verb.
 
 use crate::editor::note::terminology::NotePlayLabels;
 use crate::editor::note::support::{ui_label, NOTE_INTERACTION_BLOCKS, NOTE_INTERACTION_GRANULARITY, NOTE_PLAY_CONTROLLER_ID};
 use crate::schema::{block_icon, block_kind, block_name, block_tree_row_id, block_visible};
 use crate::{NoteBlockNode, NoteSnapshot};
 use semio_plugin::{Buildable, HasBase};
-use semio_plugin::tree_item_with_action;
 use semio_plugin::tree_window_item;
-use semio_plugin::ActionFactory;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -16,10 +14,7 @@ use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::PluginAssemblyError;
 use semio_plugin::TreeWindows;
-use semio_plugin::UiFixedList;
-use semio_plugin::UiMapBuilder;
 use semio_plugin::UiText;
-use semio_plugin::UiValue;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 use semio_ui_contract as ui;
@@ -65,28 +60,10 @@ fn block_tree_item(block: &NoteBlockNode, windows: &TreeWindows<'_>) -> semio_pl
     }
 }
 
-fn add_block_args(kind: &str) -> semio_plugin::UiAssemblyResult<UiValue> {
-    let mut args = UiMapBuilder::try_new().ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "note action map admission failed"))?;
-    let kind = UiText::try_from_str(kind).map(UiValue::Text).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "note block kind admission failed"))?;
-    args.push("kind".into(), kind).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "note action entry admission failed"))?;
-    Ok(UiValue::Map(args.finish()))
-}
-
-/// 🧰️ The five quick-add rows live in their own small, fixed section so panel chrome never competes
-/// with document content for the windowed section's slots (ticket
-/// 26/09/16/ARTIFACT-TREE-VIRTUALISED-STREAMING §8.1).
+/// 🧰️ The artifact tree holds only block rows (or the one empty-state hint): block creation is the
+/// whole-artifact `addBlock` verb, reachable from the palette and menus, never a tree row.
 pub fn render(document: &NoteSnapshot, labels: &NotePlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let mut add_rows = UiFixedList::default();
-    for (kind, label, icon) in [("text", labels.add_text, "type"), ("table", labels.add_table, "table-2"), ("math", labels.add_math, "note-math"), ("image", labels.add_image, "image"), ("group", labels.add_group, "folder-plus")] {
-        let action = ActionFactory::new(NOTE_PLAY_CONTROLLER_ID).action("addBlock", Some(add_block_args(kind)?))?;
-        let mut item = tree_item_with_action(format!("note-play-blocks.add.{kind}"), ui_label(label.as_str())?, None, action)?;
-        if let semio_plugin::Component::TreeItem(props) = &mut item.component {
-            props.icon = Some(UiText::try_from_str(icon).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "note add-block icon admission failed"))?);
-        }
-        add_rows.try_push(item).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "note action row admission failed"))?;
-    }
     PanelTreeBuilder::new("note-play-blocks")?
-        .section("note-play-blocks.add", Some(ui_label(labels.artifact.as_str())?), true, add_rows)?
         .window_section_or_placeholder(windows, "note-play-blocks.blocks", Some(ui_label(labels.artifact.as_str())?), true, &document.blocks, |block| block_tree_item(block, windows), ui_label(labels.document_empty.as_str())?)?
         .interaction_domain(NOTE_PLAY_CONTROLLER_ID, NOTE_INTERACTION_BLOCKS)?
         .build()

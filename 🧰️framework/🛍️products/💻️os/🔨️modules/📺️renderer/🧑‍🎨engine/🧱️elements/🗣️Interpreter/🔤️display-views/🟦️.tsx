@@ -25,7 +25,7 @@ import { resolveExtensionHost } from "../🗺️element-host-registry/🟦️.ts
 import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
 import { resolveControlIconNode } from "../⚡️action-dispatch/🟦️.tsx";
 import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
-import { dispatchControlTrigger as dispatchTrigger, type UiControlContext } from "../🎛️control-port/🟦️.ts";
+import { dispatchControlTrigger as dispatchTrigger, hoverPreviewEvents, type UiControlContext } from "../🎛️control-port/🟦️.ts";
 
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
@@ -72,6 +72,7 @@ export function ButtonView({ record, context }: { readonly record: UiNodeRecord;
       <Button
         id={id}
         data-ui-node-id={record.id} data-ui-node-key={record.key}
+        data-highlighted={record.style.highlighted || undefined}
         data-tone={record.style.tone ?? undefined}
         text={component.label}
         icon={resolveControlIconNode(component.icon)}
@@ -82,9 +83,10 @@ export function ButtonView({ record, context }: { readonly record: UiNodeRecord;
         aria-describedby={[aria["aria-describedby"], context.field?.describedBy].filter(Boolean).join(" ") || undefined}
         aria-invalid={context.field?.invalid || undefined}
         aria-errormessage={context.field?.invalid ? context.field.error : undefined}
-        className={activityBorderClass(record)}
+        className={cn(activityBorderClass(record), record.style.highlighted && "outline outline-2 outline-primary")}
         aria-busy={state.busy || record.activity === "loading" || record.activity === "waiting" || undefined}
         onClick={activate}
+        {...hoverPreviewEvents(record, input => dispatchTrigger(context, record, "hoverPreview", input))}
       />
       {describedBy}
     </>

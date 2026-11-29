@@ -8,6 +8,7 @@ use semio_plugin_window_kits_rich::tree_kit::tree_window_item;
 use semio_plugin_window_kits_rich::tree_kit::tree_window_section;
 use semio_plugin_window_kits_rich::tree_kit::tree_window_section_or_placeholder;
 use semio_ui_contract as ui;
+use semio_ui_contract::{ActionId, Buildable, Component, HasBase, HasChildren, Label, TreeWindow, Trigger, UiFixedList, UiValue, UI_BUILT_CHILDREN_MAX, UI_DOCUMENT_NODES};
 use semio_plugin_interaction::{UiAssemblyResult, ui_assembly_error};
 use semio_framework::{ActionKind, INTERACTION_SELECT_ACTION_ID, TreeWindowRequest, ViewModel};
 use semio_plugin_ownership::sdk_fault::PluginAssemblyError;
@@ -26,6 +27,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn tree_item_builds_a_bare_item() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let item = tree_item("ns.kind.a", "A").expect("bounded fixture");
         assert_eq!(item.key.as_str(), "ns.kind.a");
         let Component::TreeItem(props) = &item.component else { panic!("expected a TreeItem") };
@@ -36,6 +38,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn tree_item_with_action_draggable_maps_json_object_to_string_drag_data() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let action = ActionId::try_v1("app", "addWidget").expect("bounded fixture");
         let item =
             tree_item_with_action_draggable("ns.kind.a", "A", None, (action, None), &semio_framework_pack_json::object([("application/x-widget".to_string(), semio_framework_pack_json::Value::String("{\"kind\":\"a\"}".to_string()))])).expect("bounded fixture");
@@ -46,6 +49,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn selection_ids_reads_the_ids_array_arg() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let args = DslValue::from(&serde_json::json!({ "ids": ["a", "b"] }));
         assert_eq!(selection_ids(Some(&args)), vec!["a".to_string(), "b".to_string()]);
         assert!(selection_ids(None).is_empty());
@@ -53,6 +57,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn panel_tree_builder_produces_a_namespaced_tree_with_placeholder() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let builder = PanelTreeBuilder::new("ns-play-document").expect("bounded fixture");
         let item_id = builder.item_id("widget", "w1").expect("bounded fixture");
         assert_eq!(item_id.as_str(), "ns-play-document.widget.w1");
@@ -100,6 +105,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn a_closed_container_materialises_no_rows_and_still_stamps_its_total() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(20);
         let section = tree_window_section(&TreeWindows::unhosted(), "ns.rows", window_label(), false, &entries, window_row).expect("bounded fixture");
         assert!(section.children.is_empty(), "a closed container materialises nothing");
@@ -108,6 +114,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn a_host_request_materialises_exactly_its_slice_and_opens_a_closed_author_default() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(20);
         let view = ViewModel {
             tree_windows: vec![TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.rows".to_string(), open: Some(true), offset: 5, rows: 3 }],
@@ -122,6 +129,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn a_first_paint_spends_one_shared_viewport_budget_in_document_order() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(30);
         let view = ViewModel { tree_viewport_rows: Some(48), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         let windows = TreeWindows::for_body(&view, "body");
@@ -134,6 +142,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn a_window_never_exceeds_one_built_children_page() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(UI_BUILT_CHILDREN_MAX * 4);
         let view = ViewModel { tree_viewport_rows: Some(u32::MAX), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         let windows = TreeWindows::for_body(&view, "body");
@@ -152,12 +161,32 @@ mod panel_kit_tests {
         1 + node.children.iter().map(body_nodes).sum::<usize>()
     }
 
+    #[semio_framework_async_macros::async_test]
+    async fn rows_with_fixed_children_pay_for_every_presented_node() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌳️tree-row-node-budget.json")).unwrap();
+        assert_eq!(case["availableNodes"].as_u64().unwrap() as usize, LEDGER);
+        let entries = window_entries(case["totalRows"].as_u64().unwrap() as usize);
+        let view = ViewModel { tree_viewport_rows: Some(u32::MAX), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+        let windows = TreeWindows::for_body(&view, "body");
+        let section = tree_window_section(&windows, "ns.rows", window_label(), true, &entries, |entry| {
+            let child = window_row(entry)?;
+            ui::tree_item(window_label()).try_child(child).map_err(|_| ui_assembly_error("test.row-child"))?.try_build().map_err(|_| ui_assembly_error("test.row"))
+        }).expect("bounded fixture");
+        assert_eq!(section.children.len(), case["visibleRows"].as_u64().unwrap() as usize);
+        assert!(section.children.iter().all(|row| row.children.len() == case["childrenPerRow"].as_u64().unwrap() as usize));
+        assert_eq!(windows.nodes_remaining(), case["remainingNodes"].as_u64().unwrap() as usize);
+        assert_eq!(body_nodes(&section) + windows.nodes_remaining(), LEDGER);
+        assert_eq!(section_window(&section).unwrap().total as usize, entries.len());
+    }
+
     /// 🧾️ Nine containers, each asking for 30 of its 63 entries, sum to 270 rows — more than twice the
     /// surface's record arena, and exactly the shape that faulted fem3d House at `nodes: 129 >
     /// max_nodes: 128`. The body-wide ledger seats them in document order, starves the tail, and every
     /// container still publishes its full extent so the host can scroll into it.
     #[semio_framework_async_macros::async_test]
     async fn nine_windowed_sections_share_one_body_wide_node_ledger() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(63);
         let keys: Vec<String> = (0..9).map(|index| format!("ns.s{index}")).collect();
         let view = ViewModel {
@@ -186,6 +215,7 @@ mod panel_kit_tests {
     /// come off the same body-wide ledger as the sections around it.
     #[semio_framework_async_macros::async_test]
     async fn a_nested_group_item_charges_the_body_wide_node_ledger() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(10);
         let windows = TreeWindows::unhosted();
         let Ok(item) = ui::tree_item(window_label()).try_id("ns.group") else { panic!("bounded fixture") };
@@ -210,6 +240,7 @@ mod panel_kit_tests {
     /// make a body outgrow the surface document.
     #[semio_framework_async_macros::async_test]
     async fn a_first_paint_never_outspends_the_node_ledger() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(200);
         let view = ViewModel { tree_viewport_rows: Some(500), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         let windows = TreeWindows::for_body(&view, "body");
@@ -232,6 +263,7 @@ mod panel_kit_tests {
     /// what is left, never the 300 live commands.
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_stays_inside_the_body_node_ledger() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entry = |seq: u64| CommandView {
             seq,
             action_id: "translateSelection".into(),
@@ -273,6 +305,7 @@ mod panel_kit_tests {
     /// ⌨️ The History panel's Undo and Redo buttons announce the chords that reach the same verbs (`aria-keyshortcuts`), so the keyboard route is discoverable; the other action buttons announce none.
     #[semio_framework_async_macros::async_test]
     async fn history_panel_undo_and_redo_announce_their_chords() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         fn find<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
             if node.key.as_str() == key { return Some(node); }
             node.children.iter().find_map(|child| find(child, key))
@@ -286,9 +319,31 @@ mod panel_kit_tests {
         assert_eq!(shortcut("framework.history.commitCheckpoint.run"), None);
     }
 
+    /// 🚩️ Checkout Checkpoint is an Actions row of the History panel beside Commit Checkpoint and Create Alternative: always built with its own button, enabled only while the replica sits on a checkpoint, and labelled in both languages.
+    #[semio_framework_async_macros::async_test]
+    async fn history_panel_offers_checkout_checkpoint_only_on_a_checkpoint() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        fn find<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
+            if node.key.as_str() == key { return Some(node); }
+            node.children.iter().find_map(|child| find(child, key))
+        }
+        for (checkpoint, enabled) in [(None, false), (Some("checkpoint-1".to_owned()), true)] {
+            let history = HistoryView { columns: Vec::new(), can_undo: true, can_redo: false, active_alternative_id: None, alternatives: Vec::new(), current_checkpoint_id: checkpoint, commands: Vec::new(), command_filter: HistoryCommandFilter::All };
+            for (locale, terminology) in [(Locale::En, semio_ui_locale::Terminology::Native), (Locale::De, semio_ui_locale::Terminology::Native)] {
+                let view = ViewModel::new(locale, terminology);
+                let panel = ui_history_panel(&history, None, None, &Default::default(), "ctrl", locale, false, false, &view).await.expect("the panel assembles");
+                let row = find(&panel, "framework.history.checkoutCheckpoint").expect("the Checkout Checkpoint row is built");
+                let button = find(&panel, "framework.history.checkoutCheckpoint.run").expect("its button is built");
+                assert_eq!((row.disabled, button.disabled), (!enabled, !enabled), "{locale:?}");
+                assert!(find(&panel, "framework.history.commitCheckpoint").is_some() && find(&panel, "framework.history.createAlternative").is_some());
+            }
+        }
+    }
+
     /// 🧾️ The budget is derived once, in the contract, from the reconciler's own record arena.
     #[semio_framework_async_macros::async_test]
     async fn the_body_node_budget_is_the_record_arena_less_the_root_and_the_fixed_reserve() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         assert_eq!(TREE_WINDOW_BODY_NODE_BUDGET, UI_DOCUMENT_NODES - 1 - TREE_WINDOW_FIXED_NODE_HEADROOM);
         assert_eq!(TreeWindows::unhosted().nodes_remaining(), TREE_WINDOW_BODY_NODE_BUDGET, "a render opens on the whole budget");
     }
@@ -298,6 +353,7 @@ mod panel_kit_tests {
     /// the parity is pinned here, against the host element's source.
     #[semio_framework_async_macros::async_test]
     async fn the_host_tree_element_declares_the_same_body_node_budget() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let relative = std::path::Path::new("🧰️framework").join("🔨️modules").join("🖱️ui").join("🧱️elements").join("🌳️Tree").join("🔭️virtual-window").join("🟦️.tsx");
         let tsx = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|root| root.join(&relative)).find(|path| path.exists()).expect("the host Tree element lives in this repo");
         let source = std::fs::read_to_string(&tsx).expect("the host Tree element is readable");
@@ -312,6 +368,7 @@ mod panel_kit_tests {
     /// what the ledger spent equals what the body actually built.
     #[semio_framework_async_macros::async_test]
     async fn a_nested_container_is_charged_exactly_once() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let groups = window_entries(3);
         let leaves = window_entries(4);
         let windows = TreeWindows::unhosted();
@@ -331,6 +388,7 @@ mod panel_kit_tests {
     /// default, which is what made off-screen containers compete with visible ones.
     #[semio_framework_async_macros::async_test]
     async fn an_open_request_for_zero_rows_materialises_nothing_and_keeps_its_offset() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(60);
         let view = ViewModel {
             tree_windows: vec![TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.offscreen".to_string(), open: Some(true), offset: 40, rows: 0 }],
@@ -348,6 +406,7 @@ mod panel_kit_tests {
     /// never to an empty slice of a container that has rows to show.
     #[semio_framework_async_macros::async_test]
     async fn a_stale_offset_clamps_to_the_last_window() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(12);
         let view = ViewModel {
             tree_windows: vec![TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.rows".to_string(), open: Some(true), offset: 900, rows: 5 }],
@@ -373,6 +432,7 @@ mod panel_kit_tests {
     /// with the node keys left exactly as the pick target ids the interaction domain registers.
     #[semio_framework_async_macros::async_test]
     async fn one_id_under_two_parents_keeps_two_independent_windows() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let cases = window_entries(1);
         let loads = window_entries(30);
         let sep = TREE_WINDOW_PATH_SEPARATOR;
@@ -407,6 +467,7 @@ mod panel_kit_tests {
     /// nested path addresses exactly one container.
     #[semio_framework_async_macros::async_test]
     async fn a_window_path_is_the_key_at_the_top_and_the_parent_chain_below() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let windows = TreeWindows::unhosted();
         assert_eq!(windows.path_of("ns.rows"), "ns.rows", "a top-level section is addressed by its bare key");
         let entries = window_entries(1);
@@ -430,6 +491,7 @@ mod panel_kit_tests {
     /// body still fits the reconciler's record arena.
     #[semio_framework_async_macros::async_test]
     async fn tree_window_headroom_covers_the_fattest_shipped_panel() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let selected = window_entries(200);
         let view = ViewModel { tree_viewport_rows: Some(500), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         let windows = TreeWindows::for_body(&view, "body");
@@ -456,6 +518,7 @@ mod panel_kit_tests {
     /// own path ambiguous, so it is refused at assembly.
     #[semio_framework_async_macros::async_test]
     async fn a_window_path_is_a_printable_view_context_identifier() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         assert_eq!(TREE_WINDOW_PATH_SEPARATOR, "\u{241f}", "U+241F SYMBOL FOR UNIT SEPARATOR, not the C0 control it depicts");
         assert!(!TREE_WINDOW_PATH_SEPARATOR.chars().any(|glyph| glyph.is_control()), "a view context refuses any identifier carrying a control code point");
         let entries = window_entries(4);
@@ -472,6 +535,7 @@ mod panel_kit_tests {
     /// rather than losing its window or faulting.
     #[semio_framework_async_macros::async_test]
     async fn a_path_the_host_cannot_send_renders_as_an_unrequested_container() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(30);
         let long = "d".repeat(300);
         let view = ViewModel { tree_viewport_rows: Some(12), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
@@ -487,6 +551,7 @@ mod panel_kit_tests {
     /// container from the other. The second claim is refused.
     #[semio_framework_async_macros::async_test]
     async fn a_duplicate_node_key_in_one_body_is_refused() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(4);
         let windows = TreeWindows::unhosted();
         tree_window_section(&windows, "ns.dup", window_label(), true, &entries, window_row).expect("the first claim is the owner");
@@ -523,6 +588,7 @@ mod panel_kit_tests {
     /// 🧾️ A closed container is one record and nothing else, whatever it holds.
     #[semio_framework_async_macros::async_test]
     async fn a_closed_container_costs_exactly_one_node() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(5_000);
         let windows = TreeWindows::unhosted();
         let section = tree_window_section(&windows, "ns.rows", window_label(), false, &entries, window_row).expect("bounded fixture");
@@ -537,6 +603,7 @@ mod panel_kit_tests {
     /// container takes only what is left over.
     #[semio_framework_async_macros::async_test]
     async fn a_host_request_outranks_a_first_paint_default_earlier_in_document_order() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(200);
         let view = ViewModel {
             tree_windows: vec![TreeWindowRequest { body_key: "body".to_string(), node_key: "ns.scrolled".to_string(), open: Some(true), offset: 120, rows: 40 }],
@@ -565,6 +632,7 @@ mod panel_kit_tests {
     /// zero — and every container still stamps its full extent so the next scroll can stream it.
     #[semio_framework_async_macros::async_test]
     async fn host_requests_beyond_the_ledger_are_clamped_in_request_order() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(200);
         let keys: Vec<String> = (0..4).map(|index| format!("ns.s{index}")).collect();
         let view = ViewModel {
@@ -591,6 +659,7 @@ mod panel_kit_tests {
     /// and the sibling section after them, and the whole body fits the reconciler's record arena.
     #[semio_framework_async_macros::async_test]
     async fn a_nested_tree_window_item_inside_a_window_section_stays_inside_the_arena() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let cases = window_entries(40);
         let loads = window_entries(25);
         let view = ViewModel { tree_viewport_rows: Some(500), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
@@ -619,6 +688,7 @@ mod panel_kit_tests {
     /// must reach the caller.
     #[semio_framework_async_macros::async_test]
     async fn a_row_error_that_is_not_fixed_capacity_still_propagates() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(20);
         let error = tree_window_section(&TreeWindows::unhosted(), "ns.rows", window_label(), true, &entries, |_| Err(PluginAssemblyError::new("test.broken-row", "not a capacity refusal"))).expect_err("a non-capacity error propagates");
         assert_eq!(error.code, "test.broken-row");
@@ -626,6 +696,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn a_refused_row_shortens_the_window_instead_of_faulting() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entries = window_entries(20);
         let mut built = 0usize;
         let section = tree_window_section(&TreeWindows::unhosted(), "ns.rows", window_label(), true, &entries, |entry| {
@@ -642,6 +713,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn interaction_domain_stamps_one_tree_level_activate_binding() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let node = PanelTreeBuilder::new("ns").expect("bounded fixture").interaction_domain("ctrl", "ns.domain").expect("bounded fixture").build().expect("bounded fixture");
         assert_eq!(node.bindings.len(), 1, "exactly one tree-level pick binding, so rows cost no arena");
         let binding = &node.bindings[0];
@@ -656,6 +728,7 @@ mod panel_kit_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_windows_its_commands_without_a_continuation_row() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let entry = |seq: u64| CommandView {
             seq,
             action_id: "translateSelection".into(),

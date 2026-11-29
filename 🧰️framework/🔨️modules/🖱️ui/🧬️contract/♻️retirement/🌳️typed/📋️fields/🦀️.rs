@@ -6,6 +6,18 @@ crate::ui_document_field_catalog!(ui_typed_fields);
 ui_typed_fields!(UiPatch {0=>surface:SurfaceId,1=>base_revision:UiRevision,2=>revision:UiRevision,3=>ops:UiPatchOps});
 impl UiTypedRetire for UiPatchOp {
     const DEPTH: usize = maximum_depth(&[UiNodeRecord::DEPTH, Component::DEPTH, LayoutSpec::DEPTH, UiNodeChildren::DEPTH, AccessibilitySpec::DEPTH, UiNodeBindings::DEPTH, <Option<MenuRef>>::DEPTH]);
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> {
+        match self {
+            Self::Upsert(field) => field.original_release_demand(path, value),
+            Self::SetComponent { id: _, component } => component.original_release_demand(path, value),
+            Self::SetLayout { id: _, layout } => layout.original_release_demand(path, value),
+            Self::SetChildren { id: _, children } => children.original_release_demand(path, value),
+            Self::SetAccessibility { id: _, accessibility } => accessibility.original_release_demand(path, value),
+            Self::SetBindings { id: _, bindings } => bindings.original_release_demand(path, value),
+            Self::SetMenu { id: _, menu } => menu.original_release_demand(path, value),
+            Self::SetActivity { .. } | Self::SetStyle { .. } | Self::Remove { .. } | Self::SetRoot { .. } => Ok(0),
+        }
+    }
     fn retire_typed(&mut self, path: &mut [u8], value: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         match self {
             Self::Upsert(field) => field.retire_typed(path, value, bytes),

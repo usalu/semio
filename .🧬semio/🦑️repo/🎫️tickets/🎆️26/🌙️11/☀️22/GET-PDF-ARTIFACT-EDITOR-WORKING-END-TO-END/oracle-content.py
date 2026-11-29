@@ -159,14 +159,39 @@ def props_de(path):
 
 def images(path, state="replaced"):
     mu, py = read(path)
-    one = mu[0]
-    info = one.get_image_info()
+    page = mu[0]
+    selected_size = (8, 8) if state == "original" else (10, 5)
+    expected_sizes = sorted([(6, 4), selected_size])
+    info = page.get_image_info()
     sizes = sorted((item["width"], item["height"]) for item in info)
-    assert (6, 4) in sizes, sizes
-    inserted = [item for item in info if (item["width"], item["height"]) == (6, 4)][0]
-    assert near(inserted["bbox"], (300, 792 - 380, 420, 792 - 300)), inserted["bbox"]
-    assert sizes == sorted([(6, 4), (8, 8) if state == "original" else (10, 5)]), sizes
-    print("ok images: inserted 6x4 PNG at the requested rectangle and the original 8x8 image replaced by the 10x5 PNG; images", sizes)
+    assert sizes == expected_sizes, sizes
+    inserted = next(item for item in info if (item["width"], item["height"]) == (6, 4))
+    selected = next(item for item in info if (item["width"], item["height"]) == selected_size)
+    assert near(inserted["bbox"], (300, 412, 420, 492)), inserted["bbox"]
+    assert near(selected["bbox"], (400, 150, 480, 230)), selected["bbox"]
+
+    pdf_page = py.pages[0]
+    resources = pdf_page["/Resources"]["/XObject"].get_object()
+    painted = [resources[operands[0]].get_object() for operands, operator in pdf_page.get_contents().operations if operator == b"Do"]
+    sizes_pypdf = sorted((obj["/Width"], obj["/Height"]) for obj in painted if obj.get("/Subtype") == "/Image")
+    assert sizes_pypdf == expected_sizes, sizes_pypdf
+
+    sampled = page.get_pixmap(clip=(439, 189, 441, 191), alpha=False).pixel(0, 0)
+    assert sampled[0] < 32 and (sampled[2] > 210 if state == "original" else sampled[1] > 210 and sampled[2] < 32), sampled
+    print(f"ok images: both readers found {expected_sizes}, with both placements and selected {state} color verified")
+
+
+def merged_pages(path, source):
+    mu, py = read(path)
+    original, source_py = read(source)
+    assert mu.page_count == len(py.pages) == 3
+    assert not mu[1].get_text().strip() and list(mu[1].rect)[2:] == [300, 300]
+    for index in (0, 2):
+        assert py.pages[index].extract_text() == source_py.pages[1].extract_text()
+        assert mu[index].get_text() == original[1].get_text()
+        assert mu[index].rect == original[1].rect
+        assert mu[index].get_pixmap().samples == original[1].get_pixmap().samples
+    print("ok source page text, dimensions and pixels at both positions")
 
 
 def page_transfer(path, route):
@@ -225,6 +250,92 @@ def clipboard(path, marker, source):
     print("ok clipboard: both text objects keep their original glyph positions and style, and other page content is preserved")
 
 
-CHECKS = {"page-transfer": page_transfer, "clipboard": clipboard, "dump": dump, "rail": rail, "inline": inline, "structure": structure, "structure-de": structure_de, "props": props, "props-de": props_de, "images": images, "extract": extract}
+def rectangle_operators(page):
+    transforms = []
+    matrix = pymupdf.Matrix(1, 1)
+    result = []
+    for operands, operator in page.get_contents().operations:
+        if operator == b"q":
+            transforms.append(pymupdf.Matrix(matrix))
+        elif operator == b"Q":
+            matrix = transforms.pop()
+        elif operator == b"cm":
+            matrix = pymupdf.Matrix(*(float(value) for value in operands)) * matrix
+        elif operator == b"re":
+            x, y, width, height = map(float, operands)
+            result.append(tuple(pymupdf.Rect(x, y, x + width, y + height) * matrix))
+    return result
+
+
+def clipboard_rectangle(path, source):
+    saved, saved_py = read(path)
+    original, original_py = read(source)
+    assert len(saved) == len(original)
+    original_rect, pasted_rect = [
+        pymupdf.Rect(*bounds) for bounds in [(72, 150, 272, 250), (350, 332, 550, 432)]
+    ]
+    drawn = [item for item in saved[0].get_drawings() if item["fill"] == (1.0, 0.0, 0.0)]
+    assert sorted(tuple(item["rect"]) for item in drawn) == [tuple(original_rect), tuple(pasted_rect)], drawn
+    assert all(item["color"] == (0.0, 0.0, 0.0) and item["width"] == 2 for item in drawn), drawn
+
+    original_ops = rectangle_operators(original_py.pages[0])
+    assert rectangle_operators(saved_py.pages[0]) == original_ops + [(350.0, 360.0, 550.0, 460.0)]
+    padding = (-3, -3, 3, 3)
+    source_clip = original_rect + padding
+    pasted_clip = pasted_rect + padding
+    for scale in (1, 2):
+        matrix = pymupdf.Matrix(scale, scale)
+        reference = original[0].get_pixmap(matrix=matrix, clip=source_clip).samples
+        assert saved[0].get_pixmap(matrix=matrix, clip=source_clip).samples == reference
+        assert saved[0].get_pixmap(matrix=matrix, clip=pasted_clip).samples == reference
+        for rect in [(0, 0, 612, pasted_clip.y0), (0, pasted_clip.y1, 612, 792),
+                     (0, pasted_clip.y0, pasted_clip.x0, pasted_clip.y1), (pasted_clip.x1, pasted_clip.y0, 612, pasted_clip.y1)]:
+            assert saved[0].get_pixmap(matrix=matrix, clip=rect).samples == original[0].get_pixmap(matrix=matrix, clip=rect).samples
+        for index in range(1, len(saved)):
+            assert saved[index].get_pixmap(matrix=matrix).samples == original[index].get_pixmap(matrix=matrix).samples
+    for before, after in zip(original_py.pages, saved_py.pages):
+        assert before.extract_text() == after.extract_text()
+    print("ok clipboard rectangle: top-right placement and pixel-exact fill/stroke at two scales, with all other regions unchanged")
+
+
+CLIPBOARD_ANCHORS = {
+    "original": (120, 160), "centroid": (110, 107.5), "middle": (107.5, 115),
+    "bottom-left": (125, 160), "bottom-right": (90, 160),
+    "top-left": (125, 70), "top-right": (90, 70),
+}
+
+
+def clipboard_anchor(path, name):
+    mu, py = read(path)
+    x, y = CLIPBOARD_ANCHORS[name]
+    expected = [(10, 20, 40, 60), (5, 100, 25, 110), (x, y, x + 30, y + 40), (x - 5, y + 80, x + 15, y + 90)]
+    assert rectangle_operators(py.pages[0]) == expected, name
+    height = mu[0].rect.height
+    visible = [tuple(item["rect"]) for item in mu[0].get_drawings()]
+    assert visible == [(l, height - t, r, height - b) for l, b, r, t in expected], (name, visible)
+    print(f"ok clipboard anchor {name}: both readers confirm the two originals and their translated copies")
+
+
+def clipboard_anchors(directory):
+    for name in CLIPBOARD_ANCHORS:
+        clipboard_anchor(pathlib.Path(directory) / f"{name}.pdf", name)
+    print("ok clipboard anchors: both readers confirm the two originals and their translated copies for all seven anchors")
+
+
+def live_export(path, *markers):
+    assert markers and len(set(markers)) == len(markers)
+    mu, py = read(path)
+    page = mu[0]
+    pypdf_text, pymupdf_text = py.pages[0].extract_text(), page.get_text()
+    for marker in markers:
+        assert pypdf_text.count(marker) == 1 and pymupdf_text.count(marker) == 1, marker
+        matches = page.search_for(marker)
+        assert len(matches) == 1 and page.rect.contains(matches[0]), marker
+        pixels = page.get_pixmap(clip=matches[0], colorspace=pymupdf.csGRAY).samples
+        assert pixels and min(pixels) < 128 and max(pixels) > 230, marker
+    print(f"ok live export: {len(markers)} distinct text markers each occur once and render inside the page")
+
+
+CHECKS = {"merged-pages": merged_pages, "page-transfer": page_transfer, "clipboard": clipboard, "clipboard-rectangle": clipboard_rectangle, "clipboard-anchor": clipboard_anchor, "clipboard-anchors": clipboard_anchors, "live-export": live_export, "dump": dump, "rail": rail, "inline": inline, "structure": structure, "structure-de": structure_de, "props": props, "props-de": props_de, "images": images, "extract": extract}
 if __name__ == "__main__":
     CHECKS[sys.argv[1]](*sys.argv[2:])

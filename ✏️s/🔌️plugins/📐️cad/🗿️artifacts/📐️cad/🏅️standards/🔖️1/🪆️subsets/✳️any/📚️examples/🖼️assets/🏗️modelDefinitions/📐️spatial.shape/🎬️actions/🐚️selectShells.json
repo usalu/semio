@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.selectShells",
   "version": "1.0.0",
-  "label": "SelectShells",
+  "label": {
+    "native": { "en": "Select Shells", "de": "Schalen auswählen" },
+    "reuse": { "en": "Select Shells", "de": "Schalen auswählen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

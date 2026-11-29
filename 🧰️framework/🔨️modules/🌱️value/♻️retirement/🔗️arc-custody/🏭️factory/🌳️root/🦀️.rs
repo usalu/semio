@@ -8,11 +8,11 @@ use std::{mem::{size_of,size_of_val,ManuallyDrop},sync::Arc};
 type Retired=Box<dyn ErasedSnapshotRetirement>;
 fn done(result:Result<RetainedCloneStep,OriginalRetirementFailure>,work:u128)->OriginalRetirementPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})}
 fn refuse(message:&'static str)->OriginalRetirementPoll{done(Err(ValueError::invariant(message).into()),0)}
-/// 📦️ Quotes a boxed child owner, one depth level deeper than the child.
+/// 📦️ Quotes a boxed child owner, one depth level deeper than the child; the depth never falls below the body-less depth getter, so a quote at any body covers every step funded by it.
 pub fn box_demands(owner:&Retired,maximum_body_bytes:usize)->Result<RetirementDemand,ValueError>{
     if owner.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of_val(owner.as_ref()),depth:1,..Default::default()})}
     let mut demand=owner.next_demand(maximum_body_bytes)?;
-    demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"boxed retirement depth overflow"))?;
+    if maximum_body_bytes!=0{demand.depth=demand.depth.max(owner.next_depth_demand()?)}demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"boxed retirement depth overflow"))?;
     Ok(demand)
 }
 /// 📦️ Quotes the depth of a boxed child owner.
@@ -20,12 +20,17 @@ pub fn box_depth(owner:&Retired)->Result<usize,ValueError>{
     if owner.terminal_is_empty(){return Ok(1)}
     owner.next_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"boxed retirement depth overflow"))
 }
+/// 📦️ Quotes the depth of a boxed child owner under the body bound it is selected with, the same quote [`box_demands`] gives.
+pub fn box_depth_at(owner:&Retired,body:usize)->Result<usize,ValueError>{
+    if owner.terminal_is_empty(){return Ok(1)}
+    owner.next_demand(body)?.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"boxed retirement depth overflow"))
+}
 /// 📦️ Advances a boxed child owner one funded step and releases its box once it is terminal.
 pub fn box_close_step(slot:&mut Option<Retired>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
     let grant=effect.grant();let empty=RetainedCloneProgress::default();
     let Some(owner)=slot.as_mut()else{return done(Ok(RetainedCloneStep::Complete(empty)),0)};
     if grant.maximum_items==0||effect.maximum_work_units()==0{return done(Ok(RetainedCloneStep::Progress(empty)),0)}
-    let depth=match box_depth(owner){Ok(depth)=>depth,Err(error)=>return done(Err(error.into()),0)};
+    let depth=match box_depth_at(owner,body){Ok(depth)=>depth,Err(error)=>return done(Err(error.into()),0)};
     if grant.maximum_depth<depth{return done(Err(ValueError::literal(ValueRefusalKind::DepthLimit,"boxed retirement exceeds admitted depth").into()),0)}
     if owner.terminal_is_empty(){
         let extent=size_of_val(owner.as_ref());

@@ -87,6 +87,17 @@ export function resolveKeybindingTargetWindowV1(query: WindowScopeQueryV1): Wind
   return { kind: "unowned", windowId: null };
 }
 
+/** ⌨️ Where an app chord goes: `suppressed` — an editable field owns the key; `command` — the bound id is a declared command of the program, dispatched app-wide through the funnel with no window; `window`/`unowned` — the window-owner rule of {@link resolveKeybindingTargetWindowV1}. Fixture shared with the wgpu twin `route_app_keybinding_v1`: `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`. */
+export type AppKeybindingRouteV1 = { readonly kind: "suppressed" | "command" } | { readonly kind: "window" | "unowned"; readonly target: WindowScopeTargetV1 };
+
+/** ⌨️ Routes one matched app chord; `isCommand` is whether {@link resolveProgramCommandAddressV1} resolves the bound id and `editableFocused` whether an editable field holds focus. */
+export function routeAppKeybindingV1(query: WindowScopeQueryV1 & { readonly isCommand: boolean; readonly editableFocused: boolean }): AppKeybindingRouteV1 {
+  if (query.editableFocused) return { kind: "suppressed" };
+  if (query.isCommand) return { kind: "command" };
+  const target = resolveKeybindingTargetWindowV1(query);
+  return { kind: target.windowId === null ? "unowned" : "window", target };
+}
+
 /** 🖱️ The window instance the pointer rests over, read from the browser's own `:hover` state (the last pointer position, no listener, no focus), or `null` when it rests over none. */
 export function hoveredWindowIdV1(root: ParentNode | null): string | null {
   const hovered = root?.querySelectorAll<HTMLElement>("[data-slot=\"window\"]:hover");

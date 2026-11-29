@@ -1,0 +1,12 @@
+{
+  "mutation": "createDrawing",
+  "childId": "cad-drawing-2",
+  "target": {
+    "artifactId": "cad-drawing-2",
+    "dialect": {
+      "artifactKind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "drawing"
+    }
+  }
+}

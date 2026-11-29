@@ -168,7 +168,7 @@ fn set_active_example_is_host_only_and_both_composed_children_mint_genesis_packs
     let contract = IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == "setActiveExample").expect("setActiveExample has a publication contract");
     assert_eq!(contract.lanes, &[semio_plugin::ArtifactToolPublicationLane::HostOnly], "a whole-document load publishes through neither the artifact nor the config store");
     let definition = create_imperative_app();
-    let action = definition.actions.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared on the app roster");
+    let action = definition.commands.iter().find(|command| command.id == "setActiveExample").expect("setActiveExample is declared as an app command");
     assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     let demo = <crate::ProcedureSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(crate::examples::demo::PRIMARY_TEXT).expect("the demo asset parses as a procedure snapshot");
     for (slot, artifact_id, child_id) in [("flow", demo.flow.target.artifact_id.as_str(), demo.flow.child_id.as_str()), ("text", demo.text.target.artifact_id.as_str(), demo.text.child_id.as_str())] {
@@ -479,10 +479,10 @@ async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
 #[test]
 fn every_declared_action_is_carried_by_a_window_kind() {
     let definition = create_imperative_app();
-    let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window).into_iter().map(|action| action.id.clone())).collect();
-    assert!(!declared.is_empty(), "no window kind dispatches any action: {:?}", definition.window_kinds.iter().map(|window| window.id.clone()).collect::<Vec<_>>());
-    for id in ["addStep", "removeStep", "moveStep", "setStepParams", "run"] {
-        assert!(declared.iter().any(|declared_id| declared_id == id), "{id} is declared by the app but carried by no window kind");
+    let dispatched: Vec<String> = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window).into_iter().map(|action| action.id.clone())).collect();
+    for id in ["addStep", "addStepAt", "removeStep", "removeStepAt", "moveStep", "moveStepAt", "setStepParams", "setStepParamsAt", "run", "setActiveExample"] {
+        assert!(definition.commands.iter().any(|command| command.id == id), "{id} is a whole-artifact verb and must be a declared command");
+        assert!(!dispatched.iter().any(|declared_id| declared_id == id), "{id} must not also be a window action");
     }
 }
 //#endregion 🪟️WindowActionScope

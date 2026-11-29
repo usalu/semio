@@ -1,7 +1,7 @@
 //! ✂️ Intersects a round vertical extrusion with a rectangular vertical extrusion.
 
 use super::CircularPrism;
-use semio_framework_3d_brep_construction::circular_prism::CircleSupports;
+use semio_framework_3d_brep_solid_boundaries::circular_prism::CircleSupports;
 use semio_framework_3d_brep_tolerance::Tol;
 use semio_framework_3d_brep_vector::{Pnt3,Vec3};
 use std::f64::consts::TAU;

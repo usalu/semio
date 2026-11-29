@@ -21,7 +21,7 @@ fn resolve_plugin_for_capability_is_plugin_unavailable_for_a_gateway_owned_id() 
 fn resolve_plugin_for_capability_routes_note_and_cad_to_different_plugins() {
     let dir = semio_os_store_test_support::tempdir().expect("tempdir");
     let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), note_and_cad_catalog(), crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
-    assert_eq!(workspace.resolve_plugin_for_capability("note.editor.setGridVisible").expect("note-owned"), "note");
+    assert_eq!(workspace.resolve_plugin_for_capability("note.editor.cmd.setGridVisible").expect("note-owned"), "note");
     assert_eq!(workspace.resolve_plugin_for_capability("cad.editor.addObject").expect("cad-owned"), "cad");
 }
 

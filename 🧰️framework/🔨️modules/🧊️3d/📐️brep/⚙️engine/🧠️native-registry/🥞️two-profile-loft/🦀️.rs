@@ -1,7 +1,7 @@
 //! 🥞️ Exact original lofts between two correspondingly translated planar sections.
 
 use super::*;
-use semio_framework_3d_brep_construction::conical_frustum::ConicalFrustum;
+use semio_framework_3d_brep_solid_boundaries::conical_frustum::ConicalFrustum;
 use semio_framework_3d_brep_solid_transaction::SolidBoundary;
 use semio_framework_3d_brep_representation::arena::{CoedgeId, LoopId};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetirementDemand};
@@ -154,7 +154,7 @@ impl BrepRegistry {
         let closed = a_next == a.first;
         if closed != (b_next == b.first) { return Err(unsupported()); }
         draft.pairs += 1;
-        if (closed && draft.pairs < 3) || (!closed && draft.pairs == semio_framework_3d_brep_construction::prism_boundary::MAX_PRISM_CORNERS) {
+        if (closed && draft.pairs < 3) || (!closed && draft.pairs == semio_framework_3d_brep_solid_boundaries::prism_boundary::MAX_PRISM_CORNERS) {
             return Err(unsupported());
         }
         draft.profiles[0].current = a_next;

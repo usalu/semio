@@ -7,14 +7,12 @@
  * @see ../../🧊️model-silhouette/🥒️.feature
  * @see ../../🧊️catalog-silhouette/🥒️.feature
  */
-import { invert4, multiply4, tessellateSolid, type M4 } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset, AuthoredVolume, ScaleDenominator, ViewSection, VolumeList, VolumeSolid } from "../../../../🧬️schema/🟦️.ts";
 import { solidsOf } from "../🧱️lists/🟦️.ts";
 import { centreLineOf, clusterPoints } from "../🧵️centreline/🟦️.ts";
 import { CAMERAS } from "../../../🎨️depiction/🔭️views/🟦️.ts";
 import type { BoneFrame, Vec3 } from "../../../🔗️contracts/🟦️.ts";
-import { restFrames } from "../../../🦴️rig/🟦️.ts";
-import { worldFrameOf, type FrameLike } from "../../../🧊️volume/🦴️skeleton/🟦️.ts";
+import { copyMesh, posedFrames, repeatMaps } from "../../../🧊️volume/🥽️posed/🟦️.ts";
 import { evaluate } from "../../../🧮️evaluation/🟦️.ts";
 import { qualityOf } from "../../../🧊️volume/⏱️job/🟦️.ts";
 
@@ -40,95 +38,6 @@ type Vec = readonly [number, number, number];
 
 /** 🧭️ The cut axis (world x, y, z) and the sign of the retained side of the section of each viewpoint: the elevation is seen from -z (what lies at larger z remains), the front from +x (smaller x), the plan from +y (smaller y); a section with `retained: "near"` keeps the opposite side. */
 export const CUT = { elevation: { axis: 2, retained: 1 }, front: { axis: 0, retained: -1 }, plan: { axis: 1, retained: -1 } } as const;
-
-type CopyMesh = { readonly positions: Float64Array; readonly indices: Uint32Array };
-const MESHES = new Map<string, CopyMesh>();
-const MESH_CACHE_BYTES = 32 * 1024 * 1024;
-let retainedMeshBytes = 0;
-const meshBytes = (key: string, mesh: CopyMesh): number => 192 + key.length * 2 + mesh.positions.byteLength + mesh.indices.byteLength;
-
-/** 🧊️ The mesh of one copy of a solid in its bone frame after `transform` (without `repeat`), tessellated once by the kernel per distinct geometry and quality and cached. */
-export function copyMesh(solid: VolumeSolid, quality: { readonly chordM: number; readonly minSegments: number; readonly maxSegments: number }): { readonly positions: Float64Array; readonly indices: Uint32Array } {
-  const { id: _id, bone, material: _material, role: _role, tone: _tone, weights: _weights, tags: _tags, repeat: _repeat, slender: _slender, sheet: _sheet, envelope: _envelope, texture: _texture, sectionFaces: _sectionFaces, ...geometry } = solid as VolumeSolid & Record<string, unknown>;
-  const key = JSON.stringify([geometry, quality]);
-  const hit = MESHES.get(key);
-  if (hit) {
-    MESHES.delete(key);
-    MESHES.set(key, hit);
-    return hit;
-  }
-  const g = tessellateSolid({ ...(geometry as object), id: "mesh", bone, material: "m", role: "body", tone: 0.5, node: bone } as never, quality);
-  const mesh = { positions: Float64Array.from(g.positions), indices: Uint32Array.from(g.indices) };
-  const bytes = meshBytes(key, mesh);
-  if (bytes <= MESH_CACHE_BYTES) {
-    for (const [oldKey, oldMesh] of MESHES) {
-      if (retainedMeshBytes + bytes <= MESH_CACHE_BYTES) break;
-      MESHES.delete(oldKey);
-      retainedMeshBytes -= meshBytes(oldKey, oldMesh);
-    }
-    MESHES.set(key, mesh);
-    retainedMeshBytes += bytes;
-  }
-  return mesh;
-}
-
-/** 🕰️ The affine maps of the copies of a `repeat`: copy k is p -> A_k p + b_k, the step (a rotation of `rotationRad` about the axis through `origin`, then `translation`) applied k times; the same placement as the kernel's. */
-export function repeatMaps(repeat: NonNullable<VolumeSolid["repeat"]>): readonly { readonly a: readonly number[]; readonly b: readonly number[] }[] {
-  const [t, o] = [repeat.translation ?? [0, 0, 0], repeat.origin ?? [0, 0, 0]];
-  const axis = repeat.rotationAxis ?? [0, 1, 0];
-  const n = Math.hypot(axis[0]!, axis[1]!, axis[2]!) || 1;
-  const [x, y, z] = [axis[0]! / n, axis[1]! / n, axis[2]! / n];
-  const [c, s] = [Math.cos(repeat.rotationRad ?? 0), Math.sin(repeat.rotationRad ?? 0)];
-  const R = [c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s, y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s, z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)];
-  const mul = (m: readonly number[], v: readonly number[]): number[] => [m[0]! * v[0]! + m[1]! * v[1]! + m[2]! * v[2]!, m[3]! * v[0]! + m[4]! * v[1]! + m[5]! * v[2]!, m[6]! * v[0]! + m[7]! * v[1]! + m[8]! * v[2]!];
-  const Ro = mul(R, o);
-  const shift = [o[0]! - Ro[0]! + t[0]!, o[1]! - Ro[1]! + t[1]!, o[2]! - Ro[2]! + t[2]!];
-  const out: { a: number[]; b: number[] }[] = [];
-  let A = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  let b = [0, 0, 0];
-  for (let k = 0; k < repeat.count; k++) {
-    out.push({ a: A, b });
-    const cols = [0, 1, 2].map((j) => mul(R, [A[j]!, A[3 + j]!, A[6 + j]!]));
-    A = [cols[0]![0]!, cols[1]![0]!, cols[2]![0]!, cols[0]![1]!, cols[1]![1]!, cols[2]![1]!, cols[0]![2]!, cols[1]![2]!, cols[2]![2]!];
-    const rb = mul(R, b);
-    b = [rb[0]! + shift[0]!, rb[1]! + shift[1]!, rb[2]! + shift[2]!];
-  }
-  return out;
-}
-
-const frameMatrix = (frame: FrameLike): M4 => {
-  const { o, u, v, w } = worldFrameOf(frame);
-  return [...u, 0, ...v, 0, ...w, 0, ...o, 1];
-};
-
-const REST_FRAME_MATRICES = new WeakMap<Asset["rig"], Record<string, M4>>();
-
-/** 🧶 Poses uniformly weighted solids with the same rest-to-pose joint transforms as the exported skin. */
-function posedFrames(asset: Asset, bones: Readonly<Record<string, { readonly frame: BoneFrame }>>) {
-  const palette = new Map<string, M4>();
-  return (solid: VolumeSolid): BoneFrame => {
-    const joints = solid.weights?.filter(w => w.weight > 0).slice(0, 4);
-    if (!joints?.length) return bones[solid.bone]!.frame;
-    let rest = REST_FRAME_MATRICES.get(asset.rig);
-    if (!rest) {
-      rest = Object.fromEntries(Object.entries(restFrames(asset.rig)).map(([id, solved]) => [id, frameMatrix(solved.frame)]));
-      REST_FRAME_MATRICES.set(asset.rig, rest);
-    }
-    const blend = Array<number>(16).fill(0);
-    const sum = joints.reduce((total, joint) => total + joint.weight, 0);
-    for (const joint of joints) {
-      let delta = palette.get(joint.bone);
-      if (!delta) {
-        delta = multiply4(frameMatrix(bones[joint.bone]!.frame), invert4(rest[joint.bone]!));
-        palette.set(joint.bone, delta);
-      }
-      for (let i = 0; i < 16; i++) blend[i]! += delta[i]! * joint.weight / sum;
-    }
-    const matrix = multiply4(blend, rest[solid.bone]!);
-    const column = (i: number): Vec3 => ({ x: matrix[i]!, y: matrix[i + 1]!, z: matrix[i + 2]! });
-    return { o: column(12), u: column(0), v: column(4), w: column(8) };
-  };
-}
 
 /** 📐 The positive local section normals after a skin transform can shear or compress its tangents. */
 function sectionAxes({ u, v, w }: BoneFrame): AxisFrame {
@@ -327,14 +236,14 @@ export function clipTriangle(t: readonly Vec[], axis: number, plane: number, kee
 }
 
 /** ✏️ The 2D shapes of one viewpoint as the slender solids follow them: the bone, whether the shape is closed and filled, its rings and the pen width in metres at the scale (the shape's own `penMm`, else the pen of its role). */
-export type Drawn = readonly { readonly bone: string; readonly material?: string; readonly body?: boolean; readonly closed: boolean; readonly filled: boolean; readonly rings: readonly Ring[]; readonly penM: number }[];
+export type Drawn = readonly { readonly bone: string; readonly material?: string; readonly body?: boolean; readonly of?: readonly string[]; readonly closed: boolean; readonly filled: boolean; readonly rings: readonly Ring[]; readonly penM: number }[];
 
 const DRAWN = new WeakMap<object, Drawn>();
 
 /** ✏️ {@link Drawn} of the evaluated shapes of one viewpoint at 1:`scale`, memoised per array. */
-export function drawnOf(evaluated: readonly { readonly shape: { readonly kind?: string; readonly bone?: string; readonly material?: string; readonly role: string; readonly penMm?: number; readonly filled?: boolean }; readonly rings: readonly Ring[]; readonly closed: boolean }[], scale: number, pens: Readonly<Record<string, number | null>>): Drawn {
+export function drawnOf(evaluated: readonly { readonly shape: { readonly kind?: string; readonly of?: readonly string[]; readonly bone?: string; readonly material?: string; readonly role: string; readonly penMm?: number; readonly filled?: boolean }; readonly rings: readonly Ring[]; readonly closed: boolean }[], scale: number, pens: Readonly<Record<string, number | null>>): Drawn {
   let hit = DRAWN.get(evaluated);
-  if (hit === undefined) DRAWN.set(evaluated, (hit = evaluated.map((s) => ({ bone: s.shape.bone ?? "", ...(s.shape.material === undefined ? {} : { material: s.shape.material }), ...(s.shape.kind === "loft" ? { body: true } : {}), closed: s.closed, filled: s.shape.filled !== false, rings: s.rings, penM: (((s.shape.penMm ?? pens[s.shape.role]) ?? 0) * scale) / 1000 }))));
+  if (hit === undefined) DRAWN.set(evaluated, (hit = evaluated.map((s) => ({ bone: s.shape.bone ?? "", ...(s.shape.material === undefined ? {} : { material: s.shape.material }), ...(s.shape.kind === "loft" || s.shape.kind === "body" ? { body: true } : {}), ...(s.shape.kind === "body" && s.shape.of !== undefined ? { of: s.shape.of } : {}), closed: s.closed, filled: s.shape.filled !== false, rings: s.rings, penM: (((s.shape.penMm ?? pens[s.shape.role]) ?? 0) * scale) / 1000 }))));
   return hit;
 }
 
@@ -403,11 +312,15 @@ export function drawsBody(bone: string | undefined, centre: readonly Point[], dr
   return drawn.some((d) => d.bone === bone && d.body === true && d.closed && d.filled && d.rings.length > 0 && (material === undefined || d.material === undefined || d.material === material) && centre.filter((p) => d.rings.some((ring) => inside(p, ring)) || distanceToPolylines(p, polylines(d)) <= truthM / 2).length >= 0.9 * centre.length);
 }
 
-/** 🧵️ The strokes a slender solid is drawn as (C24 refined): per copy of its `repeat`, its centre line (curved or closed as the solid is, see {@link centreLineOf}; a straight principal axis where the mesh gives none) widened to the width of the 2D shape it follows ({@link followedWidth}), else to its true projected width, and where no drawing is given to the larger of the pen of its role and that true width. One quadrilateral per segment of the centre line, like the strokes of the drawing. */
+/** 🧵️ The strokes a slender solid is drawn as (C24 refined): per copy of its `repeat`, its centre line (curved or closed as the solid is, see {@link centreLineOf}; a straight principal axis where the mesh gives none) widened to the width of the 2D shape it follows ({@link followedWidth}), else to its true projected width, and where no drawing is given to the larger of the pen of its role and that true width. One quadrilateral per segment of the centre line, like the strokes of the drawing. A slender solid that a filled `body` shape of the drawing names is drawn as that solid itself, so its reference is the solid as it is: its projected triangles, whether its mesh gives a centre line or not. */
 export function strokesOf(view: Viewpoint, solid: World, drawn?: Drawn): readonly Ring[] {
   const per = solid.copyVertices ?? solid.positions.length / 3;
   const copies = Math.max(1, Math.round(solid.positions.length / 3 / per));
   const local = solid.indices.subarray(0, solid.indices.length / copies);
+  if (drawn?.some((d) => d.closed && d.filled && d.of?.includes(solid.id) === true) === true) {
+    const all = Array.from({ length: solid.positions.length / 3 }, (_, i) => project(view, solid.positions[i * 3]!, solid.positions[i * 3 + 1]!, solid.positions[i * 3 + 2]!));
+    return Array.from({ length: solid.indices.length / 3 }, (_, t) => [0, 1, 2].map((k) => all[solid.indices[3 * t + k]!]!));
+  }
   const line = centreLineOf(solid.positions, solid.positions.subarray(0, per * 3), local);
   const out: Ring[] = [];
   for (let c = 0; c < copies; c++) {

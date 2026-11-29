@@ -98,8 +98,8 @@ fn natural_file_route_preserves_bmp_v3_bytes_and_opens_a_fresh_snapshot_event() 
 #[semio_framework_async_macros::async_test]
 async fn image_window_exposes_bilingual_profile_specific_paint_controls() {
     let definition = create_bmp_editor();
-    let indexed = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == paint_region::INDEXED_ACTION_ID).expect("indexed BMP action");
-    let direct = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == paint_region::DIRECT_ACTION_ID).expect("direct BMP action");
+    let indexed = definition.commands.iter().find(|command| command.id == paint_region::INDEXED_ACTION_ID).expect("indexed BMP command");
+    let direct = definition.commands.iter().find(|command| command.id == paint_region::DIRECT_ACTION_ID).expect("direct BMP command");
     assert_eq!((indexed.args.len(), direct.args.len()), (5, 8));
     assert_eq!(indexed.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
     assert_eq!(direct.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
@@ -184,11 +184,12 @@ fn schema_declares_the_bmp_native_codec_and_the_runtime_binds_it() {
 }
 
 #[test]
-fn window_declares_the_paint_actions_as_editable_image_window_actions() {
-    let definition = super::main_window_definition();
+fn paint_verbs_are_whole_artifact_commands_and_the_window_declares_none() {
+    let definition = create_bmp_editor();
     for id in [paint_region::INDEXED_ACTION_ID, paint_region::DIRECT_ACTION_ID] {
-        let action = definition.actions.iter().find(|action| action.id == id).expect("paint action is a window action");
-        assert_eq!(action.kind, semio_plugin::ActionKind::Mutation);
+        let command = definition.commands.iter().find(|command| command.id == id).expect("paint verb is an app command");
+        assert_eq!((command.kind, command.category.as_str()), (semio_plugin::ActionKind::Mutation, "document"));
+        assert!(!definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == id), "{id} is never an action");
     }
 }
 

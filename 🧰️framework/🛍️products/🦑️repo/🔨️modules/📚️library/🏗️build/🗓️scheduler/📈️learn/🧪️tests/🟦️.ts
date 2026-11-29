@@ -61,3 +61,16 @@ test("the slice peak of a scope is the p95 of its recorded peaks: one outlier am
  expect(learned,"a measured p95, below the single outlier").toBeLessThan(5300);
  expect(learned).toBeGreaterThanOrEqual(3000);
 });
+
+test("loads cut off at the ceiling do not pin the booking: the live g1-m08 history books the p95 of its complete generations, which equals Python's inclusive quantile",async()=>{
+ const own={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"capacity-cut")};
+ const live=[4843,3362,6553,4819,6553,5222,3138,1121,1835,1446,4722,4125,3912,4121,4232,5528];let clock=1_000_000;
+ for(const peak of live)await recordHostSlicePeakV1(own,peak,6553,()=>clock++,"/w/live");
+ const complete=live.filter(peak=>peak<6553),script="import json,statistics,sys\nprint(json.dumps(statistics.quantiles(json.loads(sys.argv[1]),n=100,method='inclusive')[94]))";
+ const done=Bun.spawnSync([Bun.which("python3")??"python3","-I","-c",script,JSON.stringify(complete)]),want=Math.ceil(JSON.parse(new TextDecoder().decode(done.stdout)) as number);
+ expect(learnedHostSlicePeakV1(own,6553,()=>clock,"/w/live")).toBe(want);
+ expect(Math.ceil(want*11500/10000)).toBeLessThan(7536-1000);
+ const cut={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"capacity-all-cut")};
+ for(let run=0;run<16;run++)await recordHostSlicePeakV1(cut,9000,6553,()=>clock++,"/w/cut");
+ expect(learnedHostSlicePeakV1(cut,6553,()=>clock,"/w/cut")).toBe(6553);
+});

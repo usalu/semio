@@ -86,6 +86,7 @@ impl<L,R,P,M> RetainedSetFieldLeaf<L,R,P,M> where L:RetainedSetField<R,P,M>,P:Re
 
 impl<L,R,P,M> RetainedMutationLeafPreparation<R,M,L> for RetainedSetFieldLeaf<L,R,P,M> where L:RetainedSetField<R,P,M>,R:'static,P:RetainedDiff<R>,M:Mutation<R,Diff=P>+Send+'static{
  fn new()->Self{Self{payload:None,original:None,diff_source:None,authored:None,displaced:None,diff:ManuallyDrop::new(None),inverse:ManuallyDrop::new(None),inverse_close:None,retirement:Default::default(),flight:Default::default(),projected:Default::default(),rest:0,phase:0,inverse_phase:0,closing:false,marker:Default::default()}}
+ fn birth_work()->Result<u64,ValueError>{u64::try_from(size_of::<Self>()).ok().and_then(|n|n.checked_add(1)).ok_or_else(||invalid())}
  fn decision_demand(&self,payload:RetainedCloneRef<'_,L>,_original:RetainedCloneRef<'_,R>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if self.closing||self.phase>=5{return Err(invalid());}
   let demand=match self.phase{0|1=>scalar(RetainedCloneBinding::alias_copy_bytes()),2=>field_birth::<L::Authored>(),3=>field_demand(&self.authored,||Self::authored_source(payload),body,maximum_work_units,0)?,4=>field_demand(&self.authored,||Self::authored_source(payload),body,maximum_work_units,Self::take_extra_decision())?,_=>return Err(invalid())};
@@ -316,6 +317,7 @@ macro_rules! retained_set_field{
 pub struct RetainedRootMutation<R,P,M> where M:RetainedSetField<R,P,M>+Mutation<R,Diff=P>+Send+'static,P:RetainedRowPatch<R>+RetainedDiff<R>{leaf:RetainedSetFieldLeaf<M,R,P,M>}
 impl<R,P,M> super::RetainedMutationPreparation<R,M> for RetainedRootMutation<R,P,M> where M:RetainedSetField<R,P,M>+Mutation<R,Diff=P>+Send+'static,R:'static,P:RetainedRowPatch<R>+RetainedDiff<R>{
  fn new()->Self{Self{leaf:<RetainedSetFieldLeaf<M,R,P,M> as RetainedMutationLeafPreparation<R,M,M>>::new()}}
+ fn birth_work()->Result<u64,ValueError>{<RetainedSetFieldLeaf<M,R,P,M> as RetainedMutationLeafPreparation<R,M,M>>::birth_work()}
  fn decision_demand(&self,m:RetainedCloneRef<'_,M>,o:RetainedCloneRef<'_,R>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{self.leaf.decision_demand(m,o,body,maximum_work_units)}
  fn decision_work_demand(&self,m:RetainedCloneRef<'_,M>,o:RetainedCloneRef<'_,R>,body:usize,maximum_work_units:u64)->Result<u64,ValueError>{self.leaf.decision_work_demand(m,o,body,maximum_work_units)}
  fn decide_reply<'r>(&mut self,m:RetainedCloneRef<'_,M>,o:RetainedCloneRef<'_,R>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{self.leaf.decide_reply(m,o,body,maximum_work_units,effect,reply,recover)}

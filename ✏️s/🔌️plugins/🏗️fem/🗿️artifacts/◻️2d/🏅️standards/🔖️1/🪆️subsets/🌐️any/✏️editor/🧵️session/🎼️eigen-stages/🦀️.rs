@@ -1,7 +1,7 @@
 //! 🎼️ Bounded modal and buckling stages over the original free-equation order.
 
 use super::*;
-use semio_s_fem_analyses::{LdltJob, SubspaceIterationJob, SubspaceSpectrum};
+use semio_s_fem_analyses::{EigenOutcome, LdltJob, SubspaceIterationJob};
 use semio_s_fem_analyses_assembly::SecondaryAssembly;
 use semio_s_fem_app_surface::ResultMode;
 use semio_s_fem_payload_turns::NumericalStep;
@@ -197,13 +197,12 @@ impl MountedState {
                 self.visual.converged = converged;
                 match end {
                     ChildEnd::Complete(_) => {
-                        match subspace.spectrum() {
-                            SubspaceSpectrum::Positive { available } if mode < available => {}
-                            SubspaceSpectrum::Positive { .. } | SubspaceSpectrum::NoPositive => {
-                                self.stage = MountedStage::CommitReady;
-                                return Ok(self.progress(b"fem2d.eigen-mode-unavailable"));
-                            }
-                            SubspaceSpectrum::Unresolved => return Ok(self.fail(b"fem2d.eigen-did-not-converge".to_vec())),
+                        let outcome = subspace.outcome(mode, self.family == ResultMode::Buckling);
+                        if outcome != EigenOutcome::Solved {
+                            self.eigen_outcome = outcome;
+                            self.visual.converged = true;
+                            self.stage = MountedStage::CommitReady;
+                            return Ok(self.progress(b"fem2d.eigen-mode-unavailable"));
                         }
                         self.visual_field_cursor = 0;
                         self.eigenvalue = subspace.visual_mode_scalar(mode, 0).map(|(_, eigenvalue)| eigenvalue);

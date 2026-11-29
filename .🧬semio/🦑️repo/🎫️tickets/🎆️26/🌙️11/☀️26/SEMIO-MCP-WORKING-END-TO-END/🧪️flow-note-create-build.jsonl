@@ -1,0 +1,1 @@
+{"name":"artifact_create","as":"note","attempts":400,"interval":30,"arguments":{"artifactId":"gp-note-1","kind":"s.note.note"}}

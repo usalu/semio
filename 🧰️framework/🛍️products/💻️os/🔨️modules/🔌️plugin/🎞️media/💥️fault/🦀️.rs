@@ -6,8 +6,9 @@ struct MediaFaultReceiving {
     pub parameters: (String, String, String, String),
     pub entries: Vec<(String, String)>,
 }
-struct MediaFaultProjection {
-    pub fault: semio_framework_value::retirement::controlled::ControlledRetirement<Fault>,
+#[doc(hidden)]
+pub struct MediaFaultProjection {
+    fault: semio_framework_value::retirement::controlled::ControlledRetirement<Fault>,
 }
 impl MediaFaultProjection {
     pub fn fault(&self) -> Option<&Fault> {
@@ -29,7 +30,8 @@ fn close_media_projection<T:semio_framework_value::retirement::RetireOwned>(valu
 #[derive(semio_framework_value::RetireOwned)]
 enum MediaOutputValue{Artifact(MediaArtifact),Fault(Fault)}
 /// 🧳️ Owns one admitted media output until its caller performs paid publication or retirement.
-struct MediaOutputProjection{pub value:semio_framework_value::retirement::controlled::ControlledRetirement<MediaOutputValue>}
+#[doc(hidden)]
+pub struct MediaOutputProjection{value:semio_framework_value::retirement::controlled::ControlledRetirement<MediaOutputValue>}
 impl MediaOutputProjection{
     pub fn artifact(&self)->Option<&MediaArtifact>{match self.value.original(){Some(MediaOutputValue::Artifact(value))=>Some(value),_=>None}}
     pub fn fault(&self)->Option<&Fault>{match self.value.original(){Some(MediaOutputValue::Fault(value))=>Some(value),_=>None}}

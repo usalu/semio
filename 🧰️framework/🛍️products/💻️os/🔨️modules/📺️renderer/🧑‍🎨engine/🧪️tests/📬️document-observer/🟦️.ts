@@ -21,7 +21,7 @@ for (const row of fixture.cases) it(row.name, () => {
   } else expect(dispatch).not.toHaveBeenCalled();
 });
 it("delivers unchanged archive bytes to the observer and real ordinary archive bootstrap", async () => {
-  const pack = { parent_pack: [1, 2], parent_spr: [3, 4], members: [] };
+  const pack = { parent_pack: new Uint8Array([1, 2]), parent_spr: new Uint8Array([3, 4]), members: [] };
   const bytes = encodeDocumentArchiveBytes(pack), observed = vi.fn(), restored = vi.fn(async (..._args: unknown[]) => "held" as const);
   const bootstrap = vi.fn(), dispatch = vi.fn();
   const entry = { documentId: "document", clientInstanceId: "live", plugin: {}, session: { pluginId: "stdio", instanceId: 7, app: { id: "text", label: { en: "Text" } } }, readBack: { archive: restored }, creationMount: null, rejectReady: vi.fn() };
@@ -75,4 +75,15 @@ it("requires the scoped runtime key rather than a same-client unscoped entry", (
 it("accepts status-only observers without consuming active archive delivery", () => {
   const message = { kind: "event", documentId: "document", clientInstanceId: "live", event: { kind: "documentArchiveReplaced", archive: new Uint8Array([1, 2]) } };
   expect(routeLocalDocumentObserverV1({ localDocumentOwnersRef: { current: new Map([["live", { status: vi.fn() }]]) }, openDocumentSessionsRef: { current: new Map([["document", { clientInstanceId: "live" }]]) }, message } as unknown as Parameters<typeof routeLocalDocumentObserverV1>[0])).toBe(false);
+});
+
+it("delivers empty-folder bootstrap to the writer for that client", () => {
+  const absent = vi.fn(), archive = vi.fn();
+  const message = { kind: "event", documentId: "document", clientInstanceId: "writer", event: { kind: "documentArchiveAbsent" } };
+  const port = { localDocumentOwnersRef: { current: new Map([["writer", { absent, archive }]]) }, openDocumentSessionsRef: { current: new Map() } };
+  expect(routeLocalDocumentObserverV1({ ...port, message } as unknown as Parameters<typeof routeLocalDocumentObserverV1>[0])).toBe(true);
+  expect(absent).toHaveBeenCalledTimes(1);
+  expect(archive).not.toHaveBeenCalled();
+  expect(routeLocalDocumentObserverV1({ ...port, message: { ...message, clientInstanceId: "unrelated" } } as unknown as Parameters<typeof routeLocalDocumentObserverV1>[0])).toBe(false);
+  expect(absent).toHaveBeenCalledTimes(1);
 });

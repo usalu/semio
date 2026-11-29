@@ -152,6 +152,20 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     expect(intents.map(intent => intent.input?.targets ?? intent.args.targets)).toEqual([JSON.stringify(hover.enter), JSON.stringify(hover.leave)]);
     expect(intents.map(intent => intent.args.channel)).toEqual([hover.channel, hover.channel]);
   });
+  it("publishes and clears the object hover binding on an accessible PDF text button", () => {
+    const intents: unknown[] = [];
+    const target = "p0:t1";
+    const args = { domainId: "objects", channel: "pointer", targets: JSON.stringify([{ granularity: "object", id: target }]) };
+    const binding = { trigger: "hoverPreview", action: { scope: "pdf", name: "interactionHover", version: 1 }, args, capability: null };
+    const rendered = mount([node(1, target, { type: "button", label: "Second font Times", icon: "" }, [], [binding])], 1, intent => { intents.push(intent); });
+    const row = rendered.getByRole("button", { name: "Second font Times" });
+    fireEvent.pointerEnter(row, { pointerType: "mouse" });
+    fireEvent.pointerLeave(row, { pointerType: "mouse", relatedTarget: document.body });
+    expect(intents).toMatchObject([
+      { nodeKey: target, action: binding.action, args },
+      { nodeKey: target, action: binding.action, args, input: { targets: "[]" } },
+    ]);
+  });
   it("keeps a long direct graph target and applies the merged pointer clear", () => {
     const source = directHover.cases[0];
     const args = {

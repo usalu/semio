@@ -93,7 +93,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             match started{
                 Ok(true)=>{assert_eq!(self.tools.latest_wins_order.pop(),Some(operation_id));}
                 Ok(false)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);}
-                Err(fault)=>{self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS]=None;self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(fault.into())}
+                Err(fault)=>{self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS]=None;self.as_render().request_gesture_cancellation(operation_id);*pending.fault=Some(fault.into());pending.closing=true;if let Some(lease)=pending.lease.as_ref(){lease.cancel();}self.tools.latest_wins_commands.insert_admitted(operation_id,pending);}
             }
             return Ok(());
         }

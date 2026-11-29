@@ -62,7 +62,10 @@ fn host_lifetime_refusal(message:&'static str)->semio_framework_value::ValueErro
 pub fn fixture_end_turn(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>{cx.settle_receiving_scope()}
 
 /// 🎫️ Issues the Source its successor stock for the next host event like the actor succession does: identity, clock, deadline and every live claim stay while the stock is funded again, so a run spanning many events draws on one fresh stock per event and not on one lifetime stock.
-pub fn fixture_succeed_event_stock(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{semio_framework_job::testkit::succeed_event_stock(cx,grant)}
+pub fn fixture_succeed_event_stock(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{
+    semio_framework_job::testkit::issue_initiating_event(cx,grant)?;
+    semio_framework_job::testkit::succeed_event_stock(cx,grant)
+}
 
 /// 🔁️ Renews one fixture turn like the host issues it: fuel and grant are restored per turn, but an armed [`arm_host_lifetime`] first refuses the turn once the lifetime stock is spent or the lifetime wall clock has run out.
 pub fn fixture_renew_turn(cx:&mut semio_framework_job::StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{
@@ -509,6 +512,8 @@ pub async fn plugin_poll_document_load<PA: PluginApp>(runtime: &semio_plugin_rea
     fixture_renew_turn(cx, fresh, fresh_grant)?;
     cx.consume_fuel(1);
     plugin_exchange_idle(runtime,instance_id,identity,cx).await?;
+    let cell=semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime,instance_id)?;
+    {let mut instance=cell.host_instance().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"document load maintenance requires its exact available instance"))?;let grant=cx.retained_grant();instance.app.maintenance_step(cx,grant)?;}
     semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, identity,cx).await.map_err(Into::into)
 }
 
@@ -644,19 +649,25 @@ pub fn assert_viewer_genesis_children_declared<V: semio_plugin_decl_surface::Art
         let mut owned=Some(Box::new(<A::Command as protocol::OpBinary>::decode_op(&wire).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"fixture typed command wire does not decode"))?));
         let mut source=semio_plugin_instance_app::OriginalTypedCommand::<A>::default();
         let mut metadata=Some(meta.clone());
-        let mut admitted=None;
+        let mut admitted=None;let mut refused=None;
         for _ in 0..OriginalFixtureCaller::maximum_turns(){
-            fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
+            if let Err(failure)=fixture_renew_turn(cx,fresh_fuel,fresh_grant){refused=Some(failure.into());break}
             semio_framework_job::testkit::renew_payload_page_grant(cx);
-            cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())})?;
+            let driven=cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())});
+            if let Err(failure)=driven{refused=Some(failure);break}
             if admitted.is_some(){break}
-            if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){return Err(failure.into())}
+            if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){refused=Some(failure.into());break}
         }
         let stalled=admitted.is_none().then(||format!("original typed fixture dispatch exceeded its authored turn bound: fuel {}, deadline exceeded {}, cancelled {}, {}",cx.fuel_remaining(),cx.deadline_exceeded(),cx.is_cancelled(),app.typed_operation_diagnostic()));
         for _ in 0..OriginalFixtureCaller::maximum_turns(){
             if !source.pending(){break}
-            cx.with_retained_loan(mounted_policy.close,|same|same.with_original_retirement(|same|source.close_step(same)))?;
+            let quote=source.close_demands()?;let floor=mounted_policy.close;
+            let grant=RetainedCloneGrant{maximum_items:floor.maximum_items.max(source.close_items()),maximum_copy_bytes:floor.maximum_copy_bytes.max(quote.copy_bytes),maximum_capacity_bytes:floor.maximum_capacity_bytes.max(quote.capacity_bytes),maximum_release_bytes:floor.maximum_release_bytes.max(quote.release_bytes),maximum_depth:floor.maximum_depth.max(quote.depth)};
+            fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
+            cx.settle_receiving_scope()?;
+            if let Err(failure)=cx.with_retained_loan(grant,|same|same.with_original_retirement(|same|source.close_step(same)).map(|_|())){return Err(refused.unwrap_or(failure))}
         }
+        if let Some(failure)=refused{return Err(failure)}
         admitted.ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,stalled.expect("pending typed fixture dispatch recorded its original turn")).into())
     }
 

@@ -52,3 +52,30 @@ export function cargoManifestProjectionV1(manifest,role){
  if(!isTable(manifest))throw Error("Cargo manifest table required");
  return role==="graph"?graphV1(manifest,false):role==="graph-tests"?graphV1(manifest,true):sourcesV1(manifest,role==="sources-tests");
 }
+
+/** 🏛️ Whether a parsed Cargo manifest declares a workspace: the only part of an ancestor manifest that decides where the walk to the workspace of a crate stops. */
+export function cargoWorkspaceMarkerV1(manifest){
+ if(!isTable(manifest))throw Error("Cargo manifest table required");
+ return manifest.workspace?{workspace:true}:{};
+}
+
+/** 🔖️ The aliases a crate inherits from its workspace (`alias = { workspace = true }` in its dependency tables, also per target), sorted and without repeats: the keys of the workspace dependency table it reads. */
+export function cargoInheritedAliasesV1(manifest){
+ if(!isTable(manifest))throw Error("Cargo manifest table required");
+ const found=new Set(),collect=owner=>{if(isTable(owner))for(const kind of["dependencies","build-dependencies","dev-dependencies"])if(isTable(owner[kind]))for(const[alias,declaration]of Object.entries(owner[kind]))if(isTable(declaration)&&declaration.workspace===true)found.add(alias);};
+ collect(manifest);
+ if(isTable(manifest.target))for(const owner of Object.values(manifest.target))collect(owner);
+ return[...found].sort();
+}
+
+/** 🧲️ What a workspace manifest says about the listed aliases, in the shape the dependency reader consumes: `{path, package?}` of a path dependency, `null` for an alias that is absent or has no path; every other alias, the members, the profiles, the versions and the order are not part of it, so an edit of another dependency of the workspace leaves a crate that does not inherit it as it was.
+ * @param {unknown} manifest
+ * @param {readonly string[]} aliases
+ * @returns {Record<string, {path: string; package?: string} | null>} */
+export function cargoWorkspaceDependenciesV1(manifest,aliases){
+ if(!isTable(manifest))throw Error("Cargo manifest table required");
+ if(!Array.isArray(aliases)||aliases.some(alias=>typeof alias!=="string"))throw Error("Alias list required");
+ const table=isTable(manifest.workspace)&&isTable(manifest.workspace.dependencies)?manifest.workspace.dependencies:{},out={};
+ for(const alias of aliases){const declaration=Object.hasOwn(table,alias)?table[alias]:undefined;out[alias]=isTable(declaration)&&declaration.path?{path:declaration.path,...declaration.package===undefined?{}:{package:declaration.package}}:null;}
+ return out;
+}

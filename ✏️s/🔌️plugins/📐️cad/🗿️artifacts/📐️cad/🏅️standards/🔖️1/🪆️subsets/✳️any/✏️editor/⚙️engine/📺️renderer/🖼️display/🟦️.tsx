@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | renderer}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { parseLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
+import { useCadLabelText } from "../🗣️labels/🟦️.ts";
 import { reactHostPort, type ReactNode } from "@semio-tech/ui-react";
 import { ephemeralMap } from "@semio-tech/framework";
 import { type MeshTransfer, type Vec3 } from "@semio-tech/cad-engine-ts/registry";
@@ -118,11 +120,13 @@ function SegmentItem({ item }: { readonly item: DisplayItem }): ReactNode {
 }
 
 function LabelItem({ item }: { readonly item: DisplayItem }): ReactNode {
+  const labelText = useCadLabelText();
   const p = item.params;
   if (!p) return null;
   const pos = readVec3(p.position);
-  const text = p.text;
-  if (!pos || typeof text !== "string") return null;
+  const authored = typeof p.text === "string" ? null : parseLocalizedLabel(p.text);
+  const text = typeof p.text === "string" ? p.text : authored ? labelText(authored) : null;
+  if (!pos || text === null) return null;
   return (
     <reactHostPort.Suspense fallback={null}>
       <Text position={pos} fontSize={0.22} color={spatialSceneColors().foreground} anchorX="left" anchorY="bottom" raycast={raycastNone}>

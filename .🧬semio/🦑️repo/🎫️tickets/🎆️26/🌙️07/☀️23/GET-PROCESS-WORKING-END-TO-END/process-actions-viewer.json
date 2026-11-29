@@ -79,12 +79,12 @@
  },
  {
   "name": "V11 viewer Copy runs without error",
-  "js": "(async()=>{const h=window.__h;const a=h.find('Actions');if(!h.find('Copy')&&a)a.click();await h.until(()=>h.find('Copy'),20000,'copy');h.click('Copy');await h.wait(2500);const bad=h.notices().filter(n=>/could not be delivered|failed|error/i.test(n));h.ok(!bad.length,'copy raised notices '+h.json(bad));return h.json(h.notices())})()",
+  "js": "(async()=>{const h=window.__h;const a=h.find('Actions');if(!h.find('Copy')&&a)a.click();await h.until(()=>h.find('Copy'),20000,'copy');await h.click('Copy');await h.wait(2500);const bad=h.notices().filter(n=>/could not be delivered|failed|error/i.test(n));h.ok(!bad.length,'copy raised notices '+h.json(bad));return h.json(h.notices())})()",
   "settleMs": 300
  },
  {
   "name": "V12 viewer Export Document downloads the document with bytes",
-  "js": "(async()=>{const h=window.__h;const n=window.__dl.length;h.click('Export Document');await h.until(()=>window.__dl.length>n&&window.__dl[n].bytes&&window.__dl[n].bytes.length>0,30000,'export download with bytes');const e=window.__dl[n];h.ok(e.size>0&&e.bytes.length===e.size,'download size '+e.size+' bytes '+e.bytes.length);return h.json({name:e.name,size:e.size,type:e.type,head:e.head})})()",
+  "js": "(async()=>{const h=window.__h;const n=window.__dl.length;await h.click('Export Document');await h.until(()=>window.__dl.length>n&&window.__dl[n].bytes&&window.__dl[n].bytes.length>0,30000,'export download with bytes');const e=window.__dl[n];h.ok(e.size>0&&e.bytes.length===e.size,'download size '+e.size+' bytes '+e.bytes.length);return h.json({name:e.name,size:e.size,type:e.type,head:e.head})})()",
   "settleMs": 300
  },
  {

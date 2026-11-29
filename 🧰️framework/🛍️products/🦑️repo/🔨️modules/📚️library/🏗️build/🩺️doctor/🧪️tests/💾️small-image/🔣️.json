@@ -1,0 +1,226 @@
+{
+ "cases": [
+  {
+   "name": "capacity holds the need",
+   "facts": {
+    "capacityBytes": 6442450944,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 68000000000,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "capacity above the need",
+   "facts": {
+    "capacityBytes": 8589934592,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 68000000000,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "no need declared",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 0,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 68000000000,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "none"
+   }
+  },
+  {
+   "name": "born 1.5 GiB on a roomy host grows to the host share",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 68000000000,
+    "usedBytes": 61000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6798966784
+   }
+  },
+  {
+   "name": "host share below the need grows to the need",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 20000000000,
+    "usedBytes": 61000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6442450944
+   }
+  },
+  {
+   "name": "host free equal to target minus used is room enough",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 6342450944,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6442450944
+   }
+  },
+  {
+   "name": "one byte less than target minus used is short",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 6342450943,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "small",
+    "reason": "host-short"
+   }
+  },
+  {
+   "name": "unknown host free space is not short",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": null,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6442450944
+   }
+  },
+  {
+   "name": "declared capacity not above the current one",
+   "facts": {
+    "capacityBytes": 4294967296,
+    "needBytes": 6442450944,
+    "declaredBytes": 4294967296,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 68000000000,
+    "usedBytes": 100000000
+   },
+   "expected": {
+    "kind": "small",
+    "reason": "declared"
+   }
+  },
+  {
+   "name": "bytes already inside count as room",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 5100000000,
+    "usedBytes": 1400000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6442450944
+   }
+  },
+  {
+   "name": "host share above the declared capacity is cut to it",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 200000000000,
+    "usedBytes": 61000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 8589934592
+   }
+  },
+  {
+   "name": "dependencies 24 GiB against 29.5 GiB on a roomy host",
+   "facts": {
+    "capacityBytes": 25769803776,
+    "needBytes": 31656509440,
+    "declaredBytes": 34359738368,
+    "hostSharePercent": 20,
+    "hostFreeBytes": 100000000000,
+    "usedBytes": 24000000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 31656509440
+   }
+  },
+  {
+   "name": "dependencies 24 GiB on a nearly full host",
+   "facts": {
+    "capacityBytes": 25769803776,
+    "needBytes": 31656509440,
+    "declaredBytes": 34359738368,
+    "hostSharePercent": 20,
+    "hostFreeBytes": 3000000000,
+    "usedBytes": 24000000000
+   },
+   "expected": {
+    "kind": "small",
+    "reason": "host-short"
+   }
+  },
+  {
+   "name": "need that is not whole MiB is aligned up",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450945,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 20000000000,
+    "usedBytes": 61000000
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 6443499520
+   }
+  },
+  {
+   "name": "host share equal to the declared capacity",
+   "facts": {
+    "capacityBytes": 1572864000,
+    "needBytes": 6442450944,
+    "declaredBytes": 8589934592,
+    "hostSharePercent": 10,
+    "hostFreeBytes": 85899345920,
+    "usedBytes": 0
+   },
+   "expected": {
+    "kind": "grow",
+    "targetBytes": 8589934592
+   }
+  }
+ ]
+}

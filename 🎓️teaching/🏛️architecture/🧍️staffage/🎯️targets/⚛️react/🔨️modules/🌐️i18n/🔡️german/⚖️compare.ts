@@ -20,6 +20,7 @@ export const COMPARE_DE: Record<keyof typeof COMPARE_EN, string> = {
   "compare.view": "Darstellung",
   "compare.pick": "Pose oder Clip",
   "compare.pickDefault": "Standard-Clip auf der gemeinsamen Uhr",
+  "compare.air": "Luft und Strömung von Feld {index}",
   "compare.pose": "Pose",
   "compare.clip": "Clip",
   "compare.width": "Nennbreite",

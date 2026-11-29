@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "setting": "retire_cold",
+  "aggregateSource": "🦀️.rs",
+  "hotValues": ["Dictionary", "OrderedMap", "ColdOwner"],
+  "excludedSegments": ["🧪️tests", "🧫️fixtures", "📦️packages", "🎯️targets", "target", "node_modules"],
+  "maximumFiles": 2000,
+  "messages": {
+    "missing": {
+      "en": "#[derive(Mutations)] on {aggregate} needs #[mutations(retire_cold = <fn(Self)>)]: the leaves {leaves} own hot values ({values}) and the default plain drop aborts the process when the store retires scratch edits. Name the disposer that retires them (see retire_flow_mutation) or remove the hot value from the leaf.",
+      "de": "#[derive(Mutations)] auf {aggregate} braucht #[mutations(retire_cold = <fn(Self)>)]: die Blätter {leaves} besitzen heiße Werte ({values}), und das voreingestellte einfache Verwerfen bricht den Prozess ab, wenn der Speicher Entwurfsänderungen ausmustert. Die Ausmusterungsfunktion nennen (siehe retire_flow_mutation) oder den heißen Wert aus dem Blatt entfernen."
+    }
+  }
+}

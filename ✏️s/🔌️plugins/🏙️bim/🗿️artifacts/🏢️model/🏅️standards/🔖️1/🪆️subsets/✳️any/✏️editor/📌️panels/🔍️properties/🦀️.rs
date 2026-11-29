@@ -114,9 +114,11 @@ fn authored_row(snapshot: &ModelSnapshot, field: &FieldRow, ids: &[&str], labels
 
 fn inferred_rows(snapshot: &ModelSnapshot, inference: &ModelInference, row: &EntityKind, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
     let Some(id) = ids.first().filter(|_| ids.len() == 1) else { return Vec::new() };
+    let conditions = snapshot.space_conditions.get(*id).map(|conditions| tree_item_desc(format!("{ROOT}.inferred.conditions"), ui_label(labels.env_conditions_row.as_str())?, Some(semio_s_artifact_bim_model_entities::editor::bim::entities::energy::summary(conditions))));
     row.inferred
         .iter()
         .filter_map(|inferred| (inferred.read)(snapshot, inference, id).map(|value| tree_item_desc(format!("{ROOT}.inferred.{}", inferred.key), ui_label((inferred.label)(labels).as_str())?, Some(value))))
+        .chain(conditions)
         .collect()
 }
 
@@ -204,9 +206,10 @@ fn property_pair(id: &str, pset: &str, name: &str, value: &semio_s_artifact_bim_
     let row_id = format!("{ROOT}.property.{ordinal}");
     let args = || ui_value_map([("ids", ui_value_list([ui_value_text(id)?])?), ("pset", ui_value_text(pset)?), ("property", ui_value_text(name)?)]);
     let caption = format!("{} · {}", property_caption(pset), property_caption(name));
+    let identity = format!("{}.{}", property_caption(pset), property_caption(name));
     let label = format!("{caption} ({})", semio_s_artifact_bim_model_entities::editor::bim::entities::property_type(value));
     let set = input_row(&row_id, &label, &property_text(value), None, bim_action("setProperty", Some(args()?)))?;
-    let remove = tree_item_with_icon(format!("{row_id}.remove"), Label::data(BimLabels::named(labels.action_remove_property, &caption)), "trash", bim_action("removeProperty", Some(args()?)))?;
+    let remove = tree_item_with_icon(format!("{row_id}.remove"), Label::data(BimLabels::named(labels.action_remove_property, &identity)), "trash", bim_action("removeProperty", Some(args()?)))?;
     Ok(vec![set, remove])
 }
 
@@ -255,7 +258,9 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[
     }
     if let [only] = ids.as_slice() {
         if snapshot.components.contains_key(*only) {
-            builder = builder.section(format!("{ROOT}.overrides"), Some(ui_label(labels.section_overrides.as_str())?), true, ui_node_list(overrides::render_rows(snapshot, ROOT, only, labels))?)?;
+            for (position, rows) in overrides::render_sections(snapshot, ROOT, only, labels).into_iter().enumerate() {
+                builder = builder.section(overrides::section_id(ROOT, position), Some(ui_label(labels.section_overrides.as_str())?), true, ui_node_list(rows)?)?;
+            }
         }
         if semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::holds_data(snapshot, only) {
             builder = builder.section(format!("{ROOT}.properties"), Some(ui_label(labels.section_property_sets.as_str())?), true, ui_node_list(property_rows(snapshot, only, labels))?)?;

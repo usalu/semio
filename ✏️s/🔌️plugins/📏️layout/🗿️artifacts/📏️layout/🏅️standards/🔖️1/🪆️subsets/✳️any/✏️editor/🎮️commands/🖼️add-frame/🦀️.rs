@@ -1,7 +1,6 @@
 //! ✏️ ✏️ Layout play app commands command — `add-frame`.
 
 use semio_plugin::{NoConfig, NoConfigMutation};
-use crate::modes::edit::windows::blueprint::config::current;
 use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_model::Frame;
@@ -14,15 +13,15 @@ pub struct AddFrame {
     pub kind: String,
     pub x: Option<f64>,
     pub y: Option<f64>,
+    pub page_id: Option<String>,
 }
 
-pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
     let document = doc.snapshot;
-    let config = current(cfg);
-    let page_id = config.active_page_id;
-    let Some(page) = document.pages.iter().find(|page| page.id == page_id) else {
+    let Some(page) = payload.page_id.as_ref().map_or_else(|| document.pages.first(), |page_id| document.pages.iter().find(|page| &page.id == page_id)) else {
         return Ok(Emit::default());
     };
+    let page_id = page.id.clone();
     let index = page.frames.len();
     let frame_id = format!("frame-{}", index + 1);
     let layer_id = page.layer_ids.first().cloned().unwrap_or_else(|| "layer-1".into());

@@ -16,7 +16,6 @@ import {
   DockLayoutStore,
   DockUiStateStore,
   effectiveActionArgs,
-  FRAMEWORK_PANEL_TAB_ARTIFACT_ID,
   type Platform,
   type PluginAppLabelsOverlay,
   SHELL_LOCALES,
@@ -59,6 +58,7 @@ import {
   OPEN_ARTIFACT_WITH_VIEWER_COMMAND_ID,
   OPEN_HUB_COMMAND_ID,
   OPEN_TASK_MANAGER_COMMAND_ID,
+  actionDescriptionText,
   openArtifactWithText,
   resolveActionArgDef,
   type ResolvedActionArgDef,
@@ -68,15 +68,16 @@ import {
   shellTabIcon,
   shellTerminologyLabel
 } from "../🏷️labels/🟦️.tsx";
+import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
 import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
-import { stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
+import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
 
 //#region ShellHelpers
 //#region 🎛️CommandRegistry
 /** 🎛️ One command definition paired with its shared, fully qualified address. */
 export type ResolvedCommand = {
-  readonly definition: Omit<CommandDefinition, "label" | "args"> & { readonly label: string; readonly args: ResolvedActionArgDef[] };
+  readonly definition: Omit<CommandDefinition, "label" | "args"> & { readonly label: string; readonly describedAs?: string; readonly args: ResolvedActionArgDef[] };
   readonly address: CommandAddress;
 };
 
@@ -140,6 +141,7 @@ export function resolveCommands(
   const resolveDefinition = (definition: CommandDefinition): ResolvedCommand["definition"] => ({
     ...definition,
     label: resolveManifestLabel(definition.label, terminology, locale),
+    describedAs: actionDescriptionText(definition, terminology, locale),
     args: definition.args.map((def) => resolveActionArgDef(def, definition.id, overlay, terminology, locale, manifests, selectedArtifactKinds)),
   });
   const resolved: ResolvedCommand[] = osCommands.map((definition) => ({ definition: resolveDefinition(definition), address: { owner: "os", commandId: definition.id } }));
@@ -411,8 +413,8 @@ export function dispatchOsCommand(
     case OPEN_ARTIFACT_WITH_VIEWER_COMMAND_ID:
     case OPEN_ARTIFACT_WITH_EDITOR_COMMAND_ID:
       dispatch({ type: "SET_OPEN_WITH_FOCUS_ROLE", value: commandId === OPEN_ARTIFACT_WITH_VIEWER_COMMAND_ID ? "viewer" : "editor" });
-      dispatch({ type: "SET_PANEL_PATH", anchor: "top-left", value: [FRAMEWORK_PANEL_TAB_ARTIFACT_ID] });
-      dispatch({ type: "SET_PANEL_VISIBLE", anchor: "top-left", value: true });
+      dispatch({ type: "SET_PANEL_PATH", anchor: "bottom-right", value: [FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID] });
+      dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
       return true;
     default:
       return false;
@@ -443,13 +445,14 @@ export function buildCommandCategoryTree(
   onToggleExpanded: (commandId: string | null) => void,
   onStageArg: (commandId: string, argId: string, value: unknown) => void,
   onResetArgs: (commandId: string) => void,
+  unavailableReason?: (entry: ResolvedCommand) => string | undefined,
 ): TreePanelConfig {
-  const argCarryingCommands = commands.filter((entry) => entry.definition.args.length > 0);
+  const argCarryingCommands = commands.filter((entry) => actionRequiresStagedForm(entry.definition));
   const autoExpandedSingleton = argCarryingCommands.length === 1 ? argCarryingCommands[0] : undefined;
   const expanded = (expandedCommandId ? commands.find((entry) => commandAddressKey(entry.address) === expandedCommandId) : undefined) ?? autoExpandedSingleton;
   const effectiveExpandedId = expanded ? commandAddressKey(expanded.address) : null;
   const sections: TreeDataSection[] = [];
-  if (expanded && expanded.definition.args.length > 0) {
+  if (expanded && actionRequiresStagedForm(expanded.definition)) {
     const expandedKey = commandAddressKey(expanded.address);
     const expandedElementKey = commandElementKey(expanded.address);
     const staged = stagedArgsByCommandId[expandedKey] ?? {};
@@ -486,14 +489,17 @@ export function buildCommandCategoryTree(
     sections.push({
       id: "command.category.list",
       items: listCommands.map((entry): TreeDataItem => {
-        const argCarrying = entry.definition.args.length > 0;
+        const argCarrying = actionRequiresStagedForm(entry.definition);
         const entryKey = commandAddressKey(entry.address);
         const elementKey = commandElementKey(entry.address);
         const icon = entry.definition.iconId ? <Icon icon={entry.definition.iconId as IconName} size="small" /> : undefined;
-        if (!argCarrying) return { id: `command.${elementKey}`, label: entry.definition.label, icon, onClick: () => onExecute(entry) };
+        const unavailable = argCarrying ? undefined : unavailableReason?.(entry);
+        if (unavailable !== undefined) return { id: `command.${elementKey}`, label: <span aria-disabled="true" title={unavailable} aria-description={unavailable}>{entry.definition.label}<span className="sr-only"> {unavailable}</span></span>, icon, className: "pointer-events-none opacity-50" };
+        if (!argCarrying) return { id: `command.${elementKey}`, label: entry.definition.label, description: entry.definition.describedAs, icon, onClick: () => onExecute(entry) };
         return {
           id: `command.${elementKey}`,
           label: `${entry.definition.label}…`,
+          description: entry.definition.describedAs,
           icon: <Icon icon={expandedCommandId === entryKey ? "chevron-down" : "chevron-up"} size="small" />,
           onClick: () => onToggleExpanded(expandedCommandId === entryKey ? null : entryKey),
         };
@@ -520,6 +526,7 @@ export function buildCommandCategoryTabs(
   stagedArgsByCommandIdRef: React.RefObject<Readonly<Record<string, Readonly<Record<string, unknown>>>>>,
   onCommand: (address: CommandAddress, args?: Record<string, unknown>) => void,
   dispatch: (action: ShellAction) => void,
+  unavailableReason?: (entry: ResolvedCommand) => string | undefined,
 ): PanelTabNode[] {
   return categories.map((category) => {
     const categoryCommands = resolvedCommands.filter((entry) => entry.definition.inPalette && entry.definition.category === category.id);
@@ -537,6 +544,7 @@ export function buildCommandCategoryTabs(
             (commandId) => dispatch({ type: "SET_COMMAND_EXPANDED", value: commandId }),
             (commandId, argId, value) => dispatch({ type: "STAGE_COMMAND_ARG", commandId, argId, value }),
             (commandId) => dispatch({ type: "RESET_COMMAND_ARGS", commandId }),
+            unavailableReason,
           ),
       },
     });

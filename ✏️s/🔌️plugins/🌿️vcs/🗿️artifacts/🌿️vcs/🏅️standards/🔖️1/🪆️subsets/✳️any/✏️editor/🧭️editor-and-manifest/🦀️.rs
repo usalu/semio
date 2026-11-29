@@ -74,7 +74,7 @@ impl ArtifactEditor for VcsPlayApp {
     }
 
     fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {
-        Some(std::sync::Arc::new(VcsOneItemPreparationFactory::new(store::os_store::store_schema::HistoryLane::Document)))
+        Some(store::cold_mutation_apply_preparation_factory::<Self::Snapshot, Self::Mutation>())
     }
 
     fn build_config_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Config, Self::ConfigMutation>>> {
@@ -82,7 +82,7 @@ impl ArtifactEditor for VcsPlayApp {
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        VcsBoundedProofs::bounded_first_step_tool_proofs().into_iter().chain(VcsResumableProofs::bounded_first_step_tool_proofs()).collect()
+        VcsBoundedProofs::proofs().into_iter().chain(VcsResumableProofs::proofs()).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -221,13 +221,13 @@ pub fn create_vcs_app() -> semio_plugin::AppDefinition {
             .window_kind_def(history::definition())
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("incrementCounter", LocalizedLabel::native("Increment Counter", "Zähler erhöhen"))
-            .mutation("renameVcs", LocalizedLabel::native("Rename", "Umbenennen"))
-            .mutation("changeCounter", LocalizedLabel::native("Change Counter", "Zähler ändern"))
-            .mutation("changeStatus", LocalizedLabel::native("Change Status", "Status ändern"))
-            .mutation("changeNotes", LocalizedLabel::native("Change Notes", "Notizen ändern"))
+            .app_command("incrementCounter", LocalizedLabel::native("Increment Counter", "Zähler erhöhen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("renameVcs", LocalizedLabel::native("Rename", "Umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("changeCounter", LocalizedLabel::native("Change Counter", "Zähler ändern"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("changeStatus", LocalizedLabel::native("Change Status", "Status ändern"), "document", semio_plugin::ActionKind::Mutation)
+            .app_command("changeNotes", LocalizedLabel::native("Change Notes", "Notizen ändern"), "document", semio_plugin::ActionKind::Mutation)
             .action_with(semio_plugin::ActionDefinition::new("textEdit", LocalizedLabel::native("Edit Text", "Text bearbeiten"), semio_plugin::ActionKind::Mutation, "typography"))
-            .mutation("edit", LocalizedLabel::native("Edit", "Bearbeiten"))
+            .app_command("edit", LocalizedLabel::native("Edit", "Bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
             .view_action("noOperation", LocalizedLabel::native("No-operation", "Keine Aktion"))
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), semio_plugin::ActionKind::View, "mouse-pointer"))
             .action_audience("canvasPointerDown", semio_plugin::CapabilityAudience::Input)
@@ -237,7 +237,7 @@ pub fn create_vcs_app() -> semio_plugin::AppDefinition {
             .action_audience("canvasPointerUp", semio_plugin::CapabilityAudience::Input)
             .view_action("canvasWheel", LocalizedLabel::native("Canvas Wheel", "Leinwand-Mausrad"))
             .action_audience("canvasWheel", semio_plugin::CapabilityAudience::Input)
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), semio_plugin::ActionKind::Mutation, "panel-left"))
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .action_interactive_job("incrementCounter", InteractiveJobClassification::Migrated)
             .action_interactive_job("renameVcs", InteractiveJobClassification::Migrated)
@@ -252,14 +252,17 @@ pub fn create_vcs_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("textEdit", InteractiveJobClassification::Migrated)
             .action_interactive_job("edit", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
-            .action_args("setActiveExample", vec![semio_plugin::ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![semio_plugin::ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])])
+            .command_args("setActiveExample", vec![semio_plugin::ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![semio_plugin::ActionArgOption::new(crate::examples::demo::ID, crate::examples::demo::label())])])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .default_layout(edit::layout())
             .interaction(InteractionDefinition {
                 id: VCS_INTERACTION_HISTORY.into(),
                 label: LocalizedLabel::native("History", "Verlauf"),
-                granularities: vec![GranularityDefinition { id: "commit".into(), label: LocalizedLabel::native("Commit", "Commit"), icon_id: "git-commit".into() }],
+                granularities: vec![
+                    GranularityDefinition { id: "commit".into(), label: LocalizedLabel::native("Commit", "Commit"), icon_id: "git-commit".into() },
+                    GranularityDefinition { id: "alternative".into(), label: LocalizedLabel::native("Alternative", "Alternative"), icon_id: "git-branch".into() },
+                ],
                 hierarchy: HierarchyProvider::Flat,
                 hover: HoverSpec::default(),
                 selection: SelectionSpec {

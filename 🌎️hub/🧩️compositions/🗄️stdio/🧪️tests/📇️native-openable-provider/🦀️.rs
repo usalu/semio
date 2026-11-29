@@ -321,10 +321,11 @@ async fn text_document_codecs_compile_their_neutral_fixture_through_the_linked_r
         assert_eq!(receipt.factory_id, case["factoryId"].as_str().unwrap(), "{id}");
         let codec = receipt.instantiate().expect("verified linked codec");
         let genesis = format!("doc cx1 schema=\"{}\"\n", codec.schema);
-        let (files, mirror) = (codec.compile_dsl)(case["source"].as_str().unwrap(), &genesis).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
-        let printed = (codec.print_mirror)(&files.pack, &files.spr).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
+        let reference = codec.reference().expect("linked text reference codec");
+        let (files, mirror) = (reference.compile_dsl)(case["source"].as_str().unwrap(), &genesis).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
+        let printed = (reference.print_mirror)(&files.pack, &files.spr).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
         assert_eq!(printed.dsl, mirror, "{id}: the pack prints the mirror its compile returned");
-        let (again, _) = (codec.compile_dsl)(&printed.dsl, &printed.ops).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
+        let (again, _) = (reference.compile_dsl)(&printed.dsl, &printed.ops).await.unwrap_or_else(|error| panic!("{id}: {error:?}"));
         assert_eq!(again.pack, files.pack, "{id}: the mirror compiles back to the identical pack");
         let snapshot = match kind {
             "s.stdio.txt" => neutral(<semio_s_artifact_stdio_txt::TxtSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&files.pack).unwrap()),

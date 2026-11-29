@@ -4,7 +4,7 @@
 /// ⚙️ The bottom-right Settings BRANCH: one toggle carrying the app's own Settings-group tabs first and
 /// then the five framework leaves, exactly React's
 /// `integrateAppSettingsPanelTabsIntoFrameworkBranch(frameworkSettingsTab, settingsBottomRightTabs)`
-/// child order — plus the Marketplace leaf and the framework-owned History leaf beside it, never
+/// child order — plus the framework-owned History leaf beside it, never
 /// nested inside it.
 #[test]
 fn the_settings_branch_nests_the_five_framework_leaves_after_the_apps_own() {
@@ -12,7 +12,7 @@ fn the_settings_branch_nests_the_five_framework_leaves_after_the_apps_own() {
     let mut shell = fixture_dock_shell();
     let dock = SessionCtx::of(&mut shell).default_dock();
     let roots: Vec<&str> = dock.tabs(PanelAnchor::BottomRight).iter().map(|tab| tab.id.as_str()).collect();
-    assert_eq!(roots, vec![FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_PANEL_TAB_HISTORY_ID], "⚙️ bottom-right carries Settings, Marketplace, Task Manager, then History");
+    assert_eq!(roots, vec![FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_PANEL_TAB_HISTORY_ID], "⚙️ bottom-right carries Settings, Task Manager, then History");
     let branch = dock.tabs(PanelAnchor::BottomRight).first().expect("the Settings branch");
     assert!(branch.is_branch(), "⚙️ Settings is a branch, not a leaf");
     let children: Vec<&str> = branch.children.iter().map(|child| child.id.as_str()).collect();
@@ -44,7 +44,6 @@ fn every_shell_owned_leaf_projects_into_retained_records() {
             FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs),
             FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID => shell.prefs.build_settings_default_apps_ui(&shell.plugins),
             FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID => shell.prefs.build_settings_conflicts_ui(),
-            FRAMEWORK_MARKETPLACE_TAB_ID => SessionCtx::of(&mut shell).build_marketplace_ui(),
             FRAMEWORK_SYNC_PANEL_TAB_ID => shell.sync.build_sync_attach_ui(&shell.prefs),
             FRAMEWORK_TASK_MANAGER_PANEL_ID => shell.opening.build_task_manager_ui(&shell.prefs),
             FRAMEWORK_CHAT_PANEL_ID => shell.directory.build_agent_chat_ui(&shell.chrome, &shell.prefs),

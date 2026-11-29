@@ -262,7 +262,7 @@ async fn flatten_retained_publication_restores_the_original_stack_through_histor
     let initial=app.snapshot().unwrap();let initial_count=initial.layers.len();retire_raster_snapshot(initial);
     for _ in 0..2 {context::dispatch(&mut app,RasterCommand::AddLayer(semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer {kind:"pixel".into()})).await;}
     let before=app.snapshot().unwrap();assert_eq!(before.layers.len(),initial_count+2);
-    context::dispatch(&mut app,RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:"Flattened Image".into()})).await;
+    context::dispatch(&mut app,RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:Some("Flattened Image".into())})).await;
     let after=app.snapshot().unwrap();assert_eq!(after.layers.len(),1);
     assert!(matches!(&after.layers[0],RasterLayerNode::Pixel {image_key:Some(_),name,..} if name=="Flattened Image"));
     context::history(&mut app,"undo").await;

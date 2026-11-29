@@ -5,6 +5,7 @@ import {copyFile,lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symli
 import {devNull} from "node:os";
 import {delimiter,dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {absoluteUnitsV1,caseDependentIgnoresV1,foldNameV1,linkRefusalV1,pathBudgetV1,refusePathV1} from "../🚧️boundary/🟦️.ts";
 
 /** 🌿 The git state of a worktree as the replica shares it: whether a root `.git` and a usable `git` exist, the symbolic ref of `HEAD` (`null` when detached), the commit `HEAD` names (`null` when unborn) and the tree of the current stage (`null` when it cannot be written, e.g. with unmerged entries). */
@@ -39,8 +40,8 @@ export type IndexHostV1=Readonly<{
 /** 🚦 Why stage sharing waits or is degraded on a machine: no base yet, an object has not arrived, the stage has unmerged entries, `git write-tree` or another git step fails, `index.lock` is held (and for how long), or the old stage could not be kept before it was replaced. */
 export type StageReasonV1="waiting-for-base"|"objects-missing"|"unmerged"|"write-tree-failed"|"git-failed"|"index-busy"|"index-lock-stale"|"backup-failed";
 
-/** 🩻 Whether stage sharing works on this machine (`shared`), waits for something that will arrive (`waiting`) or needs attention (`degraded`), with the reason; read from `.cache/f/git-index.json`, which the running replica keeps. */
-export type StageHealthV1=Readonly<{state:"shared"|"waiting"|"degraded";reason:StageReasonV1|null}>;
+/** 🩻 Whether stage sharing works on this machine (`shared`), waits for something that will arrive (`waiting`) or needs attention (`degraded`), with the reason and, while objects of the shared stage have not arrived, the ids of the first eight of them (`waitingFor`, sorted; absent when nothing is named); read from `.cache/f/git-index.json`, which the running replica keeps. */
+export type StageHealthV1=Readonly<{state:"shared"|"waiting"|"degraded";reason:StageReasonV1|null;waitingFor?:readonly string[]}>;
 
 /** 📒 What a publish of the stage did. When `waiting` is true the stage may be retried without another index edit. */
 export type IndexPublishV1=Readonly<{published:number;base:boolean;waiting:boolean}>;
@@ -64,6 +65,7 @@ const GIT_PROBE_MILLISECONDS=10_000,GIT_RUN_MILLISECONDS=600_000,SHA1_EMPTY="4b8
 /** ⏱️ Delays the next Git stage retry by one second after the first failed attempt, doubling up to thirty seconds. */
 export const gitStageRetryDelayV1=(attempts:number):number=>Math.min(MAX_RETRY_MILLISECONDS,RETRY_MILLISECONDS*2**Math.max(0,attempts-1));
 
+const OBSERVED_KEEP_MILLISECONDS=86_400_000;
 const windows=process.platform==="win32";
 const token=():string=>randomBytes(6).toString("hex");
 const zeros=(length:number):string=>"0".repeat(length);
@@ -136,6 +138,7 @@ async function git(worktree:string,args:readonly string[],options:Run={}):Promis
  const environment:Record<string,string|undefined>={...process.env,GIT_DIR:join(worktree,".git"),GIT_TERMINAL_PROMPT:"0",LC_ALL:"C",GIT_CONFIG_NOSYSTEM:"1",GIT_ATTR_NOSYSTEM:"1",GIT_CONFIG_GLOBAL:pin===undefined?devNull:join(pin,"config"),XDG_CONFIG_HOME:pin===undefined?devNull:join(pin,"xdg")};
  for(const name of Object.keys(environment))if(name.startsWith("GIT_CONFIG_KEY_")||name.startsWith("GIT_CONFIG_VALUE_"))delete environment[name];
  for(const name of ["GIT_WORK_TREE","GIT_OBJECT_DIRECTORY","GIT_ALTERNATE_OBJECT_DIRECTORIES","GIT_INDEX_FILE","GIT_CONFIG_PARAMETERS","GIT_CONFIG_COUNT","GIT_CONFIG","GIT_EXTERNAL_DIFF","GIT_ATTR_SOURCE"])delete environment[name];
+ if(await stat(observedDirectory(worktree)).then(info=>info.isDirectory(),()=>false))environment.GIT_ALTERNATE_OBJECT_DIRECTORIES=observedDirectory(worktree);
  Object.assign(environment,options.env);
  if(options.index!==undefined)environment.GIT_INDEX_FILE=options.index;
  return new Promise<Outcome|null>(done=>{
@@ -195,6 +198,24 @@ export async function writeTreeV1(worktree:string,options:Run={}):Promise<string
  const oid=text(await git(worktree,["write-tree"],options));
  return oid!==null&&oidPattern.test(oid)?oid:null;
 }
+
+/** 🗃️ The object directory in which a member keeps the trees it observed: below `.cache/f`, so the replica never publishes it, and read by every git call of this machine as an alternate. */
+const observedDirectory=(worktree:string):string=>join(worktree,".cache","f","observed");
+
+/** 🫥 Computes the tree of the stage like `writeTreeV1` without leaving an object in `.git` and without touching the real index: git reads a private copy of the index and writes the trees it computes into the machine-local observed object directory (`observedDirectory`), borrowing every object of the repository (alternates). Every member derives the archivist's stage tree to compare it, and each of those trees was a loose `.git/objects` file that the replica published again (measured on 2026-11-28: 22 127 of 31 785 object events in 24 hours were the same tree written by another machine); a member that only observes must not add objects to the shared store. The private index copy is not optional: `git write-tree` records the tree it computed in the cache-tree extension of the index it reads, and a real index that names a tree the object store does not hold makes every later `git write-tree`, `commit` and `fsck` trust a missing object (`invalid sha1 pointer in cache-tree`). Trees written again are freshened, so a tree that is still in use never ages out of `sweepGitGarbageV1`. The archivist keeps `writeTreeV1`, because the trees it publishes must exist in the shared objects. `null` when git fails, like `writeTreeV1`. */
+export async function observeTreeV1(worktree:string,options:Run={}):Promise<string|null>{
+ const scratch=join(worktree,".cache","f","tmp",`observe-${token()}`),copy=join(scratch,"index"),objects=observedDirectory(worktree);
+ try{
+  await mkdir(scratch,{recursive:true});await mkdir(objects,{recursive:true});
+  const source=options.index??join(worktree,".git","index");
+  await copyFile(source,copy,constants.COPYFILE_FICLONE).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
+  return await writeTreeV1(worktree,{...options,index:copy,env:{...options.env,GIT_OBJECT_DIRECTORY:objects,GIT_ALTERNATE_OBJECT_DIRECTORIES:join(worktree,".git","objects")}});
+ }catch{return null;}
+ finally{await rm(scratch,{recursive:true,force:true}).catch(()=>{});}
+}
+
+/** 🔭️ The tree writer a host may use to observe its stage: the real one for the archivist, whose trees are published, the object-free one for every member. */
+const observerOf=(host:Readonly<{server:boolean}>):typeof writeTreeV1=>host.server?writeTreeV1:observeTreeV1;
 
 /** 🆔 The empty tree id of the repository's object format. */
 export async function emptyTreeV1(worktree:string,signal?:AbortSignal):Promise<string>{
@@ -354,9 +375,18 @@ export function parseGitViewV1(porcelain:string,extra:Readonly<{deleted?:readonl
  return assembleViewV1(kept,stage);
 }
 
-/** 🧮️ Builds a view from its lines (any order) and its stage entries: sorts the lines bytewise and derives the counts and the digest. An entry of any state whose path the path policy refuses (too long, illegal characters, reserved names) is left out, because the replica never carries such a file: the machine that holds it untracked, or modified, and every machine that adopted its stage and so reads the tracked path as deleted would otherwise differ from the machines that do not. The staged column is kept. */
+/** 🧽️ Whether an untracked path is ticket scratch (a lane's proof overlay below `<ticket>/🧰️scripts/<lane>/` in a folder that starts with `proof`): the working-tree view leaves it out.
+ * @see ./🧬️schema/🔣️.json */
+export function viewScratchV1(path:string):boolean{
+ const rules=schema.definitions.ViewScratch.const;
+ if(!path.startsWith(rules.root))return false;
+ const parts=path.slice(rules.root.length).split("/");
+ return parts.some((part,at)=>at>=1&&part===rules.scripts&&parts.length>at+3&&parts[at+2]!.startsWith(rules.proofPrefix));
+}
+
+/** 🧮️ Builds a view from its lines (any order) and its stage entries: sorts the lines bytewise and derives the counts and the digest. An entry of any state whose path the path policy refuses (too long, illegal characters, reserved names) is left out, because the replica never carries such a file: the machine that holds it untracked, or modified, and every machine that adopted its stage and so reads the tracked path as deleted would otherwise differ from the machines that do not. The staged column is kept. An untracked path of ticket scratch ({@link viewScratchV1}) is left out too, so the proof overlay of one lane never makes the machine that holds it differ. */
 export function assembleViewV1(lines:readonly string[],stage:readonly string[]):GitViewV1{
- const sorted=lines.filter(line=>refusePathV1(line.slice(3))===undefined).sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right)));
+ const sorted=lines.filter(line=>refusePathV1(line.slice(3))===undefined&&!(line.startsWith("??")&&viewScratchV1(line.slice(3)))).sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right)));
  let modified=0,deleted=0,untracked=0;
  for(const line of sorted){if(line.startsWith("??"))untracked++;else if(line[1]==="D")deleted++;else modified++;}
  return {staged:stage.length,modified,deleted,untracked,digest:createHash("sha256").update(sorted.join("\n")).digest("hex"),lines:sorted,stage};
@@ -603,7 +633,7 @@ export async function gitGuardsV1(worktree:string,options:Readonly<{signal?:Abor
 
 const trees=new Map<string,Readonly<{signature:string;tree:string}>>();
 
-type StageRecordV1=Readonly<{version:1;state:StageHealthV1["state"];reason:StageReasonV1|null;since:number;applying:Readonly<{base:boolean;paths:readonly string[]}>|null}>;
+type StageRecordV1=Readonly<{version:1;state:StageHealthV1["state"];reason:StageReasonV1|null;since:number;waitingFor?:readonly string[];applying:Readonly<{base:boolean;paths:readonly string[]}>|null}>;
 type Known=Readonly<{tree:string|null;baseHlc:string|null}>;
 const stageFile=(worktree:string):string=>join(worktree,".cache","f","git-index.json");
 const lostDirectory=(worktree:string):string=>join(worktree,".cache","f","lost");
@@ -619,7 +649,8 @@ function recordOf(value:unknown):StageRecordV1|undefined{
  const item=value as Partial<StageRecordV1>,applying=item.applying;
  const marked=applying===null||typeof applying==="object"&&applying!==undefined&&typeof applying.base==="boolean"&&Array.isArray(applying.paths)&&applying.paths.every(path=>typeof path==="string");
  const stated=item.state==="shared"&&item.reason===null||(item.state==="waiting"||item.state==="degraded")&&typeof item.reason==="string"&&reasons.includes(item.reason);
- return item.version===1&&stated&&marked&&typeof item.since==="number"?item as StageRecordV1:undefined;
+ const named=item.waitingFor===undefined||Array.isArray(item.waitingFor)&&item.waitingFor.length<=NAMED_OBJECTS_V1&&item.waitingFor.every(oid=>typeof oid==="string"&&oidPattern.test(oid));
+ return item.version===1&&stated&&marked&&named&&typeof item.since==="number"?item as StageRecordV1:undefined;
 }
 
 async function readRecord(worktree:string):Promise<StageRecordV1>{
@@ -643,18 +674,24 @@ async function writeRecord(worktree:string,value:StageRecordV1):Promise<void>{
 }
 
 /** 🚦 The stage health this process recorded last, from memory and without a read; `null` before it recorded one. The replica states it among the failures of its attestation, so that `fleet` names why a machine does not follow the stage of the archivist. */
-export const stageRecordedV1=(worktree:string):StageHealthV1|null=>{const value=records.get(worktree);return value===undefined?null:{state:value.state,reason:value.reason};};
+export const stageRecordedV1=(worktree:string):StageHealthV1|null=>{const value=records.get(worktree);return value===undefined?null:healthOf(value);};
 
 /** 🚥 Reads the stage health the running replica recorded in `.cache/f/git-index.json`; `shared` when there is no usable record. */
 export async function stageHealthV1(worktree:string):Promise<StageHealthV1>{
- try{const value=recordOf(JSON.parse(await readFile(stageFile(worktree),"utf8")));return value===undefined?{state:"shared",reason:null}:{state:value.state,reason:value.reason};}
+ try{const value=recordOf(JSON.parse(await readFile(stageFile(worktree),"utf8")));return value===undefined?{state:"shared",reason:null}:healthOf(value);}
  catch{return {state:"shared",reason:null};}
 }
 
-async function setHealth(host:IndexHostV1,state:StageHealthV1["state"],reason:StageReasonV1|null,seconds?:number):Promise<void>{
- const current=await readRecord(host.worktree);
- if(current.state===state&&current.reason===reason)return;
- await writeRecord(host.worktree,{...current,state,reason,since:host.now()});
+const NAMED_OBJECTS_V1=8;
+const namedOf=(ids:Iterable<string|undefined>):readonly string[]=>[...new Set([...ids].filter((oid):oid is string=>oid!==undefined))].sort().slice(0,NAMED_OBJECTS_V1);
+const healthOf=(record:StageRecordV1):StageHealthV1=>({state:record.state,reason:record.reason,...record.waitingFor===undefined||record.waitingFor.length===0?{}:{waitingFor:record.waitingFor}});
+
+async function setHealth(host:IndexHostV1,state:StageHealthV1["state"],reason:StageReasonV1|null,seconds?:number,waitingFor:Iterable<string|undefined>=[]):Promise<void>{
+ const current=await readRecord(host.worktree),named=state==="shared"?[]:namedOf(waitingFor),same=current.state===state&&current.reason===reason;
+ if(same&&(current.waitingFor??[]).join()===named.join())return;
+ const {waitingFor:_dropped,...rest}=current;
+ await writeRecord(host.worktree,{...rest,state,reason,since:same?current.since:host.now(),...named.length===0?{}:{waitingFor:named}});
+ if(same)return;
  if(state==="shared")host.say({event:"repaired",stage:"git",reason:current.reason??"shared"});
  else host.say({event:"blocked",stage:"git",reason:reason!,...(seconds===undefined?{}:{seconds})});
 }
@@ -854,7 +891,7 @@ async function voidedBy(host:IndexHostV1,local:string,signal?:AbortSignal):Promi
  return voided;
 }
 
-async function backoff(host:IndexHostV1,reason:StageReasonV1,apply?:StageApplyRetry):Promise<void>{
+async function backoff(host:IndexHostV1,reason:StageReasonV1,apply?:StageApplyRetry,waitingFor:Iterable<string|undefined>=[]):Promise<void>{
  const {worktree}=host,attempts=(retries.get(worktree)?.attempts??0)+1,age=reason==="index-busy"?await lockAge(worktree):undefined,stale=age!==undefined&&age>STALE_LOCK_MILLISECONDS;
  if(stale&&!host.server){
   await rm(join(worktree,".git","index.lock"),{force:true}).catch(()=>{});
@@ -863,7 +900,7 @@ async function backoff(host:IndexHostV1,reason:StageReasonV1,apply?:StageApplyRe
   return;
  }
  retries.set(worktree,{attempts,until:host.now()+gitStageRetryDelayV1(attempts),apply});
- if(reason!=="backup-failed")await setHealth(host,stale?"degraded":"waiting",stale?"index-lock-stale":reason,age===undefined?undefined:Math.floor(age/1000));
+ if(reason!=="backup-failed")await setHealth(host,stale?"degraded":"waiting",stale?"index-lock-stale":reason,age===undefined?undefined:Math.floor(age/1000),reason==="objects-missing"?waitingFor:[]);
 }
 
 /** 🕳️ Names the objects the index file `index` refers to that the repository does not hold (every entry but gitlinks; `git write-tree` cannot tell, because `read-tree` primes the cache tree and `write-tree` trusts it); `null` when git fails. */
@@ -934,7 +971,7 @@ async function restoreStage(host:IndexHostV1,none:IndexPublishV1,signal?:AbortSi
  const known=await knownOf(host,signal);
  if(host.base()===undefined||known!==null&&known.tree===null)return none;
  const target=await foldAll(host,signal);
- if(known===null||target===null){await setHealth(host,"waiting","objects-missing");return {...none,waiting:true};}
+ if(known===null||target===null){await setHealth(host,"waiting","objects-missing",undefined,[treeOf(host.base())]);return {...none,waiting:true};}
  if(target===await emptyTreeV1(host.worktree,signal))return none;
  const failed=await adoptStage(host,target,null,signal);
  if(failed!==null){await backoff(host,failed.reason);return {...none,waiting:true};}
@@ -953,7 +990,7 @@ async function followStage(host:IndexHostV1,before:string,pending:ReadonlyMap<st
  const base=host.base();
  if(base===undefined||treeOf(base)===undefined){await setHealth(host,"waiting","waiting-for-base");return {...none,waiting:true};}
  const known=await knownOf(host,signal);
- if(known===null){await setHealth(host,"waiting","objects-missing");return {...none,waiting:true};}
+ if(known===null){await setHealth(host,"waiting","objects-missing",undefined,[treeOf(base)]);return {...none,waiting:true};}
  if(known.tree===null)return {...none,waiting:true};
  if(await stageApplyWaiting(host,pending,signal))return {...none,waiting:true};
  const local=before===""?null:await readIndexTreeSnapshotV1(worktree,before,{signal,requireLock:false}),settled=await signatureOf(worktree);
@@ -962,7 +999,7 @@ async function followStage(host:IndexHostV1,before:string,pending:ReadonlyMap<st
  const failed=await adoptStage(host,known.tree,local,signal);
  if(failed!==null){
   const retry=failed.reason==="objects-missing"?stageApplyRetry(host,base.hlc,pending,failed.missing??[]):undefined;
-  await backoff(host,failed.reason,retry);
+  await backoff(host,failed.reason,retry,failed.missing);
   return {...none,waiting:true};
  }
  memory.set(worktree,{...known,tree:known.tree});signatures.set(worktree,await signatureOf(worktree));
@@ -1026,7 +1063,7 @@ export async function publishIndexV1(host:IndexHostV1,signal?:AbortSignal,prepar
  };
  if(forced||base===undefined||treeOf(base)===undefined)return publishBase(forced?"rebase":"genesis");
  const known=await knownOf(host,signal);
- if(known===null){await setHealth(host,"waiting","objects-missing");return waiting;}
+ if(known===null){await setHealth(host,"waiting","objects-missing",undefined,[treeOf(base)]);return waiting;}
  if(known.tree===null)return waiting;
  if(known.tree===local){signatures.set(worktree,settled);return none;}
  const changes=await diffTreeV1(worktree,known.tree,local,signal);
@@ -1049,7 +1086,7 @@ export async function publishIndexV1(host:IndexHostV1,signal?:AbortSignal,prepar
  if(events.length>0&&prepare!==undefined){
   if(signal?.aborted===true)return waiting;
   if(!await prepare([...objects!],events.map(event=>event.path.slice(INDEX_PREFIX_V1.length)))){
-   await setHealth(host,"waiting","objects-missing");
+   await setHealth(host,"waiting","objects-missing",undefined,objects);
    return waiting;
   }
   if(!await current())return waiting;
@@ -1075,7 +1112,7 @@ export async function applyIndexV1(host:IndexHostV1,signal?:AbortSignal,hydrateS
  if(host.server&&await stageApplyWaiting(host,pending,signal))return unchecked;
  const later=async(reason:StageReasonV1,missing:Iterable<string>=[],remaining=pending):Promise<IndexApplyV1>=>{
   const apply=!host.server&&reason==="objects-missing"?stageApplyRetry(host,base.hlc,remaining,missing):undefined;
-  await backoff(host,reason,apply);
+  await backoff(host,reason,apply,reason==="objects-missing"?missing:[]);
   return unchecked;
  };
  const hydrate=async():Promise<boolean>=>{
@@ -1114,7 +1151,7 @@ export async function applyIndexV1(host:IndexHostV1,signal?:AbortSignal,hydrateS
  let ok=true,adopted:string|null=null;
  await mark(worktree,{base:baseChange,paths:ready.map(change=>change.path)});
  if(baseChange){
-  const local=present?await writeTreeV1(worktree,{signal}):null;
+  const local=present?await observerOf(host)(worktree,{signal}):null;
   if(present&&local===null&&host.server){await mark(worktree,null);return later("write-tree-failed");}
   if(known?.tree!=null&&local===known.tree){
    const delta=await diffTreeV1(worktree,known.tree,baseTree,signal);
@@ -1140,7 +1177,7 @@ export async function applyIndexV1(host:IndexHostV1,signal?:AbortSignal,hydrateS
  if(ok&&adopted===null)ok=await updateIndexV1(worktree,ready,{signal,hash:baseTree.length});
  if(!ok)return later(await lockAge(worktree)===undefined?"git-failed":"index-busy");
  if(baseChange&&(!recovering||pending.has(INDEX_BASE_V1)))await normaliseGitConfigV1(worktree,undefined,signal);
- const tree=recovering?adopted:await writeTreeV1(worktree,{signal});
+ const tree=recovering?adopted:await observerOf(host)(worktree,{signal});
  if(tree===null)memory.delete(worktree);
  else{
   memory.set(worktree,{tree,baseHlc:base.hlc});
@@ -1199,7 +1236,7 @@ export async function verifyIndexV1(host:IndexHostV1,signal?:AbortSignal):Promis
  const skipped:IndexVerifyV1={ok:true,skipped:true,expected:null,actual:null},base=host.base();
  if(base===undefined||treeOf(base)===undefined||!await gitPresentV1(host.worktree,signal))return skipped;
  const registers=registersOf(host,host.each);
- const expected=await foldRegistersV1(host.worktree,base,registers,signal),actual=await writeTreeV1(host.worktree,{signal});
+ const expected=await foldRegistersV1(host.worktree,base,registers,signal),actual=await observerOf(host)(host.worktree,{signal});
  if(expected===null||actual===null)return {...skipped,skipped:false,ok:false,expected,actual};
  return {ok:expected===actual,skipped:false,expected,actual};
 }
@@ -1256,7 +1293,7 @@ export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platf
  }catch{return [];}
 }
 
-/** 🧹 Removes the dead temporary files of git writers from `.git/objects/pack` (`tmp_*` and `.tmp-*`) whose modification and change time is older than `olderThanMilliseconds` (default one hour: a live `pack-objects` or `index-pack` writes continuously, so a file that was silent for an hour belongs to a process that died, like the 3.2 GB `tmp_pack_*` of the non-atomic repack of 2026-11-14); returns the files and bytes removed. The names are local only (`gitSharedV1`), nothing is published for them. Never throws. */
+/** 🧹 Removes the dead temporary files of git writers from `.git/objects/pack` (`tmp_*` and `.tmp-*`) and the trees of the observed object directory that nothing has written again for a day (an observation writes a tree it needs again, which freshens it), whose modification and change time is older than `olderThanMilliseconds` (default one hour: a live `pack-objects` or `index-pack` writes continuously, so a file that was silent for an hour belongs to a process that died, like the 3.2 GB `tmp_pack_*` of the non-atomic repack of 2026-11-14); returns the files and bytes removed. The names are local only (`gitSharedV1`), nothing is published for them. Never throws. */
 export async function sweepGitGarbageV1(worktree:string,options:Readonly<{olderThanMilliseconds?:number;now?:number}>={}):Promise<Readonly<{files:number;bytes:number}>>{
  const directory=join(worktree,".git","objects","pack"),limit=options.olderThanMilliseconds??3_600_000,now=options.now??Date.now();
  let files=0,bytes=0;
@@ -1265,6 +1302,14 @@ export async function sweepGitGarbageV1(worktree:string,options:Readonly<{olderT
   const file=join(directory,name),info=await lstat(file).catch(()=>undefined);
   if(info===undefined||!info.isFile()||now-Math.max(info.mtimeMs,info.ctimeMs)<=limit)continue;
   await unlink(file).then(()=>{files++;bytes+=info.size;},()=>{});
+ }
+ const observed=observedDirectory(worktree);
+ for(const fan of await readdir(observed).catch(()=>[] as string[])){
+  for(const name of await readdir(join(observed,fan)).catch(()=>[] as string[])){
+   const file=join(observed,fan,name),info=await lstat(file).catch(()=>undefined);
+   if(info===undefined||!info.isFile()||now-info.mtimeMs<=OBSERVED_KEEP_MILLISECONDS)continue;
+   await unlink(file).then(()=>{files++;bytes+=info.size;},()=>{});
+  }
  }
  return {files,bytes};
 }

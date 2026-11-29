@@ -11,7 +11,9 @@ export function cargoSourceInputs(root: string, workspaceRoot: string, facts: Ma
 export const TOML_RETRY_MILLISECONDS_V1: readonly number[];
 export function readToml(path: string, options?: Readonly<{ milliseconds?: readonly number[]; sleep?(milliseconds: number): void }>): CargoManifestV1;
 export function readCargoManifestRoleV1(path: string, role: "graph" | "graph-tests" | "sources" | "sources-tests"): CargoManifestV1;
-export function nativeDependencies(manifest: CargoManifestV1, workspace: Readonly<{dependencies?:Readonly<Record<string,string|Readonly<{path?:string;package?:string}&Record<string,unknown>>|undefined>>|undefined}>): Readonly<{name:string;path:string;workspace:boolean;kind:"dependencies"|"build-dependencies"|"dev-dependencies"}>[];
+export function readCargoWorkspaceMarkerV1(path: string): boolean;
+export function readCargoWorkspaceDependenciesV1(path: string, aliases: readonly string[]): Readonly<Record<string, Readonly<{path:string;package?:string}>|null>>;
+export function nativeDependencies(manifest: CargoManifestV1, workspace: Readonly<{dependencies?:Readonly<Record<string,string|Readonly<{path?:string;package?:string}&Record<string,unknown>>|null|undefined>>|undefined}>): Readonly<{name:string;path:string;workspace:boolean;kind:"dependencies"|"build-dependencies"|"dev-dependencies"}>[];
 export function nativeWorkspaceV1(directory: string, workspaceRoot: string, manifest?: CargoManifestV1): Readonly<{root:string;declaration:Readonly<Record<string,unknown>>}>;
 export function nativeDependencyRoots(root: string, workspaceRoot: string, tests?: boolean, cache?: Map<string, unknown>, closures?: Map<string, unknown>): string[];
 export function nativePreparation(root: string, workspaceRoot: string, contracts: Readonly<Record<string, NativeGeneratorContractV1>>, tests?: boolean, cache?: Map<string, unknown>, closures?: Map<string, unknown>): NativeGeneratorContractV1[];

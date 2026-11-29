@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "reasoning",
-    "label": "Mindmap",
+    "label": {
+      "native": { "en": "Mindmap", "de": "Mindmap" },
+      "reuse": { "en": "Mindmap", "de": "Mindmap" }
+    },
     "version": "0.1.0",
     "apps": [
       {

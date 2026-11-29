@@ -199,16 +199,16 @@ describe("scanner",()=>{
   if(mode!==undefined)await chmod(join(root,relative),mode);
  };
 
- test("lists shared files sorted with forward slashes and skips ignored trees and a nested .git",async()=>{
+ test("lists shared files sorted with forward slashes and skips ignored trees and nested repositories whole",async()=>{
   const ignore=compileIgnoreV1("node_modules\n*.log\n/out/\n");
   await withTree(async root=>{
    await put(root,"b.txt");await put(root,"a.txt","abc");await put(root,"src/z.ts");await put(root,"src/deep/y.ts");
-   await put(root,"keep.log");await put(root,"out/o.txt");await put(root,"sub/out/o.txt");
+   await put(root,"keep.log");await put(root,"out/o.txt");await put(root,"sub/out/o.txt");await put(root,"sub/kept.txt");
    await put(root,"node_modules/x/index.js");await put(root,".git/HEAD");await put(root,".git/config");await put(root,".git/index");await put(root,".git/logs/HEAD");await put(root,"sub/.git/config");
    await put(root,"run.sh","#!/bin/sh\n",0o755);
   },async root=>{
    const scan=await scanSharedV1(root,ignore);
-   expect(scan.entries.map(entry=>entry.path)).toEqual([".git/HEAD","a.txt","b.txt","run.sh","src/deep/y.ts","src/z.ts","sub/out/o.txt"]);
+   expect(scan.entries.map(entry=>entry.path)).toEqual([".git/HEAD","a.txt","b.txt","run.sh","src/deep/y.ts","src/z.ts"]);
    expect(scan.refused).toEqual([]);
    const a=scan.entries.find(entry=>entry.path==="a.txt")!;
    expect(a.kind).toBe("file");expect(a.bytes).toBe(3);expect(a.mtimeMs).toBeGreaterThan(0);

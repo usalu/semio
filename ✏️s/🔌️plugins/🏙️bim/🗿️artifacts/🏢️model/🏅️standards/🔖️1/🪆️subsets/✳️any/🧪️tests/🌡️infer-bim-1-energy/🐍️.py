@@ -317,7 +317,7 @@ def horizontal_groups(model, space_id, groups, up):
         far = "room" if other is not None else boundary
         if up:
             layers = floor_slab(snapshot, other_storey, point) if other_storey is not None else None
-            layers = layers or roof_layers(snapshot, storey, point)
+            layers = layers or (roof_layers(snapshot, other_storey, point) if other_storey is not None else None) or roof_layers(snapshot, storey, point)
         else:
             layers = floor_slab(snapshot, storey, point)
         add(groups, key_of("ceiling" if up else "floor", boundary, adjacent, None), area, transmittance(snapshot, layers, "up" if up else "down", far))

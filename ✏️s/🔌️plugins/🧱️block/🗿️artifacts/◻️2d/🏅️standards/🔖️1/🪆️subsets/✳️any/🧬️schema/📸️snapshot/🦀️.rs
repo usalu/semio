@@ -191,3 +191,6 @@ pub mod binary_snapshot;
 pub mod text_snapshot;
 #[path = "../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs"]
 pub mod sqlite_snapshot;
+
+#[path = "../♻️retirement/🦀️.rs"]
+pub mod retirement;

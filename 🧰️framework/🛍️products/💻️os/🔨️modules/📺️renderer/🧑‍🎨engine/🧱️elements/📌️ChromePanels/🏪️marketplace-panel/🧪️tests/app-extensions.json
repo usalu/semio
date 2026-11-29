@@ -1,0 +1,5 @@
+[
+  { "activePlugin": "other", "expected": [] },
+  { "activePlugin": "draw", "expected": ["framework.marketplace.plugin.draw.extension.draw-extra"] },
+  { "activePlugin": "edit", "expected": ["framework.marketplace.plugin.edit.extension.edit-extra"] }
+]

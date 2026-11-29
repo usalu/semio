@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.rubberCornerFromCenter",
   "version": "1.0.0",
-  "label": "BoxRubberCornerFromCenter",
+  "label": {
+    "native": { "en": "Box Rubber Corner From Center", "de": "Quaderecke aus Mittelpunkt als Gummiband führen" },
+    "reuse": { "en": "Box Rubber Corner From Center", "de": "Quaderecke aus Mittelpunkt als Gummiband führen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

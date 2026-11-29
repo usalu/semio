@@ -19,16 +19,19 @@ const placeholder="{projectRoot}/",posix=(path:string)=>path.split(sep).join("/"
  * @see ../../../🧬️schema/📋️project/🔣️.json */
 export function testFileVitestDeclarationsV1(root:string,file:string,rules:Pick<TestFilePolicyV1,"vitest">):readonly Readonly<{project:string;configs:readonly string[]}>[]{
  const found:{project:string;configs:readonly string[]}[]=[];
+ const declare=(project:string)=>{
+  const path=resolve(root,project,rules.vitest.projectFile);
+  if(!existsSync(path)||found.some(row=>row.project===project))return;
+  let declared:unknown;
+  try{declared=(JSON.parse(readFileSync(path,"utf8")) as {metadata?:{semio?:Record<string,unknown>}}).metadata?.semio?.[rules.vitest.declaration];}catch(error){throw refuseTestFileV1("invalid","vitest.project-invalid",{project:posix(relative(root,path)),reason:String(error instanceof Error?error.message:error).split("\n",1)[0]!.slice(0,400)});}
+  if(Array.isArray(declared)&&declared.length)found.push({project,configs:Object.freeze(declared.map(config=>String(config).replace(placeholder,"")))});
+ };
  for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
-  for(const location of rules.vitest.projectLocations){
-   const project=unix.normalize(unix.join(directory,location)),path=resolve(root,project,rules.vitest.projectFile);
-   if(!existsSync(path)||found.some(row=>row.project===project))continue;
-   let declared:unknown;
-   try{declared=(JSON.parse(readFileSync(path,"utf8")) as {metadata?:{semio?:Record<string,unknown>}}).metadata?.semio?.[rules.vitest.declaration];}catch(error){throw refuseTestFileV1("invalid","vitest.project-invalid",{project:posix(relative(root,path)),reason:String(error instanceof Error?error.message:error).split("\n",1)[0]!.slice(0,400)});}
-   if(Array.isArray(declared)&&declared.length)found.push({project,configs:Object.freeze(declared.map(config=>String(config).replace(placeholder,"")))});
-  }
-  if(directory==="."||directory==="/")return Object.freeze(found);
+  for(const location of rules.vitest.projectLocations)declare(unix.normalize(unix.join(directory,location)));
+  if(directory==="."||directory==="/")break;
  }
+ for(const project of (rules.vitest as {foreignProjects?:readonly string[]}).foreignProjects??[])declare(unix.normalize(project));
+ return Object.freeze(found);
 }
 
 /** 🧮️ Tells whether a Vitest selection includes a checkout-relative file: its path from the selection root (which may climb out of it, as the patterns of a config beside the module tree do) matches an include glob and no exclude glob. */

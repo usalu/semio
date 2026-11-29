@@ -10,6 +10,7 @@ import {defaultNativeToolchainPortsV1,nativeToolchainHostV1,probeNativeToolV1} f
 import {nativeDirectoryHostAvailableBytesV1,nativeDirectoryProtocolV1,nativeDirectorySystemPortV1,probeNativeDirectoryCaseCapabilityV1,probeNativeDirectoryExchangeV1,type NativeDirectoryPlatformPortV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {checkScriptInvocation,requireIssuedScriptInvocationV1,advanceScriptInvocation,createIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withRepositoryNativeToolchainV1} from "../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-toolchain/🟦️.ts";
+import {formatGraphLawsV1,GraphLawUnavailableV1,graphLawUnavailableLinesV1,runGraphLawsV1} from "./🔁️graph-laws/🟦️.ts";
 
 /** 🩺️ Declares the physical host and managed tool requirements of the whole workspace. */
 export type BuildPreflightPlatformV1 = Readonly<{architectures:readonly("x64"|"arm64")[];minimumAvailableBytes:number;tools:readonly string[];exchange:boolean;apt?:Readonly<Record<string,readonly string[]>>}>;
@@ -25,9 +26,10 @@ export function probeBuildPreflightFilesystemV1(platform:string,kind:NativeDirec
  port.check();port.exchange();port.check();const caseSensitive=probeBuildPreflightCaseV1(platform,kind,port.caseSensitive);port.check();return{exchange:"supported",caseSensitive};
 }
 
-/** 🎯️ Accepts only the bare command; preflight has no scope, bypass or provisioning options. */
-export function readBuildPreflightArgumentsV1(args:readonly string[]):void {
- if(args.length!==1||args[0]!=="preflight")throw Error("Expected repo preflight without arguments");
+/** 🎯️ Accepts the command with optional files and folders to check against the limits; preflight has no scope, bypass or provisioning options, and a path never starts with a dash. */
+export function readBuildPreflightArgumentsV1(args:readonly string[]):readonly string[] {
+ if(args[0]!=="preflight"||args.slice(1).some(argument=>argument===""||argument.startsWith("-")))throw Error("Expected repo preflight [<path>...] without options");
+ return args.slice(1);
 }
 /** 📋️ Resolves the authored closed requirement metadata without invoking discovery or opening stores. */
 export function readBuildPreflightPolicyV1():{version:1;platforms:Record<"linux"|"darwin"|"win32",BuildPreflightPlatformV1>} {
@@ -62,15 +64,26 @@ async function observeBuildPreflightToolsV1(required:readonly string[],environme
 }
 /** 🧭️ Admits physical host capacity before provisioning and observes tools under genuine managed custody. */
 export async function runBuildPreflightV1(root:string,args:readonly string[],invocation:ScriptInvocation):Promise<void> {
- requireIssuedScriptInvocationV1(invocation);checkScriptInvocation(invocation);readBuildPreflightArgumentsV1(args);
+ requireIssuedScriptInvocationV1(invocation);checkScriptInvocation(invocation);const paths=readBuildPreflightArgumentsV1(args);
  const platform=process.platform,rows=readBuildPreflightPolicyV1().platforms as Record<string,BuildPreflightPlatformV1>,required=rows[platform];
  if(!required)throw Error(`Repository preflight refused before store allocation:\nplatform ${platform} is not supported`);
  await advanceScriptInvocation(invocation,"preflight","running");
+ const language=process.env.SEMIO_LANGUAGE==="en"||process.env.SEMIO_LANGUAGE==="de"?process.env.SEMIO_LANGUAGE:undefined;
+ try{
+  const laws=await runGraphLawsV1(root,{scoped:true}),lines=formatGraphLawsV1(laws,language);checkScriptInvocation(invocation);
+  if(laws.blocking.length)throw Error(`Repository preflight refused:\n${lines.join("\n")}`);
+  process.stderr.write(lines.join("\n")+"\n");
+ }catch(error){if(!(error instanceof GraphLawUnavailableV1))throw error;process.stderr.write(graphLawUnavailableLinesV1(language).join("\n")+"\n");}
  const cache=machinePathV1(root,".cache");let host=cache;for(;;){try{await stat(host);break;}catch{const parent=dirname(host);if(parent===host)break;host=parent;}}
  const availableBytes=nativeDirectoryHostAvailableBytesV1(host);let exchange:BuildPreflightFactsV1["exchange"]="unprobed",caseSensitive:BuildPreflightFactsV1["caseSensitive"]="unprobed";
  if(required.exchange){const port=nativeDirectorySystemPortV1(),observed=probeBuildPreflightFilesystemV1(platform,port.kind,{exchange:()=>probeNativeDirectoryExchangeV1(host,port),caseSensitive:()=>probeNativeDirectoryCaseCapabilityV1(host,port),check:()=>checkScriptInvocation(invocation)});exchange=observed.exchange;caseSensitive=observed.caseSensitive;}
  checkScriptInvocation(invocation);const facts:BuildPreflightFactsV1={platform,architecture:process.arch,availableBytes,tools:[],exchange,caseSensitive};let observedTools:readonly string[]|undefined;
  try{await runBuildPreflightPhasesV1(required,facts,observe=>withRepositoryNativeToolchainV1(root,invocation,createIssuedResourceControlV1(invocation,"preflight:toolchain",0),process.env,async scope=>{const tools=await observeBuildPreflightToolsV1(required.tools,scope.environment,invocation);observedTools=tools;observe(tools);}),()=>checkScriptInvocation(invocation));}
  catch(error){if(error instanceof BuildPreflightRefusalV1)throw Error(`Repository preflight refused:\n${[...error.problems,...buildPreflightRemediesV1({...facts,tools:observedTools},required.tools,required.exchange,{container:buildPreflightContainerV1()})].join("\n")}`);throw error;}
+ if(paths.length>0){
+  const {runLimitsCliV1}=await import("../🚧️limits/⌨️command/🟦️.ts");
+  checkScriptInvocation(invocation);
+  if(await runLimitsCliV1(root,paths,process.env)!==0)throw Error("Repository preflight refused: the limits check found a finding over its limit (listed above, with the fix)");
+ }
  await advanceScriptInvocation(invocation,"preflight","complete");
 }

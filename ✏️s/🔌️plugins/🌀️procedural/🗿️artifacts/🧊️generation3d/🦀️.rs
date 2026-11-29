@@ -158,6 +158,7 @@ pub mod manifest {
         builder.build_definition()
     }
 
+/// 🧲️ `translateSelection`, `rotateSelection` and `scaleSelection` are declared as ACTIONS: each carries window data (streamed gumball `phase`, window gesture slot or window transient), unlike the one-shot numeric commands of lowpoly, cad, puzzle3d, puzzle5d and shooting. See `verb-scope-decisions.md`.
 /// 🧱️ The manifest slice 1 of 5 of `create_generation3d_app`: its builder calls.
 fn create_generation3d_app_part_1(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
     builder.document(["semio", "procedural", "3d"])
@@ -196,29 +197,29 @@ fn create_generation3d_app_part_1(builder: semio_plugin::app::EditorBuilder) -> 
                 .panel_tab_def(artifact_panel::definition())
                 .panel_tab_def(catalogue_panel::definition())
                 .panel_tab_def(inspection_panel::definition())
-                .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
+                .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
                 .action_with(categorized_action("editMeshSelection", LocalizedLabel::native("Edit Mesh Selection", "Netzauswahl bearbeiten"), ActionKind::Mutation, "methods"))
                 .action_with(categorized_action("knifeMeshSelection", LocalizedLabel::native("Knife Cut Selected Face", "Ausgewählte Fläche schneiden"), ActionKind::Mutation, "methods"))
                 .mutation("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"))
-                .mutation("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"))
+                .mutation_command("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document")
                 .action_destructive("deleteSelection")
-                .action_with(categorized_action("removeWidget", LocalizedLabel::native("Remove Widget", "Element entfernen"), ActionKind::Mutation, "targets"))
+                .mutation_command("removeWidget", LocalizedLabel::native("Remove Widget", "Element entfernen"), "document")
                 .action_destructive("removeWidget")
                 .action_with(categorized_action("addWidget", LocalizedLabel::native("Add Widget", "Element hinzufügen"), ActionKind::Mutation, "create"))
-                .action_with(categorized_action("patchFlowWidgets", LocalizedLabel::native("Patch Flow Widgets", "Flow-Elemente aktualisieren"), ActionKind::Mutation, "methods"))
-                .action_with(categorized_action("setWidgetInput", LocalizedLabel::native("Edit Widget Input", "Elementeingabe bearbeiten"), ActionKind::Mutation, "methods"))
-                .action_with(categorized_action("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), ActionKind::Mutation, "transform"))
+                .mutation_command("patchFlowWidgets", LocalizedLabel::native("Patch Flow Widgets", "Flow-Elemente aktualisieren"), "document")
+                .mutation_command("setWidgetInput", LocalizedLabel::native("Edit Widget Input", "Elementeingabe bearbeiten"), "document")
+                .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
                 .action_with(categorized_action("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), ActionKind::Mutation, "transform"))
                 .action_with(categorized_action("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), ActionKind::Mutation, "transform"))
                 .action_with(categorized_action("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), ActionKind::Mutation, "transform"))
-                .action_with(categorized_action("addGeneration", LocalizedLabel::native("Add Generation", "Generation hinzufügen"), ActionKind::Mutation, "create"))
-                .action_with(categorized_action("removeGeneration", LocalizedLabel::native("Remove Generation", "Generation entfernen"), ActionKind::Mutation, "targets"))
+                .mutation_command("addGeneration", LocalizedLabel::native("Add Generation", "Generation hinzufügen"), "document")
+                .mutation_command("removeGeneration", LocalizedLabel::native("Remove Generation", "Generation entfernen"), "document")
                 .action_destructive("removeGeneration")
-                .action_with(categorized_action("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), ActionKind::Mutation, "methods"))
-                .action_with(categorized_action("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), ActionKind::Mutation, "methods"))
-                .shell_action("importDocumentRequest", LocalizedLabel::native("Import Artifact…", "Artefakt importieren…"))
-                .shell_action("exportDocument", LocalizedLabel::native("Export Artifact", "Artefakt exportieren"))
-                .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import Artifact File", "Artefaktdatei importieren"), ActionKind::Mutation) })
+                .mutation_command("renameGeneration", LocalizedLabel::native("Rename Generation", "Generation umbenennen"), "document")
+                .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+                .shell_command("importDocumentRequest", LocalizedLabel::native("Import Artifact…", "Artefakt importieren…"), "transfer")
+                .shell_command("exportDocument", LocalizedLabel::native("Export Artifact", "Artefakt exportieren"), "transfer")
+                .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import Artifact File", "Artefaktdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
                 .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
                 
@@ -239,7 +240,7 @@ fn create_generation3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> 
                 .action_with(ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun"))
                 .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
                 .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
-                .view_action("selectGeneration", LocalizedLabel::native("Set Generation", "Generation auswählen"))
+                .view_command("selectGeneration", LocalizedLabel::native("Set Generation", "Generation auswählen"), "document")
                 .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
                 .action_destructive("setActiveExample")
                 .action_interactive_job("editMeshSelection", InteractiveJobClassification::Migrated)
@@ -344,7 +345,7 @@ fn create_generation3d_app_part_3(builder: semio_plugin::app::EditorBuilder) -> 
                     ActionArgDef::text("format", LocalizedLabel::native("Export Format", "Exportformat")),
                     ActionArgDef::text("action", LocalizedLabel::native("Action", "Aktion")),
                 ])
-                .action_args("setWidgetInput", vec![
+                .command_args("setWidgetInput", vec![
                     ActionArgDef::select("facet", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("port", LocalizedLabel::native("Operator input", "Operatoreingang")), ActionArgOption::new("variableName", LocalizedLabel::native("Variable name", "Variablenname")), ActionArgOption::new("variableSchema", LocalizedLabel::native("Variable type", "Variablentyp")), ActionArgOption::new("exportFormat", LocalizedLabel::native("Export format", "Exportformat")), ActionArgOption::new("meshSource", LocalizedLabel::native("Mesh source", "Netzquelle"))]),
                     ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required(),
                     ActionArgDef::text("channel", LocalizedLabel::native("Input", "Eingabe")).required(),
@@ -355,11 +356,11 @@ fn create_generation3d_app_part_3(builder: semio_plugin::app::EditorBuilder) -> 
                     ActionArgDef::number("destination", LocalizedLabel::native("Destination Index", "Zielindex")),
                     ActionArgDef::text_list("path", LocalizedLabel::native("Mesh field", "Netzfeld")),
                 ])
-                .action_args("exportDocument", vec![
+                .command_args("exportDocument", vec![
                     ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_procedural_3d_io::document_io::export_format_options()).required().default_value(&"stl"),
                     ActionArgDef::text("widgetId", LocalizedLabel::native("Export output", "Exportausgabe")),
                 ])
-                .action_args("setActiveExample", vec![
+                .command_args("setActiveExample", vec![
                     ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                         ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_HEX_COLUMN, LocalizedLabel::native("Hexagonal Mushroom Column", "Sechseckige Pilzsäule")),
                         ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_MESH_WORKBENCH, LocalizedLabel::native("Mesh Workbench", "Netzwerkstatt")),
@@ -409,8 +410,6 @@ fn create_generation3d_app_part_4(builder: semio_plugin::app::EditorBuilder) -> 
                     "rotateSelection".into(),
                     "scaleSelection".into(),
                 ])
-                .window_kind_action_refs(generations::GENERATION_3D_PLAY_WINDOW_GENERATIONS, vec!["addGeneration".into(), "selectGeneration".into(), "renameGeneration".into(), "removeGeneration".into()])
-                .window_kind_action_refs(form::GENERATION_3D_PLAY_WINDOW_GENERATE_FORM, vec!["updateGenerationValues".into()])
                 .window_kind_action_refs(generate_preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW, vec![
                     "setCamera".into(),
                     "setShowMode".into(),

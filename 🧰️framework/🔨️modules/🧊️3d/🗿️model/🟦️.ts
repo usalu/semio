@@ -15,6 +15,7 @@ export { tessellate, ModelInvalidError } from "./🔺️tessellation/🟦️.ts"
 export { tessellateSolid, restWorldMatrices } from "./🔺️tessellation/🧱️solid/🟦️.ts";
 export { poseModel, sampleMaterials, type PoseSelector, type PoseResult, type LocalTransform } from "./🦴️mechanism/🟦️.ts";
 export { featureEdges } from "./📏️edges/🟦️.ts";
+export { crossesItself, meshTopology, projectedOutline, type MeshTopology } from "./🌓️outline/🟦️.ts";
 export { encodeGlb, type GlbOptions } from "./📤️export/🧊️glb/🟦️.ts";
 export { encodeFbx, encodeFbxDetailed, ownedCompressor, FbxCancelledError, FbxEncodeError, type Compressor, type FbxOptions, type FbxResult, type Notice } from "./📤️export/🎬️fbx/🟦️.ts";
 export { compose, multiply4, invert4, qMul, qSlerp, qRotate, transformPoint, type M4, type Q4, type V3 } from "./🧮️math/🟦️.ts";

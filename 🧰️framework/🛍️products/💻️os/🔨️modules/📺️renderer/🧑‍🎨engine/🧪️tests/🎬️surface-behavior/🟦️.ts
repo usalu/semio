@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🎬️surface-behavior/🔣️.json";
 
+import content from "../../🧱️elements/🛰️Dock/🧪️tests/🧫️fixtures/surface-content.json";
+import { surfaceContentLayout } from "../../🧱️elements/🗣️Interpreter/🖼️surface-views/content-layout";
+
 describe("app-backed surface behavior", () => {
+  it("uses the shared window clearances for every declared surface kind", () => {
+    for (const kind of content.edgeless) expect(surfaceContentLayout(kind), kind).toBe("edgeless");
+    for (const kind of content.document) expect(surfaceContentLayout(kind), kind).toBe("chrome-aware");
+  });
   it("validates exact Draw and Note cancellation policies", () => {
     expect(fixture.cases.map(({ id }) => id)).toEqual(["draw-canvas2d", "note-ink-canvas"]);
     const [draw, note] = fixture.cases;

@@ -1,0 +1,143 @@
+{
+ "cases": [
+  {
+   "id": "object-document",
+   "json": "{\"title\":\"Report\",\"pages\":[{\"name\":\"A\"},{\"name\":\"B\"}],\"draft\":true,\"count\":3}",
+   "expectTop": [
+    {
+     "label": "title",
+     "description": "\"Report\""
+    },
+    {
+     "label": "pages",
+     "description": "2 items"
+    },
+    {
+     "label": "draft",
+     "description": "true"
+    },
+    {
+     "label": "count",
+     "description": "3"
+    }
+   ],
+   "expectChildren": {
+    "1": [
+     {
+      "label": "Item 1 · A",
+      "description": "1 field"
+     },
+     {
+      "label": "Item 2 · B",
+      "description": "1 field"
+     }
+    ]
+   },
+   "expectFindings": []
+  },
+  {
+   "id": "list-of-identified-objects",
+   "json": "[{\"id\":\"a1\"},{\"id\":\"b2\"},{\"id\":\"c3\"}]",
+   "expectTop": [
+    {
+     "label": "Item 1 · a1",
+     "description": "1 field"
+    },
+    {
+     "label": "Item 2 · b2",
+     "description": "1 field"
+    },
+    {
+     "label": "Item 3 · c3",
+     "description": "1 field"
+    }
+   ],
+   "expectChildren": {},
+   "expectFindings": []
+  },
+  {
+   "id": "xml-element-tree",
+   "json": "{\"root\":{\"kind\":\"element\",\"name\":\"svg\",\"attrs\":[{\"name\":\"id\",\"value\":\"x\"}],\"children\":[{\"kind\":\"element\",\"name\":\"g\",\"attrs\":[],\"children\":[]},{\"kind\":\"text\",\"text\":\"hi\"}]}}",
+   "expectTop": [
+    {
+     "label": "root",
+     "description": "<svg>"
+    }
+   ],
+   "expectChildren": {
+    "0": [
+     {
+      "label": "g",
+      "description": null
+     },
+     {
+      "label": "text",
+      "description": "hi"
+     }
+    ]
+   },
+   "expectFindings": []
+  },
+  {
+   "id": "empty-object",
+   "json": "{}",
+   "expectTop": [],
+   "expectChildren": {},
+   "expectFindings": []
+  }
+ ],
+ "plantedRows": [
+  {
+   "id": "mutating-row-behind-an-entity-target",
+   "verbs": {
+    "addRow": "mutation",
+    "focusRow": "view"
+   },
+   "tree": {
+    "key": "artifact-tree",
+    "component": {
+     "type": "tree"
+    },
+    "children": [
+     {
+      "key": "artifact-tree.rows",
+      "component": {
+       "type": "treeSection"
+      },
+      "children": [
+       {
+        "key": "artifact-tree.n.0",
+        "component": {
+         "type": "treeItem",
+         "target": {
+          "activation": "addRow",
+          "args": {
+           "id": "r1"
+          }
+         }
+        },
+        "children": []
+       },
+       {
+        "key": "artifact-tree.n.1",
+        "component": {
+         "type": "treeItem",
+         "target": {
+          "activation": "focusRow",
+          "args": {
+           "id": "r2"
+          }
+         }
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "findings": [
+    "artifact-tree/artifact-tree.rows/artifact-tree.n.0: activation-kind: \"addRow\" is a mutation verb"
+   ]
+  }
+ ]
+}

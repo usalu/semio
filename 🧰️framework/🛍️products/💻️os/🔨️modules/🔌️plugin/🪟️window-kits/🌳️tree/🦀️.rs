@@ -320,6 +320,23 @@ pub const TREE_WINDOW_ROW_OWN_ITEMS: usize = 512;
 /// reconciler refuse the whole surface (ticket 26/09/23 U5: 138 Home spaces faulted `items 4098 > 4097`).
 pub const TREE_WINDOW_BODY_ITEM_BUDGET: usize = semio_ui_runtime::SURFACE_RECONCILE_MAX_ITEMS - 1 - TREE_WINDOW_FIXED_NODE_HEADROOM * TREE_WINDOW_FIXED_NODE_ITEMS;
 
+/// 🧬️ Records one implied ancestor of a requested window keeps back: its own node and one materialised row.
+pub const IMPLIED_ANCESTOR_RECORDS: usize = 2;
+
+/// 🧷️ A snapshot of the parts of a [`TreeWindows`] ledger a row's build consumes besides its node and item counters — see [`TreeWindows::mark`].
+struct LedgerMark {
+    reserved: usize,
+    seats: Vec<usize>,
+    claimed: usize,
+    budget: u32,
+}
+
+/// 🥇️ The fraction of the body ledger, as `1 / TREE_WINDOW_RESERVABLE_SHARE`, that host requests may hold back for their rows. The host prices a requested row at one record, but a row of a deep chain carries fixed controls and an add section, so the rows that lead to a window cost several times that: a stale or over-asking deep request (a window opened but not yet answered asks for the whole viewport) must not hold the records the rows in front of it need for their own chrome.
+pub const TREE_WINDOW_RESERVABLE_SHARE: usize = 2;
+
+/// 🔁️ Times a row whose own chrome the ledger could not pay is built again with its nested windows held back before it is dropped.
+pub const TREE_WINDOW_ROW_RETRIES: usize = 3;
+
 /// 🪟️ What one container materialises this render: `len` rows starting at `offset` out of `total`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TreeSlice {
@@ -401,6 +418,8 @@ pub struct TreeWindows<'a> {
     items: std::cell::Cell<usize>,
     row_items: std::cell::Cell<Option<usize>>,
     reserved: std::cell::Cell<usize>,
+    held: std::cell::Cell<usize>,
+    dues: std::cell::RefCell<Vec<(String, usize)>>,
     claimed: std::cell::RefCell<Vec<String>>,
     path: std::cell::RefCell<Vec<String>>,
     resource_scope: Option<(&'a ViewModel, String)>,
@@ -429,8 +448,25 @@ impl<'a> TreeWindows<'a> {
     /// 🥇️ Seats the host's requests on the ledger in request order — see this type's doc. A key the
     /// host filed twice is seated once: only the first is ever read back, so reserving for the
     /// second would hold records nothing can release.
+    ///
+    /// 🧬️ A request addresses a container through its ancestors, so a request whose enclosing windows the host did not
+    /// file keeps those ancestors reachable: every such implied ancestor holds back its own node and one row
+    /// ([`IMPLIED_ANCESTOR_RECORDS`]) from the pool the requests reserve out of. Without that hold a deep window that asks for the whole
+    /// ledger starves the first paint of its parents to zero rows, the tree drops the very container the window lives in, and
+    /// the host's next measure drops the window — an oscillation instead of a bounded short answer.
     fn seated(requests: impl IntoIterator<Item = &'a TreeWindowRequest>, viewport_rows: u32) -> Self {
-        let mut unreserved = TREE_WINDOW_BODY_NODE_BUDGET;
+        let requests: Vec<&TreeWindowRequest> = requests.into_iter().collect();
+        let mut implied: Vec<&str> = Vec::new();
+        for request in requests.iter().filter(|request| request.open != Some(false)) {
+            for (at, _) in request.node_key.match_indices(TREE_WINDOW_PATH_SEPARATOR) {
+                let ancestor = &request.node_key[..at];
+                if !implied.contains(&ancestor) && !requests.iter().any(|filed| filed.node_key == ancestor) {
+                    implied.push(ancestor);
+                }
+            }
+        }
+        let mut unreserved = TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(implied.len() * IMPLIED_ANCESTOR_RECORDS) / TREE_WINDOW_RESERVABLE_SHARE;
+        let mut reserved = 0;
         let mut seen: Vec<&str> = Vec::new();
         let requests: Vec<_> = requests
             .into_iter()
@@ -442,6 +478,7 @@ impl<'a> TreeWindows<'a> {
                 };
                 seen.push(request.node_key.as_str());
                 unreserved -= want;
+                reserved += want;
                 (request, std::cell::Cell::new(want))
             })
             .collect();
@@ -451,7 +488,9 @@ impl<'a> TreeWindows<'a> {
             nodes: std::cell::Cell::new(TREE_WINDOW_BODY_NODE_BUDGET as isize),
             items: std::cell::Cell::new(TREE_WINDOW_BODY_ITEM_BUDGET),
             row_items: std::cell::Cell::new(None),
-            reserved: std::cell::Cell::new(TREE_WINDOW_BODY_NODE_BUDGET - unreserved),
+            reserved: std::cell::Cell::new(reserved),
+            held: std::cell::Cell::new(0),
+            dues: std::cell::RefCell::new(Vec::new()),
             claimed: std::cell::RefCell::new(Vec::new()),
             path: std::cell::RefCell::new(Vec::new()),
             resource_scope: None,
@@ -569,6 +608,29 @@ impl<'a> TreeWindows<'a> {
         result
     }
 
+    /// 🔗️ Whether the host filed a window inside one of the rows of the container `id`. Its rows are then paid one by one as they are built instead of all at once: the later siblings of a requested chain give way to the windows nested in the rows before them, and the chain is never starved by rows nobody looks at.
+    fn holds_requests_below(&self, id: &str) -> bool {
+        let prefix = format!("{}{TREE_WINDOW_PATH_SEPARATOR}", self.path_of(id));
+        self.requests.iter().any(|(request, _)| request.open != Some(false) && request.node_key.starts_with(&prefix))
+    }
+
+    /// 🔗️ Records the windows requested inside the row at `row_path` (the row's own window and everything below it) still hold. A window can only exist once the row leading to it is built, so the row's own uncharged chrome may be paid out of them.
+    fn reserved_below(&self, row_path: &str) -> usize {
+        let nested = format!("{row_path}{TREE_WINDOW_PATH_SEPARATOR}");
+        self.requests.iter().filter(|(request, _)| request.node_key == row_path || request.node_key.starts_with(&nested)).map(|(_, seat)| seat.get()).sum()
+    }
+
+    /// 🔗️ Takes `owed` records off the reservations of the windows requested inside the row at `row_path`, deepest asked last.
+    fn borrow_below(&self, row_path: &str, mut owed: usize) {
+        let nested = format!("{row_path}{TREE_WINDOW_PATH_SEPARATOR}");
+        for (_, seat) in self.requests.iter().filter(|(request, _)| request.node_key == row_path || request.node_key.starts_with(&nested)) {
+            let take = owed.min(seat.get());
+            seat.set(seat.get() - take);
+            self.reserved.set(self.reserved.get().saturating_sub(take));
+            owed -= take;
+        }
+    }
+
     /// 🧾️ Gives back the node records of `rows` a window was granted but did not materialise.
     fn refund(&self, rows: usize) {
         self.nodes.set(self.nodes.get() + rows as isize);
@@ -623,16 +685,45 @@ impl<'a> TreeWindows<'a> {
 
     /// 🧾️ Takes up to `want` records off the ledger, returning what it could actually afford.
     fn grant(&self, want: usize) -> usize {
-        let spent = want.min(self.nodes_remaining());
+        let spent = want.min(self.nodes_remaining().saturating_sub(self.held.get()));
         self.debit(spent);
         spent
     }
 
     /// 🥇️ [`Self::grant`] out of the records no host request is holding — the first-paint path.
     fn grant_unreserved(&self, want: usize) -> usize {
-        let spent = want.min(self.nodes_remaining().saturating_sub(self.reserved.get()));
+        let spent = want.min(self.nodes_remaining().saturating_sub(self.reserved.get() + self.held.get()));
         self.debit(spent);
         spent
+    }
+
+    /// 🧾️ The records the row at `key` needed beyond what its nested windows charged, as learned from an earlier build of it in this render.
+    fn due(&self, key: &str) -> usize {
+        self.dues.borrow().iter().find(|(owner, _)| owner == key).map_or(0, |(_, records)| *records)
+    }
+
+    /// 🧾️ Remembers that the row at `key` needed `records` beyond what its nested windows charged.
+    fn learn(&self, key: String, records: usize) {
+        let mut dues = self.dues.borrow_mut();
+        match dues.iter_mut().find(|(owner, _)| *owner == key) {
+            Some((_, known)) => *known = records,
+            None => dues.push((key, records)),
+        }
+    }
+
+    /// 🧷️ Everything a row's build may spend or consume besides the node and item ledgers: the seat reservations, the window claims and the shared viewport budget.
+    fn mark(&self) -> LedgerMark {
+        LedgerMark { reserved: self.reserved.get(), seats: self.requests.iter().map(|(_, seat)| seat.get()).collect(), claimed: self.claimed.borrow().len(), budget: self.budget.get() }
+    }
+
+    /// 🧷️ Puts the ledger back to `mark`, so a row whose first build was refused can be built again as if it had never started.
+    fn rewind(&self, mark: &LedgerMark) {
+        self.reserved.set(mark.reserved);
+        for ((_, seat), held) in self.requests.iter().zip(&mark.seats) {
+            seat.set(*held);
+        }
+        self.claimed.borrow_mut().truncate(mark.claimed);
+        self.budget.set(mark.budget);
     }
 
     /// 🧾️ Charges records owned by a fixed content child without spending another window’s seats.
@@ -776,41 +867,82 @@ pub fn retire_unplaced(node: BuiltNode) {
 }
 
 pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: &TreeWindows<'_>, id: &str, slice: &TreeSlice, mut row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<B> {
+    let lazy = windows.holds_requests_below(id);
+    if lazy {
+        windows.refund(slice.len);
+    }
+    let mut seats = slice.len;
     for (built, index) in (slice.offset..slice.offset + slice.len).enumerate() {
+        if built == seats { break; }
+        if lazy && windows.grant(1) == 0 { break; }
         let (nodes, items) = (windows.nodes.get(), windows.items.get());
+        let unpaid = if lazy { 1 } else { seats - built };
         let unbuilt = || {
             windows.nodes.set(nodes);
             windows.items.set(items);
-            windows.refund(slice.len - built);
+            windows.refund(unpaid);
         };
         if ui_value_headroom().rows() == 0 {
-            windows.refund(slice.len - built);
-            ARENA_UNBUILT_ROWS.with(|rows| rows.set(rows.get() + slice.len - built));
+            windows.refund(if lazy { 1 } else { seats - built });
+            ARENA_UNBUILT_ROWS.with(|rows| rows.set(rows.get() + seats - built));
             break;
         }
-        windows.path.borrow_mut().push(id.to_owned());
-        windows.items.set(items - (items / 4).min(TREE_WINDOW_ROW_OWN_ITEMS));
-        let enclosing_items = windows.row_items.replace(Some(items));
-        let materialised = row(index);
-        windows.row_items.set(enclosing_items);
-        windows.path.borrow_mut().pop();
-        let node = match materialised {
-            Ok(node) => node,
-            Err(error) if error.code == "ui.fixed-capacity" => {
+        let (mark, outer_held) = (windows.mark(), windows.held.get());
+        let (mut attempt, mut extra) = (0, 0);
+        let placed = loop {
+            let due = if windows.dues.borrow().is_empty() { 0 } else { windows.due(&format!("{}{index}", windows.path_of(id))) };
+            windows.held.set(outer_held + extra + due);
+            windows.path.borrow_mut().push(id.to_owned());
+            windows.items.set(items - (items / 4).min(TREE_WINDOW_ROW_OWN_ITEMS));
+            let enclosing_items = windows.row_items.replace(Some(items));
+            let materialised = row(index);
+            windows.row_items.set(enclosing_items);
+            windows.path.borrow_mut().pop();
+            let node = match materialised {
+                Ok(node) => node,
+                Err(error) if error.code == "ui.fixed-capacity" => break Err(Some(error)),
+                Err(error) => return Err(error),
+            };
+            let (records, cost) = semio_ui_runtime::surface_subtree_cost(&node).map_err(|_| ui_assembly_error("ui.tree-window.subtree-census"))?;
+            let charged_children = nodes.saturating_sub(windows.nodes.get()).max(0) as usize;
+            let missing = records.saturating_sub(1 + charged_children);
+            let row_path = format!("{}{TREE_WINDOW_PATH_SEPARATOR}{}", windows.path_of(id), node.key.as_str());
+            let plain = windows.nodes_remaining().saturating_sub(windows.nodes_reserved() + outer_held + extra);
+            let unreserved = (plain + windows.reserved_below(&row_path)).min(windows.nodes_remaining().saturating_sub(outer_held + extra));
+            let tail = missing.saturating_sub(unreserved);
+            if missing > 0 {
+                windows.learn(format!("{}{index}", windows.path_of(id)), missing);
+            }
+            if cost <= items && tail <= if lazy { 0 } else { seats - built - 1 } {
+                break Ok((node, missing, tail, cost, row_path, plain));
+            }
+            retire_unplaced(node);
+            if cost > items || attempt == TREE_WINDOW_ROW_RETRIES {
+                break Err(None);
+            }
+            extra += if attempt > 0 { tail } else { 0 };
+            attempt += 1;
+            windows.nodes.set(nodes);
+            windows.items.set(items);
+            windows.rewind(&mark);
+        };
+        windows.held.set(outer_held);
+        let (node, missing, tail, cost, row_path, plain) = match placed {
+            Ok(placed) => placed,
+            Err(Some(_)) => {
                 unbuilt();
                 if ui_value_headroom().rows() == 0 {
-                    ARENA_UNBUILT_ROWS.with(|rows| rows.set(rows.get() + slice.len - built));
+                    ARENA_UNBUILT_ROWS.with(|rows| rows.set(rows.get() + seats - built));
                 }
                 break;
             }
-            Err(error) => return Err(error),
+            Err(None) => {
+                unbuilt();
+                break;
+            }
         };
-        let cost = semio_ui_runtime::surface_subtree_items(&node).map_err(|_| ui_assembly_error("ui.tree-window.subtree-census"))?;
-        if cost > items {
-            retire_unplaced(node);
-            unbuilt();
-            break;
-        }
+        windows.borrow_below(&row_path, (missing - tail).saturating_sub(plain));
+        windows.debit(missing - tail);
         windows.items.set(items - cost);
         builder = match builder.try_child(node) {
             Ok(builder) => builder,
@@ -820,6 +952,7 @@ pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: 
                 return Ok(builder);
             }
         };
+        seats -= tail;
     }
     Ok(builder)
 }

@@ -1,7 +1,7 @@
 //! 🥫️ Exact material Boolean boundaries between parallel finite cylinders.
 
 use super::*;
-use semio_framework_3d_brep_construction::circular_prism::{CircleSupports,DiskPairOperation};
+use semio_framework_3d_brep_solid_boundaries::circular_prism::{CircleSupports,DiskPairOperation};
 use semio_framework_3d_brep_vector::matrix::Frame3;
 use std::f64::consts::PI;
 

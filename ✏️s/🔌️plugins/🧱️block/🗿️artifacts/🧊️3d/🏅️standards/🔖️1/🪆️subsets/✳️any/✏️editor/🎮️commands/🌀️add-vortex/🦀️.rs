@@ -17,5 +17,5 @@ pub fn handle(_payload: &AddVortex, doc: &ArtifactView<'_, Block3dSnapshot>, _cf
     };
     let id = semio_s_artifact_block_3d_schema::next_id(doc.snapshot.vortices.iter().map(|vortex| vortex.id.as_str()), "vortex-");
     let vortex = Block3dVortexTemplate { id, vortex_kind: vortex_kind_id, position: [0.0, 0.0, 0.0], direction: [0.0, 0.0, 1.0], radius: 0.3, label: None };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_vortices::create_vortex(vortex)]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_vortices::create_vortex::create_vortex(vortex)]))
 }

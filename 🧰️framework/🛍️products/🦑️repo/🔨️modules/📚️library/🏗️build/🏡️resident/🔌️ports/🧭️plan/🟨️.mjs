@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {canonicalJsonV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
 import {stateConfigurationFromBuildGraphV1} from "../🗺️graph/🟨️.mjs";
 import {taskKeysV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
+import {createReadShareV1,readKeyV1} from "../../../🕸️graph/🤝️read-share/🟦️.ts";
 
 /** 🚨 A requested target does not exist in the graph. */
 export class UnknownTargetErrorV1 extends Error{constructor(target){super("Unknown target "+target);this.name="UnknownTargetErrorV1";this.code="unknown-target";this.target=target;}}
@@ -38,6 +39,7 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
   for(const owner of configuration.owners)for(const task of owner.tasks)tasks.set(owner.name+":"+task.name,{id:owner.name+":"+task.name,dependsOn:task.dependsOn,cacheable:task.cacheable!==false,outputs:task.outputs??[],root:owner.root,target:task.name,declaration:task.command[0]});
   return tasks;
  };
+ const reads=createReadShareV1();
  return{
   async identify({root,signal}){return identify?identify({root,signal}):undefined;},
   async load({root,workspace,signal}){
@@ -46,8 +48,11 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
    const tasks=indexOf(graph);
    return{key:graphDigestV1(graph),value:{tasks},bytes:bytesOf(graph)};
   },
-  async plan({index,targets,revision,parent,dirty,cursor,agent,priority,signal,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,progress,wantsReport}){
-   const sliceLoad=()=>loadSlice({root,workspace,arguments:invocation,tool,graphPolicy,grant,owner,priority,signal,onProgress:progress,wantsReport}),captured=loadSlice&&invocation&&capture?await capture({root,workspace,agent,parent,dirty,cursor,signal},sliceLoad):undefined,slice=captured?captured.result:loadSlice&&invocation?await sliceLoad():undefined,tasks=slice?indexOf(slice.graph):index.value.tasks,order=[],seen=new Set(),visiting=new Set();
+  async plan({index,targets,revision,parent,dirty,cursor,agent,priority,signal,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,batch,progress,wantsReport}){
+   const shared=loadSlice&&invocation?await reads.run(readKeyV1({batch,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,agent,parent,dirty,cursor}),{signal,onProgress:progress,wantsReport},async context=>{
+    const sliceLoad=()=>loadSlice({root,workspace,arguments:invocation,tool,graphPolicy,grant,owner,priority,signal:context.signal,onProgress:context.progress,wantsReport:context.wantsReport}),captured=capture?await capture({root,workspace,agent,parent,dirty,cursor,signal:context.signal},sliceLoad):undefined,slice=captured?captured.result:await sliceLoad();
+    return{captured,slice,tasks:indexOf(slice.graph)};
+   },batch!==undefined):undefined,captured=shared?.value.captured,slice=shared?.value.slice,tasks=shared?shared.value.tasks:index.value.tasks,order=[],seen=new Set(),visiting=new Set();
    if(slice&&targets.includes(ALL_TARGETS_V1))targets=rosterTaskIdsV1(slice.graph.admission?.selection,tasks);
    for(const target of targets)if(!tasks.has(target))throw new UnknownTargetErrorV1(target);
    const visit=id=>{

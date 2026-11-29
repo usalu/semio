@@ -2,8 +2,14 @@
   "schema": "spatial.modelDefinition",
   "id": "spatial.shape",
   "version": "1.0.0",
-  "label": "ModelDefinition",
-  "description": "Core model definition assets shipped with the spatial runtime.",
+  "label": {
+    "native": { "en": "Shape", "de": "Form" },
+    "reuse": { "en": "Shape", "de": "Form" }
+  },
+  "description": {
+    "native": { "en": "Core model definition assets shipped with the spatial runtime.", "de": "Kern-Assets der Modelldefinition, die mit der räumlichen Laufzeit ausgeliefert werden." },
+    "reuse": { "en": "Core model definition assets shipped with the spatial runtime.", "de": "Kern-Assets der Modelldefinition, die mit der räumlichen Laufzeit ausgeliefert werden." }
+  },
   "default": true,
   "baseObjectTypology": "spatial.shape.object",
   "kernelTypologies": {

@@ -539,7 +539,48 @@ const distinct = (ring: readonly Point[]): Point[] => {
   return kept;
 };
 
-/** 🌟️ The union of simple polygons (each at least three points, any orientation) as the rings of its boundary; polygons without area, or slivers thinner than a micrometre, are ignored (an empty result then means no polygon had area) and a single polygon is returned as it is (counter-clockwise, collinear points removed). Consecutive duplicate points are removed first, and a polygon that lies inside another one up to 10 micrometres is dropped. The fast edge-splitting union is checked against what a union can be (not smaller than its largest polygon, not larger than the sum); when it fails the check, it is repeated on the polygons whose nearly touching vertices and edges are joined ({@link snapped}), then the exact slab union takes over (on the polygons as given, then on the joined ones, then on both turned by each of {@link SLAB_TURNS}, since edges within nanometres of the vertical defeat vertical slabs), and if that cannot close a boundary either a {@link PolygonUnionError} is thrown: polygons with area never silently produce nothing. */
+/** 🚪️ Whether the edge from `a` to `b` stays inside a ring or within `NEAR_M` of its boundary along its whole length: the edge is cut where it crosses an edge of the ring, and the middle of every piece between two cuts is tested, since a piece that crosses no edge lies wholly on one side. The middle of the whole edge alone would miss an edge that leaves the ring through a notch and comes back. */
+function stays(edges: Edges, a: Point, b: Point): boolean {
+  const { ax, ay, dx, dy, loX, hiX, loY, hiY } = edges;
+  const [ex, ey] = [b.x - a.x, b.y - a.y];
+  const [minX, maxX, minY, maxY] = [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.y, b.y), Math.max(a.y, b.y)];
+  const cuts = [0, 1];
+  for (let m = 0; m < ax.length; m++) {
+    if (loX[m]! > maxX || hiX[m]! < minX || loY[m]! > maxY || hiY[m]! < minY) continue;
+    const across = ex * dy[m]! - ey * dx[m]!;
+    if (across === 0) continue;
+    const [px, py] = [ax[m]! - a.x, ay[m]! - a.y];
+    const t = (px * dy[m]! - py * dx[m]!) / across;
+    const u = (px * ey - py * ex) / across;
+    if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts.push(t);
+  }
+  cuts.sort((p, q) => p - q);
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const t = (cuts[k]! + cuts[k + 1]!) / 2;
+    if (cuts[k + 1]! > cuts[k]! && !covers(edges, a.x + ex * t, a.y + ey * t)) return false;
+  }
+  return true;
+}
+
+/** 👂️ The centres of the ears of a counter-clockwise ring: of every corner that turns left and holds no other vertex of the ring in its triangle, the centroid of that triangle, a point inside the ring away from its boundary. A simple polygon has at least two ears. */
+function earCentres(ring: readonly Point[]): Point[] {
+  const count = ring.length;
+  const centres: Point[] = [];
+  const side = (a: Point, b: Point, p: Point): number => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+  for (let i = 0; i < count; i++) {
+    const [a, b, c] = [ring[(i + count - 1) % count]!, ring[i]!, ring[(i + 1) % count]!];
+    if (!(side(a, b, c) > 0)) continue;
+    let ear = true;
+    for (let k = 0; k < count && ear; k++) {
+      const p = ring[k]!;
+      if (p !== a && p !== b && p !== c && side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0) ear = false;
+    }
+    if (ear) centres.push({ x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 });
+  }
+  return centres;
+}
+
+/** 🌟️ The union of simple polygons (each at least three points, any orientation) as the rings of its boundary; polygons without area, or slivers thinner than a micrometre, are ignored (an empty result then means no polygon had area) and a single polygon is returned as it is (counter-clockwise, collinear points removed). Consecutive duplicate points are removed first, and a polygon that lies inside another one up to 10 micrometres is dropped: its vertices lie in the other one, each of its edges stays in it along its whole length ({@link stays}) and the centres of its ears ({@link earCentres}) lie in it, so a polygon that leaves another one through a notch between two of its own vertices, or fills a pocket of it with every edge on its boundary, is kept. The fast edge-splitting union is checked against what a union can be (not smaller than its largest polygon, not larger than the sum); when it fails the check, it is repeated on the polygons whose nearly touching vertices and edges are joined ({@link snapped}), then the exact slab union takes over (on the polygons as given, then on the joined ones, then on both turned by each of {@link SLAB_TURNS}, since edges within nanometres of the vertical defeat vertical slabs), and if that cannot close a boundary either a {@link PolygonUnionError} is thrown: polygons with area never silently produce nothing. */
 export function unionPolygons(input: readonly (readonly Point[])[]): Point[][] {
   const clean = input.map(distinct).map((ring) => (ring.length > 1 && within(ring[0]!.x - ring[ring.length - 1]!.x, ring[0]!.y - ring[ring.length - 1]!.y, SAME_M) ? ring.slice(0, -1) : ring));
   const all = clean.filter((ring) => ring.length >= 3 && solid(ring)).map((ring) => (area(ring) < 0 ? [...ring].reverse() : [...ring]));
@@ -552,10 +593,7 @@ export function unionPolygons(input: readonly (readonly Point[])[]): Point[][] {
       const outer = boxes[index]!;
       if (box.minX < outer.minX - APART_M || box.maxX > outer.maxX + APART_M || box.minY < outer.minY - APART_M || box.maxY > outer.maxY + APART_M) return false;
       const edges = (tables[index] ??= edgesOf([big]));
-      return ring.every((p, i) => {
-        const next = ring[i + 1 === ring.length ? 0 : i + 1]!;
-        return covers(edges, p.x, p.y) && covers(edges, (p.x + next.x) / 2, (p.y + next.y) / 2);
-      });
+      return ring.every((p) => covers(edges, p.x, p.y)) && ring.every((p, i) => stays(edges, p, ring[i + 1 === ring.length ? 0 : i + 1]!)) && earCentres(ring).every((centre) => covers(edges, centre.x, centre.y));
     });
     if (held) continue;
     polygons.push(ring);

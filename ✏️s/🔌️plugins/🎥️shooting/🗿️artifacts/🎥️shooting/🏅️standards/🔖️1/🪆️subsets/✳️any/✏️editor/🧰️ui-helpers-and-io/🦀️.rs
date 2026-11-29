@@ -14,7 +14,7 @@ use semio_ui_locale::Label;
 
 //#region 🔖️Constants
 pub const SHOOTING_PLAY_APP_ID: &str = "s.shooting.shooting@1/*#editor";
-const SHOOTING_PLAY_CONTROLLER_ID: &str = SHOOTING_PLAY_APP_ID;
+pub const SHOOTING_PLAY_CONTROLLER_ID: &str = SHOOTING_PLAY_APP_ID;
 /// 🕹️ The framework-owned interaction domain (ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM)?
 /// covering asset pick/marquee selection and pointer hover in the 3d scene window — granularity `"asset"`
 /// only, `HierarchyProvider::Flat`. Shot selection is NOT part of this domain — see

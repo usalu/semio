@@ -362,9 +362,9 @@ async function waitForSurfaceSettlement(page: Page, pane: PlayPane): Promise<voi
 /** 🔀️ Reopens the same dialect on each surface and verifies the active application independently. */
 async function exerciseSurfaceRoundTrip(page: Page, pane: PlayPane): Promise<void> {
   const shell = page.locator(`[data-shell-id="${pane.variant}"]`);
-  const chip = shell.locator('[data-slot="surface-role-chip"]');
-  await expect(chip).toHaveAttribute("data-role", roleContract.initialRole);
-  const appId = await chip.getAttribute("data-app-id");
+  const activeRole = shell.locator('[aria-pressed="true"][data-role][data-app-id]');
+  await expect(activeRole).toHaveAttribute("data-role", roleContract.initialRole);
+  const appId = await activeRole.getAttribute("data-app-id");
   expect(appId).toMatch(/#editor$/);
   const dialect = appId!.slice(0, appId!.lastIndexOf("#"));
   for (const step of roleContract.steps) {
@@ -373,10 +373,10 @@ async function exerciseSurfaceRoundTrip(page: Page, pane: PlayPane): Promise<voi
     await expect(control).toBeEnabled();
     await control.click();
     await expect(control).toHaveAttribute("aria-pressed", "true");
-    await expect(chip).toHaveAttribute("data-role", step.role);
-    await expect(chip).toHaveAttribute("data-app-id", `${dialect}#${step.role}`);
+    await expect(activeRole).toHaveAttribute("data-role", step.role);
+    await expect(activeRole).toHaveAttribute("data-app-id", `${dialect}#${step.role}`);
     await waitForSurfaceSettlement(page, pane);
-    await expect(chip).toHaveAttribute("data-app-id", `${dialect}#${step.role}`);
+    await expect(activeRole).toHaveAttribute("data-app-id", `${dialect}#${step.role}`);
     await dismissPaneIntroduction(page, pane);
     const witness = await paintWitness(page, pane.variant);
     expect(witness.painted, `${pane.variant} ${step.role} paints nothing — ${witness.detail}`).toBe(step.painted);
@@ -929,7 +929,7 @@ test.describe("semio-tech play", () => {
     const viewer = roleContract.steps.find(step => step.role === "viewer");
     if (!viewer) throw new Error("Viewer role is missing");
     await shell.locator(`[id="${viewer.controlId}"]`).click();
-    await expect(shell.locator('[data-slot="surface-role-chip"]')).toHaveAttribute("data-role", "viewer");
+    await expect(shell.locator('[aria-pressed="true"][data-role][data-app-id]')).toHaveAttribute("data-role", "viewer");
     await waitForSurfaceSettlement(page, { variant: "gis3d", label: "Terrain" });
     await dismissPaneIntroduction(page, { variant: "gis3d", label: "Terrain" });
     await checkTerrain();

@@ -1,9 +1,9 @@
 //! 🏗️ Funded construction and reverse retirement of unpublished solid topology.
 
 use semio_framework_3d_brep_boolean::certified_boundaries::{BoreBoundary, MAX_ORTHOGONAL_ENTITIES, OrthogonalBoundary};
-use semio_framework_3d_brep_construction::point_hull::HullBoundary;
+use semio_framework_3d_brep_solid_boundaries::point_hull::HullBoundary;
 use semio_framework_3d_brep_construction::primitives::{PrimitiveEdge, PrimitiveTrim, SolidPrimitive};
-use semio_framework_3d_brep_construction::prism_boundary::PrismBoundary;
+use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
 use semio_framework_3d_brep_representation::arena::{ArenaId, FaceId, ShellId, SolidId, Store};
 use semio_framework_3d_brep_representation::topology::history::PersistentLabel;
 use semio_framework_3d_brep_representation::topology::{Body, Coedge, Edge, EntityRef, Face, Loop, Shell, Solid, Vertex, dummy_coedge};

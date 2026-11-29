@@ -105,7 +105,7 @@ impl RetainedExtensionFaultReply{
  pub fn demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{Ok(match self.phase{9=>self.cursor.retirement_demands()?,13=>if let Some(closing)=&self.output_close{closing.selected_demand(copy)?}else{RetirementDemand{depth:1,..Default::default()}},0|3=>RetirementDemand{copy_bytes:if self.phase==3&&self.pending_offset<self.pending_length{1}else{self.cursor.next_minimum_copy_bytes()},capacity_bytes:self.cursor.next_capacity_byte_demand()?,depth:self.cursor.next_advance_depth_demand()?,..Default::default()},1|4=>self.cursor.retirement_demands()?,2=>RetirementDemand{capacity_bytes:self.measured,depth:1,..Default::default()},6=>if let Some(closing)=&self.closing{closing.selected_demand(copy)?}else{RetirementDemand{depth:1,..Default::default()}},8=>Default::default(),_=>RetirementDemand{depth:1,..Default::default()}})}
  /// 🛑️ Keeps the original diagnostic, symbols and output backing until their paid cancellation close.
  pub fn begin_close(&mut self){if self.phase==8{return}self.cancelled=true;self.phase=if self.closing.is_some(){6}else{9};}
- /// 📨️ Publishes only exact initialized original fault bytes after every cause and symbol owner closed.
+ /// 📨️ Publishes only exact initialized original fault bytes after every cause and symbol owner closed; one call is exactly one paid unit of caller work.
  pub fn advance(&mut self,cx:&mut StepContext<'_>)->Result<Option<Vec<u8>>,OriginalTurnFailure>{
   let remaining=cx.retained_grant();if cx.should_yield()||(cx.is_cancelled()&&!self.cancelled&&!self.terminal_cancellation)||remaining.maximum_items==0||remaining.maximum_depth==0{return Ok(None)}let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,..remaining};
   match self.phase{

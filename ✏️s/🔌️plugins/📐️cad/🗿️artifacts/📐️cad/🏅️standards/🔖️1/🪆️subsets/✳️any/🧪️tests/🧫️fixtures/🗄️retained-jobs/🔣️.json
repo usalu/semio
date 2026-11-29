@@ -20,6 +20,18 @@
     "stepMicros": 7500,
     "closePageBytes": 16384
   },
+  "contract": {
+    "shape": "resumable",
+    "rawWireBytesConstant": "semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES",
+    "rawWireBytes": 49152,
+    "rawBytesPerTool": 8192,
+    "decodedItems": 64,
+    "workUnitsPerStep": 16,
+    "outputBytes": 16384,
+    "stepMicros": 7500,
+    "checkpointEverySteps": 64,
+    "progressEverySteps": 1
+  },
   "admittedRoutes": [
     "addNode",
     "renameNode",

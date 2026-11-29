@@ -382,6 +382,8 @@ async fn the_site_row_opens_the_site_form_by_clearing_the_selection() {
     let tree = tree_of(&json);
     let row = node_at(&tree, &section_key("site.row")).unwrap_or_else(|| panic!("{json}"));
     let bindings = row["component"]["target"].to_string();
+    assert!(row["component"]["rowActions"].as_array().map_or(true, |actions| actions.is_empty()), "the site row offers no action: {row}");
+    assert_eq!(row["component"]["target"]["activation"], INTERACTION_SELECT_ACTION_ID, "its activation only selects: {row}");
     assert!(bindings.contains(INTERACTION_SELECT_ACTION_ID), "the site row picks through the framework domain: {bindings}");
     assert!(bindings.contains(ENERGY_MODEL_INTERACTION_DOMAIN), "on the energy domain: {bindings}");
     assert!(bindings.contains("replace"), "replacing the selection: {bindings}");

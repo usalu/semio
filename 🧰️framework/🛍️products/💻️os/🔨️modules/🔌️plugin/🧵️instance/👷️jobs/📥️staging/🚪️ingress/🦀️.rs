@@ -29,8 +29,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
 
     #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn test_framework_tool_registrations(&self) -> BTreeMap<String, (semio_framework::ToolFactoryKey, String, std::any::TypeId, &'static str, semio_framework::ToolExecutionContract)> {
-        self.framework_tool_registrations
-            .iter()
+        self.framework_registrations()
             .map(|(tool_id, registration)| (tool_id.clone(), (registration.key.clone(), registration.schema_id.clone(), registration.factory_type_id, registration.factory_type_name, registration.contract)))
             .collect()
     }
@@ -100,7 +99,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// Resolving the proof first answered `interactive-job.missing-factory` for a verb whose real
     /// refusal is `interactive-job.not-ui-safe` — a non-migrated verb has no factory precisely
     /// BECAUSE it is not migrated, so the proof lookup reported the consequence, not the cause.
-    pub(crate) fn require_ui_safe_declaration(&self, verb: &str) -> Result<(), Fault> {
+    pub fn require_ui_safe_declaration(&self, verb: &str) -> Result<(), Fault> {
         let declaration = match self.registry.get(verb) {
             Some(definition) => definition.semantics.execution.interactive_job,
             None => self

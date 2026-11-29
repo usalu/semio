@@ -35,6 +35,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         if matches!(rung, CloseRung::RetainedFields) && self.original_typed_command.pending() {
             return CloseRung::TypedOperations;
         }
+        let emission_pending = self.tools.original_emission_admission.is_some() || self.tools.original_emission_result.is_some() || self.tools.original_emission_receipt.is_some() || self.tools.original_emission_construction.as_ref().is_some_and(|admission| !admission.terminal_is_empty());
+        if emission_pending && matches!(rung, CloseRung::ToolLeaseAdmission | CloseRung::DocumentWindowAdmission | CloseRung::CancellationSlots | CloseRung::CancellationIssuer) {
+            return CloseRung::TypedOperations;
+        }
         if !matches!(rung, CloseRung::FinalBackings | CloseRung::Uncovered) {
             return rung;
         }

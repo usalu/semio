@@ -84,8 +84,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 🗿️ The framework `document` tab's Reconstruction section without a live run — `No reconstruction run`, the stored trajectory's two cameras, and the five tool-run chords. */
-export const DocumentPipeline: Story = { args: { panelId: "pipeline" } };
+/** 🗿️ The artifact tab — the snapshot's own entities: media streams, reconstructed cameras, ground control points, motion tracks and result products. */
+export const DocumentArtifact: Story = { args: { panelId: "artifact" } };
 
 /** 🗂️ The media tab — the `importFramePayload` drop zone (a `dropOverlay` container bound to `Trigger::Drop`), stream/asset counts, and one line per stream plus its decoded container facts. */
 export const Media: Story = { args: { panelId: "media" } };

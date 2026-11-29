@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "energy.energy.constructExternalWallFromCurveAndHeight",
   "version": "1.0.0",
-  "label": "Construct External Wall From Curve And Height",
+  "label": {
+    "native": { "en": "Construct External Wall From Curve And Height", "de": "Außenwand aus Kurve und Höhe konstruieren" },
+    "reuse": { "en": "Construct External Wall From Curve And Height", "de": "Außenwand aus Kurve und Höhe konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

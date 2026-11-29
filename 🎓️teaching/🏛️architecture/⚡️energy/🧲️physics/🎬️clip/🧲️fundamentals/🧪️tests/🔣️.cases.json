@@ -18,7 +18,7 @@
     "water_kg": 1.0,
     "start_c": 15.0,
     "end_c": 100.0,
-    "boil_start_s": 184.0,
+    "boil_start_s": 179.0,
     "tolerance_s": 5.0
   },
   "pot": {

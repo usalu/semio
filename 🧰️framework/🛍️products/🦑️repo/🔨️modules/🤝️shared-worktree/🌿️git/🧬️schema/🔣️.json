@@ -3,6 +3,10 @@
  "$id": "https://semio.tech/framework/shared-worktree/git/v1",
  "title": "Shared worktree git state: the local stage record and the language-agnostic vectors of the index register fold",
  "definitions": {
+  "ViewScratch": {
+   "description": "Which untracked paths the working-tree view leaves out: ticket scratch, the proof overlays a lane writes below `<root>/<ticket path>/<scripts>/<lane>/<proofPrefix>*/` and deletes when it ends. Only the machine that runs the proof holds them, so they would make every other machine report a different view digest although nothing the replica carries differs. A tracked or modified file below a proof folder stays in the view.",
+   "const": {"root": ".🧬semio/🦑️repo/🎫️tickets/", "scripts": "🧰️scripts", "proofPrefix": "proof"}
+  },
   "Oid": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
   "Hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
   "StageObservation": {"enum": ["index-changed", "index-missing", "locked-snapshot-failed", "write-tree-failed", "ref-changed", "observation-failed"]},
@@ -38,6 +42,7 @@
     "state": {"enum": ["shared", "waiting", "degraded"]},
     "reason": {"oneOf": [{"enum": ["waiting-for-base", "objects-missing", "unmerged", "write-tree-failed", "git-failed", "index-busy", "index-lock-stale", "backup-failed"]}, {"type": "null"}]},
     "since": {"type": "integer", "minimum": 0},
+    "waitingFor": {"type": "array", "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}, "description": "While the reason is `objects-missing`: the ids of the first eight objects of the shared stage that have not arrived (the base tree when it is missing itself), sorted; absent when nothing is named."},
     "applying": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["base", "paths"], "properties": {"base": {"type": "boolean"}, "paths": {"type": "array", "items": {"type": "string", "minLength": 1}}}}]}
    }
   },

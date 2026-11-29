@@ -109,7 +109,7 @@ pub fn create_annotation(snapshot: &PdfSnapshot, page: usize, kind: &str, text: 
             let (paths, rect) = ink_of(extra)?;
             let mut ink = PdfAnnotation::new(rect, PdfAnnotationKind::Ink { paths });
             ink.border = Some(PdfBorderStyle { width: if width > 0.0 { width } else { 2.0 }, style: Some("S".into()), dash: None, radii: None });
-            ink.color = if chosen { color.to_vec() } else { Vec::new() };
+            ink.color = tinted([0.0; 3]);
             ink
         }
         "link" => {

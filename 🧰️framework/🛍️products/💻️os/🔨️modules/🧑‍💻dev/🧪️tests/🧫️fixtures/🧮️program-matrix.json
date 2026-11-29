@@ -24,6 +24,16 @@
     "space.createArtifact": { "name": "Matrix Probe Artifact", "kindChoice": "@liveId" },
     "space.renameArtifact": { "name": "Matrix Renamed Artifact" }
   },
+  "commandVerbs": {
+    "animate.addTile": true, "architect.addElement": true, "block.addHandleKind": true, "cad.addNode": true, "dag.addNode": true, "demonstrator.changeSchema": true,
+    "draw.addLayer": true, "energy.create-zone": true, "fem.addNode": true, "forms.addStep": true, "gis.addFeature": true,
+    "imperative.addStep": true, "lowpoly.addPrimitive": true, "note.addBlock": true, "playbook.addStep": true,
+    "playbook-module-procedural.importSolidGeometry": true, "puzzle.addNode": true, "raster.addLayer": true, "reasoning.addNode": true,
+    "process.addStep": true, "sequence.addStep": true, "remodel.addStream": true, "shooting.addShot": true, "sourcing.curationSetCount": true, "space.renameArtifact": true, "space.createArtifact": true,
+    "trinity.patchNodes": true, "vcs.incrementCounter": true, "wfc.change-seed": true, "writer.setText": true, "stdio.setActiveExample": true,
+    "block/block3d.addRepresentation": true, "block/block5d.addGripKind": true, "gis/gisterrain.setExaggeration": true,
+    "puzzle/puzzle3d.duplicateSelection": true, "trinity/rewriting.addRuleClause": true
+  },
   "kindVerbs": {
     "space/space": "renameArtifact",
     "trinity/rewriting": "addRuleClause",
@@ -71,5 +81,8 @@
     "demonstrator/process3d": "process"
   },
   "hubKindVerbs": {"2d.wfcbitmap": "change-seed", "2d.wfcgrid2d": "create-tile", "3d.wfcgrid3d": "changeSeed", "s.gis.gismap": "addFeature", "2d.puzzle": "addNode", "3d.puzzle": "duplicateSelection", "text.document": "setText"},
+  "hubKindCommands": {
+    "2d.wfcbitmap": true, "2d.wfcgrid2d": true, "3d.wfcgrid3d": true, "s.gis.gismap": true, "2d.puzzle": true, "3d.puzzle": true, "text.document": true
+  },
   "hubKindPre": {"3d.puzzle": "selectAll"}
 }

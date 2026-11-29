@@ -1,0 +1,42 @@
+{
+  "backendVariable": "TTS_BACKEND",
+  "platforms": {
+    "darwin": {
+      "tool": "say",
+      "voices": {
+        "de": "Anna",
+        "en": "Samantha"
+      }
+    },
+    "linux": {
+      "tool": "espeak-ng",
+      "voices": {
+        "de": "de",
+        "en": "en-us"
+      }
+    },
+    "win32": {
+      "tool": "powershell",
+      "voices": {
+        "de": "de-DE",
+        "en": "en-US"
+      }
+    }
+  },
+  "voiceVariables": {
+    "de": "TTS_SYSTEM_VOICE_DE",
+    "en": "TTS_SYSTEM_VOICE_EN"
+  },
+  "unavailable": {
+    "en": "No speech backend is available, so the voice track stays silent. Choose one: (1) cloud voice: put TTS_API_KEY or OPENROUTER_API_KEY into 🎓️teaching/.env or the environment (a key must come from you; this pipeline never invents one); (2) offline voice of this computer: set TTS_BACKEND=system (macOS: say, Linux: espeak-ng on PATH, Windows: System.Speech through PowerShell).",
+    "de": "Kein Sprach-Backend verfügbar, die Tonspur bleibt deshalb stumm. Wähle eines: (1) Cloud-Stimme: TTS_API_KEY oder OPENROUTER_API_KEY in 🎓️teaching/.env oder in der Umgebung setzen (den Schlüssel musst du selbst beschaffen; die Pipeline erfindet keinen); (2) Offline-Stimme dieses Rechners: TTS_BACKEND=system setzen (macOS: say, Linux: espeak-ng im PATH, Windows: System.Speech über PowerShell)."
+  },
+  "toolMissing": {
+    "en": "TTS_BACKEND=system is set, but this computer has no speech tool: {tool} ({platform}).",
+    "de": "TTS_BACKEND=system ist gesetzt, aber dieser Rechner hat kein Sprachwerkzeug: {tool} ({platform})."
+  },
+  "silentRender": {
+    "en": "No speech recordings exist for language {language} under {directory}: this render has no voice track. Create them first with: script.ts speech --language {language} (needs a speech backend, see below).",
+    "de": "Für die Sprache {language} gibt es unter {directory} keine Sprachaufnahmen: dieses Rendering hat keine Tonspur. Zuerst erzeugen mit: script.ts speech --language {language} (braucht ein Sprach-Backend, siehe unten)."
+  }
+}

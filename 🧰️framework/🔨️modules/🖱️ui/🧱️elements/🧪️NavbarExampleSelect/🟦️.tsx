@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
-import { Label, useLabel } from "../🏷️Label/🟦️.tsx";
+import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { Icon, type IconName } from "../🔣️Icons/🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -49,8 +49,7 @@ export interface NavbarExampleSelectProps {
  * `${id}.label`/`${id}.select`/`${id}.trigger` only, so `#playground.navbar.fixture` resolved to
  * nothing at all and every reader fell back to the first `[role="combobox"]` in the document (the
  * history panel's command filter on this shell) — ticket 26/09/02/PUZZLE-3D-END-TO-END wave B30.
- * The visually-hidden `${id}.label` stays OUTSIDE the trigger so the trigger's own text is the active
- * example's label and nothing else. */
+ * The accessible label names the control while its visible text shows the active example. */
 function NavbarExampleSelect({ id, label, value, options, onValueChange, className, includeNoExample = false }: NavbarExampleSelectProps) {
   const exampleLabel = useLabel("ui.common.example");
   const noExampleLabel = useLabel("ui.common.noExample");
@@ -64,24 +63,21 @@ function NavbarExampleSelect({ id, label, value, options, onValueChange, classNa
   const resolvedValue = !value || value === NAVBAR_NO_EXAMPLE_ID ? NAVBAR_NO_EXAMPLE_ID : value;
   const selectedOption = resolvedOptions.find((row) => row.id === resolvedValue);
   return (
-    <div className={cn("flex min-w-0 max-w-md flex-1 items-center justify-center px-single", className)}>
-      <Label id={`${id}.label`} label={resolvedLabel} className="sr-only" />
-      <Select id={`${id}.select`} value={resolvedValue} onValueChange={(next) => onValueChange(normalizePlaygroundExampleId(next))}>
-        <SelectTrigger aria-label={resolvedLabel} className="h-medium w-full min-w-[12rem] max-w-md" id={id} size="sm">
-          <span className="flex min-w-0 flex-1 items-center gap-single">
-            {selectedOption ? <span data-slot="navbar-example-icon" className="inline-flex shrink-0"><Icon icon={selectedOption.icon} size="small" /></span> : null}
-            <SelectValue placeholder={resolvedLabel} />
-          </span>
-        </SelectTrigger>
-        <SelectContent>
-          {resolvedOptions.map((row) => (
-            <SelectItem key={row.id} value={row.id} icon={row.icon}>
-              <span className="truncate">{row.label}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select id={`${id}.select`} value={resolvedValue} onValueChange={(next) => onValueChange(normalizePlaygroundExampleId(next))}>
+      <SelectTrigger aria-label={resolvedLabel} className={cn("h-medium w-full min-w-0 max-w-md [[data-slot=navbar]_&]:w-fit [[data-slot=navbar]_&]:max-w-[12rem]", className)} id={id} size="sm">
+        <span className="flex min-w-0 flex-1 items-center gap-single">
+          {selectedOption ? <span data-slot="navbar-example-icon" className="inline-flex shrink-0"><Icon icon={selectedOption.icon} size="small" /></span> : null}
+          <SelectValue placeholder={resolvedLabel} className="min-w-0 truncate" />
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {resolvedOptions.map((row) => (
+          <SelectItem key={row.id} value={row.id} icon={row.icon}>
+            <span className="truncate">{row.label}</span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

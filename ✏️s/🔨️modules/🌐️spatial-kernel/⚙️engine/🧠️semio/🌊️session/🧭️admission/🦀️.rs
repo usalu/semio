@@ -21,7 +21,7 @@ semio_framework_value::artifact_retire_struct!(TessellationAdmission {identity,s
 
 impl TessellationAdmission {
     pub(super) fn new(identity:GeometryWorkIdentity,handle:&str,tolerance:f64)->Self {
-        Self {identity,source:handle.as_ptr()as usize,length:handle.len(),tolerance:tolerance.to_bits(),handle:GeometryHandle(String::new()),claim:String::new(),job_key:(String::new(),tolerance.to_bits(),identity.operation,identity.generation),copied:0,phase:0,units:1,cancelled:false}
+        Self {identity,source:handle.as_ptr()as usize,length:handle.len(),tolerance:tolerance.to_bits(),handle:GeometryHandle(String::new()),claim:String::new(),job_key:((String::new(),tolerance.to_bits()),identity.operation,identity.generation),copied:0,phase:0,units:1,cancelled:false}
     }
     pub(super) fn matches(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64)->bool {
         self.identity==identity&&self.source==handle.as_ptr()as usize&&self.length==handle.len()&&self.tolerance==tolerance.to_bits()
@@ -49,7 +49,7 @@ impl TessellationAdmission {
     pub(super) fn text_step(&mut self,source:&str,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError> {
         let demand=self.text_demand(source);
         if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(Default::default());}
-        let target=match self.phase {0|1=>&mut self.handle.0,2|3=>&mut self.claim,6|7=>&mut self.job_key.0,_=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tessellation text stage is invalid"))};
+        let target=match self.phase {0|1=>&mut self.handle.0,2|3=>&mut self.claim,6|7=>&mut self.job_key.0.0,_=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tessellation text stage is invalid"))};
         let mut receipt=RetainedCloneProgress {copied_items:1,..Default::default()};
         if matches!(self.phase,0|2|6){
             target.try_reserve_exact(self.length).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original tessellation key backing reservation failed"))?;
@@ -69,7 +69,7 @@ impl Session {
     pub(super) fn admission_demands(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<Option<RetirementDemand>,ValueError>{
         let owner=self.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;
         let registry=owner.original().ok_or_else(ownership_busy)?;
-        if let Some(row)=registry.jobs.iter().find(|(key,_)|key.0==handle&&key.1==tolerance.to_bits()&&key.2==identity.operation&&key.3==identity.generation).map(|(_,row)|row){
+        if let Some(row)=registry.jobs.iter().find(|(key,_)|key.0.0==handle&&key.0.1==tolerance.to_bits()&&key.1==identity.operation&&key.2==identity.generation).map(|(_,row)|row){
             if row.identity!=identity||row.source!=handle.as_ptr()as usize||row.length!=handle.len(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tessellation source or caller changed"));}
             return Ok(None);
         }
@@ -117,7 +117,7 @@ impl Session {
             let validation_units=usize::from(validation);
             let original=registry.admission.take().ok_or_else(ownership_busy)?;
             let row=RetainedTessellation{identity:original.identity,source:original.source,length:original.length,source_units:original.units+1,geometry:Some(original.handle),admission_claim:original.claim,validation_units,validation_scope:validation.then(||PreviewReach::new(kernel.preview_validation_revision())),validation:validation.then(||semio_framework_3d_brep_validation::BodyValidationJob::for_preview_gate(kernel.tessellation_body())),validated:validation_units==0,job,primitive_preview,last_step:registry.clock,retired:false,output:None,previous_mesh:None};
-            match registry.jobs.insert_reserved(original.job_key,row,grant){Ok((previous,receipt))=>{assert!(previous.is_none());retained=receipt;},Err((error,key,row))=>{registry.admission=Some(TessellationAdmission{identity:row.identity,source:row.source,length:row.length,tolerance:key.1,handle:row.geometry.unwrap(),claim:row.admission_claim,job_key:key,copied:0,phase:9,units:original.units,cancelled:original.cancelled});return Err(error);}}
+            match registry.jobs.insert_reserved(original.job_key,row,grant){Ok((previous,receipt))=>{assert!(previous.is_none());retained=receipt;},Err((error,key,row))=>{registry.admission=Some(TessellationAdmission{identity:row.identity,source:row.source,length:row.length,tolerance:key.0.1,handle:row.geometry.unwrap(),claim:row.admission_claim,job_key:key,copied:0,phase:9,units:original.units,cancelled:original.cancelled});return Err(error);}}
         }
         if let Some(admission)=&mut registry.admission{admission.units+=1;}
         Ok(Some(GeometryWorkProgress{retained,consumed_units:1}))
@@ -130,7 +130,7 @@ pub(super) struct TessellationSourceCancellation {identity:GeometryWorkIdentity,
 semio_framework_value::artifact_retire_leaf!(TessellationSourceCancellation);
 impl TessellationSourceCancellation {
     fn matches(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64)->bool{self.identity==identity&&self.source==handle.as_ptr()as usize&&self.length==handle.len()&&self.tolerance==tolerance.to_bits()}
-    fn row_matches(&self,key:&TessellationJobKey,row:&RetainedTessellation)->bool{self.identity==row.identity&&self.source==row.source&&self.length==row.length&&self.tolerance==key.1}
+    fn row_matches(&self,key:&TessellationJobKey,row:&RetainedTessellation)->bool{self.identity==row.identity&&self.source==row.source&&self.length==row.length&&self.tolerance==key.0.1}
 }
 impl Session {
     pub fn cancel_tessellation_demands(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<RetirementDemand,ValueError>{
@@ -149,13 +149,20 @@ impl Session {
         Ok(RetirementDemand{depth:registry.jobs.next_slot_depth_demand(target.slot)?.max(registry.jobs.next_extract_slot_depth_demand(target.slot)?).max(3),..Default::default()})
     }
     pub fn cancel_tessellation_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(RetainedCloneStep,GeometryWorkProgress),GeometryWorkFailure>{
+        self.end_tessellation_step(identity,handle,tolerance,cx,false)
+    }
+    /// 🏁️ Returns the invocation's handle storage after closing its query and detaches its cancellation selector.
+    pub fn release_tessellation_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(RetainedCloneStep,GeometryWorkProgress),GeometryWorkFailure>{
+        self.end_tessellation_step(identity,handle,tolerance,cx,true)
+    }
+    fn end_tessellation_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>,release_source:bool)->Result<(RetainedCloneStep,GeometryWorkProgress),GeometryWorkFailure>{
         Self::check_geometry_caller(identity,cx)?;
         if cx.should_yield(){return Ok((RetainedCloneStep::Progress(Default::default()),Default::default()))}
         let mut spent=0;let grant=cx.retained_grant();
-        let result=match cx.with_original_effect(grant,|_,effect|self.cancel_tessellation_original_step(identity,handle,tolerance,1,effect,&mut spent)){Ok(Some((result,performed)))=>{cx.consume_work(performed);result},Ok(None)=>Ok((RetainedCloneStep::Progress(Default::default()),Default::default())),Err(error)=>Err(error)};
-        Self::receive_geometry_work(result.map_err(|primary|GeometryWorkFailure::new(primary,spent)),cx)
+        let (result,performed)=match cx.with_original_effect(grant,|_,effect|self.cancel_tessellation_original_step(identity,handle,tolerance,release_source,1,effect,&mut spent)){Ok(Some(turn))=>turn,Ok(None)=>(Ok((RetainedCloneStep::Progress(Default::default()),Default::default())),0),Err(error)=>(Err(error),0)};
+        Self::receive_geometry_work(result.map_err(|primary|GeometryWorkFailure::new(primary,spent)),performed,cx)
     }
-    fn cancel_tessellation_original_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,units:usize,effect:&mut RetainedAllocationEffect<'_>,spent:&mut usize)->Result<(RetainedCloneStep,GeometryWorkProgress),ValueError>{
+    fn cancel_tessellation_original_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,release_source:bool,units:usize,effect:&mut RetainedAllocationEffect<'_>,spent:&mut usize)->Result<(RetainedCloneStep,GeometryWorkProgress),ValueError>{
         let grant=effect.grant();
         let demand=self.cancel_tessellation_demands(identity,handle,tolerance,grant.maximum_copy_bytes)?;
         let empty=GeometryWorkProgress::default();
@@ -167,7 +174,14 @@ impl Session {
             registry.source_cancellation=Some(TessellationSourceCancellation{identity,source:handle.as_ptr()as usize,length:handle.len(),tolerance:tolerance.to_bits(),slot:0,done:false});
             let retained=RetainedCloneProgress{copied_items:1,..Default::default()};return Ok((RetainedCloneStep::Progress(retained),GeometryWorkProgress{retained,consumed_units:1}));
         }
-        if registry.source_cancellation.as_ref().is_some_and(|target|target.done){*spent=0;return Ok((RetainedCloneStep::Complete(Default::default()),empty));}
+        if registry.source_cancellation.as_ref().is_some_and(|target|target.done){
+            if release_source {
+                registry.source_cancellation=None;
+                let retained=RetainedCloneProgress{copied_items:1,..Default::default()};
+                return Ok((RetainedCloneStep::Complete(retained),GeometryWorkProgress{retained,consumed_units:1}));
+            }
+            *spent=0;return Ok((RetainedCloneStep::Complete(Default::default()),empty));
+        }
         if let Some(closing)=&mut registry.admission_closing{
             *spent=0;let mut single=effect.nested(RetainedCloneGrant{maximum_items:grant.maximum_items.min(units).min(1),..grant});let step=settled_step(closing.step(grant.maximum_copy_bytes,&mut single))?;let retained=step.progress();if closing.terminal_is_empty(){registry.admission_closing=None;}
             return Ok((RetainedCloneStep::Progress(retained),GeometryWorkProgress{retained,consumed_units:0}));
@@ -183,7 +197,10 @@ impl Session {
             return Ok((RetainedCloneStep::Progress(retained),GeometryWorkProgress{retained,consumed_units:1}));
         }
         let target=registry.source_cancellation.as_mut().ok_or_else(ownership_busy)?;
-        if target.slot>=registry.jobs.slot_count(){target.done=true;return Ok((RetainedCloneStep::Complete(retained),GeometryWorkProgress{retained,consumed_units:1}));}
+        if target.slot>=registry.jobs.slot_count(){
+            if release_source {registry.source_cancellation=None;} else {target.done=true;}
+            return Ok((RetainedCloneStep::Complete(retained),GeometryWorkProgress{retained,consumed_units:1}));
+        }
         let slot=target.slot;target.slot+=1;
         if let Some((key,row))=registry.jobs.slot_entry_mut(slot){if target.row_matches(key,row){row.job.cancel();row.retired=true;}}
         if let Some(original)=registry.jobs.extract_slot_if(slot,|key,row|!target.row_matches(key,row)){
@@ -193,16 +210,31 @@ impl Session {
     }
 }
 
+fn tessellation_output_demand(
+    cache: &MeshCache, key: &(String, u64),
+    transfer: &semio_framework_3d_brep_representation::contract::MeshTransfer,
+) -> Result<RetirementDemand, ValueError> {
+    let depth = cache.next_insert_depth_demand(key)?;
+    let capacity_bytes = cache.next_insert_capacity_byte_demand(key, 0)?;
+    if capacity_bytes != 0 { return Ok(RetirementDemand { capacity_bytes, depth, ..Default::default() }); }
+    let bytes = semio_framework_3d_brep_engine::mesh_transfer_output_bytes(transfer).saturating_add(key.0.len());
+    Ok(RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth, ..Default::default() })
+}
+
 impl Session {
     fn admission_progress(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64)->Result<Option<(usize,usize,&'static str)>,ValueError>{
         let owner=self.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;let registry=owner.original().ok_or_else(ownership_busy)?;
         if let Some(admission)=&registry.admission{if !admission.matches(identity,handle,tolerance){return Err(ownership_busy());}let phase=match admission.phase{0|1=>"admitting-handle",2|3=>"admitting-claim",4|5=>"admitting-claim-index",6|7=>"admitting-job-key",_=>"admitting-job-index"};return Ok(Some((admission.units,admission.units+1,phase)));}
-        let row=registry.jobs.iter().find(|(key,row)|key.0==handle&&key.1==tolerance.to_bits()&&row.identity==identity&&row.source==handle.as_ptr()as usize&&row.length==handle.len()).map(|(_,row)|row);Ok(row.map(|row|(row.source_units,row.source_units+1,"admitted-source")))
+        let row=registry.jobs.iter().find(|(key,row)|key.0.0==handle&&key.0.1==tolerance.to_bits()&&row.identity==identity&&row.source==handle.as_ptr()as usize&&row.length==handle.len()).map(|(_,row)|row);Ok(row.map(|row|(row.source_units,row.source_units+1,"admitted-source")))
     }
     fn source_tessellation_cancelled(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64)->Result<bool,ValueError>{let owner=self.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;let registry=owner.original().ok_or_else(ownership_busy)?;Ok(registry.source_cancellation.as_ref().is_some_and(|target|target.matches(identity,handle,tolerance)))}
     pub fn tessellation_demands(&self,identity:semio_os_flow_geometry::GeometryWorkIdentity,handle:&str,tolerance:f64,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{let authority=self;if self.source_tessellation_cancelled(identity,handle,tolerance)?{return Ok(Default::default());}if let Some(demand)=authority.admission_demands(identity,handle,tolerance,copy)?{return Ok(demand);}let kernel=self.kernel().try_lock().map_err(|_|ownership_busy())?;let owner=self.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;let registry=owner.original().ok_or_else(ownership_busy)?;
-        if let Some(row) = registry.jobs.iter().find(|(key,row)| key.0 == handle && key.1 == tolerance.to_bits() && row.identity == identity).map(|(_,row)| row) {
+        if let Some((key, row)) = registry.jobs.iter().find(|(key,row)| key.0.0 == handle && key.0.1 == tolerance.to_bits() && row.identity == identity) {
             if row.retired { return Ok(Default::default()); }
+            if let Some(output) = &row.output {
+                let cache = self.mesh_cache().try_lock().map_err(|_|ownership_busy())?;
+                return tessellation_output_demand(&cache, &key.0, &output.transfer);
+            }
             if let Some(preview) = &row.primitive_preview { return kernel.primitive_preview_demand(handle, preview); }
             if row.validated {
                 if let Some(demand) = kernel.analytic_preview_demand(handle, &row.job)? { return Ok(demand); }
@@ -218,7 +250,8 @@ impl Session {
                 return validation.funded_demands(kernel.tessellation_body());
             }
         }
-        let bytes=authority.cached_mesh_payload_bytes(handle,tolerance);Ok(semio_framework_value::RetirementDemand{copy_bytes:bytes,capacity_bytes:bytes,depth:1,..Default::default()})}
+        Ok(RetirementDemand { depth: 1, ..Default::default() })
+    }
     fn tessellate_primitive_step(
         &self, identity: GeometryWorkIdentity, handle: &str, tolerance: f64,
         effect: &mut RetainedAllocationEffect<'_>, spent: &mut usize,
@@ -229,7 +262,7 @@ impl Session {
         let registry = owner.original_mut().ok_or_else(ownership_busy)?;
         let clock = registry.clock;
         for (key, row) in registry.jobs.slot_entries_mut() {
-            if key.0 != handle || key.1 != tolerance.to_bits() || row.identity != identity { continue; }
+            if key.0.0 != handle || key.0.1 != tolerance.to_bits() || row.identity != identity { continue; }
             if row.source != handle.as_ptr() as usize || row.length != handle.len() { return Err(ownership_busy()); }
             let Some(preview) = &mut row.primitive_preview else { return Ok(None); };
             if row.retired { return Ok(Some((GeometryStep::Cancelled, Default::default()))); }
@@ -261,12 +294,12 @@ impl Session {
         let registry = owner.original_mut().ok_or_else(ownership_busy)?;
         let clock = registry.clock;
         for (key, row) in registry.jobs.slot_entries_mut() {
-            if key.0 != handle || key.1 != tolerance.to_bits() || row.identity != identity { continue; }
+            if key.0.0 != handle || key.0.1 != tolerance.to_bits() || row.identity != identity { continue; }
             if row.source != handle.as_ptr() as usize || row.length != handle.len() {
                 return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "analytic preview source or caller changed"));
             }
             if row.retired { return Ok(Some((GeometryStep::Cancelled, Default::default()))); }
-            if !row.validated { return Ok(None); }
+            if !row.validated || row.output.is_some() { return Ok(None); }
             let Some(demand) = kernel.analytic_preview_demand(handle, &row.job)? else { return Ok(None); };
             let admitted = grant.maximum_items != 0
                 && semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand)
@@ -295,12 +328,57 @@ impl Session {
         }
         Ok(None)
     }
-    fn tessellate_admitted_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,units:usize,cached_fits:bool,effect:&mut RetainedAllocationEffect<'_>,spent:&mut usize)->Result<(TessellationStepOutcome,GeometryWorkProgress),ValueError>{
+    fn tessellate_admitted_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,units:usize,effect:&mut RetainedAllocationEffect<'_>,spent:&mut usize)->Result<(TessellationStepOutcome,GeometryWorkProgress),ValueError>{
         let grant=effect.grant();
         let kernel=self.kernel().try_lock().map_err(|_|ownership_busy())?;let mut owner=self.tessellation_jobs().try_lock().map_err(|_|ownership_busy())?;let registry=owner.original_mut().ok_or_else(ownership_busy)?;
-        let slot=(0..registry.jobs.slot_count()).find(|slot|registry.jobs.slot_entry(*slot).is_some_and(|(key,row)|key.0==handle&&key.1==tolerance.to_bits()&&row.identity==identity&&row.source==handle.as_ptr()as usize&&row.length==handle.len())).ok_or_else(ownership_busy)?;
+        let slot=(0..registry.jobs.slot_count()).find(|slot|registry.jobs.slot_entry(*slot).is_some_and(|(key,row)|key.0.0==handle&&key.0.1==tolerance.to_bits()&&row.identity==identity&&row.source==handle.as_ptr()as usize&&row.length==handle.len())).ok_or_else(ownership_busy)?;
         let clock=registry.clock;let(key,row)=registry.jobs.slot_entry_mut(slot).ok_or_else(ownership_busy)?;
         if row.retired{return Ok((TessellationStepOutcome::Cancelled,Default::default()));}
+        if let Some(output) = &row.output {
+            let progress = row.job.progress();
+            let units_done = progress.units_total.saturating_add(row.source_units).saturating_add(row.validation_units);
+            let units_total = units_done.saturating_add(1);
+            let mut cache = self.mesh_cache().try_lock().map_err(|_|ownership_busy())?;
+            let demand = tessellation_output_demand(&cache, &key.0, &output.transfer)?;
+            let status = |phase| TessellationStepOutcome::Working {
+                units_done, units_total, faces_done: progress.faces_done, faces_total: progress.faces_total, phase,
+            };
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) || !effect.performed(1)? {
+                return Ok((status("awaiting-grant"), Default::default()));
+            }
+            *spent = 1;
+            row.last_step = clock;
+            if demand.copy_bytes == 0 && demand.capacity_bytes != 0 {
+                let retained = cache.reserve_insert_step(&key.0, grant).map_err(|(error, receipt)|error.with_retained_progress(receipt))?;
+                return Ok((status("reserving-preview-cache"), GeometryWorkProgress { retained, consumed_units: 1 }));
+            }
+            let mesh = match semio_framework_3d_brep_engine::mesh_data_from_mesh_transfer(&output.transfer) {
+                Ok(mesh) => mesh,
+                Err(error) => {
+                    row.retired = true;
+                    registry.retire_slot = 0;
+                    return Ok((TessellationStepOutcome::Failed { message: error.to_string() }, GeometryWorkProgress {
+                        retained: RetainedCloneProgress { copied_items: 1, ..Default::default() }, consumed_units: 1,
+                    }));
+                }
+            };
+            let cache_key = key.0.clone();
+            let bytes = mesh_payload_bytes(&mesh)
+                .saturating_add(mesh.component_references.original_capacity_bytes().unwrap_or(usize::MAX))
+                .saturating_add(cache_key.0.capacity());
+            let retained = RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, released_bytes: 0 };
+            if !retained.fits(grant) {
+                return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "tessellation transfer exceeded its admitted backing").with_retained_progress(retained));
+            }
+            let cached = row.output.take().expect("funded original tessellation transfer");
+            let (previous, _) = cache.insert_reserved(cache_key, cached, grant)
+                .unwrap_or_else(|_| panic!("funded preview cache lost its reserved backing"));
+            row.previous_mesh = previous;
+            row.retired = true;
+            registry.retire_slot = 0;
+            return Ok((TessellationStepOutcome::Ready { mesh, units_total, faces_total: progress.faces_total },
+                GeometryWorkProgress { retained, consumed_units: 1 }));
+        }
         if let Some(validation)=row.validation.as_mut().filter(|_| !row.validated){
             let scope=row.validation_scope.as_mut();
             if let Some(scope)=scope.as_ref(){scope.check(&kernel)?;}
@@ -343,23 +421,28 @@ impl Session {
             let offset=row.source_units.saturating_add(row.job.progress().units_done).saturating_add(scope_units);
             return Ok((TessellationStepOutcome::Working{units_done:offset.saturating_add(progress.units_done),units_total:offset.saturating_add(progress.units_total),faces_done:0,faces_total:0,phase:"validating"},GeometryWorkProgress{retained,consumed_units}));
         }
-        if !cached_fits{
-            let progress=row.job.progress();
-            let offset=row.source_units.saturating_add(row.validation_units);
-            return Ok((TessellationStepOutcome::Working{units_done:offset+progress.units_done,units_total:offset+progress.units_total,
-                faces_done:progress.faces_done,faces_total:progress.faces_total,phase:"awaiting-grant"},Default::default()));
-        }
-        row.last_step=clock;
-        let outcome=self.step_tessellation_row(&kernel,key,row,None,units);if !matches!(outcome,TessellationStepOutcome::Working{..}){registry.retire_slot=0;}Ok((outcome,GeometryWorkProgress::default()))
+        row.last_step = clock;
+        let before = row.job.progress().units_done;
+        let outcome = Self::step_tessellation_row(&kernel, row, units);
+        if !matches!(outcome, TessellationStepOutcome::Working { .. }) { registry.retire_slot = 0; }
+        let consumed_units = row.job.progress().units_done.saturating_sub(before);
+        let retained = RetainedCloneProgress { copied_items: usize::from(consumed_units != 0), ..Default::default() };
+        Ok((outcome, GeometryWorkProgress { retained, consumed_units }))
     }
     fn check_geometry_caller(identity:GeometryWorkIdentity,cx:&semio_framework_job::StepContext<'_>)->Result<(),GeometryWorkFailure>{
         if identity.operation!=cx.operation().0||identity.generation!=cx.generation().0{return Err(GeometryWorkFailure::new(ValueError::literal(ValueRefusalKind::InvariantViolated,"original geometry turn changed its caller identity"),0))}Ok(())
     }
-    fn receive_geometry_work<T>(result:Result<(T,GeometryWorkProgress),GeometryWorkFailure>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(T,GeometryWorkProgress),GeometryWorkFailure>{
-        let work=match &result{Ok((_,work))=>*work,Err(failure)=>failure.work};let fuel=cx.fuel_remaining();cx.consume_fuel(work.consumed_units as u64);let receipt_refusal=cx.consume_retained(work.retained).err();
+    fn receive_geometry_work<T>(mut result:Result<(T,GeometryWorkProgress),GeometryWorkFailure>,performed:u128,cx:&mut semio_framework_job::StepContext<'_>)->Result<(T,GeometryWorkProgress),GeometryWorkFailure>{
+        let work=match &mut result{Ok((_,work))=>work,Err(failure)=>&mut failure.work};
+        let units=performed.max(work.consumed_units as u128);
+        work.consumed_units=usize::try_from(units).unwrap_or(usize::MAX);
+        let retained=*work;
+        let fuel=cx.fuel_remaining();
+        cx.consume_work(units);
+        let receipt_refusal=cx.consume_retained(retained.retained).err();
         match result{Err(mut failure)=>{failure.receipt_refusal=receipt_refusal;Err(failure)},Ok(original)=>{
-            if work.consumed_units as u64>fuel{return Err(GeometryWorkFailure{primary:ValueError::literal(ValueRefusalKind::WorkLimit,"original geometry event exceeds initiating fuel"),work,receipt_refusal})}
-            if let Some(primary)=receipt_refusal{return Err(GeometryWorkFailure{primary,work,receipt_refusal:None})}Ok(original)
+            if units>u128::from(fuel){return Err(GeometryWorkFailure{primary:ValueError::literal(ValueRefusalKind::WorkLimit,"original geometry event exceeds initiating fuel"),work:retained,receipt_refusal})}
+            if let Some(primary)=receipt_refusal{return Err(GeometryWorkFailure{primary,work:retained,receipt_refusal:None})}Ok(original)
         }}
     }
     pub fn tessellate_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_os_flow_geometry::GeometryStep,GeometryWorkProgress),GeometryWorkFailure>{
@@ -367,8 +450,8 @@ impl Session {
         if cx.is_cancelled(){return Ok((semio_os_flow_geometry::GeometryStep::Cancelled,Default::default()))}
         if cx.should_yield(){return Ok((semio_os_flow_geometry::GeometryStep::Working{units_done:0,units_total:0,phase:"awaiting-caller"},Default::default()))}
         let mut spent=0;let grant=cx.retained_grant();
-        let result=match cx.with_original_effect(grant,|_,effect|self.tessellate_original_step(identity,handle,tolerance,1,effect,&mut spent)){Ok(Some((result,performed)))=>{cx.consume_work(performed);result},Ok(None)=>Ok((semio_os_flow_geometry::GeometryStep::Working{units_done:0,units_total:0,phase:"awaiting-grant"},Default::default())),Err(error)=>Err(error)};
-        Self::receive_geometry_work(result.map_err(|primary|GeometryWorkFailure::new(primary,spent)),cx)
+        let (result,performed)=match cx.with_original_effect(grant,|_,effect|self.tessellate_original_step(identity,handle,tolerance,1,effect,&mut spent)){Ok(Some(turn))=>turn,Ok(None)=>(Ok((semio_os_flow_geometry::GeometryStep::Working{units_done:0,units_total:0,phase:"awaiting-grant"},Default::default())),0),Err(error)=>(Err(error),0)};
+        Self::receive_geometry_work(result.map_err(|primary|GeometryWorkFailure::new(primary,spent)),performed,cx)
     }
     fn tessellate_original_step(&self,identity:GeometryWorkIdentity,handle:&str,tolerance:f64,units:usize,effect:&mut RetainedAllocationEffect<'_>,spent:&mut usize)->Result<(semio_os_flow_geometry::GeometryStep,GeometryWorkProgress),ValueError> {
         let grant=effect.grant();
@@ -380,25 +463,14 @@ impl Session {
         if units==0||grant.maximum_items==0||grant.maximum_depth==0 {return Ok(awaiting());}
         if let Some(step) = self.tessellate_primitive_step(identity, handle, tolerance, effect, spent)? { return Ok(step); }
         if let Some(step) = self.tessellate_analytic_step(identity, handle, tolerance, effect, spent)? { return Ok(step); }
-        let fits=|bytes:usize|bytes<=grant.maximum_copy_bytes&&bytes<=grant.maximum_capacity_bytes;
-        let cached_fits=fits(authority.cached_mesh_payload_bytes(handle,tolerance));
-        let before=authority.tessellation_work_units(identity,handle,tolerance);let mut consumed_units=0;
-        let(outcome,validation_work)=authority.tessellate_admitted_step(identity,handle,tolerance,units,cached_fits,effect,spent)?;
-        if let TessellationStepOutcome::Working{units_done,units_total,phase,..}=&outcome{
-            if matches!(*phase,"validating"|"validating-scope"){return Ok((GeometryStep::Working{units_done:*units_done,units_total:*units_total,phase:*phase},validation_work));}
-        }
-        let step=match outcome {
-            TessellationStepOutcome::Working {units_done,units_total,phase,..}=>{consumed_units=units_done.saturating_sub(before);GeometryStep::Working {units_done,units_total,phase}},
-            TessellationStepOutcome::Ready {mesh,units_total,..}=>{
-                let bytes=mesh_payload_bytes(&mesh);
-                if !fits(bytes) {return Ok(awaiting());}
-                return Ok((GeometryStep::Ready(mesh),GeometryWorkProgress{retained:RetainedCloneProgress {copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,released_bytes:0},consumed_units:units_total.saturating_sub(before)}));
-            }
-            TessellationStepOutcome::Cancelled=>GeometryStep::Cancelled,
-            TessellationStepOutcome::Failed {message}=>GeometryStep::Failed(message),
-            TessellationStepOutcome::Invalid {issues}=>GeometryStep::Failed(issues.into_iter().map(|issue|issue.message).collect::<Vec<_>>().join("; ")),
+        let (outcome, work) = authority.tessellate_admitted_step(identity, handle, tolerance, units, effect, spent)?;
+        let step = match outcome {
+            TessellationStepOutcome::Working { units_done, units_total, phase, .. } => GeometryStep::Working { units_done, units_total, phase },
+            TessellationStepOutcome::Ready { mesh, .. } => GeometryStep::Ready(mesh),
+            TessellationStepOutcome::Cancelled => GeometryStep::Cancelled,
+            TessellationStepOutcome::Failed { message } => GeometryStep::Failed(message),
+            TessellationStepOutcome::Invalid { issues } => GeometryStep::Failed(issues.into_iter().map(|issue|issue.message).collect::<Vec<_>>().join("; ")),
         };
-        if validation_work.consumed_units!=0{return Ok((step,validation_work));}
-        Ok((step,GeometryWorkProgress{retained:if consumed_units==0{Default::default()}else{RetainedCloneProgress {copied_items:1,..Default::default()}},consumed_units}))
+        Ok((step, work))
     }
 }

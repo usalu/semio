@@ -22,6 +22,11 @@ use semio_framework_value::DslValue;
 use std::future::Future;
 use semio_plugin_job::reserved_jobs::{HISTORY_ACTION_IDS, is_framework_reserved_action_id};
 use semio_plugin_instance_extension::InstanceExtension;
+
+/// 🐚️ Whether the shell, never the program, performs `verb` — the document transfer pair, the media and snapshot downloads and the graph fit, whether the surface addressed them as an action or as a command.
+pub(crate) fn shell_owned_verb(verb: &str) -> bool {
+    matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
+}
 use semio_framework::kernel::{InvocationResult, UiDirtyScope};
 use semio_framework::manifest::{ActionInvocation as ManifestActionInvocation, CommandAddress as ManifestCommandAddress, CommandOwnerAddress as ManifestCommandOwnerAddress};
 use std::mem::ManuallyDrop;
@@ -127,10 +132,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.prepare_original_typed_action(action,match kind{0=>assembled,1=>prepared,2=>args,_=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action argument selection changed").into())},fault,cx).await
     }
 
+    /// 🧱️ Dispatches one action; the received-action state machine sits behind one boxed future so the layout depth of the `handle_action` chain stays bounded however many layers are added below.
     pub async fn dispatch_action(&mut self, action: &str, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
         let Some(slot)=self.ingress.stage_action_source(action, source_args, original_fault, cx)?else{return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{return Ok(None)};
-        let result=self.dispatch_action_received(action,&mut source,meta,identity,cx).await;
+        let result=Box::pin(self.dispatch_action_received(action,&mut source,meta,identity,cx)).await;
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}
@@ -185,7 +191,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if source.original_tool_dispatch==Some(true)&&self.tools.original_scrub_dispatch.is_none(){self.original_emission.admit_empty(action,source_meta,cx)?;return Ok(None)}
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original typing restored no action metadata"))?;
         let args=source.assembled.as_ref().or(source.prepared.as_ref()).or(source.args.as_ref());
-        if matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID) {
+        if shell_owned_verb(action) {
             return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("framework.document-transfer.shell-owned"), format!("{action} is performed by the shell, never by the program"))).into());
         }
         if X::claims_action(action) {
@@ -250,9 +256,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub async fn dispatch_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, source_meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
         if self.host_events.resumes.in_flight(){return Ok(None)}
         let command_id=address.command_id.as_str();
+        if shell_owned_verb(command_id){return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("framework.document-transfer.shell-owned"), format!("{command_id} is performed by the shell, never by the program"))).into())}
         let Some(slot)=self.ingress.stage_action_source(command_id, source_args, original_fault, cx)?else{return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{return Ok(None)};
         let result=async {
+        if let Some(meta)=source_meta.as_ref(){meta.admit_document_revision(&self.stores.store.content_revision_now(),self.tools.live_runtime_instance_id)?;}
+        if self.host_events.delivering{if let Some(turn)=self.drive_host_events(command_id,&source,source_meta,identity,cx).await?{return Ok(turn)}}
         if self.original_emission.host_active(){
             let kind=self.manifest_command_kind(address,active_mode_id).await?;
             return self.drive_original_host_configuration(command_id,kind,&mut source,source_meta,identity,cx).await;
@@ -264,6 +273,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
         let kind = self.manifest_command_kind(address, active_mode_id).await?;
         if A::original_host_configuration(command_id).is_some(){return self.drive_original_host_configuration(command_id,kind,&mut source,source_meta,identity,cx).await}
+        if A::ROLE == AppRole::Viewer && viewer_rejects_action(command_id) {
+            return Err((viewer_read_only_fault(command_id)).into());
+        }
+        self.as_time_travel().dismiss_refused_reprojection(command_id);
+        if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, command_id, X::admitted_while_loading(command_id)) {
+            return Err((fault).into());
+        }
+        if self.time_travel.history_unavailable() && (HISTORY_ACTION_IDS.contains(&command_id) || command_id == REVERT_TO_COMMAND_ACTION_ID || X::reads_history(command_id)) {
+            return Err((Fault::new(FaultOrigin::Framework, FaultCode::new(PURE_HISTORY_UNAVAILABLE_CODE), format!("'{command_id}' needs the document's history, which this head-only pure evaluation does not hold; use a live instance"))).into());
+        }
+        if let Some(turn)=self.drive_host_events(command_id,&source,source_meta,identity,cx).await?{return Ok(turn)}
         if source.assembled.is_none() {
             match self.ingest.import_staging.admit_args(source.args.as_ref()).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),

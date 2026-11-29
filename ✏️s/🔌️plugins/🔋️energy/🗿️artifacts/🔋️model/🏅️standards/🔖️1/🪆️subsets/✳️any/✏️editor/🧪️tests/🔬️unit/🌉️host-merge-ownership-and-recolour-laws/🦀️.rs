@@ -108,28 +108,26 @@ async fn picking_an_interzone_partner_makes_the_surface_interzone() {
 //#endregion 🌉️HostMergeRoundTrip
 
 //#region 🪟️AppLevelOwnership
-/// 🪟️ Generalises `every_inspector_verb_is_owned_by_every_window_kind` to the WHOLE app-level roster:
-/// the simulation window's three config/document verbs and the two creation verbs moved there too, so
+/// 🪟️ Generalises `every_inspector_verb_is_a_command_of_the_artifact` to the WHOLE command roster:
+/// the simulation window's three config/document verbs and the creation verbs are commands of the artifact too, so
 /// the inspector's result-field select and the `mod+shift+*` chords fire whatever window is active.
 #[semio_framework_async_macros::async_test]
-async fn every_app_level_verb_is_owned_by_every_window_kind() {
+async fn every_app_level_verb_is_a_command_of_the_artifact() {
     let def = definition();
     assert!(def.window_kinds.len() >= 4, "the editor declares its four windows");
-    for action in app_level_action_definitions() {
+    for command in app_level_command_definitions() {
+        assert_eq!(def.commands.iter().filter(|declared| declared.id == command.id).count(), 1, "the artifact declares command {} exactly once", command.id);
+        assert!(def.actions.iter().all(|declared| declared.id != command.id), "{} is declared as both an action and a command", command.id);
         for window in &def.window_kinds {
-            assert!(semio_framework::window_kind_actions(&def, window).iter().any(|declared| declared.id == action.id), "window kind {} does not own app-level action {}", window.id, action.id);
+            assert!(semio_framework::window_kind_actions(&def, window).iter().all(|declared| declared.id != command.id), "window kind {} lists the whole-artifact verb {} as its own action", window.id, command.id);
         }
     }
-    for window in &def.window_kinds {
-        assert!(semio_framework::window_kind_actions(&def, window).iter().any(|declared| declared.id == SET_ACTIVE_EXAMPLE_ACTION_ID), "window kind {} does not own {SET_ACTIVE_EXAMPLE_ACTION_ID}", window.id);
-    }
+    assert!(def.commands.iter().any(|declared| declared.id == SET_ACTIVE_EXAMPLE_ACTION_ID), "{SET_ACTIVE_EXAMPLE_ACTION_ID} is a command of the artifact");
 }
 
-/// ⌨️ Every chord the editor binds must reach its verb from ANY window — a keybinding is dispatched in
-/// the active window's context exactly like a panel action, so a chord bound to a window-owned verb is
-/// refused the moment another window has focus.
+/// ⌨️ Every chord the editor binds must reach a command of the artifact, which no window has to own.
 #[semio_framework_async_macros::async_test]
-async fn every_bound_chord_reaches_a_verb_every_window_kind_owns() {
+async fn every_bound_chord_reaches_a_command_of_the_artifact() {
     let def = definition();
     let bound: Vec<(&str, &str)> = def
         .keybindings
@@ -139,22 +137,20 @@ async fn every_bound_chord_reaches_a_verb_every_window_kind_owns() {
         .collect();
     assert!(bound.len() >= 3, "the editor's own chords are bound: {:?}", def.keybindings.iter().map(|binding| (&binding.keys, &binding.action.action)).collect::<Vec<_>>());
     for (keys, action) in bound {
-        for window in &def.window_kinds {
-            assert!(semio_framework::window_kind_actions(&def, window).iter().any(|declared| declared.id == action), "chord {keys} is bound to {action}, which window kind {} does not own", window.id);
-        }
+        assert!(def.commands.iter().any(|declared| declared.id == action), "chord {keys} is bound to {action}, which the artifact does not declare as a command");
     }
 }
 
-/// 🪟️ No window kind may re-declare an app-level verb — doing so un-owns it everywhere else.
+/// 🪟️ No window kind may re-declare a command of the artifact as its own action.
 #[semio_framework_async_macros::async_test]
 async fn no_window_kind_declares_an_app_level_verb_itself() {
-    let app: BTreeSet<String> = app_level_action_definitions().into_iter().map(|action| action.id).collect();
+    let app: BTreeSet<String> = app_level_command_definitions().into_iter().map(|command| command.id).collect();
     for (window, own) in [(structure::WINDOW_KIND_ID, structure::actions()), (zones::WINDOW_KIND_ID, zones::actions())] {
         for action in own {
-            assert!(!app.contains(&action.id), "window kind {window} re-declares app-level verb {}, which would un-own it everywhere else", action.id);
+            assert!(!app.contains(&action.id), "window kind {window} re-declares app-level verb {}, which would split it into an action and a command", action.id);
         }
     }
-    assert!(simulation::definition().actions.is_empty(), "the simulation window's three verbs are app-level now, not its own");
+    assert!(simulation::definition().actions.is_empty(), "the simulation window's three verbs are commands now, not its own");
 }
 //#endregion 🪟️AppLevelOwnership
 

@@ -30,3 +30,26 @@ pub mod change_rail_load_group_factor_vertical;
 #[path = "../🛤️change-rail-load-group-load-group/🦀️.rs"]
 pub mod change_rail_load_group_load_group;
 //#endregion 🪢️Mounts
+
+extern crate semio_os_kernel as semio_os_command;
+use semio_s_artifact_norm_en1991_diff::En1991Diff;
+use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+
+/// 🧩️ Dispatch for the rail load groups mutation leaves.
+#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
+#[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
+#[value(wire_variants)]
+pub enum RailLoadGroupsMutation {
+    ChangeRailLoadGroupLoadGroup(change_rail_load_group_load_group::ChangeRailLoadGroupLoadGroup),
+    ChangeRailLoadGroupAssumedLateral(change_rail_load_group_assumed_lateral::ChangeRailLoadGroupAssumedLateral),
+    ChangeRailLoadGroupAssumedLongitudinal(change_rail_load_group_assumed_longitudinal::ChangeRailLoadGroupAssumedLongitudinal),
+    ChangeRailLoadGroupAssumedUdl(change_rail_load_group_assumed_udl::ChangeRailLoadGroupAssumedUdl),
+    ChangeRailLoadGroupAssumedAxleLoad(change_rail_load_group_assumed_axle_load::ChangeRailLoadGroupAssumedAxleLoad),
+    ChangeRailLoadGroupFactorLateral(change_rail_load_group_factor_lateral::ChangeRailLoadGroupFactorLateral),
+    ChangeRailLoadGroupFactorLongitudinal(change_rail_load_group_factor_longitudinal::ChangeRailLoadGroupFactorLongitudinal),
+    ChangeRailLoadGroupFactorVertical(change_rail_load_group_factor_vertical::ChangeRailLoadGroupFactorVertical),
+    InsertRailLoadGroup(insert_rail_load_group::InsertRailLoadGroup),
+    RemoveRailLoadGroup(remove_rail_load_group::RemoveRailLoadGroup),
+}

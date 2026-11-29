@@ -10832,6 +10832,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-kernel-neural-engine",
  "semio-plugin",
+ "semio-plugin-job-receiving",
  "semio-s-artifact-sequence-sequence-editor",
  "semio-s-artifact-sequence-sequence-inferences",
  "semio-s-artifact-sequence-sequence-schema",

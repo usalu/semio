@@ -311,7 +311,7 @@ export type BrowserFrameWorkerMessage =
     }
   | { readonly kind: "introspection"; readonly lifecycle: number; readonly requestId: number; readonly probe: BrowserFrameIntrospectionProbe; readonly json: string | null; readonly detail?: string }
   | { readonly kind: "diagnostic"; readonly lifecycle: number; readonly channel: "world3d-accepted-frame"; readonly generation: number; readonly frameSequence: number; readonly json: string }
-  | { readonly kind: "fault"; readonly lifecycle: number; readonly code: string; readonly detail: string;readonly originalFailure?:{readonly format:"pack";readonly bytes:Uint8Array} }
+  | { readonly kind: "fault"; readonly lifecycle: number; readonly code: string; readonly detail: string; readonly closeFailed?: true; readonly originalFailure?: { readonly format: "pack"; readonly bytes: Uint8Array } }
   | { readonly kind: "closed"; readonly lifecycle: number }
   | { readonly kind: "shard-spawn"; readonly shardIndex: number; readonly url: string }
   | { readonly kind: "shard-terminate"; readonly shardIndex: number }

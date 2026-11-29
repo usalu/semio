@@ -180,7 +180,9 @@
           "recallPauseMilliseconds": 50,
           "timeoutMilliseconds": 5000,
           "headroomPauseMilliseconds": 2000,
-          "headroomMaximumWaitMilliseconds": 60000
+          "headroomMaximumWaitMilliseconds": 60000,
+          "renewAttempts": 2,
+          "renewPauseMilliseconds": 25
         },
         "evictions": {
           "file": "evictions.jsonl"
@@ -202,9 +204,15 @@
           "highWaterShare": 0.875,
           "lowWaterShare": 0.75,
           "staleness": {
-            "mode": "dry-run",
+            "mode": "enforce",
             "intervalMilliseconds": 300000,
-            "examples": 8
+            "examples": 8,
+            "maximumKeys": 6000,
+            "maximumAgeMilliseconds": 604800000,
+            "line": {
+              "en": "{at} unit cache retired {removed} of {scanned} entries ({stale} stale, {unreached} unreached, {aged} unused for over {days} days, {surplus} beyond the newest {keep}), {bytes} reclaimed from the host store",
+              "de": "{at} Unit-Cache hat {removed} von {scanned} Einträgen entfernt ({stale} veraltet, {unreached} unerreichbar, {aged} seit über {days} Tagen ungenutzt, {surplus} jenseits der neuesten {keep}), {bytes} im Host-Speicher freigegeben"
+            }
           },
           "collectorIntervalMilliseconds": 300000,
           "maintenanceIntervalMilliseconds": 600000,
@@ -253,10 +261,18 @@
           "constrained": 1
         },
         "stall": {
-          "description": "The compiler stall watchdog. A compiler whose whole process tree (it and every descendant) used less than `progressMilliseconds` of CPU for `idleMilliseconds`, while no process of the tree is stopped by the host warden, makes no progress and will not make any (observed: rustc blocked 2.5 h in the latch of the parallel front end while every gate sat behind it, its task ancestors stopped and orphaned). It is killed and the compilation fails with `exitStatus` and a message that names the process states of the tree and of its ancestors; it is never silently retried. The process table is sampled every `pollMilliseconds` (never more than a fifth of the window). `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` overrides the window (`0` turns the watchdog off).",
+          "description": "The compiler stall watchdog. The process table is sampled every `pollMilliseconds` (never more than a fifth of the window) and every sample is judged by one pure decision (`decideStallV1`) into `progress` (the tree changed or its summed CPU time grew by `progressMilliseconds`), `suspended` (a process of the tree or of its ancestors is stopped, or the host warden lists one as suspended: a stopped compiler makes no CPU progress by design), `queued` (the memory broker holds a process of the tree in its queue, it asks, is estimated or is queued; the wrapper asks it with `QueueRequestV1`; the broker bounds that wait itself with `bounds.queueMilliseconds`), `idle`, `starved` or `hung`. The clock restarts on `progress`, `suspended` and `queued`. A tree without progress is `idle` until `idleMilliseconds` have passed; on an overloaded host (the host warden is above calm, the host swaps out at least `overload.swapOutMegabytesPerSecond`, or the one-minute load per core is at least `overload.loadPerCoreBasisPoints`) it is `starved` for `starvedFactor` times that window, because a compiler that is runnable but never scheduled, or paged out, is slow, not hung, and only after that window it is `hung`. A `hung` tree is killed and its unit is compiled again at most `retries` times, each time with `-Z threads=retryThreads` (the front end is the usual place a parallel compiler deadlocks; the flag is outside the unit key and the outputs are identical for any thread count; the killed attempt published nothing, so the cache is not touched and the retry writes the same output names); only then the compilation fails with `exitStatus` and a typed cause (`hung` on a calm host, `starved` on an overloaded one) that names the process states of the tree and of its ancestors. A unit that is offloaded to a worker has no local compiler and is never watched. `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` overrides the window (`0` turns the watchdog off).",
           "idleMilliseconds": 300000,
           "pollMilliseconds": 5000,
           "progressMilliseconds": 50,
+          "starvedFactor": 4,
+          "overload": {
+            "loadPerCoreBasisPoints": 15000,
+            "swapOutMegabytesPerSecond": 50
+          },
+          "retries": 1,
+          "retryThreads": 1,
+          "causes": ["hung", "starved"],
           "exitStatus": 124
         },
         "pool": {
@@ -301,8 +317,20 @@
     "Messages": {
       "const": {
         "compilerStalled": {
-          "en": "[unit-cache] stalled: the compiler of {crate} (pid {pid}) made no CPU progress for {seconds} s with its whole process tree and was killed; process states (pid:state) of the tree {tree}, of its ancestors {ancestors}; the compilation fails instead of hanging",
-          "de": "[unit-cache] Stillstand: Der Compiler von {crate} (pid {pid}) hat mit seinem ganzen Prozessbaum {seconds} s lang keinen CPU-Fortschritt gemacht und wurde beendet; Prozesszustände (pid:Zustand) des Baums {tree}, seiner Vorfahren {ancestors}; die Kompilierung schlägt fehl, statt zu hängen"
+          "en": "[unit-cache] stalled: the compiler of {crate} (pid {pid}) made no CPU progress for {seconds} s with its whole process tree ({cause}) and was killed after {attempts} attempt(s); process states (pid:state) of the tree {tree}, of its ancestors {ancestors}; the compilation fails instead of hanging",
+          "de": "[unit-cache] Stillstand: Der Compiler von {crate} (pid {pid}) hat mit seinem ganzen Prozessbaum {seconds} s lang keinen CPU-Fortschritt gemacht ({cause}) und wurde nach {attempts} Versuch(en) beendet; Prozesszustände (pid:Zustand) des Baums {tree}, seiner Vorfahren {ancestors}; die Kompilierung schlägt fehl, statt zu hängen"
+        },
+        "compilerRetry": {
+          "en": "[unit-cache] {crate}: the compiler (pid {pid}) made no CPU progress for {seconds} s ({cause}) and was killed; compiling the unit again on {threads} front-end thread(s), attempt {attempt} of {attempts}",
+          "de": "[unit-cache] {crate}: Der Compiler (pid {pid}) hat {seconds} s lang keinen CPU-Fortschritt gemacht ({cause}) und wurde beendet; die Einheit wird mit {threads} Front-End-Thread(s) erneut kompiliert, Versuch {attempt} von {attempts}"
+        },
+        "stallCauseHung": {
+          "en": "hung: the host was not overloaded",
+          "de": "hängt: der Host war nicht überlastet"
+        },
+        "stallCauseStarved": {
+          "en": "starved: the host was overloaded and the compiler did not run even in the extended window",
+          "de": "ausgehungert: der Host war überlastet und der Compiler lief auch im verlängerten Fenster nicht"
         },
         "overflow": {
           "en": "[repo cargo] {busy} of {total} pooled lanes are busy with other Cargo processes; using the new lane {lane} beyond the pool bound (starts empty and fills from the shared unit cache)",
@@ -843,7 +871,8 @@
             "manifest-publish",
             "publish-skip",
             "incomplete",
-            "stall"
+            "stall",
+            "stall-retry"
           ]
         },
         "crate": {

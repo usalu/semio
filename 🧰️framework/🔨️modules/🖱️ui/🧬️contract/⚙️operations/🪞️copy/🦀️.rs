@@ -119,6 +119,15 @@ impl UiComponentCopy {
 
 impl UiTypedRetire for OwnedComponent {
     const DEPTH: usize = 1 + <Option<Component> as UiTypedRetire>::DEPTH;
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> {
+        let (field, path) = path.split_first().ok_or("component copy retirement exceeds schema depth")?;
+        match *field {
+            0 => Ok(if self.byte_candidate.is_empty() { self.byte_candidate.capacity() } else { 0 }),
+            1 => self.candidate.original_release_demand(path, value),
+            2 => self.source.original_release_demand(path, value),
+            _ => Ok(0),
+        }
+    }
     fn retire_typed(&mut self, path: &mut [u8], value: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         let (field, path) = path.split_first_mut().ok_or("component copy retirement exceeds schema depth")?;
         if *field == 0 {

@@ -229,7 +229,9 @@
         "^content: structure-en payload: Save File output passes the third-party oracle$",
         "^content: structure-en payload: reopen shows the saved changes$",
         "^content: structure-de payload: Save File output passes the third-party oracle$",
-        "^content: structure-de payload: reopen shows the saved changes$"
+        "^content: structure-de payload: reopen shows the saved changes$",
+        "^content: structure-en: merged page matches the source text and pixels$",
+        "^content: structure-de: merged page matches the source text and pixels$"
       ]
     },
     {
@@ -873,22 +875,43 @@
       "steps": [
         "^document: en: set-encryption aes128 then Save File writes a PDF the oracle opens with the user password$",
         "^document: en: set-encryption aes128 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption aes128 redo then Save restores encryption$",
+        "^document: en: set-encryption aes128 reopens the authored Save after a password prompt$",
+        "^document: en: set-encryption aes128 reopened download keeps the attachment attached\\.txt$",
         "^document: en: set-encryption aes256 then Save File writes a PDF the oracle opens with the user password$",
         "^document: en: set-encryption aes256 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption aes256 redo then Save restores encryption$",
+        "^document: en: set-encryption aes256 reopens the authored Save after a password prompt$",
+        "^document: en: set-encryption aes256 reopened download keeps the attachment attached\\.txt$",
         "^document: en: set-encryption rc4-128 then Save File writes a PDF the oracle opens with the user password$",
         "^document: en: set-encryption rc4-128 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption rc4-128 redo then Save restores encryption$",
+        "^document: en: set-encryption rc4-128 reopens the authored Save after a password prompt$",
         "^document: en: set-encryption rc4-40 then Save File writes a PDF the oracle opens with the user password$",
         "^document: en: set-encryption rc4-40 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption rc4-40 redo then Save restores encryption$",
+        "^document: en: set-encryption rc4-40 reopens the authored Save after a password prompt$",
+        "^document: en: set-encryption with an empty algorithm removes encryption and saves readable pages$",
         "^document: de: set-encryption aes128 then Save File writes a PDF the oracle opens with the user password$",
         "^document: de: set-encryption aes128 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption aes128 redo then Save restores encryption$",
+        "^document: de: set-encryption aes128 reopens the authored Save after a password prompt$",
+        "^document: de: set-encryption aes128 reopened download keeps the attachment attached\\.txt$",
         "^document: de: set-encryption aes256 then Save File writes a PDF the oracle opens with the user password$",
         "^document: de: set-encryption aes256 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption aes256 redo then Save restores encryption$",
+        "^document: de: set-encryption aes256 reopens the authored Save after a password prompt$",
+        "^document: de: set-encryption aes256 reopened download keeps the attachment attached\\.txt$",
         "^document: de: set-encryption rc4-128 then Save File writes a PDF the oracle opens with the user password$",
         "^document: de: set-encryption rc4-128 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption rc4-128 redo then Save restores encryption$",
+        "^document: de: set-encryption rc4-128 reopens the authored Save after a password prompt$",
         "^document: de: set-encryption rc4-40 then Save File writes a PDF the oracle opens with the user password$",
-        "^document: de: set-encryption rc4-40 undo then Save writes the unencrypted document$"
-      ],
-      "gap": "Application password entry and encrypted reopen, redo, and verified removal from an encrypted input remain uncovered."
+        "^document: de: set-encryption rc4-40 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption rc4-40 redo then Save restores encryption$",
+        "^document: de: set-encryption rc4-40 reopens the authored Save after a password prompt$",
+        "^document: de: set-encryption with an empty algorithm removes encryption and saves readable pages$"
+      ]
     },
     {
       "id": "create-annotation",
@@ -1383,9 +1406,10 @@
         "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
         "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
         "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
-        "^views: history-opened: history opens the title edit$"
-      ],
-      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+        "^views: history-opened: history opens the title edit$",
+        "^views: hedit-en: opens the first-page content mutation editor$",
+        "^views: hedit-de: opens the first-page content mutation editor$"
+      ]
     },
     {
       "id": "historyEditInput",
@@ -1397,9 +1421,10 @@
         "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
         "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
         "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
-        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$"
-      ],
-      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: hedit-en: sets the content destination to the second page$",
+        "^views: hedit-de: sets the content destination to the second page$"
+      ]
     },
     {
       "id": "historyEditAccept",
@@ -1413,9 +1438,10 @@
         "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
         "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
         "^views: history-withdraw-en: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
-        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$"
-      ],
-      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
+        "^views: hedit-en: accepts, finalizes to a new alternative, and saves and reopens the second-page content$",
+        "^views: hedit-de: accepts, finalizes to a new alternative, and saves and reopens the second-page content$"
+      ]
     },
     {
       "id": "historyEditFinalize",
@@ -1427,9 +1453,10 @@
         "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
         "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
         "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
-        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$"
-      ],
-      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: hedit-en: accepts, finalizes to a new alternative, and saves and reopens the second-page content$",
+        "^views: hedit-de: accepts, finalizes to a new alternative, and saves and reopens the second-page content$"
+      ]
     },
     {
       "id": "historyEditCommit",
@@ -1439,7 +1466,9 @@
         "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
         "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
         "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
-        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$"
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: hedit-en: accepts, finalizes to a new alternative, and saves and reopens the second-page content$",
+        "^views: hedit-de: accepts, finalizes to a new alternative, and saves and reopens the second-page content$"
       ]
     },
     {
@@ -1455,8 +1484,11 @@
       "id": "historyEditUseSelection",
       "feature": "Use Selection",
       "action": true,
-      "steps": [],
-      "gap": "No browser assertion exercises this history branch."
+      "steps": [
+        "^views: hedit-en: PDF action schemas have no selection reference and the history page key is numeric$",
+        "^views: hedit-de: PDF action schemas have no selection reference and the history page key is numeric$"
+      ],
+      "excluded": "The shared history editor offers Use Selection for reference fields with an interaction domain. Registered PDF actions expose no such field and the PDF history form keeps its numeric page key."
     },
     {
       "id": "historyEditWithdraw",
@@ -1472,8 +1504,8 @@
       "feature": "Discard Draft",
       "action": true,
       "steps": [
-        "^views: history-withdraw-en: Discard closes the withdrawn draft and restores the title$",
-        "^views: history-withdraw-de: Discard closes the withdrawn draft and restores the title$"
+        "^views: history-withdraw-en: Discard drops the withdrawn draft and restores the title$",
+        "^views: history-withdraw-de: Discard drops the withdrawn draft and restores the title$"
       ]
     },
     {
@@ -1498,15 +1530,19 @@
       "id": "historyEditCancelReplay",
       "feature": "Cancel Replay",
       "action": true,
-      "steps": [],
-      "gap": "No browser assertion exercises this history branch."
+      "steps": [
+        "^views: history-replay-en: Cancel Replay leaves the accepted draft awaiting replay$",
+        "^views: history-replay-de: Cancel Replay leaves the accepted draft awaiting replay$"
+      ]
     },
     {
       "id": "historyEditRerun",
       "feature": "Replay Again",
       "action": true,
-      "steps": [],
-      "gap": "No browser assertion exercises this history branch."
+      "steps": [
+        "^views: history-replay-en: Replay Again applies the retained draft and keeps the later page content$",
+        "^views: history-replay-de: Replay Again applies the retained draft and keeps the later page content$"
+      ]
     },
     {
       "id": "setHistoryCommandFilter",
@@ -1576,9 +1612,17 @@
         "^content: clipboard-de: copy preserves the source and paste duplicates it$",
         "^content: clipboard-de: paste restores the cut text$",
         "^content: clipboard-de: Save File output passes the third-party oracle$",
-        "^content: clipboard-de: reopen shows the saved changes$"
-      ],
-      "gap": "Other supported object kinds and placement anchors are unexercised."
+        "^content: clipboard-de: reopen shows the saved changes$",
+        "^content: clipboard-rectangle-en: clipboard preserves the source and paints at the chosen top-right anchor$",
+        "^content: clipboard-rectangle-en: Save File output passes the third-party oracle$",
+        "^content: clipboard-rectangle-en: reopen shows the saved changes$",
+        "^content: clipboard-rectangle-en: the reopened canvas paints the rectangle at its anchored position$",
+        "^content: clipboard-rectangle-de: clipboard preserves the source and paints at the chosen top-right anchor$",
+        "^content: clipboard-rectangle-de: Save File output passes the third-party oracle$",
+        "^content: clipboard-rectangle-de: reopen shows the saved changes$",
+        "^content: clipboard-rectangle-de: the reopened canvas paints the rectangle at its anchored position$",
+        "^native: all seven Paste anchors translate a two-object selection and agree with both PDF readers$"
+      ]
     },
     {
       "id": "cancelTypedOperation",
@@ -1595,7 +1639,9 @@
       "action": true,
       "steps": [
         "^journey: en: export document then import document",
-        "^journey: de: export document then import document"
+        "^journey: de: export document then import document",
+        "^document: en: PDF saved from an imported archive retains its original text, inserted text and title$",
+        "^document: de: PDF saved from an imported archive retains its original text, inserted text and title$"
       ]
     },
     {
@@ -1606,7 +1652,9 @@
         "^journey: en: export document then import document",
         "^journey: de: export document then import document",
         "^document: en: Import Document of a garbage file is refused with an alert and keeps the document$",
-        "^document: de: Import Document of a garbage file is refused with an alert and keeps the document$"
+        "^document: de: Import Document of a garbage file is refused with an alert and keeps the document$",
+        "^document: en: PDF saved from an imported archive retains its original text, inserted text and title$",
+        "^document: de: PDF saved from an imported archive retains its original text, inserted text and title$"
       ]
     },
     {
@@ -1624,15 +1672,18 @@
       "action": true,
       "steps": [
         "^journey: en: edit the opened PDF and save it incrementally",
-        "^journey: de: edit the opened PDF and save it incrementally"
+        "^journey: de: edit the opened PDF and save it incrementally",
+        "^views: hedit-en: Save during Finalize is unavailable with a localized reason and creates no download$",
+        "^views: hedit-de: Save during Finalize is unavailable with a localized reason and creates no download$"
       ]
     },
     {
       "id": "exportMediaFile",
       "feature": "Export PDF File",
       "action": true,
-      "steps": [],
-      "gap": "The browser probe checks for absence from the palette. It does not invoke the action funnel or validate its PDF output."
+      "steps": [
+        "^connected: chrome Save runs the hidden native export and both readers verify the edited PDF$"
+      ]
     },
     {
       "id": "set-page",
@@ -1702,8 +1753,10 @@
       "id": "interactionHover",
       "feature": "Hover",
       "action": true,
-      "steps": [],
-      "gap": "No browser assertion verifies the hovered object or hover dismissal."
+      "steps": [
+        "^content: selection-en: pointer hover identifies the text-layer object and clears when the pointer leaves$",
+        "^content: selection-de: pointer hover identifies the text-layer object and clears when the pointer leaves$"
+      ]
     },
     {
       "id": "clearSelection",
@@ -1727,8 +1780,12 @@
       "id": "setSelectionMode",
       "feature": "Set Selection Mode",
       "action": true,
-      "steps": [],
-      "gap": "No browser assertion compares single-object and multiple-object selection."
+      "steps": [
+        "^content: selection-en setSelectionMode: shift-click in single mode outlines the expected text objects$",
+        "^content: selection-en setSelectionMode: shift-click in multiple mode outlines the expected text objects$",
+        "^content: selection-de setSelectionMode: shift-click in single mode outlines the expected text objects$",
+        "^content: selection-de setSelectionMode: shift-click in multiple mode outlines the expected text objects$"
+      ]
     },
     {
       "id": "setInteractionGranularity",
@@ -1736,9 +1793,10 @@
       "action": true,
       "steps": [
         "^content: selection-en setInteractionGranularity: an unknown granularity is refused with an alert$",
-        "^content: selection-de setInteractionGranularity: an unknown granularity is refused with an alert$"
-      ],
-      "gap": "The existing positive verdict checks absence of a refusal and never observes a granularity change."
+        "^content: selection-de setInteractionGranularity: an unknown granularity is refused with an alert$",
+        "^content: selection-en setInteractionGranularity: object granularity picks only the clicked text$",
+        "^content: selection-de setInteractionGranularity: object granularity picks only the clicked text$"
+      ]
     },
     {
       "id": "zoom-in",
@@ -1836,29 +1894,33 @@
       "id": "presence-pointer",
       "feature": "Show Pointer to Peers",
       "action": true,
-      "steps": [],
-      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+      "steps": [
+        "^connected: authenticated PDF peer sees the pointer on its page$"
+      ]
     },
     {
       "id": "presence-pointer-leave",
       "feature": "Hide Pointer from Peers",
       "action": true,
-      "steps": [],
-      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+      "steps": [
+        "^connected: authenticated PDF peer pointer disappears after the pointer leaves$"
+      ]
     },
     {
       "id": "presence-caret",
       "feature": "Show Caret to Peers",
       "action": true,
-      "steps": [],
-      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+      "steps": [
+        "^connected: authenticated PDF peer sees the caret on its text surface$"
+      ]
     },
     {
       "id": "presence-caret-clear",
       "feature": "Hide Caret from Peers",
       "action": true,
-      "steps": [],
-      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+      "steps": [
+        "^connected: authenticated PDF peer caret disappears after the text surface blurs$"
+      ]
     },
     {
       "id": "setSnapshotValue",
@@ -2043,8 +2105,10 @@
     {
       "id": "thumbnail-pointer-move",
       "feature": "Drag to reorder thumbnails",
-      "steps": [],
-      "gap": "Only the keyboard path is exercised."
+      "steps": [
+        "^journey: en: dragging the second thumbnail to the first moves its content through save and reopen$",
+        "^journey: de: dragging the second thumbnail to the first moves its content through save and reopen$"
+      ]
     },
     {
       "id": "object-pane-edits",
@@ -2097,9 +2161,14 @@
         "^annotations: Object pane: Add note, highlight, underline, strike-out, squiggly, freehand stroke and Add link each add one annotation$",
         "^annotations: Object pane: selecting an annotation shows its fields$",
         "^annotations: Object pane: Text, X/Y/Width/Height commit",
-        "^annotations: Object pane: saved file shows the authored annotations and the committed fields$"
-      ],
-      "gap": "German inspector edits and reader validation after reopen."
+        "^annotations: Object pane: saved file shows the authored annotations and the committed fields$",
+        "^annotations: Object pane: reopened annotation and resaved geometry pass both readers$",
+        "^annotations: de Object pane: Add note, highlight, underline, strike-out, squiggly, freehand stroke and Add link each add one annotation$",
+        "^annotations: de Object pane: selecting an annotation shows its fields$",
+        "^annotations: de Object pane: Text, X/Y/Width/Height commit",
+        "^annotations: de Object pane: saved file shows the authored annotations and the committed fields$",
+        "^annotations: de Object pane: reopened annotation and resaved geometry pass both readers$"
+      ]
     },
     {
       "id": "object-pane-document-fields",

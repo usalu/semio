@@ -42,7 +42,9 @@ describe("🧊️ GLB per pose", () => {
     const nodes = loaded.parser.json.nodes as { name: string; mesh?: number; extras?: { tags?: string[] } }[];
     const flow = nodes.filter((node) => node.extras?.tags?.includes("flow") === true && node.mesh !== undefined);
     expect(flow.length, "the download carries the air flow as geometry").toBeGreaterThan(4);
-    for (const node of flow) expect(node.name).toMatch(/^s\d+-thermal-flow-(stream-\d+|vapour|fog)$/u);
+    for (const node of flow) expect(node.name).toMatch(/^s\d+-thermal-flow-(stream|vapour|fog)-\d+$/u);
+    expect(flow.some((node) => node.name.includes("-flow-stream-"))).toBe(true);
+    expect(flow.some((node) => node.name.includes("-flow-vapour-"))).toBe(true);
     expect(nodes.filter((node) => /emitter/u.test(node.name))).toEqual([]);
   });
 

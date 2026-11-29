@@ -568,19 +568,19 @@ pub fn create_imperative_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .mutation("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"))
-            .mutation("addStepAt", LocalizedLabel::native("Add Step At", "Schritt bei Position hinzufügen"))
-            .mutation("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"))
+            .mutation_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document")
+            .mutation_command("addStepAt", LocalizedLabel::native("Add Step At", "Schritt bei Position hinzufügen"), "document")
+            .mutation_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document")
             .action_destructive("removeStep")
-            .mutation("removeStepAt", LocalizedLabel::native("Remove Step At", "Schritt bei Position entfernen"))
+            .mutation_command("removeStepAt", LocalizedLabel::native("Remove Step At", "Schritt bei Position entfernen"), "document")
             .action_destructive("removeStepAt")
-            .mutation("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"))
-            .mutation("moveStepAt", LocalizedLabel::native("Move Step At", "Schritt bei Position verschieben"))
-            .mutation("setStepParams", LocalizedLabel::native("Set Step Params", "Schrittparameter festlegen"))
-            .mutation("setStepParamsAt", LocalizedLabel::native("Set Step Params At", "Schrittparameter bei Position festlegen"))
-            .action_with(semio_plugin::ActionDefinition::new("run", LocalizedLabel::native("Run", "Ausführen"), ActionKind::View, "play"))
-            .action_with(
-                semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), ActionKind::View, "file")
+            .mutation_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document")
+            .mutation_command("moveStepAt", LocalizedLabel::native("Move Step At", "Schritt bei Position verschieben"), "document")
+            .mutation_command("setStepParams", LocalizedLabel::native("Set Step Params", "Schrittparameter festlegen"), "document")
+            .mutation_command("setStepParamsAt", LocalizedLabel::native("Set Step Params At", "Schrittparameter bei Position festlegen"), "document")
+            .command(CommandDefinition::new("run", LocalizedLabel::native("Run", "Ausführen"), "play", "play", ActionKind::View))
+            .command(
+                CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document", "file", ActionKind::View)
                     .with_args(vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&crate::examples::demo::ID)]),
             )
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
@@ -594,7 +594,7 @@ pub fn create_imperative_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setStepParams", InteractiveJobClassification::Migrated)
             .action_interactive_job("setStepParamsAt", InteractiveJobClassification::Migrated)
             .action_interactive_job("run", InteractiveJobClassification::Migrated)
-            .action_args("addStep", vec![
+            .command_args("addStep", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("state.set", LocalizedLabel::native("Set State", "Zustand setzen")),
                     ActionArgOption::new("log.print", LocalizedLabel::native("Print Log", "Log ausgeben")),

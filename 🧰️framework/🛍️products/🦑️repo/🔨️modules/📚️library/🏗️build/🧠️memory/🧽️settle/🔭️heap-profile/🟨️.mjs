@@ -63,13 +63,17 @@ export function summariseHeapSnapshotV1(snapshot,{retainers=P.retainers,classes=
 
 const runtimeCountersV1=()=>{try{const stats=process.getBuiltinModule?.("bun:jsc")?.heapStats?.();return{...process.memoryUsage(),heapCapacity:stats?.heapCapacity,protectedObjects:stats?.protectedObjectCount};}catch{return process.memoryUsage();}};
 
+/** 📏️ The megabytes between two snapshots: the value of `SEMIO_GRAPH_HEAP_PROFILE_STEP_MEGABYTES` when it is a whole number of at least the declared minimum, else the declared step.
+ * @param {Readonly<Record<string,string|undefined>>} [environment] */
+export function heapProfileStepV1(environment=process.env){const value=Number(environment[P.stepEnvironment]);return Number.isInteger(value)&&value>=P.minimumStepManagedMegabytes?value:P.stepManagedMegabytes;}
+
 /** 📸️ The snapshots one process took: how many, the managed megabytes the next one waits for and the milliseconds all of them cost. */
 export function createHeapProfileStateV1(){return{taken:0,next:undefined,milliseconds:0,busy:false};}
 const processStateV1=createHeapProfileStateV1();
 
 /** 📸️ Takes a snapshot of this process each time the managed megabytes passed a further step of the policy (the first at the minimum, then every `stepManagedMegabytes` more, at most `maxSnapshots` and `budgetMilliseconds` of snapshot time), when `directory` is given (environment `SEMIO_GRAPH_HEAP_PROFILE`). It writes the summary (heap counters of the process next to the snapshot total, so memory the snapshot cannot reach shows as a gap, plus the cost) there as JSON (temp and rename) and answers it; answers `undefined` when no step was due, a snapshot was running, the budget is spent, the signal aborted or the snapshot failed.
  * @param {{directory?:string;managedMegabytes?:number;generate?:()=>unknown;name?:(sequence:number)=>string;minimum?:number;step?:number;limit?:number;budget?:number;state?:ReturnType<typeof createHeapProfileStateV1>;signal?:AbortSignal;now?:()=>number;memory?:()=>Record<string,number>}} [options] */
-export function profileHeapV1({directory=process.env.SEMIO_GRAPH_HEAP_PROFILE,managedMegabytes,generate=()=>globalThis.Bun.generateHeapSnapshot(),name=sequence=>"heap-profile-"+process.pid+"-"+sequence+".json",minimum=P.minimumManagedMegabytes,step=P.stepManagedMegabytes,limit=P.maxSnapshots,budget=P.budgetMilliseconds,state=processStateV1,signal,now=()=>performance.now(),memory=runtimeCountersV1}={}){
+export function profileHeapV1({directory=process.env.SEMIO_GRAPH_HEAP_PROFILE,managedMegabytes,generate=()=>globalThis.Bun.generateHeapSnapshot(),name=sequence=>"heap-profile-"+process.pid+"-"+sequence+".json",minimum=P.minimumManagedMegabytes,step=heapProfileStepV1(),limit=P.maxSnapshots,budget=P.budgetMilliseconds,state=processStateV1,signal,now=()=>performance.now(),memory=runtimeCountersV1}={}){
  if(!directory||!(managedMegabytes>=(state.next??minimum))||state.taken>=limit||state.milliseconds>=budget||state.busy||signal?.aborted)return undefined;
  state.busy=true;
  try{

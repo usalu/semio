@@ -389,7 +389,10 @@ fn render_mounted(
             let status = if matches!(visual.state, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::FemVisualState::FaultedCancelled) { labels.failed.as_str() } else if matches!(visual.state, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::FemVisualState::Cancelled) { labels.superseded.as_str() } else if visual.validated_final { labels.converged.as_str() } else { labels.pending.as_str() };
             let retained = if view.retained { labels.previous_results.as_str() } else { "" };
             let caption = if family != ResultMode::Static && visual.validated_final && view.eigenvalue.is_none() {
-                labels.mode_unavailable.as_str().to_owned()
+                match view.eigen_outcome {
+                    semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::EigenOutcome::Solved => labels.mode_unavailable.as_str().to_owned(),
+                    outcome => outcome.caption(index, &eigen_caption_terms(labels, family == ResultMode::Buckling)),
+                }
             } else {
                 format!("{status} · {} / {} · {} {:.3e} {retained}", visual.progress_completed, visual.progress_total, labels.residual.as_str(), visual.residual_norm)
             };
@@ -401,6 +404,18 @@ fn render_mounted(
         (layers, captions)
     });
     results_surface(layers, captions, camera, window_instance_id, active_utility, locale)
+}
+
+/// 🗣️ The localized terms the typed caption of an unsolved modal or buckling outcome is composed from.
+pub fn eigen_caption_terms(labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels, buckling: bool) -> semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::EigenCaptionTerms<'_> {
+    semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::EigenCaptionTerms {
+        analysis: if buckling { labels.analysis_buckling.as_str() } else { labels.analysis_modal.as_str() },
+        mode: if buckling { labels.buckling_mode.as_str() } else { labels.mode_shape.as_str() },
+        no_load: labels.buckling_unavailable.as_str(),
+        tension_dominated: labels.eigen_tension_dominated.as_str(),
+        not_converged: labels.eigen_not_converged.as_str(),
+        beyond_available: labels.eigen_beyond_available.as_str(),
+    }
 }
 
 /// 🧊️ Marks a frame drawn from the previous revision's generation so the stale results never pass as current.

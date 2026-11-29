@@ -5,7 +5,7 @@ use super::{
     capture::LocalInteractionCaptureCursor,
     query::{LocalInteractionQuery, LocalInteractionQueryCapture, LocalInteractionQueryStep},
 };
-use protocol::{LocalInteractionIdentity, LocalInteractionPage, LocalInteractionQueryRejection, LocalInteractionQueryReply, LocalInteractionQueryToken};
+use protocol::{LocalInteractionIdentity, LocalInteractionPage, LocalInteractionQueryRejection, LocalInteractionQueryReply, LocalInteractionQueryReplyRef, LocalInteractionQueryToken};
 use std::mem::ManuallyDrop;
 use semio_framework_value::{RetirementDemand, ValueError, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 use store::{os_store::one_item::ArtifactStoreOneItemGrant, os_store::snapshot_read::SnapshotRead};
@@ -212,7 +212,7 @@ impl<D, C, Q: LocalInteractionQueryCapture> LocalInteractionLiveQuery<D, C, Q> {
 
     /// 📬️ State advances only after the exact fixed reply has entered the caller's admitted output slot.
     #[doc(hidden)]
-    pub fn take_reply_admitted(&mut self, mut admit: impl FnMut(&LocalInteractionQueryReply) -> bool) -> Option<LocalInteractionQueryReply> {
+    pub fn take_reply_admitted(&mut self, mut admit: impl FnMut(LocalInteractionQueryReplyRef<'_>) -> bool) -> Option<LocalInteractionQueryReply> {
         if self.terminal_sent {
             return None;
         }
@@ -225,7 +225,7 @@ impl<D, C, Q: LocalInteractionQueryCapture> LocalInteractionLiveQuery<D, C, Q> {
             } else {
                 LocalInteractionQueryReply::Closed { token: self.owned.query.as_ref().expect("accepted query retains fixed terminal token").token().clone(), cancelled: self.cancelled }
             };
-            if !admit(&reply) {
+            if !admit((&reply).into()) {
                 return None;
             }
             self.terminal_sent = true;
@@ -234,7 +234,7 @@ impl<D, C, Q: LocalInteractionQueryCapture> LocalInteractionLiveQuery<D, C, Q> {
         let query = self.owned.query.as_ref()?;
         if !self.started {
             let reply = LocalInteractionQueryReply::Started { token: query.token().clone() };
-            if !admit(&reply) {
+            if !admit((&reply).into()) {
                 return None;
             }
             self.started = true;
@@ -245,12 +245,12 @@ impl<D, C, Q: LocalInteractionQueryCapture> LocalInteractionLiveQuery<D, C, Q> {
         }
         let page = query.page()?;
         let token = page.token;
+        if !admit(LocalInteractionQueryReplyRef::Page { request_id: token.request_id, query_generation: token.query_generation, identity: &token.identity, ordinal: token.ordinal, terminal: page.terminal, bytes: page.bytes }) {
+            return None;
+        }
         let reply = LocalInteractionQueryReply::Page {
             page: LocalInteractionPage { request_id: token.request_id, query_generation: token.query_generation, identity: token.identity.clone(), ordinal: token.ordinal, terminal: page.terminal, bytes: page.bytes.to_vec() },
         };
-        if !admit(&reply) {
-            return None;
-        }
         self.page_sent = true;
         Some(reply)
     }

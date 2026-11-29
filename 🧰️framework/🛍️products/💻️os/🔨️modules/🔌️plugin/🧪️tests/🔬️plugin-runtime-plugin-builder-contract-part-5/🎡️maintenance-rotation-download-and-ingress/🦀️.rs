@@ -6,7 +6,7 @@
     /// authority that was LOST instead of blocked never reports a block at all, so waiting for it
     /// weakens nothing — it is the same assertion, made where the rotation can actually answer it.
     #[doc(hidden)]
-pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, stage: u8, what: &str,host:&mut semio_plugin_testing_caller::OriginalFixtureCaller) {
+pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, stage: u8, what: &str,cx:&mut semio_framework_job::StepContext<'_>) {
         for _ in 0..MAINTENANCE_STAGES {
             app.maintenance.maintenance_stage = stage;
             match app_maintenance_turn(app,cx) {
@@ -118,7 +118,7 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
     async fn a_long_command_stream_never_pins_the_retained_ingress_authority() {
         let mut host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");let result=async{
 
-        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_021;
         let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-authority".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");

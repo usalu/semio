@@ -6,7 +6,7 @@ use crate::schema::snapshot::BmpRegion;
 use crate::schema::mutations::{BmpMutation,PaintIndexedRegion,PaintDirectRegion};
 use semio_framework_job::InteractiveJobCloseStep;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedWorkCapacity};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, ArgSchema, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
+use semio_plugin::{ActionArgDef, ActionKind, CommandDefinition, ArgSchema, EditorApp, Emit, Fault, FaultCode, FaultOrigin};
 use semio_ui_locale::LocalizedLabel;
 
 pub const INDEXED_ACTION_ID: &str = "paint-indexed-region";
@@ -121,16 +121,16 @@ fn region_args() -> Vec<ActionArgDef> {
     ]
 }
 
-pub fn indexed_action() -> ActionDefinition {
+pub fn indexed_command() -> CommandDefinition {
     let mut args = region_args();
     args.push(integer_arg("paletteIndex", "Palette index", "Palettenindex", 0.0, 255.0, 0));
-    ActionDefinition::bounded_catalog(INDEXED_ACTION_ID, LocalizedLabel::native("Paint Indexed Region", "Indexbereich malen"), ActionKind::Mutation).with_args(args)
+    CommandDefinition::bounded_catalog(INDEXED_ACTION_ID, LocalizedLabel::native("Paint Indexed Region", "Indexbereich malen"), "document", ActionKind::Mutation).with_args(args)
 }
 
-pub fn direct_action() -> ActionDefinition {
+pub fn direct_command() -> CommandDefinition {
     let mut args = region_args();
     args.extend([integer_arg("red", "Red", "Rot", 0.0, 255.0, 0), integer_arg("green", "Green", "Grün", 0.0, 255.0, 0), integer_arg("blue", "Blue", "Blau", 0.0, 255.0, 0), integer_arg("alpha", "Alpha", "Alpha", 0.0, 255.0, 255)]);
-    ActionDefinition::bounded_catalog(DIRECT_ACTION_ID, LocalizedLabel::native("Paint Direct Region", "Direktfarbbereich malen"), ActionKind::Mutation).with_args(args)
+    CommandDefinition::bounded_catalog(DIRECT_ACTION_ID, LocalizedLabel::native("Paint Direct Region", "Direktfarbbereich malen"), "document", ActionKind::Mutation).with_args(args)
 }
 
 fn checked_bounds(layout: &crate::schema::snapshot::BmpImage, region: BmpRegion) -> Result<(), Fault> {

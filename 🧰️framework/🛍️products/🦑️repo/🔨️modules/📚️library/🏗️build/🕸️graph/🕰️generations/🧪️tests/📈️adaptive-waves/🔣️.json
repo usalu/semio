@@ -1,17 +1,194 @@
 {
-  "version": 1,
-  "cases": [
-    {"name": "a wave that does not say what it inferred keeps the base", "size": 48, "elapsedMilliseconds": 300000, "expected": 48},
-    {"name": "a wave without inference grows with the time budget: 900 s over 300 s is three times", "size": 48, "inferred": 0, "elapsedMilliseconds": 300000, "expected": 144},
-    {"name": "growth is bounded by the growth factor per wave", "size": 48, "inferred": 0, "elapsedMilliseconds": 10000, "expected": 192},
-    {"name": "a wave twice over the budget halves", "size": 480, "inferred": 0, "elapsedMilliseconds": 1800000, "expected": 240},
-    {"name": "a wave far over the budget returns to the base", "size": 480, "inferred": 0, "elapsedMilliseconds": 10000000, "expected": 48},
-    {"name": "the maximum bounds the wave", "size": 480, "inferred": 0, "elapsedMilliseconds": 1000, "expected": 960},
-    {"name": "a wave that inferred more than a quarter of its projects returns to the base", "size": 480, "inferred": 130, "elapsedMilliseconds": 1000, "expected": 48},
-    {"name": "a few inferred projects stop the growth but not the size", "size": 96, "inferred": 2, "elapsedMilliseconds": 300000, "expected": 96},
-    {"name": "a few inferred projects in a wave over the budget shrink it", "size": 96, "inferred": 2, "elapsedMilliseconds": 1800000, "expected": 48},
-    {"name": "a machine granted half the memory has half the base and half the maximum", "size": 24, "inferred": 0, "elapsedMilliseconds": 1000, "basisPoints": 5000, "expected": 96},
-    {"name": "a machine granted half the memory never exceeds half the maximum", "size": 400, "inferred": 0, "elapsedMilliseconds": 1000, "basisPoints": 5000, "expected": 480},
-    {"name": "no elapsed time is the fastest wave", "size": 48, "inferred": 0, "elapsedMilliseconds": 0, "expected": 192}
-  ]
+ "version": 1,
+ "policy": {
+  "ownerWave": 48,
+  "ownerWaveMaximum": 960,
+  "ownerWaveGrowth": 4,
+  "ownerWaveGrowthInferring": 2,
+  "ownerWaveBudgetMilliseconds": 900000
+ },
+ "cases": [
+  {
+   "name": "a wave that does not say what it inferred keeps the base",
+   "size": 48,
+   "elapsedMilliseconds": 300000,
+   "expected": 48
+  },
+  {
+   "name": "without a measured fixed time a wave without inference grows with the budget: 900 s over 300 s is three times",
+   "size": 48,
+   "inferred": 0,
+   "elapsedMilliseconds": 300000,
+   "expected": 144
+  },
+  {
+   "name": "growth is bounded by the growth factor per wave",
+   "size": 48,
+   "inferred": 0,
+   "elapsedMilliseconds": 10000,
+   "expected": 192
+  },
+  {
+   "name": "a wave twice over the budget halves",
+   "size": 480,
+   "inferred": 0,
+   "elapsedMilliseconds": 1800000,
+   "expected": 240
+  },
+  {
+   "name": "a wave far over the budget falls to the base and never below",
+   "size": 480,
+   "inferred": 0,
+   "elapsedMilliseconds": 10000000,
+   "expected": 48
+  },
+  {
+   "name": "the maximum bounds the wave",
+   "size": 480,
+   "inferred": 0,
+   "elapsedMilliseconds": 1000,
+   "expected": 960
+  },
+  {
+   "name": "a wave that re-inferred most of its owners no longer collapses to the base: it follows its time per owner",
+   "size": 480,
+   "inferred": 130,
+   "elapsedMilliseconds": 450000,
+   "expected": 960
+  },
+  {
+   "name": "the second wave of the read of 11/29: 63 owners, 48 re-inferred, 470 s of which 290 s projects, doubles at most",
+   "size": 63,
+   "inferred": 48,
+   "elapsedMilliseconds": 470000,
+   "variableMilliseconds": 290000,
+   "expected": 126
+  },
+  {
+   "name": "the third wave of that read: 126 owners at 4.6 s each plus 180 s fixed fill the budget at 156",
+   "size": 126,
+   "inferred": 100,
+   "elapsedMilliseconds": 760000,
+   "variableMilliseconds": 580000,
+   "expected": 156
+  },
+  {
+   "name": "a fixed time that uses up the budget leaves the base",
+   "size": 100,
+   "inferred": 3,
+   "elapsedMilliseconds": 1000000,
+   "variableMilliseconds": 100000,
+   "expected": 48
+  },
+  {
+   "name": "a few re-inferred owners grow with the growth factor",
+   "size": 96,
+   "inferred": 2,
+   "elapsedMilliseconds": 300000,
+   "expected": 288
+  },
+  {
+   "name": "a slow wave shrinks in proportion to the budget left after its fixed time",
+   "size": 400,
+   "inferred": 300,
+   "elapsedMilliseconds": 1800000,
+   "variableMilliseconds": 1500000,
+   "expected": 160
+  },
+  {
+   "name": "a machine granted half the memory has half the base and half the maximum",
+   "size": 24,
+   "inferred": 0,
+   "elapsedMilliseconds": 1000,
+   "basisPoints": 5000,
+   "expected": 96
+  },
+  {
+   "name": "a machine granted half the memory never exceeds half the maximum",
+   "size": 400,
+   "inferred": 0,
+   "elapsedMilliseconds": 1000,
+   "basisPoints": 5000,
+   "expected": 480
+  },
+  {
+   "name": "a machine granted half the memory never falls below its half base",
+   "size": 10,
+   "inferred": 20,
+   "elapsedMilliseconds": 10000000,
+   "basisPoints": 5000,
+   "expected": 24
+  },
+  {
+   "name": "no elapsed time is the fastest wave",
+   "size": 48,
+   "inferred": 0,
+   "elapsedMilliseconds": 0,
+   "expected": 192
+  },
+  {
+   "name": "a variable time above the elapsed time counts as all of it",
+   "size": 48,
+   "inferred": 0,
+   "elapsedMilliseconds": 100000,
+   "variableMilliseconds": 500000,
+   "expected": 192
+  },
+  {
+   "name": "the base wave of a farm round: 9 workers always fit it",
+   "size": 9,
+   "inferred": 9,
+   "elapsedMilliseconds": 5000000,
+   "variableMilliseconds": 4000000,
+   "expected": 48
+  }
+ ],
+ "absorbed": [
+  {
+   "name": "the first wave keeps every change",
+   "paths": [
+    "a/📋️project.json",
+    "b/x.feature",
+    "c/📜️script.ts"
+   ],
+   "waves": 0,
+   "expected": [
+    "a/📋️project.json",
+    "b/x.feature",
+    "c/📜️script.ts"
+   ]
+  },
+  {
+   "name": "a later wave drops the features and the policy scripts it already discovered",
+   "paths": [
+    "a/📋️project.json",
+    "b/x.feature",
+    "c/📜️script.ts",
+    "d/main.rs"
+   ],
+   "waves": 1,
+   "expected": [
+    "a/📋️project.json",
+    "d/main.rs"
+   ]
+  },
+  {
+   "name": "a name that only ends like a script is kept",
+   "paths": [
+    "c/xscript.ts",
+    "y.features"
+   ],
+   "waves": 4,
+   "expected": [
+    "c/xscript.ts",
+    "y.features"
+   ]
+  },
+  {
+   "name": "no changes stay none",
+   "paths": [],
+   "waves": 2,
+   "expected": []
+  }
+ ]
 }

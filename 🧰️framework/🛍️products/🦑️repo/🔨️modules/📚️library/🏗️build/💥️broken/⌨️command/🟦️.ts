@@ -10,6 +10,7 @@ export type BrokenCommandPortsV1=Readonly<{sweep?:BrokenSweepPortsV1;signal?:Abo
 export async function runBrokenCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,ports:BrokenCommandPortsV1={}):Promise<number>{
  const languages:readonly ("en"|"de")[]=[resolveLanguageV1(["en","de"] as const,args,environment).language];
  const rest=args.filter((argument,at,all)=>argument!=="--lang"&&!argument.startsWith("--lang=")&&all[at-1]!=="--lang");
+ if(rest[0]==="dependents"||rest[0]==="held"){const {runRustChangeCliV1}=await import("../../🦀️rust-change/⌨️command/🟦️.ts");return runRustChangeCliV1(root,args,environment,write);}
  const flags=rest.slice(1),known=["--once","--watch","--full"];
  if(rest[0]!=="sweep"||flags.some(flag=>!known.includes(flag))||flags.includes("--once")&&flags.includes("--watch")){for(const language of languages)write(brokenTextV1(language,"usage"));return 2;}
  const machine=journalMachineV1(root,environment);

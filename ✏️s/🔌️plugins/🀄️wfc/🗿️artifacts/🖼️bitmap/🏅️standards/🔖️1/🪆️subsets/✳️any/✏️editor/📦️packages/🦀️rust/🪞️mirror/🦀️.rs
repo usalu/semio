@@ -160,6 +160,11 @@ pub mod editor {
             }
         }
         #[path = "."]
+        pub mod panels {
+            #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+        }
+        #[path = "."]
         pub mod modes {
             #[path = "."]
             pub mod edit {

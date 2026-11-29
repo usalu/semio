@@ -1,0 +1,20 @@
+{
+  "segment": {
+    "script": "🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🗺️roadmap/🐍️.py",
+    "scene": "Beat1_Fahrplan"
+  },
+  "owner": "beat_1",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "fakeSeconds": 1.25,
+  "fit": {
+    "clauseSeconds": 3.0,
+    "window": 2.5,
+    "margin": 0.05,
+    "limit": 1.5,
+    "tooLongWindow": 1.0,
+    "tolerance": 0.03
+  }
+}

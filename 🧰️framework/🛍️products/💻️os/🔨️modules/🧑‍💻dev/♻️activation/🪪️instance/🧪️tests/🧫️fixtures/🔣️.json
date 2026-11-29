@@ -199,6 +199,11 @@
       "admitted": false
     }
   ],
+  "coreOnlyRebuild": {
+    "file": "wasm/core.wasm",
+    "before": "\u0000asmbefore",
+    "after": "\u0000asmafter"
+  },
   "isolation": {
     "variant": "probe",
     "components": [

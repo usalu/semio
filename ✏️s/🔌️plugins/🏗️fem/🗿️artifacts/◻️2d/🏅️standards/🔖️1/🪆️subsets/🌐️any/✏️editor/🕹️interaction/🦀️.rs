@@ -33,8 +33,6 @@ pub const FEM2D_GRANULARITY_MATERIAL: &str = "material";
 pub const FEM2D_GRANULARITY_SECTION: &str = "section";
 pub const FEM2D_GRANULARITY_LOAD_CASE: &str = "loadCase";
 pub const FEM2D_GRANULARITY_COMBINATION: &str = "combination";
-pub const FEM2D_GRANULARITY_ANALYSIS: &str = "analysis";
-pub const FEM2D_ANALYSIS_ID: &str = "settings";
 pub const FEM2D_POINTER_CHANNEL: &str = "pointer";
 //#endregion 🔖️Constants
 
@@ -56,7 +54,6 @@ pub fn fem2d_interaction_definition() -> InteractionDefinition {
             granularity(FEM2D_GRANULARITY_SECTION, "Section", "Querschnitt", "beam"),
             granularity(FEM2D_GRANULARITY_LOAD_CASE, "Load Case", "Lastfall", "list"),
             granularity(FEM2D_GRANULARITY_COMBINATION, "Combination", "Kombination", "link"),
-            granularity(FEM2D_GRANULARITY_ANALYSIS, "Analysis", "Analyse", "settings-2"),
         ],
         hierarchy: HierarchyProvider::Topology,
         hover: HoverSpec { enabled: true, transitive: false, channels: vec![FEM2D_POINTER_CHANNEL.into()], broadcast: true },
@@ -83,7 +80,6 @@ pub fn fem2d_interaction_topology(doc: &Fem2dSnapshot) -> semio_framework::Inter
         .chain(doc.sections.iter().filter_map(|item| target(FEM2D_GRANULARITY_SECTION, &item.id)))
         .chain(doc.load_cases.iter().filter_map(|item| target(FEM2D_GRANULARITY_LOAD_CASE, &item.id)))
         .chain(doc.combinations.iter().filter_map(|item| target(FEM2D_GRANULARITY_COMBINATION, &item.id)))
-        .chain(target(FEM2D_GRANULARITY_ANALYSIS, FEM2D_ANALYSIS_ID))
         .collect();
     semio_framework::InteractionTopology { domains: std::collections::BTreeMap::from([(FEM2D_INTERACTION_DOMAIN.to_string(), semio_framework::DomainTopology { ordered })]) }
 }
@@ -229,7 +225,6 @@ pub fn fem2d_entity_kind(doc: &Fem2dSnapshot, target: &str) -> Option<&'static s
         [FEM2D_GRANULARITY_SECTION, id] if doc.sections.iter().any(|row| row.id == *id) => Some(FEM2D_GRANULARITY_SECTION),
         [FEM2D_GRANULARITY_LOAD_CASE, id] if doc.load_cases.iter().any(|row| row.id == *id) => Some(FEM2D_GRANULARITY_LOAD_CASE),
         [FEM2D_GRANULARITY_COMBINATION, id] if doc.combinations.iter().any(|row| row.id == *id) => Some(FEM2D_GRANULARITY_COMBINATION),
-        [FEM2D_GRANULARITY_ANALYSIS, FEM2D_ANALYSIS_ID] => Some(FEM2D_GRANULARITY_ANALYSIS),
         [FEM2D_GRANULARITY_LOAD, _, _] if fem2d_load_owner(doc, target).is_some() => Some(FEM2D_GRANULARITY_LOAD),
         _ => None,
     }

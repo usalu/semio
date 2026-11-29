@@ -155,6 +155,23 @@ pub fn resolve_mode_tools<'a>(app: &'a AppDefinition, mode_id: &str) -> Vec<&'a 
     }
     resolved
 }
+/// 🧭️ The ONE rule that turns a surface dispatch id into the command it addresses: an id that is a window or app action stays an action (`None`); otherwise the first declaration wins in the order active mode, app; plugin-scope commands never resolve because the guest has no plugin command registry. Language-agnostic twin of `resolveProgramCommandAddressV1`, both pinned by `🧪️tests/🧫️fixtures/🧭️command-resolution/🔣️.json`.
+pub fn resolve_declared_command_address(plugin_id: &str, app: &AppDefinition, active_mode_id: Option<&str>, id: &str) -> Option<semio_framework_manifest_address::CommandAddress> {
+    use semio_framework_manifest_address::{CommandAddress, CommandOwnerAddress};
+    if app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == id) {
+        return None;
+    }
+    let command_id = id.to_string();
+    if let Some(mode) = active_mode_id.and_then(|mode_id| app.modes.iter().find(|mode| mode.id == mode_id)) {
+        if mode.commands.iter().any(|command| command.id == id) {
+            return Some(CommandAddress { owner: CommandOwnerAddress::Mode { plugin_id: plugin_id.to_string(), app_id: app.id.clone(), mode_id: mode.id.clone() }, command_id });
+        }
+    }
+    if app.commands.iter().any(|command| command.id == id) {
+        return Some(CommandAddress { owner: CommandOwnerAddress::App { plugin_id: plugin_id.to_string(), app_id: app.id.clone() }, command_id });
+    }
+    None
+}
 //#endregion 🔖️action-args
 //#endregion 🔖️Manifest
 // #endregion 🛂️Manifest

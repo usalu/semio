@@ -8,6 +8,7 @@ semio_ui_locale::app_labels! {
     pub struct WriterPlayLabels {
         artifact: native_en "Artifact", native_de "Artefakt", reuse_en "Artifact", reuse_de "Artefakt";
         empty_query: native_en "(empty query)", native_de "(leere Abfrage)", reuse_en "(empty query)", reuse_de "(leere Abfrage)";
+        no_outline: native_en "No outline for this language", native_de "Keine Gliederung für diese Sprache", reuse_en "No outline for this language", reuse_de "Keine Gliederung für diese Sprache";
         language: native_en "Language", native_de "Sprache", reuse_en "Language", reuse_de "Sprache";
         jack_description: native_en "jack — Cypher-inspired trinity query language", native_de "jack — von Cypher inspirierte Trinity-Abfragesprache", reuse_en "jack — Cypher-inspired trinity query language", reuse_de "jack — von Cypher inspirierte Trinity-Abfragesprache";
         camera: native_en "Camera", native_de "Kamera", reuse_en "Camera", reuse_de "Kamera";

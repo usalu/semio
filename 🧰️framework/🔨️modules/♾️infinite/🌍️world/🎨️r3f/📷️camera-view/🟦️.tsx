@@ -281,8 +281,29 @@ export interface OrbitCameraViewTemplateDescriptor {
   readonly children?: readonly OrbitCameraViewTemplateDescriptor[];
 }
 
+/** 🌐️ Languages the orbit view catalogs are worded in; every catalog call names one (no default language). */
+export type OrbitCameraViewLanguage = "en" | "de";
+
+const ORBIT_CAMERA_VIEW_GERMAN: Readonly<Record<string, string>> = {
+  Top: "Oben", Below: "Unten", Front: "Vorne", Back: "Hinten", Right: "Rechts", Left: "Links", North: "Norden", South: "Süden", East: "Osten", West: "Westen",
+  NE: "NO", NW: "NW", SE: "SO", SW: "SW", Perspective: "Perspektive", "Two Point Perspective": "Zwei-Punkt-Perspektive",
+  Orthographic: "Orthografisch", "2D": "2D", "3D": "3D", Isometry: "Isometrie",
+  Single: "Einzeln", Dual: "Doppelt", Triple: "Dreifach", Quad: "Vierfach", Standard: "Standard", Mixed: "Gemischt", Full: "Vollbild",
+  "Top | Front": "Oben | Vorne", "Front | Right": "Vorne | Rechts", "Top | NE": "Oben | NO", "Top | Perspective": "Oben | Perspektive", "Front | Back": "Vorne | Hinten", "Right | Left": "Rechts | Links", "Top / Front / Right": "Oben / Vorne / Rechts",
+  "Plan + Elevation": "Grundriss + Ansicht", Elevation: "Ansicht", "Plan + Isometry": "Grundriss + Isometrie", "Plan + Perspective": "Grundriss + Perspektive", "Opposite Elevations": "Gegenüberliegende Ansichten", "Side Elevations": "Seitenansichten",
+  "Ortho Faces": "Orthogonale Flächen", "Isometry Corners": "Isometrische Ecken", "Six Ortho": "Sechs Orthogonale", "Four Isometry": "Vier Isometrien",
+};
+
+function orbitCameraViewText(language: OrbitCameraViewLanguage, english: string): string {
+  if (language === "en") return english;
+  const german = ORBIT_CAMERA_VIEW_GERMAN[english];
+  if (german === undefined) throw new Error(`orbit-camera-view.text-missing: no German wording for ${JSON.stringify(english)}`);
+  return german;
+}
+
 export interface CreateOrbitCameraViewTemplatesConfig {
   readonly controllerId: string;
+  readonly language: OrbitCameraViewLanguage;
   readonly command?: string;
   readonly views?: readonly OrbitCameraViewId[];
 }
@@ -295,8 +316,7 @@ function orbitCameraViewTemplateBranch(controllerId: string, command: string, id
   return { id, label, controllerId, command, args: { view }, children };
 }
 
-/** 🪟️ Builds the orthographic/perspective window-template tree for the display panel. */
-export function createOrbitCameraViewTemplates(config: CreateOrbitCameraViewTemplatesConfig): readonly OrbitCameraViewTemplateDescriptor[] {
+function createOrbitCameraViewTemplatesEnglish(config: CreateOrbitCameraViewTemplatesConfig): readonly OrbitCameraViewTemplateDescriptor[] {
   const command = config.command ?? ORBIT_CAMERA_VIEW_COMMAND;
   if (config.views) {
     return config.views.map((view) => orbitCameraViewTemplateLeaf(config.controllerId, command, view));
@@ -310,6 +330,15 @@ export function createOrbitCameraViewTemplates(config: CreateOrbitCameraViewTemp
     ]),
     orbitCameraViewTemplateBranch(config.controllerId, command, "perspective", "Perspective", "perspective", [orbitCameraViewTemplateLeaf(config.controllerId, command, "twoPointPerspective")]),
   ];
+}
+
+function translateOrbitCameraViewTemplates(language: OrbitCameraViewLanguage, rows: readonly OrbitCameraViewTemplateDescriptor[]): readonly OrbitCameraViewTemplateDescriptor[] {
+  return rows.map((row) => ({ ...row, label: orbitCameraViewText(language, row.label), ...(row.children ? { children: translateOrbitCameraViewTemplates(language, row.children) } : {}) }));
+}
+
+/** 🪟️ Builds the orthographic/perspective window-template tree for the display panel, worded in `config.language`. */
+export function createOrbitCameraViewTemplates(config: CreateOrbitCameraViewTemplatesConfig): readonly OrbitCameraViewTemplateDescriptor[] {
+  return translateOrbitCameraViewTemplates(config.language, createOrbitCameraViewTemplatesEnglish(config));
 }
 
 export interface OrbitCameraViewLayoutPane {
@@ -344,8 +373,7 @@ function orbitLayoutSingle(view: OrbitCameraViewId, group: string): OrbitCameraV
   };
 }
 
-/** 🧭️ Catalog of reusable orbit-view window arrangements for named layouts. */
-export function createOrbitCameraViewLayoutDescriptors(): readonly OrbitCameraViewLayoutDescriptor[] {
+function createOrbitCameraViewLayoutDescriptorsEnglish(): readonly OrbitCameraViewLayoutDescriptor[] {
   const singles2d = (["top", "bottom", "front", "back", "right", "left"] as const).map((view) => orbitLayoutSingle(view, "2D"));
   const singles3d = (["isometricNe", "isometricNw", "isometricSe", "isometricSw", "perspective", "twoPointPerspective"] as const).map((view) => orbitLayoutSingle(view, "3D"));
   const dualRow = (id: string, label: string, group: string, panes: readonly OrbitCameraViewLayoutPane[]): OrbitCameraViewLayoutDescriptor => ({
@@ -434,6 +462,18 @@ export function createOrbitCameraViewLayoutDescriptors(): readonly OrbitCameraVi
       },
     },
   ];
+}
+
+/** 🧭️ Catalog of reusable orbit-view window arrangements for named layouts, worded in `language`. */
+export function createOrbitCameraViewLayoutDescriptors(language: OrbitCameraViewLanguage): readonly OrbitCameraViewLayoutDescriptor[] {
+  const text = (english: string) => orbitCameraViewText(language, english);
+  const pane = (row: OrbitCameraViewLayoutPane): OrbitCameraViewLayoutPane => (row.title === undefined ? row : { ...row, title: text(row.title) });
+  const arrange = (arrangement: OrbitCameraViewLayoutArrangement): OrbitCameraViewLayoutArrangement => {
+    if (arrangement.kind === "stack") return { kind: "stack", panes: [pane(arrangement.panes[0])] };
+    if (arrangement.kind === "grid") return { kind: "grid", rows: arrangement.rows.map((row) => ({ ...row, panes: row.panes.map(pane) })) };
+    return { kind: arrangement.kind, panes: arrangement.panes.map(pane) };
+  };
+  return createOrbitCameraViewLayoutDescriptorsEnglish().map((row) => ({ ...row, label: text(row.label), groupPath: row.groupPath.map(text), arrangement: arrange(row.arrangement) }));
 }
 
 /** 📷️ Applies an orbit view preset when `seedKey` changes (owned-camera canvases). */

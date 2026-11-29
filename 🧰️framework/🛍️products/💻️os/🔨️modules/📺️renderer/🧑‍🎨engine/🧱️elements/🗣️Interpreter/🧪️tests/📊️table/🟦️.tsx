@@ -267,5 +267,23 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(dispatched(treeIntents)).toEqual(dispatched(tableIntents));
       expect(answered(treeIntents)).toEqual(rowTarget.dispatch);
     });
+
+    it("announces a toggle row action's pressed state as aria-pressed on the tree row and the table row", () => {
+      const row = (name: string) => rowTarget.rows.find((candidate: any) => candidate.case === name).component;
+      const record = (id: number, key: string, component: any, children: number[] = []) => ({ id, key, component, layout: { kind: "stack", axis: "vertical", gap: "none", padding: { all: "none" }, align: "stretch", justify: "start", grow: false, wrap: false }, style: {}, activity: "idle", disabled: false, transition: null, accessibility: {}, bindings: [], menu: null, children });
+      const toggled = (component: any, pressed: boolean) => ({ ...component, rowActions: component.rowActions.map((action: any, index: number) => (index === 0 ? { ...action, pressed } : action)) });
+      for (const pressed of [true, false]) {
+        const surface = "panel:row-pressed";
+        const store = new UiDocumentStore(surface);
+        store.loadSnapshot({ surface, revision: 1, root: 0, nodes: [record(0, "root", { type: "container" }, [1, 4]), record(1, "tree", { type: "tree" }, [2]), record(2, "section", { type: "treeSection", label: "Spaces" }, [3]), record(3, "tree-row", toggled(row("tree-row"), pressed)), record(4, "table", { type: "table", label: "Spaces", columns: ["Name", "Kind"], actionsLabel: "Actions" }, [5]), record(5, "table-row", toggled(row("table-row"), pressed))] });
+        const treeRecord = store.getState().nodes.get(3);
+        const treeData = treeItemToTreeData(store, store.getState(), { record: treeRecord, props: treeRecord.component }, { store, onAction: () => {}, onIntent: () => {} }, { byKey: new Map() });
+        expect(treeData.actions.map((action: any) => action.pressed)).toEqual([pressed, ...treeData.actions.slice(1).map(() => undefined)]);
+        render(createElement(UiNodeView, { store, id: 4, context: { store, onAction: () => {}, onIntent: () => {} } }));
+        const first = rowTarget.rowActions[0];
+        expect(screen.getByRole("button", { name: `${first.label}: Studio` }).getAttribute("aria-pressed")).toBe(String(pressed));
+        cleanup();
+      }
+    });
   });
 }

@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "raster",
-    "label": "Raster",
+    "label": {
+      "native": { "en": "Raster", "de": "Raster" },
+      "reuse": { "en": "Raster", "de": "Raster" }
+    },
     "version": "0.1.0",
     "apps": [
       {

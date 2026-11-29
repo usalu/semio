@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "maximumBytes": 49152,
+  "sliceBytes": 4096,
+  "admission": [
+    {
+      "name": "part.step",
+      "bytes": 10,
+      "outcome": "step"
+    },
+    {
+      "name": "PART.STP",
+      "bytes": 10,
+      "outcome": "step"
+    },
+    {
+      "name": "mesh.obj",
+      "bytes": 0,
+      "outcome": "obj"
+    },
+    {
+      "name": "mesh.STL",
+      "bytes": 49152,
+      "outcome": "stl"
+    },
+    {
+      "name": "mesh.glb",
+      "bytes": 1,
+      "outcome": "glb"
+    },
+    {
+      "name": "drawing.dwg",
+      "bytes": 2048,
+      "outcome": "dwg"
+    },
+    {
+      "name": "cad.spatial.json",
+      "bytes": 2048,
+      "outcome": "scene"
+    },
+    {
+      "name": "notes.txt",
+      "bytes": 1,
+      "outcome": "cad.import.unknown-format"
+    },
+    {
+      "name": "no-extension",
+      "bytes": 1,
+      "outcome": "cad.import.unknown-format"
+    },
+    {
+      "name": "",
+      "bytes": 0,
+      "outcome": "cad.import.unknown-format"
+    },
+    {
+      "name": "huge.obj",
+      "bytes": 49153,
+      "outcome": "cad.import.oversize"
+    },
+    {
+      "name": "huge.json",
+      "bytes": 1000000,
+      "outcome": "cad.import.oversize"
+    },
+    {
+      "name": "huge.dwg",
+      "bytes": 49153,
+      "outcome": "cad.import.oversize"
+    }
+  ],
+  "slices": [
+    {
+      "bytes": 0,
+      "slices": 0
+    },
+    {
+      "bytes": 1,
+      "slices": 1
+    },
+    {
+      "bytes": 4096,
+      "slices": 1
+    },
+    {
+      "bytes": 4097,
+      "slices": 2
+    },
+    {
+      "bytes": 49152,
+      "slices": 12
+    }
+  ],
+  "scenePayloads": [
+    {
+      "text": "{\"schema\":\"spatial.model\",\"revision\":1,\"objects\":[]}",
+      "json": true
+    },
+    {
+      "text": "[]",
+      "json": true
+    },
+    {
+      "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+      "json": false
+    },
+    {
+      "text": "",
+      "json": false
+    },
+    {
+      "text": "{\"a\":",
+      "json": false
+    }
+  ],
+  "notices": [
+    {
+      "code": "cad.import.oversize",
+      "en": "\"{name}\" holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.",
+      "de": "\"{name}\" enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."
+    },
+    {
+      "code": "cad.import.unknown-format",
+      "en": "\"{name}\" is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.",
+      "de": "\"{name}\" ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."
+    },
+    {
+      "code": "cad.import.unreadable",
+      "en": "\"{name}\" could not be read as {format}.",
+      "de": "\"{name}\" konnte nicht als {format} gelesen werden."
+    },
+    {
+      "code": "cad.import.object-refused",
+      "en": "\"{name}\" cannot be placed: the addressed pane has no model or already holds this object.",
+      "de": "\"{name}\" kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."
+    },
+    {
+      "code": "cad.media.input-shape",
+      "en": "The geometry must arrive as text or bytes, not as an external address.",
+      "de": "Die Geometrie muss als Text oder Bytes eintreffen, nicht als externe Adresse."
+    },
+    {
+      "code": "cad.media.input-capacity",
+      "en": "The geometry file exceeds the CAD import limit.",
+      "de": "Die Geometriedatei überschreitet die Grenze des CAD-Imports."
+    }
+  ],
+  "progress": {
+    "controller": "cad-play",
+    "cancelAction": "cancelTypedOperation",
+    "bodies": [
+      "cad.play.shape",
+      "cad.play.building",
+      "cad.play.energy",
+      "cad.play.structure-classic"
+    ],
+    "excludedBodies": [
+      "cad.play.artifact",
+      "cad.play.catalogue",
+      "cad.play.properties"
+    ]
+  },
+  "kinds": {
+    "dwg": [
+      "part.dwg",
+      "PART.DWG"
+    ],
+    "glb": [
+      "mesh.glb"
+    ],
+    "json": [
+      "cad.spatial.json"
+    ],
+    "obj": [
+      "mesh.obj"
+    ],
+    "step": [
+      "part.step",
+      "part.stp"
+    ],
+    "stl": [
+      "mesh.stl"
+    ]
+  },
+  "dwgPayloads": [
+    {
+      "text": "AAAA",
+      "readable": false
+    },
+    {
+      "text": "",
+      "readable": false
+    }
+  ]
+}

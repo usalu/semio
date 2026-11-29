@@ -4,11 +4,13 @@ Content: 4 multi-part single morphs (capsule-like drawing to cell chip), a 24-pa
 to a number badge, and a retext. Every morph is a real teaching category (concretize, scatter, gather, relabel).
 """
 import importlib
+import os
 
 import numpy as np
 from manim import DOWN, LEFT, RIGHT, UP, Line, RoundedRectangle, Scene, Square, Text, VGroup
 
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
+ITEMS = int(os.environ.get("SYN_ITEMS", "24"))
 
 
 def _drawing(centre, colour):
@@ -32,13 +34,13 @@ class MorphBench(Scene):
             target = _morph.token("ABCD"[i], kind="cell", color=colour).move_to(centre + DOWN * 0.0)
             self.play(_morph.morph(source, target, run_time=1.4))
             self.wait(0.3)
-        sources = [_small(np.array([-4.2 + 0.8 * (i % 12), 0.6 - 0.8 * (i // 12), 0.0]), colours[i % 4]) for i in range(24)]
+        sources = [_small(np.array([-4.2 + 0.8 * (i % 12), 0.6 - 0.8 * (i // 12), 0.0]), colours[i % 4]) for i in range(ITEMS)]
         self.add(*sources)
-        targets = [_morph.token(str(i), kind="item", color=colours[i % 4]).move_to(np.array([-4.2 + 0.8 * (i % 12), -1.4 - 0.8 * (i // 12), 0.0])) for i in range(24)]
+        targets = [_morph.token(str(i), kind="item", color=colours[i % 4]).move_to(np.array([-4.2 + 0.8 * (i % 12), -1.4 - 0.8 * (i // 12), 0.0])) for i in range(ITEMS)]
         self.wait(0.3)
         self.play(_morph.scatter(sources, targets, lag=0.04, run_time=1.6))
         self.wait(0.3)
-        total = _morph.token("24", kind="number", color="#4C9AFF").move_to(np.array([0.0, -3.0, 0.0]))
+        total = _morph.token(str(ITEMS), kind="number", color="#4C9AFF").move_to(np.array([0.0, -3.0, 0.0]))
         self.play(_morph.gather(targets, total, lag=0.02, run_time=1.4))
         self.wait(0.3)
         a = Text("123", font_size=36).move_to(np.array([3.0, -3.0, 0.0]))

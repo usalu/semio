@@ -165,6 +165,14 @@ fn uv_triangle_area(tri: &[Pnt2; 3]) -> f64 {
 /// is not held to the relative accuracy of the whole face.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn loop_moments(surface: &Surface, flipped: bool, poly: &[Pnt2], tol: f64) -> ([f64; MOMENT_COMPONENTS], f64) {
+    loop_moments_of(surface, flipped, poly, tol, &(0..MOMENT_COMPONENTS).collect::<Vec<_>>())
+}
+
+/// ⏱️ [`loop_moments`] refining only until the `wanted` components meet their budget: the other components are still
+/// accumulated but never trigger a quartering, so a volume-only caller does not pay for the inertia terms (degree 8 on
+/// a bilinear patch) that a loft side face cannot integrate exactly at any shallow depth.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub(super) fn loop_moments_of(surface: &Surface, flipped: bool, poly: &[Pnt2], tol: f64, wanted: &[usize]) -> ([f64; MOMENT_COMPONENTS], f64) {
     let triangles = ear_clip(poly);
     let total_area: f64 = triangles.iter().map(uv_triangle_area).sum();
     let mut scale = [0.0; MOMENT_COMPONENTS];
@@ -178,7 +186,12 @@ pub(super) fn loop_moments(surface: &Surface, flipped: bool, poly: &[Pnt2], tol:
     let mut err = 0.0;
     for tri in triangles {
         let share = if total_area > 0.0 { uv_triangle_area(&tri) / total_area } else { 0.0 };
-        let budget = scale.map(|magnitude| tol * magnitude * share);
+        let mut budget = scale.map(|magnitude| tol * magnitude * share);
+        for (index, slot) in budget.iter_mut().enumerate() {
+            if !wanted.contains(&index) {
+                *slot = f64::INFINITY;
+            }
+        }
         let (m, e) = integrate_triangle_adaptive(surface, flipped, tri, &budget, ADAPTIVE_MAX_DEPTH);
         for i in 0..MOMENT_COMPONENTS {
             total[i] += m[i];

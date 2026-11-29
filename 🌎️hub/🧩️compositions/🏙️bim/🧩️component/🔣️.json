@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "bim",
-    "label": "BIM",
+    "label": {
+      "native": { "en": "BIM", "de": "BIM" },
+      "reuse": { "en": "BIM", "de": "BIM" }
+    },
     "version": "0.1.0",
     "apps": [
       {

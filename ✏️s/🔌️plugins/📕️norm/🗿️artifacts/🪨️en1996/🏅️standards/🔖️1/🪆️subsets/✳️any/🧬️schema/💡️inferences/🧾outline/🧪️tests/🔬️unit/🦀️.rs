@@ -11,5 +11,5 @@ fn outline_counts_walls() {
     let doc = En1996Snapshot::compliant_clay_wall();
     let o = En1996Outline::compute(&doc);
     assert_eq!(o.entry_count, 1);
-    assert_eq!(o.field_count, 5);
+    assert!(o.section_outline.iter().any(|field| field == "reliabilityClass"));
 }

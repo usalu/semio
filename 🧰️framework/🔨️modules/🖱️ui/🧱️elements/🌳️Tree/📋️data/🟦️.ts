@@ -95,6 +95,7 @@ export interface TreeDataItem {
   draggable?: boolean;
   /** 📤️ Extra `dataTransfer` MIME entries merged on drag start (in-app palette drags). */
   dragData?: Record<string, string>;
+  onDropData?: (data: Record<string, string>) => void;
   onClick?: (event: React.MouseEvent, context: TreeDataActivationContext) => void;
   onDoubleClick?: (event: React.MouseEvent, context: TreeDataActivationContext) => void;
   onPointerEnter?: () => void;

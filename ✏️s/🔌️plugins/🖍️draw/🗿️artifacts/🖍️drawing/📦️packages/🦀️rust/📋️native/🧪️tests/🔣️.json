@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "expectedPackages": 40,
+  "expectedPackages": 41,
   "requiredPackages": [
     "semio-s-artifact-draw-drawing",
     "semio-draw-member-decode",

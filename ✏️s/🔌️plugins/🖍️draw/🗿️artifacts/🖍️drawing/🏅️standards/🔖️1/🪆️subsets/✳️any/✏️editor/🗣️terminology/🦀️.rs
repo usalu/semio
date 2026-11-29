@@ -3,11 +3,6 @@
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the drawing app; one field per label makes every locale combination compile-checked.
     pub struct DrawingPlayLabels {
-        add_ellipse: native_en "Add Ellipse", native_de "Ellipse hinzufügen", reuse_en "Add Ellipse", reuse_de "Ellipse hinzufügen";
-        add_line: native_en "Add Line", native_de "Linie hinzufügen", reuse_en "Add Line", reuse_de "Linie hinzufügen";
-        add_polygon: native_en "Add Polygon", native_de "Polygon hinzufügen", reuse_en "Add Polygon", reuse_de "Polygon hinzufügen";
-        add_image: native_en "Add Image", native_de "Bild hinzufügen", reuse_en "Add Image", reuse_de "Bild hinzufügen";
-        add_trace: native_en "Add Trace", native_de "Nachzeichnung hinzufügen", reuse_en "Add Trace", reuse_de "Nachzeichnung hinzufügen";
         radius_x: native_en "Radius X", native_de "Radius X", reuse_en "Radius X", reuse_de "Radius X";
         radius_y: native_en "Radius Y", native_de "Radius Y", reuse_en "Radius Y", reuse_de "Radius Y";
         polygon_points: native_en "Polygon Points (JSON coordinate pairs)", native_de "Polygonpunkte (JSON-Koordinatenpaare)", reuse_en "Polygon Points (JSON coordinate pairs)", reuse_de "Polygonpunkte (JSON-Koordinatenpaare)";
@@ -74,11 +69,6 @@ semio_ui_locale::app_labels! {
         select_hint: native_en "Select a layer on the canvas or in Layers to edit it.", native_de "Wähle eine Ebene auf der Leinwand oder in der Ebenenliste aus.", reuse_en "Select a layer on the canvas or in Layers to edit it.", reuse_de "Wähle eine Ebene auf der Leinwand oder in der Ebenenliste aus.";
         window_canvas: native_en "Canvas", native_de "Leinwand", reuse_en "Canvas", reuse_de "Leinwand";
         mode_edit: native_en "Edit", native_de "Bearbeiten", reuse_en "Edit", reuse_de "Bearbeiten";
-        add_path: native_en "Add Path", native_de "Pfad hinzufügen", reuse_en "Add Path", reuse_de "Pfad hinzufügen";
-        add_rectangle: native_en "Add Rectangle", native_de "Rechteck hinzufügen", reuse_en "Add Rectangle", reuse_de "Rechteck hinzufügen";
-        add_text: native_en "Add Text", native_de "Text hinzufügen", reuse_en "Add Text", reuse_de "Text hinzufügen";
-        add_group: native_en "Add Group", native_de "Gruppe hinzufügen", reuse_en "Add Group", reuse_de "Gruppe hinzufügen";
-        add_boolean: native_en "Add Boolean", native_de "Boolean hinzufügen", reuse_en "Add Boolean", reuse_de "Boolean hinzufügen";
         empty_state: native_en "Drop layers here", native_de "Ebenen hier ablegen", reuse_en "Drop layers here", reuse_de "Ebenen hier ablegen";
         kind_path: native_en "Path", native_de "Pfad", reuse_en "Path", reuse_de "Pfad";
         kind_rectangle: native_en "Rectangle", native_de "Rechteck", reuse_en "Rectangle", reuse_de "Rechteck";
@@ -87,6 +77,7 @@ semio_ui_locale::app_labels! {
         kind_polygon: native_en "Polygon", native_de "Polygon", reuse_en "Polygon", reuse_de "Polygon";
         kind_text: native_en "Text", native_de "Text", reuse_en "Text", reuse_de "Text";
         kind_image: native_en "Image", native_de "Bild", reuse_en "Image", reuse_de "Bild";
+        copy_suffix: native_en " copy", native_de " Kopie", reuse_en " copy", reuse_de " Kopie";
         kind_group: native_en "Group", native_de "Gruppe", reuse_en "Group", reuse_de "Gruppe";
         kind_boolean: native_en "Boolean", native_de "Boolean", reuse_en "Boolean", reuse_de "Boolean";
         kind_trace: native_en "Trace", native_de "Nachzeichnung", reuse_en "Trace", reuse_de "Nachzeichnung";

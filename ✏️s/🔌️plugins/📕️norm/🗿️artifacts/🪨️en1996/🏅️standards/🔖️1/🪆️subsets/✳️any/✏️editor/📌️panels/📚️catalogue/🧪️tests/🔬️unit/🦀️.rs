@@ -89,27 +89,12 @@ fn reference_tables_cells_match_evaluate_sources() {
     assert_eq!(*k, expected.k);
 
     let mut doc = En1996Snapshot::compliant_clay_wall();
-    let wall_id = doc.walls[0].id.clone();
-    let base_g = doc.walls[0].load_cases[0].g_k_slab_n;
-    let mut matched = false;
-    for mult in 1..=80 {
-        doc.walls[0].load_cases[0].g_k_slab_n = base_g * (mult as f64);
-        let report = evaluate_building(doc.annex, doc.masonry_class, doc.design_situation, doc.reliability_class, doc.storeys, &doc.walls);
-        let check = report
-            .checks
-            .iter()
-            .find(|c| c.id == format!("en1996.1-2.fire.{wall_id}"))
-            .expect("fire check from evaluate_building");
-        if (check.limit.value - *t_min).abs() < 1e-12 {
-            assert_eq!(check.limit.value, *t_min);
-            matched = true;
-            break;
-        }
-    }
-    assert!(
-        matched,
-        "evaluate_building fire limit never matched catalogue cell {t_min} (need α in (0.6, 1.0])"
-    );
+    doc.walls[0].fire_rei_min = 90;
+    let fire_id = format!("en1996.1-2.fire.{}", doc.walls[0].id);
+    let report = evaluate_building(doc.annex, doc.masonry_class, doc.design_situation, doc.reliability_class, doc.storeys, &doc.walls);
+    let check = report.checks.iter().find(|c| c.id == fire_id).expect("fire thickness check from evaluate_building");
+    assert_eq!(check.computed.value, *t_min);
+    assert_eq!(check.limit.value, doc.walls[0].thickness_m);
 }
 
 #[test]

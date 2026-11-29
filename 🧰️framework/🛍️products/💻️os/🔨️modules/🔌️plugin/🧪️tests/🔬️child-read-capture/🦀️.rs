@@ -1,10 +1,13 @@
-//! 🧪️ Unmounted host capture law belongs inside the existing plugin builder contract module.
+/// 🧪️ Unmounted host capture law belongs inside the existing plugin builder contract module.
 #[semio_framework_async_macros::async_test]
 async fn child_read_capture_retains_exact_existing_lease_across_publication_and_release(){
  let contract:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🪆️child/👁️capture/🔣️.json")).expect("closed capture contract");
  let slot=contract["slot"].as_str().expect("slot");let id=contract["childId"].as_str().expect("child");
- let mut app=contract_composed_app_raw().await;
- app.register_child(slot,id,test_child_dialect().await,new_test_child(id).await.expect("actual child")).await.expect("register exact child");
+ let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+ let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
+ let mut app=contract_composed_app_raw(policy,&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
+ declare_test_child(&mut app,id).await;
+ app.register_child(slot,id,test_child_dialect().await,new_test_child(id).await.expect("actual child"),&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register exact child");
  let old_label=format!("{}{}",contract["owners"][0]["label"].as_str().expect("old label"),"x".repeat(contract["retainedTailBytes"].as_u64().expect("tail")as usize));
  let TestMembers::Child(child)=&mut app.child_composition.children.get_mut(&(slot.to_owned(),id.to_owned())).expect("child entry").member;
  child.dispatch(store::os_store::store_schema::ArtifactCommand::Apply{mutations:vec![TestMutation::SetLabel(SetLabel{value:old_label.clone()})],transaction:None}).await.expect("publish old full owner");
@@ -41,7 +44,8 @@ async fn child_read_capture_retains_exact_existing_lease_across_publication_and_
  assert_eq!(capture.snapshot().expect("old retained lease").label,old_label);
  assert_eq!(app.child_composition.child_content_root.typed_read::<TestSnapshot>(slot,id).expect("current child").label,new_label);
  install_test_snapshot_retirement(&mut app,id,false);
- assert_maintenance_reports_block(&mut app,4,"captured old child entry lease");
+ assert_maintenance_reports_block(&mut app,4,"captured old child entry lease",cx);
  drop(capture);
- drain_and_close_composed_fixture(&mut app);
+ drain_and_close_composed_fixture(&mut app,policy,cx);
+ }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
 }

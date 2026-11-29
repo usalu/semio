@@ -62,7 +62,8 @@ export type PlacedFigureProps = {
 type Inputs = Pick<PlacedFigureProps, "asset" | "selection" | "offsetS" | "track" | "pxPerMm" | "xPx" | "groundPx" | "travel"> & { readonly mirrored: boolean; readonly options: ReturnType<typeof depictionOptions> };
 type Painted = { markup: string; left: number; top: number; width: number; height: number; opacity: number; origin: string };
 
-function queryOf({ asset, selection, track, offsetS }: Inputs, timeS: number): EvaluationQuery {
+/** 🎯️ The query a placement shows at clock time `timeS`: its own track when it has one, else the clip at the clock time plus its offset. */
+export function trackedQuery({ asset, selection, track, offsetS }: Pick<PlacedFigureProps, "asset" | "selection" | "track" | "offsetS">, timeS: number): EvaluationQuery {
   return track === undefined ? placementQuery(asset, selection, timeS, offsetS) : placementQuery(asset, playable(asset, selection), readTrack(track.input, clipDurationS(asset, selection), timeS, track.timelineS).clipTimeS);
 }
 
@@ -117,7 +118,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
     const run = runFigure({
       element, clock, asset, options, wrapLoops: true, liveness: preview ? "budgeted" : "always",
       time: () => clock.state.frame / clock.state.fps,
-      query: (timeS) => queryOf(latest.current, timeS),
+      query: (timeS) => trackedQuery(latest.current, timeS),
       animated: () => latest.current.selection?.kind !== "pose",
       paint: (drawing, query) => {
         last = { drawing, query };

@@ -100,11 +100,12 @@ fn paint_region_refuses_a_missing_frame_and_an_out_of_bounds_rectangle_without_m
 }
 
 #[test]
-fn window_declares_region_painting_as_a_mutation_action() {
+fn region_painting_is_a_whole_artifact_mutation_command_and_no_window_action() {
     use crate::editor::gif_87a::modes::edit::windows::main;
     let definition = main::definition();
-    let paint = definition.actions.iter().find(|action| action.id == "paint-region").expect("region painting is a window action");
-    assert_eq!(paint.kind, semio_plugin::ActionKind::Mutation);
+    assert!(definition.actions.is_empty());
+    let paint = paint_region::command();
+    assert_eq!((paint.id.as_str(), paint.kind, paint.category.as_str()), ("paint-region", semio_plugin::ActionKind::Mutation, "document"));
 }
 
 #[test]

@@ -1493,6 +1493,75 @@
               "maxItems": 4
             }
           }
+        },
+        {
+          "description": "A body: a part drawn from the body itself. The shape is the body solids of the volume of its scale that `of` names, carried by the frames that pose them (their bone, or the blend of their skin weights) and projected to the viewpoint; the outline is the union of what the named solids cast. A part that is neither a prism nor a body of revolution nor a loft (a channelled, arched leaf with a waved margin, a fan of leaves, a carved shell) is therefore the projection of its body in the side elevation, the front elevation and the plan at every pose and clip instant, and drawing and body are one definition. It has no planar geometry and no solid, and it exists in a representation of a scale with an authored volume only, never in a symbol (validators `body-of`, `body-of-bone`, `body-of-repeated`, `body-solid`, `body-in-symbol`).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "bone",
+            "role",
+            "z",
+            "filled",
+            "tone",
+            "of"
+          ],
+          "properties": {
+            "kind": {
+              "const": "body"
+            },
+            "id": {
+              "$ref": "#/$defs/Slug"
+            },
+            "bone": {
+              "$ref": "#/$defs/Slug"
+            },
+            "role": {
+              "$ref": "#/$defs/ShapeRole"
+            },
+            "z": {
+              "type": "number"
+            },
+            "filled": {
+              "type": "boolean"
+            },
+            "tone": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "region": {
+              "$ref": "#/$defs/Slug"
+            },
+            "regions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Slug"
+              },
+              "minItems": 1
+            },
+            "material": {
+              "$ref": "#/$defs/Slug"
+            },
+            "hatch": {
+              "$ref": "#/$defs/Slug"
+            },
+            "penMm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "of": {
+              "description": "The ids of the body solids of the volume of the same scale that the shape is, each named once (validators `body-of` and `body-of-repeated`) and each carried by the shape's own bone (validator `body-of-bone`).",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Slug"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
         }
       ]
     },

@@ -5,6 +5,43 @@ import {Database} from "bun:sqlite";
 import {OriginalBrowserFrameSource,type OriginalBrowserFrameNative} from "../🟦️.ts";
 import type {OriginalOperationAdmission,OriginalOperationReceipt} from "../../../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🎟️retained-turn/🟦️.ts";
 import {OriginalBootstrapOwner} from "../../../../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🟦️.ts";
+
+test("native traps and unattached close preserve the first frame failure", async () => {
+    const law = await Bun.file(new URL("../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/🎞️frame-worker/🎟️original/🔣️.json", import.meta.url)).json();
+    const admission: OriginalOperationAdmission = { operation: BigInt(law.operation), generation: BigInt(law.generation), grant: law.grant, fuel: law.fuel, maximumElapsedUs: 345n };
+    let receipt: bigint[] = [];
+    const bootstrap = {
+        admitOriginalFrame: (...args: Parameters<OriginalBrowserFrameNative["admitOriginalFrame"]>) => {
+            const [operation, generation, epoch, items, copy, capacity, release, depth, fuel, deadline] = args;
+            const wire = Buffer.alloc(16 * 8);
+            const words = [operation, generation, epoch, operation, deadline, fuel, BigInt(items), BigInt(copy), BigInt(capacity), BigInt(release), BigInt(depth), 0n, 0n, 0n, 0n, 1n];
+            words.forEach((word, index) => wire.writeBigUInt64LE(word, index * 8));
+            receipt = words.map((_, index) => wire.readBigUInt64LE(index * 8));
+            return true;
+        },
+        originalFrameReceiptScalar: (index: number) => receipt[index]!,
+        originalFrameReceiptRefusal: () => 0,
+    };
+    class Owner extends OriginalBootstrapOwner {
+        async admit() { return admission; }
+        async succeed(): Promise<OriginalOperationAdmission> { throw Error("unexpected succession"); }
+        async receive() {}
+        async hold() { throw Error("unexpected hold"); }
+        async returnClosed() { throw Error("unexpected closure"); }
+    }
+    const source = new OriginalBrowserFrameSource(bootstrap, new Owner(), admission, () => 12000n);
+    await source.admit();
+    await expect(source.close()).rejects.toThrow("original-frame.native-unattached");
+    expect(source.receiptFailure).toBeUndefined();
+
+    const trap = Error("native rejected before writing a receipt");
+    const fail = () => { throw trap; };
+    source.attach({ ...bootstrap, tick: fail, assetDecodeStep: fail, originalFrameOutputLength: fail, originalFrameOutputByte: fail, acknowledgeOriginalFrameOutput: fail, closeOriginalFrame: fail, closeOriginalFrameContext: fail });
+    expect(() => source.tick(1, 1n, 1n)).toThrow(trap.message);
+    expect(source.nativeFailure).toBe(trap);
+    expect(source.receiptFailure).toEqual(Error("original-frame.native-work-mismatch"));
+});
+
 test("actual original frame Source conserves one business turn through presentation changes and native full close",async()=>{
  const law=await Bun.file(new URL("../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/🎞️frame-worker/🎟️original/🔣️.json",import.meta.url)).json(),schema=await Bun.file(new URL("../🧬️schema/🔣️.json",import.meta.url)).json();expect(new Ajv({strict:true}).compile(schema)(law)).toBe(true);
  const admission:OriginalOperationAdmission={operation:BigInt(law.operation),generation:BigInt(law.generation),grant:law.grant,fuel:law.fuel,maximumElapsedUs:345n};let last:bigint[]=[];const issued:bigint[][]=[],received:OriginalOperationReceipt[]=[];let nativeTurn=0,returned=false,closeStage=0;let encoded=new Uint8Array();const closedStages:string[]=[];let same:OriginalOperationAdmission|undefined;

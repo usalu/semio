@@ -13,7 +13,7 @@ export type StalenessReasonV1="edited"|"deleted"|"toolchain"|"extern"|"unreached
 export type StalenessVerdictV1=Readonly<{state:"live"|"grace"|"stale"|"unreached"|"undeclared";reason?:StalenessReasonV1;detail?:string;cause?:StaleCauseV1}>;
 
 /** 🗂️ The inputs of one judgement: the clock and grace, the digest of a tree file (`null` when it is gone), the toolchain identities that are the fleet's (`undefined` judges no toolchain) and the tombstones: the output blobs enforce retired for stale content, each with the cause that keeps it stale. */
-export type StalenessInputV1=Readonly<{now:number;graceMilliseconds:number;digest:(path:string)=>Promise<string|null>;toolchains?:ReadonlySet<string>|undefined;retired?:ReadonlyMap<string,StaleCauseV1>|undefined;signal?:AbortSignal|undefined}>;
+export type StalenessInputV1=Readonly<{now:number;graceMilliseconds:number;digest:(path:string)=>Promise<string|null>;toolchains?:ReadonlySet<string>|undefined;retired?:ReadonlyMap<string,StaleCauseV1>|undefined;signal?:AbortSignal|undefined;turn?:()=>Promise<void>|undefined}>;
 
 type Stale=Readonly<{reason:StalenessReasonV1;detail:string;cause:StaleCauseV1}>;
 
@@ -30,6 +30,7 @@ export async function judgeStalenessV1(all:readonly StalenessEntryV1[],input:Sta
  for(const entry of entries)for(const hash of entry.refs){const list=owners.get(hash);if(list)list.push(entry.key);else owners.set(hash,[entry.key]);}
  const own=new Map<string,Stale>(),holds=(cause:StaleCauseV1):boolean=>"path" in cause?digests.get(cause.path)!==cause.sha256:input.toolchains!==undefined&&!input.toolchains.has(cause.toolchain);
  for(const entry of entries){
+  await input.turn?.();
   const declaration=entry.declaration;if(declaration===undefined)continue;
   if(input.toolchains!==undefined&&!input.toolchains.has(declaration.toolchain)){own.set(entry.key,{reason:"toolchain",detail:declaration.toolchain.slice(0,12),cause:{toolchain:declaration.toolchain}});continue;}
   for(const row of declaration.sources){
@@ -59,6 +60,7 @@ export async function judgeStalenessV1(all:readonly StalenessEntryV1[],input:Sta
  };
  const rooted=(declaration:DeclarationV1):boolean=>declaration.sources.length>0||declaration.kind==="stage-output"||declaration.kind==="graph"||declaration.kind==="input-manifest",verdicts=new Map<string,StalenessVerdictV1>(),young=(entry:StalenessEntryV1):boolean=>input.now-entry.storedAt<input.graceMilliseconds,reached=new Set<string>(),pending:string[]=[];
  for(const entry of entries){
+  await input.turn?.();
   if(entry.declaration===undefined){verdicts.set(entry.key,{state:"undeclared"});continue;}
   if(entry.declaration.kind==="graph"){verdicts.set(entry.key,{state:"live"});pending.push(entry.key);continue;}
   if(entry.declaration.kind==="input-manifest"&&entry.declaration.sources.length===0&&!own.has(entry.key)){verdicts.set(entry.key,{state:"live"});continue;}
@@ -67,7 +69,7 @@ export async function judgeStalenessV1(all:readonly StalenessEntryV1[],input:Sta
   if(rooted(entry.declaration)){verdicts.set(entry.key,{state:young(entry)&&stale!==false?"grace":"live"});pending.push(entry.key);}
  }
  for(let at=0;at<pending.length;at++){
-  input.signal?.throwIfAborted();
+  input.signal?.throwIfAborted();await input.turn?.();
   const entry=byKey.get(pending[at]!)!;
   const holders=[...entry.declaration!.externs.flatMap(hash=>owners.get(hash)??[]),...(entry.declaration!.units??[]).flatMap(name=>named.get(name)??[])];
   for(const holder of holders){
@@ -77,6 +79,7 @@ export async function judgeStalenessV1(all:readonly StalenessEntryV1[],input:Sta
   }
  }
  for(const entry of entries){
+  await input.turn?.();
   if(verdicts.has(entry.key)||entry.declaration===undefined)continue;
   if(reached.has(entry.key))verdicts.set(entry.key,{state:"live"});
   else if(young(entry))verdicts.set(entry.key,{state:"grace"});

@@ -268,6 +268,36 @@ fn authored_page_entries_lift_like_the_reference_lifter() {
     }
 }
 
+/// 🗃️ A decrypted authored attachment has the same typed file and retained stream role under bounded and reference lift.
+#[test]
+fn authored_aes_attachment_lifts_inside_the_browser_grant() {
+    use crate::standards::v1_7::subsets::base::{io::{export::encode_pdf, import::decode_pdf_with_password}, schema::snapshot::{PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfPage}};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encrypted_attachments;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🔒️natural-file-profile-encryption/🔣️.json")).unwrap();
+    let password = fixture["password"].as_str().unwrap();
+    let name = fixture["attachment"]["id"].as_str().unwrap();
+    let data = fixture["attachment"]["text"].as_str().unwrap().as_bytes();
+    let mut authored = PdfSnapshot::default();
+    authored.pages.push(PdfPage::new(200.0, 200.0));
+    authored.embedded_files.push(PdfEmbeddedFile {
+        id: name.into(), file_name: name.into(), description: None, mime_type: None, data: data.to_vec(),
+        creation_date: None, modification_date: None, relationship: None, listed: true,
+    });
+    for algorithm in [PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
+        authored.encryption = Some(PdfEncryption { algorithm, permissions: -1, user_password: password.into(), owner_password: None, encrypt_metadata: true });
+        let bytes = encode_pdf(&authored).unwrap();
+        assert_eq!(reference_encrypted_attachments(&bytes, password).unwrap(), [data.to_vec()]);
+        let mut retained = decode_pdf_with_password(&bytes, password).unwrap();
+        retained.trailer.retain(|entry| entry.key != "Encrypt");
+        let reference = typed(lift_document(&retained.trailer, &retained.declared_version, &mut GraphSource::new(&retained.objects)).unwrap());
+        let (controlled, quotes) = controlled_lift_measured(&retained);
+        let controlled = typed(controlled.unwrap_or_else(|barrier| panic!("authored AES attachment stops at {barrier}")));
+        assert_eq!(controlled.embedded_files, authored.embedded_files);
+        assert_eq!(controlled.admitted_stream_roles, reference.admitted_stream_roles);
+        assert!(quotes.copying.0 <= BROWSER_UNIT_ALLOCATION && quotes.over_credit.is_none(), "{quotes:?}");
+    }
+}
+
 /// 🌱️ An empty page tree remains readable after repair, while a dangling catalog page-tree reference is refused.
 #[test]
 fn empty_and_dangling_page_tree_lift_match_cold_import() {
@@ -629,7 +659,7 @@ fn direct_references(value: &crate::standards::v1_7::subsets::base::schema::snap
 /// 🧬️ LAW: a role stores only the generators of its inputs (its identity, the inherited font dictionary, every claimed font root), so the stored lists stay linear in roles plus fonts instead of roles times the fonts' object closures (the thesis stored about 500 identities in each of its 770 glyph programs, 11 MB of its 55 MB); and the objects derived from those generators are exactly the objects the independent reader lopdf reaches from them, so nothing a role consumed went missing.
 #[test]
 fn stored_role_dependencies_are_generators_and_derive_exactly_what_lopdf_reaches() {
-    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_reachable_objects;
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_reachability;
     let ledger: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🌍️real-world/🔣️.json")).unwrap();
     let (mut checked, mut stored) = (0, 0);
     for case in ledger["documents"].as_array().unwrap() {
@@ -638,6 +668,7 @@ fn stored_role_dependencies_are_generators_and_derive_exactly_what_lopdf_reaches
         let retained = decode_pdf(input).unwrap();
         let Ok(snapshot) = controlled_lift(&retained) else { continue };
         let graph = GraphSource::new(&retained.objects);
+        let reachable = reference_reachability(input).unwrap();
         let bound = 2 + snapshot.fonts.len();
         for role in &snapshot.admitted_stream_roles {
             assert!(role.dependencies.len() <= bound, "{name}: role {:?} stores {} dependencies, above identity, font dictionary and {} fonts", role.identity.owner, role.dependencies.len(), snapshot.fonts.len());
@@ -647,7 +678,7 @@ fn stored_role_dependencies_are_generators_and_derive_exactly_what_lopdf_reaches
                 if generator.path.is_empty() { seeds.push((generator.owner.num, generator.owner.gen)); } else if let Some(value) = graph.resolve(generator) { direct_references(value, &mut seeds); }
             }
             let derived: std::collections::BTreeSet<(u32, u16)> = graph.closure_of(&role.dependencies).iter().filter(|input| input.path.is_empty()).map(|input| (input.owner.num, input.owner.gen)).collect();
-            let reached = reference_reachable_objects(input, &seeds).unwrap();
+            let reached = reachable(&seeds);
             assert_eq!(derived.difference(&reached).collect::<Vec<_>>(), Vec::<&(u32, u16)>::new(), "{name}: role {:?} derives objects lopdf does not reach", role.identity.owner);
             assert_eq!(reached.difference(&derived).collect::<Vec<_>>(), Vec::<&(u32, u16)>::new(), "{name}: role {:?} misses objects lopdf reaches", role.identity.owner);
             stored += role.dependencies.len();
@@ -656,4 +687,15 @@ fn stored_role_dependencies_are_generators_and_derive_exactly_what_lopdf_reaches
     }
     assert!(checked > 100, "the ledger lifts hundreds of roles, not {checked}");
     println!("roles {checked}, stored dependencies {stored}");
+}
+
+#[test]
+fn scoped_graphics_state_names_and_aliases_match_the_reference_lifter() {
+    let input = fixture_bytes!("../../../../🧪️tests/🧫️fixtures/🎨️page-resources/scoped-states.pdf");
+    let reference = decode_pdf(input).unwrap();
+    let lifted = controlled_lift(&reference).expect("page and form state names resolve within their own scope");
+    assert_eq!(lifted.ext_g_states, reference.ext_g_states);
+    assert_eq!(lifted.pages, reference.pages);
+    assert_eq!(lifted.forms, reference.forms);
+    assert_eq!(lifted.ext_g_states.len(), 3);
 }

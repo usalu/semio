@@ -6630,6 +6630,11 @@
   border-color: var(--border-normal-color);
 }
 
+/* 🪢️ Adjacent cells meet on both axes, including across wrapped lines. A flex item can take the spare space. */
+[data-shared-border-cells] {
+  gap: 0;
+}
+
 /* `data-shared-border-edges` is the one source of truth for a frame's painted sides: the overlay draws the listed sides, so the native border of every unlisted side is zero (zero specificity, so cell dividers and explicit sides still win). */
 :where([data-shared-border-frame][data-shared-border-edges]:not([data-shared-border-edges~="top"])) { border-top-width: 0; }
 :where([data-shared-border-frame][data-shared-border-edges]:not([data-shared-border-edges~="right"])) { border-right-width: 0; }
@@ -7351,6 +7356,37 @@
   padding-block-start: 0;
   padding-block-end: 0;
 }
+/* The dock owns the tab overlays. Its active window fills the frame, while the window body
+ * gives anchored controls a safe area between the two rows. Scroll and scene hosts extend
+ * through that safe area to the clipping edge of the window. */
+.window-frame-content-plane[data-slot="mode-dock-stack-body"] {
+  padding-block: 0;
+}
+
+[data-dock-window-host] > [data-slot="window"] {
+  padding-block: var(--window-frame-top-clearance, 0px) var(--window-frame-bottom-clearance, 0px);
+}
+
+[data-dock-window-host] > [data-slot="window"] > [data-slot="window-controls-anchor"] {
+  top: var(--window-frame-top-clearance, 0px);
+}
+
+[data-dock-window-host] > [data-slot="window"] > [data-slot="window-body"] {
+  overflow: visible;
+}
+
+[data-dock-window-host] > [data-slot="window"] > [data-slot="window-body"] > [data-slot="pane-host-root"]:has([data-window-content-layout="edgeless"], [data-slot="window-dead-line-scroll"]) {
+  margin-block: calc(-1 * var(--window-frame-top-clearance, 0px)) calc(-1 * var(--window-frame-bottom-clearance, 0px));
+}
+/* Panel content scrolls under the tab strip. Its first and last items clear the tabs at rest. */
+.window-frame-content-plane[data-slot="panel-content"] {
+  padding-block: 0;
+}
+
+[data-slot="panel-content"] > [data-slot="scroll-area"] > [data-slot="scroll-area-viewport"],
+[data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] > [data-slot="scroll-area-viewport"] {
+  padding-block: var(--window-frame-top-clearance, 0px) var(--window-frame-bottom-clearance, 0px);
+}
 /* #endregion 🌊️FrameContentFlow */
 
 /* 🧊 Chip rows are transparent overlays inside the frame: uncovered row space belongs to the content, only the chips take pointer input and paint glass. */
@@ -7971,11 +8007,6 @@ table thead.border-b {
 [data-slot="window-measures-tree"] [data-slot="slider-value"] {
   font-size: var(--text-2xs) !important;
   line-height: var(--text-2xs--line-height) !important;
-}
-
-/* Puzzle 2d (and other full-bleed canvases) fill the window body; stack padding is for panel chrome only. */
-[data-slot="mode-dock-stack-body"]:has([data-testid="puzzle2d-canvas"]) {
-  padding: 0;
 }
 
 /* #region SelectionMarquee */

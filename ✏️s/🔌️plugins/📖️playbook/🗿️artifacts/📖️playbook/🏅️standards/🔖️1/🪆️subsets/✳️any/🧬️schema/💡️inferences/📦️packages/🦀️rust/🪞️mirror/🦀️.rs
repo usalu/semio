@@ -137,6 +137,11 @@ pub mod editor {
                 }
             }
         }
+        #[path = "."]
+        pub mod panels {
+            #[path = "../../../../../✏️editor/📌️panels/🗿️artifact/🦀️.rs"]
+            pub mod artifact;
+        }
         pub use semio_s_artifact_playbook_playbook_examples::editor::playbook::schema;
     }
 }

@@ -210,3 +210,12 @@ async fn add_node_action_declares_full_ui_scope() {
     close_app(&mut app);
 }
 //#endregion 🔖️UiScope
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = concrete_forest_app();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, "puzzle2d.play.layers", &view, app.1.cx()).await.expect("the artifact body renders");
+    close_app(&mut app);
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
+}

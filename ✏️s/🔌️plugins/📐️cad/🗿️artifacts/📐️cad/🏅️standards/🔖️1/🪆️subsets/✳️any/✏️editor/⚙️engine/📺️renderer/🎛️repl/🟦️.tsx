@@ -8,6 +8,7 @@ import { Button, canvasHostRootClass, cn, CanvasPickMenu, editorShellRootClass, 
 // #endregion 🔌️Adapters
 import { canvasPickTargetKey } from "@semio-tech/framework";
 import { useCadReplLabels } from "../🗣️labels/🟦️.ts";
+import { localizedLabelAssetName } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 
 import { isShapeModelDefinition, defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
 import { qualifiedTransformationId } from "@semio-tech/s-spatial-kernel-ts/geometry/transformation-spec";
@@ -61,7 +62,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
   Object.assign(core, useReplSelectionAndPointer(core));
   Object.assign(core, useReplCommandPalette(core));
   Object.assign(core, useReplEngagementAndKeys(core));
-  const { activeModelDefinitionId, activeSelectionAccept, activeTransformGumballConfig, applySelectionPrune, asideExtra, asideStyle, autoFitBehavior, autoFitMeshes, canvasFrameloop, canvasOverrides, cmdLine, cmdRef, committedMeshesForView, completionSuffix, dispatchSelectionTargets, displayedSelectionTargets, documentModel, dragOverlayPoints, dragOverlayRect, dragSelection, effectiveSelectionKindToggles, engagementActionMode, externalPendingProjectionSpec, factoryFaceMeshesForView, fillHost, filterPrimitiveToggles, filterTypologyToggles, handleCanvasReady, handleProjectionSpecChange, handleTransformGumballCommit, handleTransformGumballPreview, handleTransformGumballPreviewEnd, hideModelDefinitionControls, hostPickingEnabled, hoveredPickKey, hoveredReferenceId, interactionId, interactionMatches, interactionMenuOpen, lr, mergedDisplay, modelDefinitionRevision, modelDefinitionScope, modelDefinitions, onApplyTransformation, onCameraNavigate, onDocumentModelChange, onGroundPickProp, onInputKeyDown, onReferenceHover, onReferenceRelocate, onReferenceSelect, onScenePointerMove, onSelectionRequest, onSpatialInteractionEvent, pickPlaneOn, pickSourceGeometry, pointerMoveActive, primitiveFilterGroupState, primitiveShowGroupState, projectionSpec, referenceRelocateActive, renderDisplayItem, revealedReferenceIds, rootStyle, rt, runSuggestion, runTransitionRow, sceneKindToggles, scopeTypologyIds, selectedPickKey, selectedPickKeys, selectedReferenceIds, selectionInvalidateKey, selectionMenu, selectionPrimitiveToggles, selectionTypologyToggles, setActiveModelDefinitionId, setCmdLine, setExternalPendingProjectionSpec, setFilterPrimitiveToggles, setFilterTypologyToggles, setHoveredPickKey, setInteractionMenuOpen, setModelDefinitionRevision, setSelectionMenu, setSelectionPrimitiveToggles, setSelectionTypologyToggles, setTransfersFromResetKey, setTransfersToResetKey, showAside, showPickLayer, snapshot, spatialViewOverrides, transfersFrom, transfersFromResetKey, transfersTo, transfersToResetKey, transitionRows, typologySelectionGroupState, typologyShowGroupState, viewFilterKindToggles, viewGeometry, viewObjectCount, viewSlots, viewTheme, worldReferences } = core;
+  const { labelText, activeModelDefinitionId, activeSelectionAccept, activeTransformGumballConfig, applySelectionPrune, asideExtra, asideStyle, autoFitBehavior, autoFitMeshes, canvasFrameloop, canvasOverrides, cmdLine, cmdRef, committedMeshesForView, completionSuffix, dispatchSelectionTargets, displayedSelectionTargets, documentModel, dragOverlayPoints, dragOverlayRect, dragSelection, effectiveSelectionKindToggles, engagementActionMode, externalPendingProjectionSpec, factoryFaceMeshesForView, fillHost, filterPrimitiveToggles, filterTypologyToggles, handleCanvasReady, handleProjectionSpecChange, handleTransformGumballCommit, handleTransformGumballPreview, handleTransformGumballPreviewEnd, hideModelDefinitionControls, hostPickingEnabled, hoveredPickKey, hoveredReferenceId, interactionId, interactionMatches, interactionMenuOpen, lr, mergedDisplay, modelDefinitionRevision, modelDefinitionScope, modelDefinitions, onApplyTransformation, onCameraNavigate, onDocumentModelChange, onGroundPickProp, onInputKeyDown, onReferenceHover, onReferenceRelocate, onReferenceSelect, onScenePointerMove, onSelectionRequest, onSpatialInteractionEvent, pickPlaneOn, pickSourceGeometry, pointerMoveActive, primitiveFilterGroupState, primitiveShowGroupState, projectionSpec, referenceRelocateActive, renderDisplayItem, revealedReferenceIds, rootStyle, rt, runSuggestion, runTransitionRow, sceneKindToggles, scopeTypologyIds, selectedPickKey, selectedPickKeys, selectedReferenceIds, selectionInvalidateKey, selectionMenu, selectionPrimitiveToggles, selectionTypologyToggles, setActiveModelDefinitionId, setCmdLine, setExternalPendingProjectionSpec, setFilterPrimitiveToggles, setFilterTypologyToggles, setHoveredPickKey, setInteractionMenuOpen, setModelDefinitionRevision, setSelectionMenu, setSelectionPrimitiveToggles, setSelectionTypologyToggles, setTransfersFromResetKey, setTransfersToResetKey, showAside, showPickLayer, snapshot, spatialViewOverrides, transfersFrom, transfersFromResetKey, transfersTo, transfersToResetKey, transitionRows, typologySelectionGroupState, typologyShowGroupState, viewFilterKindToggles, viewGeometry, viewObjectCount, viewSlots, viewTheme, worldReferences } = core;
 
   return (
     <div className={fillHost ? canvasHostRootClass : editorShellRootClass} data-level="base" style={rootStyle}>
@@ -177,7 +178,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
               <SharedBorderRow wrap>
                 {transitionRows.map((row) => (
                   <Button
-                    key={`${row.key}-${row.eventKind}-${row.label}`}
+                    key={`${row.key}-${row.eventKind}-${localizedLabelAssetName(row.label)}`}
                     id={`cad.replTransition.${row.eventKind}.${row.key}`}
                     type="button"
                     variant="outline"
@@ -185,7 +186,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                     className="h-auto px-single py-half text-xs"
                     onClick={() => runTransitionRow(row)}
                   >
-                    <span className="font-bold underline">{row.key}</span> {row.label}
+                    <span className="font-bold underline">{row.key}</span> {labelText(row.label)}
                   </Button>
                 ))}
               </SharedBorderRow>
@@ -278,22 +279,22 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                     <SelectContent>
                       {modelDefinitions.map((row) => (
                         <SelectItem key={row.id} value={row.id}>
-                          {row.label} ({row.id})
+                          {labelText(row.label)} ({row.id})
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </SharedBorderRow>
                 <SharedBorderRowCell className="text-muted-foreground block text-xs">
-                  {modelDefinitionScope.typologies.length} kind{modelDefinitionScope.typologies.length === 1 ? "" : "s"}
+                  {labels.count("kind", modelDefinitionScope.typologies.length)}
                   {" · "}
-                  {modelDefinitionScope.interactions.length} tool{modelDefinitionScope.interactions.length === 1 ? "" : "s"}
+                  {labels.count("tool", modelDefinitionScope.interactions.length)}
                   {" · "}
-                  {modelDefinitionScope.attributeDefinitions.length} attribute{modelDefinitionScope.attributeDefinitions.length === 1 ? "" : "s"}
+                  {labels.count("attribute", modelDefinitionScope.attributeDefinitions.length)}
                   {" · "}
-                  {modelDefinitionScope.propertyDefinitions.length} propert{modelDefinitionScope.propertyDefinitions.length === 1 ? "y" : "ies"}
+                  {labels.count("property", modelDefinitionScope.propertyDefinitions.length)}
                   {" · "}
-                  {modelDefinitionScope.statDefinitions.length} stat{modelDefinitionScope.statDefinitions.length === 1 ? "" : "s"}
+                  {labels.count("stat", modelDefinitionScope.statDefinitions.length)}
                 </SharedBorderRowCell>
                 {transfersFrom.length ? (
                   <SharedBorderRow>
@@ -313,7 +314,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                       <SelectContent>
                         {transfersFrom.map((row) => (
                           <SelectItem key={qualifiedTransformationId(row.modelDefinitionId, row.id)} value={qualifiedTransformationId(row.modelDefinitionId, row.id)}>
-                            {row.label} ({row.source.modelDefinition} → {row.target.modelDefinition})
+                            {labelText(row.label)} ({row.source.modelDefinition} → {row.target.modelDefinition})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -338,7 +339,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                       <SelectContent>
                         {transfersTo.map((row) => (
                           <SelectItem key={qualifiedTransformationId(row.modelDefinitionId, row.id)} value={qualifiedTransformationId(row.modelDefinitionId, row.id)}>
-                            {row.label} ({row.source.modelDefinition} → {row.target.modelDefinition})
+                            {labelText(row.label)} ({row.source.modelDefinition} → {row.target.modelDefinition})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -349,24 +350,24 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
             )}
             {!isShapeModelDefinition(activeModelDefinitionId) ? (
               <SharedBorderRowCell className="text-muted-foreground text-xs">
-                {viewObjectCount} object{viewObjectCount === 1 ? "" : "s"}
+                {labels.count("object", viewObjectCount)}
               </SharedBorderRowCell>
             ) : null}
             <ReplToggleSection
               id="cad.replShowPrimitives"
-              title="Primitives · Show"
+              title={labels.showPrimitives}
               ariaLabel={labels.showPrimitives}
-              masterAriaLabel="Show all primitives"
+              masterAriaLabel={labels.showAllPrimitives}
               masterState={primitiveShowGroupState}
               onMasterChange={(enabled) => setFilterPrimitiveToggles(spatialToggleGroupFill(SPATIAL_PRIMITIVE_KINDS, enabled))}
-              entries={SPATIAL_PRIMITIVE_KINDS.map((kind) => ({ key: kind, label: kind, enabled: filterPrimitiveToggles[kind] !== false }))}
+              entries={SPATIAL_PRIMITIVE_KINDS.map((kind) => ({ key: kind, label: labels.primitiveKind(kind), enabled: filterPrimitiveToggles[kind] !== false }))}
               onChange={(next) => setFilterPrimitiveToggles((prev) => ({ ...prev, ...Object.fromEntries(SPATIAL_PRIMITIVE_KINDS.map((kind) => [kind, next.includes(kind)])) }))}
             />
             <ReplToggleSection
               id="cad.replFilterPrimitives"
-              title="Primitives · Filter"
+              title={labels.filterPrimitives}
               ariaLabel={labels.filterPrimitives}
-              masterAriaLabel="Filter all primitives"
+              masterAriaLabel={labels.filterAllPrimitives}
               masterState={primitiveFilterGroupState}
               onMasterChange={(enabled) => {
                 setSelectionPrimitiveToggles(spatialToggleGroupFill(SPATIAL_PRIMITIVE_KINDS, enabled));
@@ -382,7 +383,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                   });
                 }
               }}
-              entries={SPATIAL_PRIMITIVE_KINDS.map((kind) => ({ key: kind, label: kind, enabled: selectionPrimitiveToggles[kind] !== false }))}
+              entries={SPATIAL_PRIMITIVE_KINDS.map((kind) => ({ key: kind, label: labels.primitiveKind(kind), enabled: selectionPrimitiveToggles[kind] !== false }))}
               onChange={(next, previous) => {
                 setSelectionPrimitiveToggles((prev) => ({ ...prev, ...Object.fromEntries(SPATIAL_PRIMITIVE_KINDS.map((kind) => [kind, next.includes(kind)])) }));
                 setSelectionMenu(null);
@@ -393,19 +394,19 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
             />
             <ReplToggleSection
               id="cad.replShowTypologies"
-              title="Typologies · Show"
+              title={labels.showTypologies}
               ariaLabel={labels.showTypologies}
-              masterAriaLabel="Show all typologies"
+              masterAriaLabel={labels.showAllTypologies}
               masterState={typologyShowGroupState}
               onMasterChange={(enabled) => setFilterTypologyToggles(spatialToggleGroupFill(scopeTypologyIds, enabled))}
-              entries={modelDefinitionScope.typologies.map((typology) => ({ key: typology.id, label: spatialTypologyToggleLabel(typology.id, typology.label), enabled: filterTypologyToggles[typology.id] !== false }))}
+              entries={modelDefinitionScope.typologies.map((typology) => ({ key: typology.id, label: spatialTypologyToggleLabel(typology.id, labelText(typology.label)), enabled: filterTypologyToggles[typology.id] !== false }))}
               onChange={(next) => setFilterTypologyToggles((prev) => ({ ...prev, ...Object.fromEntries(modelDefinitionScope.typologies.map((typology) => [typology.id, next.includes(typology.id)])) }))}
             />
             <ReplToggleSection
               id="cad.replSelectTypologies"
-              title="Typologies · Selection"
+              title={labels.selectionTypologies}
               ariaLabel={labels.selectionTypologies}
-              masterAriaLabel="Select all typologies"
+              masterAriaLabel={labels.selectAllTypologies}
               masterState={typologySelectionGroupState}
               onMasterChange={(enabled) => {
                 setSelectionTypologyToggles(spatialToggleGroupFill(scopeTypologyIds, enabled));
@@ -421,7 +422,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                   });
                 }
               }}
-              entries={modelDefinitionScope.typologies.map((typology) => ({ key: typology.id, label: spatialTypologyToggleLabel(typology.id, typology.label), enabled: selectionTypologyToggles[typology.id] !== false }))}
+              entries={modelDefinitionScope.typologies.map((typology) => ({ key: typology.id, label: spatialTypologyToggleLabel(typology.id, labelText(typology.label)), enabled: selectionTypologyToggles[typology.id] !== false }))}
               onChange={(next, previous) => {
                 setSelectionTypologyToggles((prev) => ({ ...prev, ...Object.fromEntries(modelDefinitionScope.typologies.map((typology) => [typology.id, next.includes(typology.id)])) }));
                 setSelectionMenu(null);
@@ -433,11 +434,11 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
             <SharedBorderRowCell className="text-muted-foreground block text-xs">
               {interactionId ? (
                 <>
-                  Interaction <code className="text-foreground">{interactionId}</code> · state <code className="text-foreground">{snapshot.state}</code> · rev {snapshot.revision}
+                  {labels.interactionWord} <code className="text-foreground">{interactionId}</code> · {labels.stateWord} <code className="text-foreground">{snapshot.state}</code> · {labels.revisionWord} {snapshot.revision}
                 </>
               ) : (
                 <>
-                  No interaction selected · state <code className="text-foreground">{snapshot.state}</code> · rev {snapshot.revision}
+                  {labels.noInteraction} · {labels.stateWord} <code className="text-foreground">{snapshot.state}</code> · {labels.revisionWord} {snapshot.revision}
                 </>
               )}
             </SharedBorderRowCell>
@@ -448,7 +449,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                 <ul className="text-muted-foreground m-0 list-inside list-disc text-2xs">
                   {snapshot.diagnostics.map((d, i) => (
                     <li key={`${d.code}-${i}`}>
-                      [{d.severity}] {d.code}: {d.message}
+                      [{labels.severity[d.severity]}] {d.code}: {labelText(d.message)}
                     </li>
                   ))}
                 </ul>

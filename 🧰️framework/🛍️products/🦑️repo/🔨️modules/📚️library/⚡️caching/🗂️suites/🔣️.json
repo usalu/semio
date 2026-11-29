@@ -80,8 +80,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     },
     {
@@ -257,6 +259,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink",
         "permission-bits"
       ]
@@ -852,8 +855,11 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command",
+        "symlink"
       ]
     },
     {
@@ -882,6 +888,8 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-program",
+        "posix-shell-script",
         "python3-command",
         "symlink"
       ]
@@ -924,7 +932,8 @@
       ],
       "platformCauses": [
         "python3-command",
-        "symlink"
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -942,6 +951,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink",
         "permission-bits",
         "posix-process-control"
@@ -980,6 +990,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink"
       ]
     },
@@ -993,10 +1004,8 @@
       ],
       "platforms": [
         "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "python3-command"
+        "linux",
+        "win32"
       ]
     },
     {
@@ -1011,8 +1020,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     },
     {
@@ -1063,7 +1074,8 @@
         "linux"
       ],
       "platformCauses": [
-        "symlink"
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -1084,7 +1096,9 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "python3-command",
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -1116,8 +1130,7 @@
         "linux"
       ],
       "platformCauses": [
-        "symlink",
-        "permission-bits"
+        "symlink"
       ]
     },
     {
@@ -1129,8 +1142,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "symlink"
       ]
     },
     {
@@ -1196,6 +1211,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink",
         "permission-bits"
       ]
@@ -1238,8 +1254,13 @@
       },
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-shell-script",
+        "python3-command",
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -1368,6 +1389,7 @@
         "linux"
       ],
       "platformCauses": [
+        "symlink",
         "posix-process-control"
       ]
     },
@@ -1770,7 +1792,7 @@
         "linux"
       ],
       "platformCauses": [
-        "posix-process-control"
+        "permission-bits"
       ],
       "files": [
         "🩹️patches/🧪️tests/🔭️loader/🟦️.ts"
@@ -1896,6 +1918,11 @@
         "🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/🏭️producer/❔️diagnostic/🟦️.ts",
         "🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/🔗️pair/🟦️.ts",
         "🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/🌱️seeded/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
       ]
     }
   ],

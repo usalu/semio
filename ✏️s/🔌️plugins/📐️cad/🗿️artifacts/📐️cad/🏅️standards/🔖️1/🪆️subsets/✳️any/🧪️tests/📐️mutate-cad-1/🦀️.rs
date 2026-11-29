@@ -1,18 +1,16 @@
 //! 🦀️ CAD 1 exhaustive mutation case — Rust adapter. Ticket
 //! `26/08/23/END-TO-END-TESTING-REFACTOR`.
 //!
-//! Recorded no-oracle decision `cad-mutation-semantics`
-//! (`../../🏅️standards/🔖️1/🪆️subsets/✳️any/🔣️oracle.json`): this is a semio-NATIVE
-//! document and `CadMutation` IS its specification, so there is nothing third-party to register. What
-//! stands in for an oracle is named there and exercised here: the committed
-//! `(before, mutation, diff, outcome, after)` quintets under
-//! `../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/<kind>/<fixture>/`, replayed
-//! through the platform, plus two metamorphic laws asserted IN ROLE.
+//! The reference oracle is the Python second implementation beside this file (`🐍️.py`, registered in
+//! `../../🔮️oracles/🔣️.json` as `cad-python-independent`); this adapter is the Rust SUBJECT half. It
+//! replays the committed `(before, mutation, diff, outcome, after)` quintets under
+//! `../🧫️fixtures/🧬️mutations/<kind>/<scenario>/` (applied, no-op and rejected), plus two metamorphic laws
+//! asserted IN ROLE. The production `CadMutation` replays the same vectors in
+//! `🧬️schema/🧬️mutations/🧪️tests/🔬️outcome-vectors/🦀️.rs` and the per-leaf modules.
 //!
-//! **Where the assertions live.** A recorded no-oracle case runs NO oracle role — the runner
-//! resolves an oracle implementation from the feature's `@oracle-` tag and this feature has none —
-//! so every law is asserted inside the SUBJECT handler. A handler that merely read the vectors and
-//! returned would report a pass having checked nothing.
+//! **Where the assertions live.** Every law is asserted inside the SUBJECT handler, so a handler that merely
+//! read the vectors and returned would report a pass having checked nothing; the oracle half is the
+//! Python reference, which recomputes each vector independently.
 //!
 //! **What the laws are.** `mutate-<kind>` asserts the committed payload really declares that kind
 //! and that the vector MOVES the document (the observability law), unless the committed outcome
@@ -50,6 +48,8 @@ const KINDS: &[&str] = &[
     "delete-structure-classic-model",
     "create-drawing",
     "delete-drawing",
+    "create-brep",
+    "delete-brep",
     "create-node",
     "delete-node",
     "rename-node",
@@ -59,6 +59,41 @@ const KINDS: &[&str] = &[
     "move-reference",
     "replace-reference-media",
     "replace-references",
+];
+
+/// 🚦️ Every committed no-op and rejected vector as `(kind, status)` — mirrors `OUTCOMES` of the Python reference and the feature's outcome examples.
+const OUTCOMES: &[(&str, &str)] = &[
+    ("create-shape-model", "no-op"),
+    ("create-shape-model", "rejected"),
+    ("delete-shape-model", "no-op"),
+    ("create-building-model", "no-op"),
+    ("create-building-model", "rejected"),
+    ("delete-building-model", "no-op"),
+    ("create-energy-model", "no-op"),
+    ("create-energy-model", "rejected"),
+    ("delete-energy-model", "no-op"),
+    ("create-structure-classic-model", "no-op"),
+    ("create-structure-classic-model", "rejected"),
+    ("delete-structure-classic-model", "no-op"),
+    ("create-drawing", "rejected"),
+    ("delete-drawing", "rejected"),
+    ("create-brep", "rejected"),
+    ("delete-brep", "rejected"),
+    ("create-node", "rejected"),
+    ("delete-node", "rejected"),
+    ("rename-node", "no-op"),
+    ("rename-node", "rejected"),
+    ("change-reference-hidden", "no-op"),
+    ("change-reference-hidden", "rejected"),
+    ("change-reference-locked", "no-op"),
+    ("change-reference-locked", "rejected"),
+    ("change-reference-width", "no-op"),
+    ("change-reference-width", "rejected"),
+    ("move-reference", "no-op"),
+    ("move-reference", "rejected"),
+    ("replace-reference-media", "no-op"),
+    ("replace-reference-media", "rejected"),
+    ("replace-references", "no-op"),
 ];
 
 /// 🔀️ Snapshot field → the diff field(s) allowed to declare it. `CadDiff` mirrors `CadSnapshot` name for name, so the table is empty and every field is matched by its own name; the `🀄️wfc`, `🖐️5d` and `🧊️3d` subsets, whose diffs split, rename or fold their fields, carry real rows here.
@@ -231,6 +266,35 @@ fn conformance(ctx: &Context) -> Result<Outcome, String> {
     Ok(Outcome::with_raw(vector.after.to_string().into_bytes(), vector.after))
 }
 
+/// 🚦️ A committed no-op or rejected vector declares its own status, names its refusal code and path, and leaves the snapshot exactly as it was.
+fn outcome_conformance(ctx: &Context) -> Result<Outcome, String> {
+    let spec = ctx.doc_json()?;
+    let (kind, status) = (spec.str("kind"), spec.str("status"));
+    if !OUTCOMES.contains(&(kind.as_str(), status.as_str())) {
+        return Err(format!("scenario doc string names {kind:?}/{status:?}, which is not a committed outcome vector"));
+    }
+    let before = ctx.input_json(&spec.str("before"))?;
+    let mutation = ctx.input_json(&spec.str("mutation"))?;
+    let outcome = ctx.input_json(&spec.str("outcome"))?;
+    let after = ctx.input_json(&spec.str("after"))?;
+    if declared_kind(&mutation) != discriminant(&kind) {
+        return Err(format!("the committed mutation payload filed under {kind:?} declares {:?}, not {:?}", declared_kind(&mutation), discriminant(&kind)));
+    }
+    if outcome.str("status") != status {
+        return Err(format!("the committed outcome for {kind:?} declares status {:?}, the row claims {status:?}", outcome.str("status")));
+    }
+    let moved = changed_fields(&before, &after);
+    if !moved.is_empty() {
+        return Err(format!("a {status} vector for {kind:?} must not move the document, yet the snapshot fields {moved:?} differ"));
+    }
+    match status.as_str() {
+        "no-op" if !declares_no_op(&outcome) => return Err(format!("the committed no-op outcome for {kind:?} declares no mutation.no-op message")),
+        "rejected" if outcome.str("code").is_empty() || outcome.array("path").is_empty() => return Err(format!("the committed refusal for {kind:?} must name its code and path")),
+        _ => {}
+    }
+    Ok(Outcome::with_raw(after.to_string().into_bytes(), after))
+}
+
 /// ↩️ The undo precondition: the change is entirely inside the committed diff's footprint.
 fn footprint(ctx: &Context) -> Result<Outcome, String> {
     let vector = vector(ctx)?;
@@ -269,6 +333,9 @@ pub fn adapter() -> Adapter {
     let mut built = Adapter::new("rust");
     for kind in KINDS {
         built = built.subject(&format!("mutate-{kind}"), conformance).subject(&format!("inverse-{kind}"), footprint);
+    }
+    for (kind, status) in OUTCOMES {
+        built = built.subject(&format!("outcome-{kind}-{status}"), outcome_conformance);
     }
     built.subject("identity-round-trip", round_trip)
 }

@@ -45,7 +45,7 @@ fn two_plugins_declaring_the_same_action_id_compile_to_distinct_capability_ids()
 fn cad_translate_selection_compiles_with_the_dxyz_input_schema() {
     let source = source_builders::note_and_cad_source();
     let catalog = compile(&source, Locale::En, Terminology::Native).expect("compiles");
-    let capability = catalog.get("cad.editor.translateSelection").expect("translateSelection present");
+    let capability = catalog.get("cad.editor.cmd.translateSelection").expect("translateSelection present");
     assert_eq!(capability.kind, CapabilityKind::Mutation);
     let properties = capability.input_schema["properties"].as_object().expect("object schema");
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🔣️first-party-codecs.json")).expect("language-neutral codec fixture parses");
@@ -110,14 +110,12 @@ fn the_description_census_reports_undescribed_agent_verbs_by_capability_id() {
     assert!(before.iter().all(|finding| !finding.capability_id.starts_with("framework.undo")), "undo is described by the framework: {before:?}");
     for descriptor in source.descriptors.iter_mut().filter(|descriptor| descriptor.manifest.plugin_id == "draw") {
         for app in descriptor.manifest.apps.iter_mut() {
-            for window_kind in app.window_kinds.iter_mut() {
-                for action in window_kind.actions.iter_mut().filter(|action| action.id == "addLayer") {
-                    action.semantics.description = None;
-                }
+            for command in app.commands.iter_mut().filter(|command| command.id == "addLayer") {
+                command.semantics.description = None;
             }
         }
     }
     let after = description_findings(&source);
-    assert!(after.contains(&DescriptionFinding { capability_id: "draw.s.draw.drawing@1/*#editor.addLayer".into(), problem: DescriptionProblem::Missing }), "{after:?}");
+    assert!(after.contains(&DescriptionFinding { capability_id: "draw.s.draw.drawing@1/*#editor.cmd.addLayer".into(), problem: DescriptionProblem::Missing }), "{after:?}");
     assert_eq!(after.len(), before.len() + 1, "{after:?}");
 }

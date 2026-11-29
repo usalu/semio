@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import type { Browser, Download, FileChooser, Page } from "playwright";
 import { PLAYWRIGHT_MODULE_SPECIFIER } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { ensureRepositoryBrowserPathV1 } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts";
-import { FAULT, NOISE, awaitBeacon, click, clickUncovered, dismissIntroduction, fillStagedArgument, mutateUndoRedo, raiseHistory, readShell, seatLocale, unfoldActionsRail, windowIds, withDevServe, witness } from "@semio-tech/framework-os-dev/testing/program-matrix";
+import { FAULT, NOISE, awaitBeacon, click, clickCommandRow, clickUncovered, dismissIntroduction, fillStagedArgument, mutateUndoRedo, raiseHistory, readShell, seatLocale, unfoldActionsRail, windowIds, withDevServe, witness } from "@semio-tech/framework-os-dev/testing/program-matrix";
 import { REPO_ROOT, hexBytes, readMatrix, resolveSample, selectEditorProgram, type AcceptanceRow } from "../📇️matrix/🟦️.ts";
 import { judgeBytes, persistedContent } from "../🔬️oracles/🟦️.ts";
 import { detailsControlSelector } from "./🎯️details/🟦️.ts";
@@ -85,6 +85,19 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     await page.evaluate(() => { for (const close of document.querySelectorAll("[data-semio-transient-notice] button")) (close as HTMLElement).click(); });
     await page.waitForTimeout(200);
   };
+  const commandRowSelector = (verb: string): string => `[id^="command."][id$=".${verb}"]:not([id^="command.category."])`;
+  const hasCommandRow = async (verb: string): Promise<boolean> => {
+    if ((await page.locator(commandRowSelector(verb)).count()) > 0) return true;
+    if ((await page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').count()) === 0) await click(page, '[id="framework.category.command"]');
+    await page.waitForTimeout(400);
+    const tabs = await page.locator('[id^="command.category."]:not([id$=".form"]):not([id$=".list"])').evaluateAll((elements) => elements.map((element) => element.id));
+    for (const tab of tabs) {
+      if ((await page.locator(commandRowSelector(verb)).count()) > 0) return true;
+      await click(page, `[id="${tab}"]`);
+      await page.waitForTimeout(300);
+    }
+    return (await page.locator(commandRowSelector(verb)).count()) > 0;
+  };
   const railIds = async (): Promise<string[]> => (await unfoldActionsRail(page), (await readShell(page)).actions.map((id) => id.replace(/^action\./u, "")));
   const spawnedPrograms = (): Promise<(Program & { id: string })[]> => page.evaluate(() => (window as unknown as { __semioOsCatalogProbe?: { spawned: (Program & { id: string })[] } }).__semioOsCatalogProbe?.spawned ?? []);
   const focusDocument = async (ids: readonly string[]): Promise<void> => {
@@ -121,23 +134,21 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   };
 
   const pickNatural = async (bytes: Uint8Array, name: string): Promise<string[]> => {
-    let rail = await railIds();
     let bootstrap: string[] = [];
-    if (!rail.includes("openArtifactFile")) {
+    if (!(await hasCommandRow("openArtifactFile"))) {
       const before = await windowIds(page);
       const error = await openProgram();
       if (error !== null) throw new Error(error);
       bootstrap = await freshWindows(before);
-      rail = await railIds();
     }
-    if (!rail.includes("openArtifactFile")) throw new Error("no openArtifactFile action in the owner editor");
+    if (!(await hasCommandRow("openArtifactFile"))) throw new Error("no openArtifactFile command in the owner editor");
     const before = await windowIds(page);
     const beforeOwners = new Set((await spawnedPrograms()).map((entry) => entry.id));
     await clearNotices();
     const seen = (await notices()).length;
     choosers.next = bytes;
     choosers.name = name;
-    await clickUncovered(page, '[data-slot="window-action-pane"] [id="action.openArtifactFile"]');
+    await clickCommandRow(page, "openArtifactFile");
     const deadline = Date.now() + 120_000;
     while (Date.now() < deadline) {
       signal.throwIfAborted();
@@ -164,12 +175,11 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     throw new Error("natural file open produced no new document and file-opened acknowledgment");
   };
   const naturalExport = async (stage: string): Promise<Uint8Array> => {
-    const rail = await railIds();
-    if (!rail.includes("saveArtifactFile")) throw new Error("no saveArtifactFile action in the owner editor");
+    if (!(await hasCommandRow("saveArtifactFile"))) throw new Error("no saveArtifactFile command in the owner editor");
     const cursor = downloads.length;
     await clearNotices();
     const seen = (await notices()).length;
-    await clickUncovered(page, '[data-slot="window-action-pane"] [id="action.saveArtifactFile"]');
+    await clickCommandRow(page, "saveArtifactFile");
     const deadline = Date.now() + 60_000;
     while (Date.now() < deadline && (downloads.length === cursor || !(await notices()).slice(seen).some((notice) => notice.startsWith("shell.documentTransfer.file-saved|")))) {
       signal.throwIfAborted();
@@ -208,10 +218,9 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     const control=()=>page.locator(opened.map(id=>`[data-slot="window"][id=${JSON.stringify(id)}] [data-slot="window-body"] ${detailsControlSelector(example.field,"text")}`).join(",")).first();
     const picker=page.locator('[id="playground.navbar.fixture"]').first();await picker.waitFor({state:"visible",timeout:120_000});
     const executeExample=async()=>{
-      if(!(await railIds()).includes("setActiveExample"))throw new Error("no declared rendered example action");
-      await clickUncovered(page,'[data-slot="window-action-pane"] [id="action.setActiveExample"]');
+      if((await clickCommandRow(page,"setActiveExample"))==="absent")throw new Error("no declared rendered example command");
       const result=await fillStagedArgument(page,"exampleId",example.id,"@liveId");if(result!==`exampleId=${example.id}`)throw new Error(`exact authored example argument refused: ${result}`);
-      const execute=page.locator('[data-slot="window-action-pane"] [id$="setActiveExample.execute"]').first();await execute.waitFor({state:"visible",timeout:15_000});await execute.click();
+      const execute=page.locator('[id^="command-"][id$="setActiveExample-execute"]').first();await execute.waitFor({state:"visible",timeout:15_000});await execute.click();
     };
     await picker.click();const option=page.locator(`[role="option"][data-value=${JSON.stringify(example.id)}]`).first();await option.waitFor({state:"visible",timeout:15_000});
     if((await option.textContent())?.trim()!==example.label[locale])throw new Error("authored example option did not use the actual requested locale");
@@ -282,10 +291,11 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
   }
   else {
     const key = `${program.pluginId}/${/^s\.[^.]+\.([^@]+)@/u.exec(program.appId)?.[1] ?? row.artifact}`;
-    if (row.edit.mode !== "verb" || row.edit.verb === undefined || !(await railIds()).includes(row.edit.verb)) throw new Error("declared mutation verb is absent; unrelated actions are never scanned");
+    if (row.edit.mode !== "verb" || row.edit.verb === undefined || (row.edit.command !== true && !(await railIds()).includes(row.edit.verb))) throw new Error("declared mutation verb is absent; unrelated actions are never scanned");
     const verbs = { [key]: row.edit.verb };
     const args = row.edit.verb && row.edit.args ? { [`${key}.${row.edit.verb}`]: row.edit.args } : {};
-    const result = await mutateUndoRedo(page, refusals, key, verbs, args, {}, "@liveId", 1);
+    const commands: Record<string, true> = row.edit.command === true ? { [`${key}.${row.edit.verb}`]: true } : {};
+    const result = await mutateUndoRedo(page, refusals, key, verbs, args, {}, commands, "@liveId", 1);
     steps.edit = result.mutation !== null && "mutated" in result && result.mutated ? ok(`${result.mutation}: ${JSON.stringify(result.mutationDetail ?? "applied and undo/redo differ")}`) : no(`${result.mutationDetail ?? "no verb moved the document"} (rail ${result.railRows} rows)`);
   }
   if (historyRaised) {
@@ -345,7 +355,7 @@ async function drive(page: Page, row: AcceptanceRow, locale: "en"|"de", entry:En
     const seen = (await notices()).length;
     const faulted = faults.length;
     choosers.expectedInvalid = true;
-    await clickUncovered(page, '[data-slot="window-action-pane"] [id="action.openArtifactFile"]');
+    await clickCommandRow(page, "openArtifactFile");
     const deadline = Date.now() + 30_000;
     while ((await notices()).length === seen && Date.now() < deadline) { signal.throwIfAborted(); await page.waitForTimeout(250); }
     choosers.expectedInvalid = false;

@@ -69,13 +69,13 @@ fn layout_context_menu_item(id: &str, label: &str, icon: &str, action: &str, arg
     }
 }
 
-fn layout_add_frame_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, kind: &'a str) -> semio_plugin::Menu<'a> {
+fn layout_add_frame_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, page_id: &str, kind: &'a str) -> semio_plugin::Menu<'a> {
     let (id, label, icon) = match kind {
         "text" => ("add-text-frame", labels.kind_text.as_str(), "type"),
         "image" => ("add-image-frame", labels.kind_image.as_str(), "image"),
         _ => ("add-rect-frame", labels.kind_rect.as_str(), "square"),
     };
-    menu.item(layout_context_menu_item(id, label, icon, "addFrame", Some(semio_framework::dsl_value!({ "kind": kind })), false, false))
+    menu.item(layout_context_menu_item(id, label, icon, "addFrame", Some(semio_framework::dsl_value!({ "kind": kind, "pageId": page_id })), false, false))
 }
 
 /// 🖱️ On-demand layout context menu — canvas, document tree, and preflight surfaces each carry
@@ -85,6 +85,7 @@ pub(super) fn layout_context_menu_items(
     doc: &LayoutSnapshot,
     labels: &LayoutLabels,
     view_state: &semio_plugin::ViewModel,
+    active_page_id: &str,
     surface: Option<&ContextMenuSurfaceTarget>,
     fallback_selected: &[String],
 ) -> Vec<ContextMenuItemSpec> {
@@ -151,7 +152,7 @@ pub(super) fn layout_context_menu_items(
                 false,
             ));
         }
-        menu = menu.group("create", |group| layout_add_frame_items(layout_add_frame_items(layout_add_frame_items(group, labels, "rect"), labels, "text"), labels, "image"));
+        menu = menu.group("create", |group| layout_add_frame_items(layout_add_frame_items(layout_add_frame_items(group, labels, active_page_id, "rect"), labels, active_page_id, "text"), labels, active_page_id, "image"));
         return menu.action("addPage").action("selectAll").action("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
     }
 
@@ -170,7 +171,7 @@ pub(super) fn layout_context_menu_items(
     }
     if selected.len() == 1 {
         if let Some(kind) = layout_frame_kind(doc, &selected[0]) {
-            menu = layout_add_frame_items(menu.group("create", |group| group), labels, kind);
+            menu = layout_add_frame_items(menu.group("create", |group| group), labels, active_page_id, kind);
         }
     }
     menu = menu.action("copy").action("cut").action("paste");
@@ -193,5 +194,10 @@ pub(super) fn layout_context_menu_items(
 /// vocabulary dispatched by the canvas and panels, never surfaced as a standalone palette command.
 pub(super) fn layout_internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: ActionKind) -> ActionDefinition {
     ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
+}
+
+/// 🎛️ An internal whole-layout command declaration — dispatched by panels, the inspector and agents, never surfaced as a standalone palette command.
+pub(super) fn layout_internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog(id, label, category, kind) }
 }
 //#endregion 🔖️Constants

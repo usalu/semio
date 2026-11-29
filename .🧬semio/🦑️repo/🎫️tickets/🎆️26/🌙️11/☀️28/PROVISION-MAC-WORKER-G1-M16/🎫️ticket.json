@@ -1,0 +1,40 @@
+{
+  "title": "Provision Mac Worker G1 M16",
+  "emoji": "🍎",
+  "status": "closed",
+  "description": "Setup this worker end to end as part of the workfleet.",
+  "summary": "This Mac is fleet worker g1-m16 of group g1: adopted with 0 conflicts, verify without drift, preflight with 0 failures, native readiness complete, build worker registered with the scheduler. The local git index was rebuilt from the fleet's stage. The fleet verdict still reads diverged on the git view, as it does for g1-server. Open: host name clash with g1-m06. See the enrollment report.",
+  "goal": "🎯aioptimizedrepo",
+  "sessions": [
+    "ddd6ab5b-c1a1-40e2-8eea-40cd8588e1a2"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-28 23:16:03",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Setup this worker end to end as part of the workfleet.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-29 01:25:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "5176def11ec0b343a2f3567488746b18a1da9633",
+      "summary": "This Mac is fleet worker g1-m16 of group g1: adopted with 0 conflicts, verify without drift, preflight with 0 failures, native readiness complete, build worker registered with the scheduler. The local git index was rebuilt from the fleet's stage. The fleet verdict still reads diverged on the git view, as it does for g1-server. Open: host name clash with g1-m06. See the enrollment report.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/PROVISION-MAC-WORKER-G1-M16/📓️enrollment.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/PROVISION-MAC-WORKER-G1-M16/🐚️provision.sh"
+        }
+      ]
+    }
+  ]
+}

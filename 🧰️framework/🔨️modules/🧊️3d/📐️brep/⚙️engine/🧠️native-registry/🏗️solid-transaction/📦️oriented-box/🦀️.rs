@@ -58,7 +58,7 @@ impl OrientedBox {
     }
 
     pub(super) fn contains(self,other:Self)->bool{
-        semio_framework_3d_brep_construction::skew_box_clip::contains_box(self.placement(),other.placement(),0.)
+        semio_framework_3d_brep_solid_boundaries::skew_box_clip::contains_box(self.placement(),other.placement(),0.)
     }
 
     pub(super) fn common_axis(self, other: Self) -> Option<(usize,usize)> {
@@ -112,7 +112,7 @@ impl OrientedBox {
         if other.contains(self) { return self.boundary().ok_or_else(unsupported); }
         let tol = Tol::DEFAULT.value();
         let Some((i,j))=self.common_axis(other) else{
-            use semio_framework_3d_brep_construction::skew_box_clip::{SkewBoxClipRefusal,skew_box_intersection};
+            use semio_framework_3d_brep_solid_boundaries::skew_box_clip::{SkewBoxClipRefusal,skew_box_intersection};
             return skew_box_intersection(self.placement(),other.placement()).map(|shape|shape.map(SolidBoundary::ClippedBox,SolidBoundary::Hull))
                 .map_err(|refusal|match refusal{SkewBoxClipRefusal::Empty=>empty_result(),SkewBoxClipRefusal::Unsupported=>unsupported()});
         };
@@ -164,7 +164,7 @@ impl SolidProvenance {
 pub enum BoxPrismBatch {
     Shared { placement: OrientedBox, region: PolygonRegion },
     Independent([OrientedBox; 2]),
-    Sewn(semio_framework_3d_brep_construction::skew_box_clip::BoxSupportPieces),
+    Sewn(semio_framework_3d_brep_solid_boundaries::skew_box_clip::BoxSupportPieces),
 }
 impl BoxPrismBatch {
     pub fn count(&self) -> usize { match self { Self::Shared { region, .. } => region.rings().len(), Self::Independent(_) => 2, Self::Sewn(pieces) => pieces.count() } }
@@ -236,7 +236,7 @@ impl BoxPrismSource {
 }
 
 fn prism(footprint: Footprint, origin: Pnt3, x: Vec3, y: Vec3, span: Vec3) -> Option<PrismBoundary> {
-    let mut corners = [origin; semio_framework_3d_brep_construction::prism_boundary::MAX_PRISM_CORNERS];
+    let mut corners = [origin; semio_framework_3d_brep_solid_boundaries::prism_boundary::MAX_PRISM_CORNERS];
     let tol = Tol::DEFAULT.value();
     let length = span.norm();
     if !length.is_finite() || length <= tol { return None; }

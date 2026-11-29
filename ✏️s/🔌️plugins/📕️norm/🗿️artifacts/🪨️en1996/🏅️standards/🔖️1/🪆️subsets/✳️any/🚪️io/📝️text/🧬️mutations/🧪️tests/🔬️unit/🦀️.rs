@@ -28,7 +28,7 @@ fn every_mutation() -> Vec<En1996Mutation> {
         En1996Mutation::ChangeWallHeight(change_wall_height::ChangeWallHeight { id: wall_id.clone(), new_height_m: 2.5 }),
         En1996Mutation::ChangeUnitFb(change_unit_fb::ChangeUnitFb { id: wall_id.clone(), new_f_b_pa: 28e6 }),
         En1996Mutation::ChangeMortarClass(change_mortar_class::ChangeMortarClass { id: wall_id.clone(), new_mortar_class: MortarClass::M20 }),
-        En1996Mutation::ChangeSupportSides(change_support_sides::ChangeSupportSides { id: wall_id.clone(), new_support_sides: 4 }),
+        En1996Mutation::ChangeSupportSides(change_support_sides::ChangeSupportSides { id: wall_id.clone(), new_support_sides: 3 }),
         En1996Mutation::InsertCase(insert_case::InsertCase { index: 0, case: case.clone() }),
         En1996Mutation::RemoveCase(remove_case::RemoveCase { id: case_id.clone() }),
         En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case_id.clone(), key: "la_m".into(), value: Some(3.0) }),
@@ -36,7 +36,7 @@ fn every_mutation() -> Vec<En1996Mutation> {
         En1996Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: case_id.clone(), key: "support".into(), value: Some("simple".into()) }),
         En1996Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: case_id.clone(), new_value: "Arching".into() }),
         En1996Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: case_id.clone(), new_value: "Gewölbewirkung".into() }),
-        En1996Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case_id.clone(), new_value: "M-32".into() }),
+        En1996Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case_id.clone(), new_value: "M-31".into() }),
     ]
 }
 
@@ -54,6 +54,17 @@ async fn every_variant_op_text_round_trips() {
 
 #[test]
 fn every_demo_case_resolves_its_ids_and_is_accepted() {
-    let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), every_mutation());
+    let base = demo_mutation_base();
+    let mutations = every_mutation();
+    let row_operations = mutations.iter().filter(|mutation| !matches!(mutation, En1996Mutation::InsertCase(_))).cloned().collect();
+    let failures = semio_os_store_test_support::mutation_demo_case_failures(&base, row_operations);
     assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());
+    let insertion = mutations.iter().find(|mutation| matches!(mutation, En1996Mutation::InsertCase(_))).expect("demo case insertion");
+    let En1996Mutation::InsertCase(payload) = insertion else { unreachable!() };
+    assert_eq!(payload.case.entry_id, base.cases[0].entry_id);
+    let outcome = protocol::ColdMutation::diff(insertion, &base);
+    let protocol::MutationAdmission::Admitted(outcome) = outcome.admit() else { panic!("admitted catalogue case insertion") };
+    let after = protocol::apply_diff_cold(outcome.diff(), &base).expect("applied catalogue case insertion");
+    assert_eq!(after.cases.len(), base.cases.len() + 1);
+    assert_eq!(after.cases[payload.index], payload.case);
 }

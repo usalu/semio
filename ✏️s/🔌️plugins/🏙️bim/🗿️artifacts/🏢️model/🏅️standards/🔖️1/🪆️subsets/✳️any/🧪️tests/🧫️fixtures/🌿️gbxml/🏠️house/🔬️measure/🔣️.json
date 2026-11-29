@@ -1180,7 +1180,8 @@
       "height": 2.789201701,
       "area": 4.3467812516955355,
       "openings": {},
-      "construction": "Unspecified construction"
+      "construction": "Floor Slab 30 U=0.749569347",
+      "u_value": 0.749569347
     },
     "sp-b1/c4": {
       "cad": [
@@ -17793,7 +17794,8 @@
       "height": 4.8721666,
       "area": 15.610156249359722,
       "openings": {},
-      "construction": "Unspecified construction"
+      "construction": "Floor Slab 30 U=0.749569347",
+      "u_value": 0.749569347
     },
     "sp-g2/w2": {
       "cad": [
@@ -67209,7 +67211,8 @@
       "height": 2.785116128,
       "area": 1.4395871798232718,
       "openings": {},
-      "construction": "Unspecified construction"
+      "construction": "Timber Floor 30 U=0.172760755",
+      "u_value": 0.172760755
     },
     "sp-u4/w2": {
       "cad": [
@@ -67432,9 +67435,13 @@
         "Spruce Timber 116 mm"
       ]
     },
-    "Unspecified construction": {
-      "u_value": null,
-      "layers": []
+    "Timber Floor 30 U=0.172760755": {
+      "u_value": 0.172760755,
+      "layers": [
+        "Spruce Timber 24 mm",
+        "Mineral Wool 160 mm",
+        "Spruce Timber 116 mm"
+      ]
     },
     "Cellar Door U=1.8": {
       "u_value": 1.8,

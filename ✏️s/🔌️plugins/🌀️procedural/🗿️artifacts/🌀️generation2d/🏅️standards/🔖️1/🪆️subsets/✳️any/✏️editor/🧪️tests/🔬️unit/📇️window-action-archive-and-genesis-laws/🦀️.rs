@@ -32,6 +32,10 @@ async fn every_emitted_action_is_declared_on_its_window_kind() {
         emitted.insert(kind_id.clone(), semio_plugin::ui_action_laws::emitted_action_ids(&projection));
     }
     close(app);
+    let commands: std::collections::BTreeSet<&str> = definition.commands.iter().map(|command| command.id.as_str()).collect();
+    for ids in emitted.values_mut() {
+        ids.retain(|id| !commands.contains(id.as_str()));
+    }
     let window_scoped: std::collections::BTreeSet<String> = emitted.values().flatten().cloned().collect();
     for (kind_id, _, declared) in &windows {
         let emitted_here = &emitted[kind_id];

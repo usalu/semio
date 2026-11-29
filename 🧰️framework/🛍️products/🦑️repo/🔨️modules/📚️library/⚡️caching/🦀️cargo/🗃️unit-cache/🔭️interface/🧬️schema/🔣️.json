@@ -6,33 +6,51 @@
   "Policy": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["version", "namespace", "sidecars", "unit", "source", "rebase"],
+   "required": ["version", "namespace", "sidecars", "unit", "source", "exports", "canary", "rebase"],
    "properties": {
     "version": {"type": "integer"},
     "namespace": {"type": "string"},
     "sidecars": {"type": "object", "additionalProperties": false, "required": ["dependencies", "identity"], "properties": {"dependencies": {"type": "string"}, "identity": {"type": "string"}}},
     "unit": {"type": "object"},
     "source": {"type": "object"},
+    "exports": {"type": "object"},
+    "canary": {"type": "object"},
     "rebase": {"type": "object"}
    },
    "const": {
-    "version": 1,
-    "namespace": "semio.cargo.unit-cache.interface/v1",
+    "version": 2,
+    "namespace": "semio.cargo.unit-cache.interface/v2",
     "sidecars": {"dependencies": ".semio-deps", "identity": ".semio-iface"},
     "unit": {
      "crateTypes": ["lib", "rlib"],
-     "allowedUnstable": ["threads", "unstable-options", "embed-metadata", "checksum-hash-algorithm", "dep-info-omit-d-target", "binary-dep-depinfo"],
+     "allowedUnstable": ["threads", "unstable-options", "embed-metadata", "checksum-hash-algorithm", "dep-info-omit-d-target", "binary-dep-depinfo", "share-generics"],
+     "emitAllowed": ["metadata", "dep-info"],
+     "codegenRefused": ["lto", "linker-plugin-lto", "inline-threshold", "passes", "no-prepopulate-passes"],
+     "bitcodeRefused": ["yes", "on", "y", ""],
      "maximumOptimization": 0,
      "listTimeoutMilliseconds": 60000
     },
     "source": {
      "maskedBody": "{/*semio:masked*/}",
+     "definitionKeywords": ["fn", "const", "use", "gen", "yield"],
+     "definitionPunctuation": ["|"],
      "modifiersAllowed": ["unsafe"],
      "attributesAllowed": ["doc", "allow", "warn", "deny", "forbid", "expect", "must_use", "deprecated", "cfg"],
      "bodyKeywordsForbidden": ["impl", "trait", "macro_rules", "mod", "static", "extern", "union", "enum", "struct", "type", "include", "async"],
      "bodyAttributesForbidden": ["no_mangle", "export_name", "link_section", "used", "global_allocator", "panic_handler", "alloc_error_handler", "proc_macro", "proc_macro_derive", "proc_macro_attribute", "thread_local", "linkage"],
      "bodyMacrosAllowed": ["println", "print", "eprintln", "eprint", "format", "write", "writeln", "vec", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne", "panic", "todo", "unimplemented", "unreachable", "matches", "dbg", "format_args", "concat", "stringify", "line", "column", "file", "module_path", "env", "option_env", "cfg", "include_str", "include_bytes"],
      "featuresVoiding": ["type_alias_impl_trait", "impl_trait_in_assoc_type", "impl_trait_in_fn_trait_return", "rustc_attrs", "lang_items", "no_core", "coroutines", "generators", "stmt_expr_attributes", "adt_const_params", "generic_const_exprs", "const_trait_impl", "min_specialization", "specialization", "auto_traits", "negative_impls", "intrinsics", "core_intrinsics", "custom_mir", "unsized_fn_params", "unsized_locals", "fn_delegation", "proc_macro_hygiene", "decl_macro", "trait_alias"]
+    },
+    "exports": {
+     "namespace": "semio.cargo.unit-cache.interface.exports/v1",
+     "bsdTables": ["__.SYMDEF", "__.SYMDEF SORTED", "__.SYMDEF_64", "__.SYMDEF_64 SORTED"],
+     "gnuTable": "/",
+     "gnuTable64": "/SYM64/"
+    },
+    "canary": {
+     "sampleOneIn": 32,
+     "marker": "interface-disabled.json",
+     "fault": "interface-canary-mismatch"
     },
     "rebase": {
      "occurrences": 1,

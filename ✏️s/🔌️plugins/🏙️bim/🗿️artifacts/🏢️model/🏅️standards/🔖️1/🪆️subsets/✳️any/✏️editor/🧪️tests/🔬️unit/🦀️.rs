@@ -224,10 +224,35 @@ async fn every_command_round_trips_through_text_and_binary() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_creation_verbs_offer_their_kind_as_a_localized_choice() {
+    let manifest = serde_json::to_value(create_bim_app()).expect("app definition json");
+    let options = |verb: &str| {
+        let action = manifest["actions"].as_array().expect("actions").iter().chain(manifest["commands"].as_array().expect("commands").iter()).find(|action| action["id"] == verb).unwrap_or_else(|| panic!("{verb} is declared"));
+        let kind = action["args"].as_array().expect("args").iter().find(|arg| arg["id"] == "kind").unwrap_or_else(|| panic!("{verb} takes a kind")).clone();
+        kind["schema"]["options"].as_array().unwrap_or_else(|| panic!("the kind of {verb} is a choice: {kind}")).iter().map(|option| (option["value"].as_str().expect("value").to_string(), option["label"].to_string())).collect::<Vec<_>>()
+    };
+    let entities = options("createEntity");
+    for (kind, english, german) in [("wall", "Wall", "Wand"), ("storey", "Storey", "Geschoss")] {
+        let (_, label) = entities.iter().find(|(value, _)| value == kind).unwrap_or_else(|| panic!("{kind} is a choice"));
+        assert!(label.contains(english) && label.contains(german), "{label}");
+    }
+    assert!(entities.iter().all(|(value, _)| semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of(value).is_some_and(|row| !row.library && row.create.is_some())), "only creatable, non-library kinds are offered");
+    let views = options("createView");
+    for (kind, english, german) in [("ceiling-plan", "Ceiling plan", "Deckenspiegel"), ("section", "Section", "Schnitt"), ("elevation", "Elevation", "Fassade"), ("elevations", "All four elevations", "Alle vier Fassaden"), ("perspective", "3D view", "3D-Ansicht")] {
+        let (_, label) = views.iter().find(|(value, _)| value == kind).unwrap_or_else(|| panic!("{kind} is a choice"));
+        assert!(label.contains(english) && label.contains(german), "{label}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn every_command_row_declares_a_manifest_action_with_a_description() {
     let manifest = create_bim_app();
-    let actions = manifest.actions.iter().filter(|action| BIM_TOOL_IDS.contains(&action.id.as_str()));
-    assert_eq!(actions.map(|action| action.id.as_str()).collect::<Vec<_>>(), BIM_TOOL_IDS);
+    let mut declared = manifest.actions.iter().map(|action| action.id.as_str()).chain(manifest.commands.iter().map(|command| command.id.as_str())).filter(|id| BIM_TOOL_IDS.contains(id)).collect::<Vec<_>>();
+    let mut expected = BIM_TOOL_IDS.to_vec();
+    declared.sort_unstable();
+    expected.sort_unstable();
+    assert_eq!(declared, expected);
+    assert!(manifest.commands.iter().all(|command| manifest.actions.iter().all(|action| action.id != command.id)), "no verb is declared as both an action and a command");
 }
 //#endregion 🔖️CommandSurface
 
@@ -413,11 +438,11 @@ async fn the_world_window_renders_one_instance_per_wall_with_the_elements_domain
 async fn the_outliner_nests_the_model_and_speaks_both_languages() {
     let mut app = bim_app().await;
     let english = render_text(&mut app, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY, &plain(Locale::En)).await;
-    for expected in ["Demo House", "Plot", "House", "Ground", "First", "Add Storey", "Add Wall"] {
+    for expected in ["Demo House", "Plot", "House", "Ground", "First", "Walls"] {
         assert!(english.contains(expected), "the English outliner shows '{expected}': {english}");
     }
     let german = render_text(&mut app, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY, &plain(Locale::De)).await;
-    assert!(german.contains("Geschoss hinzufügen") && german.contains("Wand hinzufügen"), "the German outliner is German: {german}");
+    assert!(german.contains("Wände") && !german.contains("Add "), "the German outliner is German: {german}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -446,10 +471,10 @@ async fn the_schedule_lists_the_walls_and_the_section_cuts_them() {
     let schedule_window = view(Locale::En, &[("bim-schedule", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID)], Some("bim-schedule"));
     assert!(dispatch_in(&mut app, BimCommand::SetView(set_view::SetView { field: "schedule".into(), value: created, pressed: None }), &schedule_window).await.wrote(TypedOperationResultLane::WindowConfig));
     let schedule_text = render_text(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY, &schedule_window).await;
-    assert!(schedule_text.contains("South") && schedule_text.contains("Volume"), "{schedule_text}");
+    assert!(schedule_text.contains("South") && schedule_text.contains("Net volume"), "{schedule_text}");
     let section_view = view(Locale::En, &[("bim-section", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID)], Some("bim-section"));
     let section_scene = canvas_scene(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY, &section_view).await;
-    assert!(section_scene.layers_json.contains("level:st-ground"), "the section draws the storey datum lines");
+    assert!(section_scene.layers_json.contains("st-ground/Datum/0"), "the section draws the storey datum lines");
 }
 
 #[semio_framework_async_macros::async_test]

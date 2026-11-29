@@ -83,8 +83,8 @@ pub fn derive_retained_clone(input: TokenStream) -> TokenStream {
     retained_clone::expand_retained_clone(&derive_input).unwrap_or_else(|error| error.to_compile_error()).into()
 }
 
-/// ♻️ Implements exact incremental retirement for every owned field of a struct or enum.
-#[proc_macro_derive(RetireOwned, attributes(value))]
+/// ♻️ Implements exact incremental retirement for every owned field of a struct or enum; `#[retire_owned(recursive)]` declares a self-recursive plain-data type whose readiness is constant and whose retirement always runs through its iterative cursor.
+#[proc_macro_derive(RetireOwned, attributes(value, retire_owned))]
 pub fn derive_retire_owned(input: TokenStream) -> TokenStream {
     let derive_input = parse_macro_input!(input as DeriveInput);
     retained_clone::expand_retire_owned(&derive_input).unwrap_or_else(|error| error.to_compile_error()).into()

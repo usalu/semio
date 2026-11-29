@@ -81,7 +81,12 @@ disabled: boolean,
  * 💬️ Why a disabled action cannot run, producer-localized. A disabled action stays focusable (`aria-disabled`, WAI-ARIA
  * focusable-when-disabled) and every renderer names this reason as its description (`aria-describedby`).
  */
-reason?: Label | null, };"####,
+reason?: Label | null, 
+/**
+ * 🔘️ A toggle action's state: `Some(true)` is on, `Some(false)` off, `None` a plain action. Every renderer announces it as
+ * `aria-pressed`, so the state is no longer carried by the icon or the dimming alone.
+ */
+pressed?: boolean | null, };"####,
 };
 
 pub(super) const ROW_ACTION_PLACEMENT: SchemaMetadata = SchemaMetadata {

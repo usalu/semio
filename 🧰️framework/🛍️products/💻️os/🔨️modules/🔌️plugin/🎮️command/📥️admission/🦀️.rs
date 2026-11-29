@@ -42,7 +42,7 @@ use crate::command_admission::original_latest_key::ToolLatestWinsKeyCopy;
 pub struct ToolLatestWinsScope {
     pub key: Shared<String>,
     pub operation: u64,
-    pub token: semio_framework_job::CancelToken,
+    pub token: semio_framework_job::CancelTokenAlias,
     pub claim: PublicationClaimHandle,
 }
 
@@ -132,7 +132,7 @@ impl ToolLatestWinsRegistry {
         let grant=effect.grant();let admission=Shared::<ToolLatestWinsScope>::source_admission_demand().map_err(|error|refused(&error))?;
         if !self.can_begin()||!retained_clone_grant_admits(grant,admission)||effect.remaining_work_units().map_err(|error|refused(&error))?<Shared::<ToolLatestWinsScope>::source_admission_work_demand(){return Ok(None);}
         if self.map.as_ref().expect("live original key map").len()>=ARTIFACT_LIVE_OUTPUT_SLOTS{match self.admission_scan{None=>{self.admission_scan=Some(ARTIFACT_LIVE_OUTPUT_SLOTS);unit(effect)?;return Ok(Some(RetainedCloneProgress{copied_items:1,..Default::default()}));},Some(0)=>{},Some(_)=>return Ok(None)}}
-        let mut source=Some(ToolLatestWinsScope{key:key.clone(),operation,token:lease.cancel_token().clone(),claim:lease.publication_claim().clone()});let mut admitted=None;
+        let mut source=Some(ToolLatestWinsScope{key:key.clone(),operation,token:semio_framework_job::CancelTokenAlias::new(lease.cancel_token().clone()),claim:lease.publication_claim().clone()});let mut admitted=None;
         let progress=match Shared::admit_from(&mut source,&mut admitted,effect).result{Ok(step)=>step.progress(),Err(error)=>{*self.retired_scope=source;return Err(refused(&error));}};
         let Some(scope)=admitted else{*self.retired_scope=source;return Ok(Some(progress));};
         self.update=Some(self.map.as_ref().expect("original live key map").begin_set_shared(key.clone(),scope));self.active_operation=Some(operation);self.update_closing=false;Ok(Some(progress))
@@ -196,7 +196,7 @@ impl ToolLatestWinsRegistry {
             update.begin_close();self.update_closing=true;unit(effect)?;return Ok(RetainedCloneStep::Progress(item));
         }
         if self.closing{if let Some(map)=self.map.take(){self.retirement=Some(map.retire());unit(effect)?;return Ok(RetainedCloneStep::Progress(item));}return Ok(RetainedCloneStep::Complete(idle));}
-        let map=self.map.as_ref().expect("original live key map");if map.is_empty(){return Ok(RetainedCloneStep::Progress(idle));}self.scan%=map.len();let(_,scope)=map.entry_at_rank(self.scan).expect("bounded original map rank");self.scan+=1;if let Some(remaining)=self.admission_scan.as_mut(){*remaining=remaining.saturating_sub(1);}if scope.claim.is_finished(){self.update=Some(map.begin_remove_shared(scope.key.clone()));self.update_closing=false;}unit(effect)?;Ok(RetainedCloneStep::Progress(item))
+        let map=self.map.as_ref().expect("original live key map");if map.is_empty(){return Ok(RetainedCloneStep::Progress(idle));}self.scan%=map.len();let(_,scope)=map.entry_at_rank(self.scan).expect("bounded original map rank");self.scan+=1;let scanning=self.admission_scan.is_some();if let Some(remaining)=self.admission_scan.as_mut(){*remaining=remaining.saturating_sub(1);}let finished=scope.claim.is_finished();if finished{self.update=Some(map.begin_remove_shared(scope.key.clone()));self.update_closing=false;}unit(effect)?;Ok(RetainedCloneStep::Progress(if finished||scanning{item}else{idle}))
     }
     /// 🔒️ Stops admitting new operations; every pending update and unadmitted owner retires through `advance`.
     pub fn begin_close(&mut self) {
@@ -342,7 +342,7 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
         if !Self::permits(grant,demand){return Ok(PluginLifecycleStep::Progress(idle))}
         if let Some(owner)=self.fault_retirement.as_mut(){let step=plugin_settle_poll(owner.close_step(grant.maximum_copy_bytes,effect))?;if owner.terminal_is_empty(){self.fault_retirement.take();}return Ok(PluginLifecycleStep::Progress(step.progress()))}
         if self.fault.is_some(){return Ok(PluginLifecycleStep::Progress(match semio_framework_value::retirement::admit_owned_retirement(&mut self.fault,effect).result?{Some((owner,progress))=>{self.fault_retirement=Some(owner);progress},None=>idle}))}
-        if let Some(owner)=self.children_retirement.as_mut(){let step=plugin_settle_poll(owner.close_step(grant.maximum_copy_bytes,effect))?;if owner.terminal_is_empty(){self.children_retirement.take();}return Ok(PluginLifecycleStep::Progress(step.progress()))}
+        if let Some(owner)=self.children_retirement.as_mut(){let step=plugin_settle_value(semio_plugin_job::original_steps::replied::<semio_framework_value::OriginalRetirementFailure>(effect,|effect,reply|owner.close_into(grant.maximum_copy_bytes,effect,reply).map(drop)))?;if owner.terminal_is_empty(){self.children_retirement.take();}return Ok(PluginLifecycleStep::Progress(step.progress()))}
         if self.children.is_some(){let(original,retirement)=(&mut *self.children,&mut self.children_retirement);let step=plugin_settle_value(semio_plugin_job::original_steps::replied::<semio_framework_value::OriginalRetirementFailure>(effect,|effect,reply|semio_framework_value::retirement::arc_custody::admit_shared_retirement_into(original,retirement,effect,reply).map(drop)))?;return Ok(PluginLifecycleStep::Progress(step.progress()))}
         if !self.command_retirement.is_empty(){return Ok(PluginLifecycleStep::Progress(plugin_settle_poll(self.command_retirement.step_granted(body,effect))?.progress()))}
         if self.command.is_some(){return Ok(PluginLifecycleStep::Progress(self.command_retirement.begin_granted(&mut self.command,effect).result?.unwrap_or(RetainedCloneStep::Progress(idle)).progress()))}

@@ -53,7 +53,7 @@ async function planArtifactCratesOnce(repoRoot: string, packageDirRel: string, o
   const { hostedAt, movedPlaced, innerAttributes } = hostMovedUnits({ crateDeps, tree, groups, movedUnits, referenced, crateOfSlice, referencing, problems });
   const { draft } = draftCrates({ groups, carvable, unitsOf });
   const { crates } = nameAndPlaceCrates({ repoRoot, packageDirRel, draft, lib, crateDeps, groups, edgesOf, hostedAt, crateOfSlice, infoOf, sliceOfDecl, referencing, rootNames, rootSource, cfgAttributeLines, movedPlaced, gatedUses, shims, innerAttributes });
-  const { identOf, resolved, movedAppends } = await renderCrateMirrors({ crates, repoRoot, unitsOf, hostedAt, declTree, problems, gatedUses, innerAttributes, wrapperNodes, gates, cutOverlay, readText, manifestPath, lib, baseOverlay, externRows, rootSource, hard });
+  const { identOf, resolved, movedAppends } = await renderCrateMirrors({ crates, repoRoot, unitsOf, hostedAt, declTree, problems, gatedUses, wrapperNodes, gates, cutOverlay, readText, manifestPath, lib, baseOverlay, externRows, rootSource, hard });
   const { plan } = collectRootEditsAndPlan({ identOf, crateOfSlice, carvable, infos, resolved, sliceOfDecl, built, lib, gates, droppedTests, woven, movedPlaced, problems, wrapperNodes, repoRoot, artifactDir, packageDirRel, tree, crates, movedAppends, keptModules, transform, family, folded, blockers, packing, carved: options.carved ?? null, widen: options.carved ? widenings : new Map() });
   return plan;
 }

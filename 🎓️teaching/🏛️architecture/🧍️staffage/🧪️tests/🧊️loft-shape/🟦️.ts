@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { Asset, AuthoredRepresentation, LoftSection, ScaleDenominator, Shape, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import { validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { smallestDimension, thinnestDrawn } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
-import { copyMesh } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
+import { copyMesh } from "../../🔨️modules/🧊️volume/🥽️posed/🟦️.ts";
 import { LoftInPaperUnitsError, evaluate, loftRings, shapeDepth } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { STAFFAGE_ROOT, fixture, requireTool } from "../🧰️support/🧰️.ts";
 import { python } from "../🧰️support/🐍️.ts";

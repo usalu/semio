@@ -13,8 +13,8 @@ pub(super) fn loop_area(body: &Body, face: FaceId, loop_id: semio_framework_3d_b
             Ok(newell_area(&pts, outward_plane_normal(frame, flipped)))
         }
         _ => {
-            let boundary = loop_uv_polygon(body, loop_id, surface, chord_tol)?;
-            let (m, _err) = loop_moments(surface, flipped, &boundary, chord_tol.max(1e-5));
+            let boundary = loop_uv_polygon_with(body, loop_id, surface, chord_tol, true)?;
+            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol.max(1e-5), &[IDX_AREA]);
             Ok(m[IDX_AREA])
         }
     }
@@ -66,14 +66,14 @@ pub(super) fn face_volume_moments(body: &Body, face: FaceId, chord_tol: f64) -> 
     let mut my = 0.0;
     let mut mz = 0.0;
     if let Some(outer) = face_ent.outer {
-        let (a, b, c, d) = loop_volume_moments(body, face, outer, chord_tol)?;
+        let (a, b, c, d) = loop_volume_moments(body, face, outer, chord_tol, &[IDX_VOL, IDX_MX, IDX_MY, IDX_MZ])?;
         sv += a;
         mx += b;
         my += c;
         mz += d;
     }
     for &inner in &face_ent.inners {
-        let (a, b, c, d) = loop_volume_moments(body, face, inner, chord_tol)?;
+        let (a, b, c, d) = loop_volume_moments(body, face, inner, chord_tol, &[IDX_VOL, IDX_MX, IDX_MY, IDX_MZ])?;
         sv -= a;
         mx -= b;
         my -= c;
@@ -84,12 +84,12 @@ pub(super) fn face_volume_moments(body: &Body, face: FaceId, chord_tol: f64) -> 
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn loop_volume_contribution(body: &Body, face: FaceId, loop_id: semio_framework_3d_brep_representation::arena::LoopId, chord_tol: f64) -> Result<f64, KernelError> {
-    let (sv, _, _, _) = loop_volume_moments(body, face, loop_id, chord_tol)?;
+    let (sv, _, _, _) = loop_volume_moments(body, face, loop_id, chord_tol, &[IDX_VOL])?;
     Ok(sv / 6.0)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn loop_volume_moments(body: &Body, face: FaceId, loop_id: semio_framework_3d_brep_representation::arena::LoopId, chord_tol: f64) -> Result<(f64, f64, f64, f64), KernelError> {
+fn loop_volume_moments(body: &Body, face: FaceId, loop_id: semio_framework_3d_brep_representation::arena::LoopId, chord_tol: f64, wanted: &[usize]) -> Result<(f64, f64, f64, f64), KernelError> {
     let surface = face_surface(body, face)?;
     let flipped = body.faces.get(face).is_some_and(|f| f.flipped);
     match surface {
@@ -108,8 +108,8 @@ fn loop_volume_moments(body: &Body, face: FaceId, loop_id: semio_framework_3d_br
             }
         }
         _ => {
-            let boundary = loop_uv_polygon(body, loop_id, surface, chord_tol)?;
-            let (m, _err) = loop_moments(surface, flipped, &boundary, chord_tol.max(1e-5));
+            let boundary = loop_uv_polygon_with(body, loop_id, surface, chord_tol, true)?;
+            let (m, _err) = loop_moments_of(surface, flipped, &boundary, chord_tol.max(1e-5), wanted);
             Ok((6.0 * m[IDX_VOL], 24.0 * m[IDX_MX], 24.0 * m[IDX_MY], 24.0 * m[IDX_MZ]))
         }
     }

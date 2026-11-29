@@ -11,7 +11,8 @@ import {acquireQueuedResourceLease,acquireResourceLease,acquireFreshResourceLeas
 import {type RepositoryCacheStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {createGenerationStoreV1,createNodeFilePortV1} from "../🕰️generations/🟨️.mjs";
-import {currentHolderV1} from "../🕰️generations/🪧️door-board/🟨️.mjs";
+import {DOOR_LIVENESS_V1,currentHolderV1} from "../🕰️generations/🪧️door-board/🟨️.mjs";
+import {startWorkBeatV1} from "../🫀️work-beat/🟨️.mjs";
 import {createQueuedClaimLeasePortV1} from "../🕰️generations/🧩️claims/🟨️.mjs";
 import {createSliceCustodyV1,renderCustodyMessageV1,type SliceClaimV1,type SliceCustodyV1} from "../🕰️generations/🔐️custody/🟨️.mjs";
 import {createGenerationFilesV1} from "../🗂️generation-files/🟦️.ts";
@@ -52,7 +53,8 @@ export async function withGenerationCustodyV1<T>(root:string,invocation:ScriptIn
   return withRepositoryBuildGraphSelectionV1(root,invocation,phaseControl,generationScopeV1,async(store,control)=>{
     const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de",code=await graphReadCodeIdentityV1(root),claim=await generationCustodyV1(root,store,control).hold({owners:request?.dirty??[],structural:request===undefined||request.structural,signal:control.signal,language,holder:currentHolderV1({digest:code.digest}),currentDigest:code.current,peerWait,say:(key,fields)=>{process.stderr.write(renderCustodyMessageV1(key,fields,language)+"\n");}});
     const stop=((await import("../🕰️generations/🔌️load/🟨️.mjs")) as unknown as {onGenerationProgressV1(listener:(event:{phase?:string;done?:number;total?:number})=>void):()=>void}).onGenerationProgressV1(event=>{void claim.progress(event).catch(()=>undefined);});
-    try{checkResourceLeaseControl(control);return await body(store,control,claim);}finally{stop();await claim.release();}
+    const beat=startWorkBeatV1({emit:event=>void claim.progress(event).catch(()=>undefined),milliseconds:DOOR_LIVENESS_V1.heartbeatMilliseconds});
+    try{checkResourceLeaseControl(control);return await body(store,control,claim);}finally{stop();beat();await claim.release();}
   },{optionalCaches:false,shared:true});
 }
 

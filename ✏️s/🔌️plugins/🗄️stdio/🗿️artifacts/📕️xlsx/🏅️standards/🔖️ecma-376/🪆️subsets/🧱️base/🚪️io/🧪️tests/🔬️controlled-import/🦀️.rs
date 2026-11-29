@@ -183,6 +183,8 @@ fn small_inputs_keep_the_synchronous_owner_and_large_inputs_get_the_controlled_o
                 if let Ok(NaturalFileDecodeStep::Complete { snapshot, .. }) = scope.turn(stock, |cx| Ok(decoder.advance(cx))).unwrap() { break snapshot; }
             };
             retire(&mut decoder, &mut scope);
+            drop(decoder);
+            scope.finish();
             snapshot
         }
         NaturalFileDecodeOwner::Synchronous(_) => panic!("the marketplace workbook is above one step"),
@@ -237,7 +239,7 @@ fn a_conformance_gate_that_refuses_withholds_the_snapshot() {
 const XML_DOCUMENTS: &[&str] = &[
     "<a/>",
     "  <?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- lead --><?pi data?><root xmlns=\"urn:x\" a='1'><b>text &amp; &#x41; &lt;</b><![CDATA[<raw>]]><!-- c --><?inner go?><c d=\"2\"/>tail</root><!-- end -->\n",
-    "<!DOCTYPE note [<!ELEMENT note (#PCDATA)>]><note>é ü 日本</note>",
+    "<!DOCTYPE note [<!ENTITY e \"v\">]><note>é ü 日本</note>",
     "<r><s><t><u><v>deep</v></u></t></s><s/></r>",
     "",
     "   ",

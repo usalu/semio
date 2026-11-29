@@ -7,7 +7,7 @@ use crate::editor::sourcing::config::{SetContributionsEdit, ToggleFilterModuleEd
 use crate::editor::sourcing::modes::edit::windows::{curated, grid, pool, preview};
 use crate::editor::sourcing::commands::{curation_add, curation_remove, curation_set_count, drop_on_curated, drop_on_pool, load_document_json, set_active_example, set_contributions, set_filter_min_availability, set_filter_module, set_filter_query, set_filter_typology, sort_table, stock_from_catalogue};
 use crate::editor::sourcing::modes::edit;
-use crate::editor::sourcing::{SOURCING_CURATION_BOUNDED_TOOL_IDS, SOURCING_CURATION_CONFIG_GRANT_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_ITEMS, SOURCING_CURATION_RETAINED_RAW_BYTES, SourcingCurationApp, SourcingCurationBoundedCommandJobFactory, SourcingCurationCommand, create_sourcing_curation_app, prepare_sourcing_curation_config, sourcing_curation_config_mutation_retained_bytes};
+use crate::editor::sourcing::{SOURCING_CURATION_BOUNDED_TOOL_IDS, SOURCING_CURATION_CONFIG_GRANT_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_BYTES, SOURCING_CURATION_CONFIG_STORE_MAXIMUM_ITEMS, SOURCING_CURATION_RETAINED_RAW_BYTES, SourcingCurationApp, SourcingCurationBoundedCommandJobFactory, SourcingCurationCommand, SourcingCurationStockJobFactory, SOURCING_CURATION_STOCK_TOOL_IDS, create_sourcing_curation_app, prepare_sourcing_curation_config, sourcing_curation_config_mutation_retained_bytes};
 use crate::editor::sourcing::editor_vocabulary::{sourcing_curation_io, DEMO_STOCK_EXAMPLE_ID, EMPTY_EXAMPLE_ID, SOURCING_CURATION_CONFIG_CONTRIBUTIONS_BYTES, SOURCING_CURATION_CONFIG_TEXT_BYTES};
 use semio_plugin::plugin_app_close_prelude::TypedOperationResultLane;
 use crate::editor_unit_tests::context::{dispatch, new_app, sourcing_manifest_for_tests};
@@ -76,7 +76,7 @@ async fn the_action_bridge_reads_the_declared_arg_names() {
 #[semio_framework_async_macros::async_test]
 async fn set_active_example_offers_the_empty_example_and_every_registered_example() {
     let definition = create_sourcing_curation_app();
-    let action = definition.actions.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
+    let action = definition.commands.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
     let arg = action.args.iter().find(|arg| arg.id == "exampleId").expect("exampleId is declared");
     let semio_plugin::ArgSchema::String { options, .. } = &arg.schema else { panic!("exampleId is a select: {:?}", arg.schema) };
     let offered: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
@@ -92,7 +92,7 @@ async fn set_active_example_offers_the_empty_example_and_every_registered_exampl
 #[semio_framework_async_macros::async_test]
 async fn the_rail_stages_numeric_curation_counts_into_one_curated_edit() {
     let definition = create_sourcing_curation_app();
-    let action = definition.actions.iter().find(|action| action.id == "curationSetCount").expect("curationSetCount is declared on the rail");
+    let action = definition.commands.iter().find(|action| action.id == "curationSetCount").expect("curationSetCount is declared on the rail");
     for id in ["delta", "value"] {
         let arg = action.args.iter().find(|arg| arg.id == id).unwrap_or_else(|| panic!("curationSetCount declares {id}"));
         assert!(matches!(arg.schema, semio_plugin::ArgSchema::Number { .. }), "curationSetCount.{id} must be a number argument, found {:?}", arg.schema);
@@ -226,7 +226,7 @@ fn retained_factories_declare_every_publication_lane() {
     let bounded = <SourcingCurationBoundedCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
     assert_eq!(bounded.iter().map(|contract| contract.tool_id).collect::<Vec<_>>(), SOURCING_CURATION_BOUNDED_TOOL_IDS);
     let lane_of = |tool_id: &str| bounded.iter().find(|contract| contract.tool_id == tool_id).expect("declared tool").lanes;
-    for tool_id in ["setActiveExample", "loadDocumentJson", "stockFromCatalogue"] {
+    for tool_id in ["setActiveExample", "loadDocumentJson"] {
         assert_eq!(lane_of(tool_id), [ArtifactToolPublicationLane::HostOnly], "{tool_id} replaces the whole document through an effect");
     }
     for tool_id in ["curationAdd", "curationSetCount", "curationRemove", "dropOnPool", "dropOnCurated"] {
@@ -236,6 +236,9 @@ fn retained_factories_declare_every_publication_lane() {
         assert_eq!(lane_of(tool_id), [ArtifactToolPublicationLane::Config], "{tool_id} publishes view state only");
     }
     assert_eq!(lane_of("setGridInstanceDisplay"), [ArtifactToolPublicationLane::WindowConfig], "grid display mode is per-window config");
+    let stock = <SourcingCurationStockJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
+    assert_eq!(stock.iter().map(|contract| (contract.tool_id, contract.lanes)).collect::<Vec<_>>(), [("stockFromCatalogue", &[ArtifactToolPublicationLane::HostOnly][..])], "the resumable restock replaces the whole document through an effect");
+    assert_eq!(<SourcingCurationStockJobFactory as semio_framework::ToolJobFactory>::execution_contract(&SourcingCurationStockJobFactory::new("c")).shape, semio_framework::ToolExecutionShape::Resumable, "restock checkpoints, so its progress and Cancel control are visible");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -289,10 +292,11 @@ async fn sourcing_curation_io_and_catalog_export_round_trip() {
 /// route, and it is the ONLY command of this app that is not a retained tool.
 #[test]
 fn retained_route_catalog_covers_every_ui_reachable_command() {
-    let mut routes = SOURCING_CURATION_BOUNDED_TOOL_IDS.to_vec();
+    let mut routes = SOURCING_CURATION_BOUNDED_TOOL_IDS.iter().chain(SOURCING_CURATION_STOCK_TOOL_IDS).copied().collect::<Vec<_>>();
+    let declared = routes.len();
     routes.sort_unstable();
     routes.dedup();
-    assert_eq!(routes.len(), SOURCING_CURATION_BOUNDED_TOOL_IDS.len(), "no route is declared twice");
+    assert_eq!(routes.len(), declared, "no route is declared twice");
     assert_eq!(routes.len(), 15);
 }
 
@@ -374,5 +378,33 @@ fn operation_controls_are_offered_in_the_window_that_started_the_operation() {
     let Some(UiDirtyScope::Partial { window_bodies, .. }) = Some(<EditorApp<crate::editor::sourcing::SourcingCurationApp> as semio_plugin::ArtifactApp>::operation_progress_scope()) else { panic!("progress dirties window bodies") };
     for body in [pool::SOURCING_CURATION_BODY_POOL, curated::SOURCING_CURATION_BODY_CURATED, preview::SOURCING_CURATION_BODY_PREVIEW, grid::SOURCING_CURATION_BODY_GRID] {
         assert!(window_bodies.iter().any(|candidate| candidate == body), "{body} repaints on progress");
+    }
+}
+
+/// 💾️ LAW (2026-11-29): Export Document, Import Document, Save File and Open File are the shell-performed `transfer` commands of the footer Command panel, Save and Open paired with the editor's natural JSON codec, and never window or app actions: the shell performs them only for a declared command address, so an action-shaped declaration reaches the program as "not a sourcing curation command" and downloads nothing.
+#[semio_framework_async_macros::async_test]
+async fn the_document_and_file_transfers_are_footer_transfer_commands_and_no_window_actions() {
+    let definition = create_sourcing_curation_app();
+    let actions: Vec<&str> = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| action.id.as_str()).collect();
+    for (id, english, german, codec) in [
+        (semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, "Export Document", "Dokument exportieren", false),
+        (semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, "Import Document…", "Dokument importieren…", false),
+        (semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID, "Save File", "Datei speichern", true),
+        (semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID, "Open File…", "Datei öffnen…", true),
+    ] {
+        let command = definition.commands.iter().find(|command| command.id == id).unwrap_or_else(|| panic!("{id} is declared as a command"));
+        assert_eq!(command.category, "transfer", "{id} lives in the Transfer tab");
+        assert_eq!(command.kind, semio_framework::ActionKind::Shell, "{id} is performed by the shell");
+        let value = serde_json::to_value(command).expect("command serializes");
+        let label = value["label"].to_string();
+        assert!(label.contains(english) && label.contains(german), "{id} is named in both languages: {label}");
+        assert!(!actions.contains(&id), "{id} must not be declared as a window or app action");
+        if codec {
+            let defaults: std::collections::BTreeMap<&str, &serde_json::Value> = value["args"].as_array().expect("codec args").iter().map(|argument| (argument["id"].as_str().expect("arg id"), &argument["default"])).collect();
+            assert_eq!(defaults["formatKind"].as_str(), Some("s.stdio.json@rfc8259"));
+            assert_eq!(defaults["extension"].as_str(), Some(".json"));
+            assert_eq!(defaults["mediaType"].as_str(), Some("application/json"));
+            assert_eq!(defaults["binary"].as_bool(), Some(false));
+        }
     }
 }

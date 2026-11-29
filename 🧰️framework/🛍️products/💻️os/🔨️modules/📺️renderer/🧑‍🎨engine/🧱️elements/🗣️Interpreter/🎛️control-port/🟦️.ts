@@ -88,3 +88,12 @@ export function documentControlContext(context: { readonly store: UiControlDocum
 export function dispatchControlTrigger(context: UiControlContext, record: UiNodeRecord, trigger: UiTrigger, input?: UiValue): UiControlCompletion {
   return context.controls.dispatch(record, trigger, input);
 }
+
+/** 🐁️ Publishes a bound hover and clears the interaction channel when the pointer leaves. */
+export function hoverPreviewEvents(record: UiNodeRecord, dispatch: (input?: UiValue) => UiControlCompletion) {
+  const binding = (record.bindings ?? []).find(item => item.trigger === "hoverPreview");
+  return {
+    onPointerEnter: binding ? () => dispatch() : undefined,
+    onPointerLeave: binding?.action.name === "interactionHover" ? () => dispatch({ targets: "[]" }) : undefined,
+  };
+}

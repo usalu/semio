@@ -56,6 +56,10 @@ macro_rules! snapshot_editing_command_roster {
 mod value_operations;
 pub use value_operations::*;
 
+#[path = "🌳️artifact-tree/🦀️.rs"]
+mod artifact_tree;
+pub use artifact_tree::*;
+
 #[path = "📨️action-bridge/🦀️.rs"]
 mod action_bridge;
 pub use action_bridge::*;

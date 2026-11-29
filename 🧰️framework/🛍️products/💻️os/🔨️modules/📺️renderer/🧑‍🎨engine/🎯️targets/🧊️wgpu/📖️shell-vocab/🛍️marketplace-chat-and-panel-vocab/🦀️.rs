@@ -5,6 +5,8 @@ pub(super) fn shell_chrome_marketplace_chat_and_panel(key: &'static str, is_de: 
     match (key, is_de) {
         ("conflict.panel", false) => Some("Conflicts"),
         ("conflict.panel", true) => Some("Konflikte"),
+        ("extensions.tab", false) => Some("Extensions"),
+        ("extensions.tab", true) => Some("Erweiterungen"),
         ("marketplace.tab", false) => Some("Marketplace"),
         ("marketplace.tab", true) => Some("Marktplatz"),
         ("marketplace.unavailable", false) => Some("Marketplace unavailable"),

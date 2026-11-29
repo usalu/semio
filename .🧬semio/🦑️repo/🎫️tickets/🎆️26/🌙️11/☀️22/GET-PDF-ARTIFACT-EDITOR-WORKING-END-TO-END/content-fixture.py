@@ -24,3 +24,11 @@ document.set_metadata({"title": "Content Fixture"})
 target = folder / "content.pdf"
 document.save(str(target), garbage=1, deflate=False)
 print(f"ok {target}")
+
+rectangles = pymupdf.open()
+page = rectangles.new_page(width=200, height=300)
+page.draw_rect((10, 240, 40, 280), color=None, fill=(0.2, 0.3, 0.4))
+page.draw_rect((5, 190, 25, 200), color=None, fill=(0.2, 0.3, 0.4))
+target = folder / "clipboard-selection.pdf"
+rectangles.save(str(target), garbage=1, deflate=False)
+print(f"ok {target}")

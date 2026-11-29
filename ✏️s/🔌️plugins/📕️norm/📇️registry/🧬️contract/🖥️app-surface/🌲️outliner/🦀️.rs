@@ -75,7 +75,7 @@ fn reorder_items(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, collect
     Ok(items)
 }
 
-fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usize, meta_fn: Option<NormFieldMetaFn>, body: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usize, meta_fn: Option<NormFieldMetaFn>, body: Option<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
     let selected = is_selected(context.state, row);
     let collection = row.path.split('[').next().unwrap_or_default();
     let reorder = !row.id.is_empty() && context.state.reorderable.contains(&collection);
@@ -84,7 +84,10 @@ fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usi
     let item = ui::tree_item(norm_ui_label(row_label(context, row))?).try_id(address.clone().unwrap_or_else(|| format!("norm-outliner.{}", row.path))).map_err(|_| ui_error("ui.node.id"))?.default_open(selected).selected(selected);
     let item = if address.is_some() { item.granularity(ui_text("entity")?) } else { item };
     let item = if reorder { bind_on(item.draggable(true).drag_data(drag_payload(&row.id)?), Trigger::Drop, context.controller_id, "moveEntity", action_args_map(vec![("path", ui_value_text(collection)?), ("over", ui_value_text(&row.id)?)])?)? } else { item };
-    let mut item = item.try_child(body).map_err(|_| ui_error("ui.node.child"))?;
+    let mut item = match body {
+        Some(body) => item.try_child(body).map_err(|_| ui_error("ui.node.child"))?,
+        None => item,
+    };
     if meta_fn.and_then(|lookup| lookup(&row.path)).is_some_and(|meta| meta.can_remove) {
     let remove_args = action_args_map(vec![("path", ui_value_text(&row.path)?), ("index", UiValue::Number(0.0))])?;
     let remove = tree_item_with_action(format!("norm-outliner.{}.remove", row.path), norm_ui_label(format!("{} — {}", chrome("Remove", "Entfernen", locale), row.title))?, None, norm_action(context.controller_id, "removeItem", Some(remove_args))?)?;
@@ -108,6 +111,11 @@ fn filter_input(context: &OutlinerContext<'_, '_>, path: &str) -> UiAssemblyResu
 
 /// 🌲️ A collection as a windowed group of entity rows plus an add action; `body` draws one entity's contents (its inspector).
 pub fn render_collection(context: &OutlinerContext<'_, '_>, path: &str, label: &str, items: &[DslValue], default_open: bool, meta_fn: Option<NormFieldMetaFn>, mut body: impl FnMut(&EntityRow<'_>) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
+    render_collection_group(context, path, label, items, default_open, meta_fn, |row| body(row).map(Some))
+}
+
+/// 🗿️ [`render_collection`] whose rows may carry no body: the shared core of the outliner window (rows with an inspector body) and the artifact panel (bare entity rows).
+pub fn render_collection_group(context: &OutlinerContext<'_, '_>, path: &str, label: &str, items: &[DslValue], default_open: bool, meta_fn: Option<NormFieldMetaFn>, mut body: impl FnMut(&EntityRow<'_>) -> UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
     let rows = collection_rows(path, items, &context.state.filter);
     let section_id = inputs_section_id(path);

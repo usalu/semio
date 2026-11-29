@@ -477,6 +477,8 @@ export type GestureSampleLaneV1<Sample, Extra> = {
   readonly end: (sample: Sample, extra: Extra) => void;
   /** 🖱️ pointerleave / capture loss: a cancel, never a forged release. No-op outside a gesture. */
   readonly cancel: (sample: Sample | null) => void;
+  /** 🖱️ A discrete command that is not a gesture phase (a double-click): runs after every owed item, never beside the one in flight. */
+  readonly after: (run: () => void | Promise<unknown>) => void;
   readonly inFlight: () => boolean;
   readonly owed: () => number;
   readonly sent: () => number;
@@ -494,7 +496,7 @@ export const GESTURE_LANE_MAX_BATCH_V1 = 256;
  *   4. samples are never dropped — only merged. */
 export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLanePortsV1<Sample, Extra>): GestureSampleLaneV1<Sample, Extra> {
   const maxBatch = Math.max(1, ports.maxBatch ?? GESTURE_LANE_MAX_BATCH_V1);
-  type Owed = { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[] } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
+  type Owed = { phase: "task"; run: () => void | Promise<unknown> } | { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[] } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
   const owed: Owed[] = [];
   let inFlight = false;
   let sent = 0;
@@ -506,10 +508,9 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     if (next === undefined) return;
     inFlight = true;
     sent += 1;
-    const item: GestureSendV1<Sample, Extra> = next.phase === "live" ? { phase: "live", gestureId: next.gestureId, samples: next.samples.slice() } : next;
     let settled: void | Promise<unknown>;
     try {
-      settled = ports.send(item);
+      settled = next.phase === "task" ? next.run() : ports.send(next.phase === "live" ? { phase: "live", gestureId: next.gestureId, samples: next.samples.slice() } : next);
     } catch (error) {
       inFlight = false;
       ports.onFault?.(error);
@@ -553,6 +554,10 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       if (gestureId === null) return;
       active = null;
       owed.push({ phase: "cancel", gestureId, sample });
+      pump();
+    },
+    after(run) {
+      owed.push({ phase: "task", run });
       pump();
     },
     inFlight: () => inFlight,

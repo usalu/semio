@@ -113,13 +113,14 @@ fn first_laid_out_pane_rect_follows_the_declared_window_kind_not_the_late_host_r
     use semio_ui_declaration::ui::SurfaceKind;
     let rect = Rect::new(10.0, 20.0, 300.0, 200.0);
     let frame = WindowFrame::new(rect, WindowFrameEdge::new(32.0, vec![WindowFrameChip::new(0.0, 80.0)]), WindowFrameEdge::new(16.0, vec![WindowFrameChip::new(100.0, 200.0)]));
-    for kind in [SurfaceKind::World3d, SurfaceKind::NodeGraph, SurfaceKind::TiledMap, SurfaceKind::Board2d] {
-        assert!(surface_kind_is_engine_host(Some(&kind)));
-        assert_eq!(kind_pane_document_rect(rect, Some(&frame), Some(&kind)), rect, "an engine-host window is full-bleed on its very first frame");
+    #[derive(serde::Deserialize)]
+    struct Cases { edgeless: Vec<SurfaceKind>, document: Vec<SurfaceKind> }
+    let cases: Cases = serde_json::from_str(fixture_text!("../../../🧫️fixtures/surface-content.json")).unwrap();
+    for kind in cases.edgeless {
+        assert_eq!(kind_pane_document_rect(rect, Some(&frame), Some(&kind)), rect);
     }
-    for kind in [SurfaceKind::TextEditor, SurfaceKind::Table, SurfaceKind::Canvas2d] {
-        assert!(!surface_kind_is_engine_host(Some(&kind)));
-        assert_eq!(kind_pane_document_rect(rect, Some(&frame), Some(&kind)), Rect::new(10.0, 52.0, 300.0, 152.0), "a document-like window gets the chip clearance on its very first frame");
+    for kind in cases.document {
+        assert_eq!(kind_pane_document_rect(rect, Some(&frame), Some(&kind)), frame.clearance_rect());
     }
     assert_eq!(kind_pane_document_rect(rect, Some(&frame), None), Rect::new(10.0, 52.0, 300.0, 152.0), "an undeclared kind is document-like");
     assert_eq!(kind_pane_document_rect(rect, None, Some(&SurfaceKind::World3d)), rect);
@@ -144,6 +145,26 @@ fn window_frame_matches_the_shared_cases_for_merging_bottom_and_containment() {
         assert!(frame.contains(x, y), "({x}, {y}) lies in the frame");
     }
     assert!(!frame.contains(200.5, 50.0));
+}
+
+#[test]
+fn small_stack_contains_corner_glass_controls_and_drop_targets() {
+    let theme = Theme::default();
+    let mut atlas = FontAtlas::builtin();
+    let labels = HashMap::new();
+    let bounds = Rect::new(40.0, 60.0, 48.0, 12.0);
+    for corner in [WindowStackCorner::TopLeft, WindowStackCorner::TopRight, WindowStackCorner::BottomLeft, WindowStackCorner::BottomRight] {
+        let mut dock = DockState::from_app(&sample_app(&["window"], None), Some("window"));
+        dock.root = DockNode::Stack { windows: vec![DockStackTab::instance("window", "window", corner)], active: "window".into() };
+        let mut input = InputState::<ActionDescriptor>::default();
+        let mut draw = DrawList::default();
+        let inside = |r: Rect| r.x >= bounds.x && r.y >= bounds.y && r.x + r.w <= bounds.x + bounds.w && r.y + r.h <= bounds.y + bounds.h;
+        dock.paint_chrome(&mut DockRenderContext { draw: &mut draw, atlas: &mut atlas, icons: &IconAtlas::default(), input: &mut input, theme: &theme, window_labels: &labels, window_icon_ids: &HashMap::new(), control_names: None }, bounds, false);
+        assert_eq!(draw.glass_regions.len(), 1);
+        assert!(draw.glass_regions.iter().all(|g| inside(Rect::new(g.rect[0], g.rect[1], g.rect[2], g.rect[3]))));
+        assert!(input.staged_hits().iter().all(|hit| inside(hit.rect)));
+        assert!(dock.stack_corner_tab_bar_rects(bounds, &theme, &mut atlas, &labels).iter().all(|(_, _, rect, _)| inside(*rect)));
+    }
 }
 
 #[test]

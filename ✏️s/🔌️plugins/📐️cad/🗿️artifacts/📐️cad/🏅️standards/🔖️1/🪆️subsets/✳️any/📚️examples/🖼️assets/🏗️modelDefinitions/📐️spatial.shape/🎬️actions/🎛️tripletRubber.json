@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "box.tripletRubber",
   "version": "1.0.0",
-  "label": "BoxTripletRubber",
+  "label": {
+    "native": { "en": "Box Triplet Rubber", "de": "Quader aus drei Punkten als Gummiband führen" },
+    "reuse": { "en": "Box Triplet Rubber", "de": "Quader aus drei Punkten als Gummiband führen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

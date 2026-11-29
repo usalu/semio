@@ -1,5 +1,6 @@
 #!/usr/bin/env repo
 import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from "@semio-tech/process/compiler-capacity";
+import { runPuzzleOracles } from "../../../../🧪️tests/🐍️oracles/🟦️.ts";
 import { GenerateScript as GraphGenerateScript, PreviewGeneratedScript as GraphPreviewScript, OwnerGraphWireCheckScript } from "../../../../../../../🧰️framework/📦️packages/🟦️typescript/🕸️graph/🛂️manifest/🏃️execution/🟦️.ts";
 /** 📦️ puzzle-2d Rust artifact package router. */
 import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
@@ -28,5 +29,12 @@ class PresenceScript extends BundleScript{
   await runExactCargoLaws({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),invocation:this.invocation,policy:{...configuredExactCargoLawPolicyV1(),buildMilliseconds:policy.buildBudgetMs,lawMilliseconds:policy.assertionBudgets[policy.level]},cwd:this.repoRoot,nativeEnv:{RUST_MIN_STACK:policy.rustMinStack},manifestPaths:{"semio-s-artifact-puzzle-2d":manifest},groups:[{package:"semio-s-artifact-puzzle-2d",target:{kind:"lib",name:"semio_s_artifact_puzzle_2d"},cargoArgs:["--locked","--features","component-app-assembly"],laws:["editor::puzzle2d::component::unit_tests::mounted_camera_and_interaction_presence_reaches_peers_without_document_edits"]}]});
  }
 }
-const router = new ScriptRouter(import.meta.dir).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript).register("test-presence", PresenceScript);
+/** 🐍️ Runs every standalone Python oracle of this artifact. */
+class OraclesScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    if (args.length) throw new Error("Expected test-oracles without arguments");
+    await runPuzzleOracles(this.repoRoot, resolve(this.root, "../.."));
+  }
+}
+const router = new ScriptRouter(import.meta.dir).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript).register("test-oracles", OraclesScript).register("test-presence", PresenceScript);
 await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-puzzle-2d", { packages: ["semio-s-artifact-puzzle-2d", "semio-s-artifact-puzzle-2d-board-host", "semio-s-artifact-puzzle-2d-connect-handles-preparation", "semio-s-artifact-puzzle-2d-engine", "semio-s-artifact-puzzle-2d-graph-manifest", "semio-s-artifact-puzzle-2d-history-edit-runtime-tests", "semio-s-artifact-puzzle-2d-inferences", "semio-s-artifact-puzzle-2d-interaction", "semio-s-artifact-puzzle-2d-mut-any", "semio-s-artifact-puzzle-2d-mut-any-10", "semio-s-artifact-puzzle-2d-mut-any-2", "semio-s-artifact-puzzle-2d-mut-any-3", "semio-s-artifact-puzzle-2d-mut-any-4", "semio-s-artifact-puzzle-2d-mut-any-5", "semio-s-artifact-puzzle-2d-mut-any-6", "semio-s-artifact-puzzle-2d-mut-any-7", "semio-s-artifact-puzzle-2d-mut-any-8", "semio-s-artifact-puzzle-2d-mut-any-9", "semio-s-artifact-puzzle-2d-mutations", "semio-s-artifact-puzzle-2d-records", "semio-s-artifact-puzzle-2d-retained", "semio-s-artifact-puzzle-2d-retained-panels", "semio-s-artifact-puzzle-2d-schema", "semio-s-artifact-puzzle-2d-snapshot", "semio-s-artifact-puzzle-2d-tambour-end-storeys", "semio-s-artifact-puzzle-2d-tambour-single-storey", "semio-s-artifact-puzzle-2d-tests", "semio-s-artifact-puzzle-2d-text-inverse", "semio-s-artifact-puzzle-2d-unit-tests", "semio-s-artifact-puzzle-2d-v1"],commands: router,snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"]});

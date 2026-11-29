@@ -13,7 +13,7 @@ use crate::editor_config::ResultField;
 use semio_plugin::app::{TreeNodeView, TreeView, TreeWindowKit, WindowKit};
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_plugin::InteractiveJobClassification;
@@ -35,8 +35,8 @@ pub const SET_RESULT_FIELD_ACTION_ID: &str = semio_s_artifact_energy_model_edito
 //#region 🔖️Definition
 /// ⚙️ The config verb this window owns: it publishes the run settings into the config store, whose
 /// generation change the framework applies to a live run as its `reconfigure: restart` policy.
-pub fn settings_action() -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(SET_SETTINGS_ACTION_ID, LocalizedLabel::native("Set simulation settings", "Simulationseinstellungen setzen"), ActionKind::View).with_args(vec![
+pub fn settings_command() -> CommandDefinition {
+    let mut action = CommandDefinition::bounded_catalog(SET_SETTINGS_ACTION_ID, LocalizedLabel::native("Set simulation settings", "Simulationseinstellungen setzen"), "settings", ActionKind::View).with_args(vec![
         ActionArgDef::slider("zoneTimestepMinutes", LocalizedLabel::native("Zone timestep (min)", "Zonen-Zeitschritt (min)"), 1.0, 60.0).required(),
         ActionArgDef::slider("systemTimestepMinutes", LocalizedLabel::native("System timestep (min)", "Anlagen-Zeitschritt (min)"), 1.0, 60.0).required(),
         ActionArgDef::slider("warmupDays", LocalizedLabel::native("Warmup days", "Einschwingtage"), 0.0, 365.0).required(),
@@ -49,7 +49,7 @@ pub fn settings_action() -> ActionDefinition {
 /// colours by. Shaped exactly like `set-simulation-settings` — an `ActionKind::View` reducing to a
 /// config-store mutation — but it touches no pointer in `ENERGY_SIMULATION_RUN_SETTINGS`, so a
 /// recolour never restarts a live run.
-pub fn result_field_action() -> ActionDefinition {
+pub fn result_field_command() -> CommandDefinition {
     let options = ResultField::ALL
         .iter()
         .map(|field| {
@@ -64,7 +64,7 @@ pub fn result_field_action() -> ActionDefinition {
             )
         })
         .collect();
-    let mut action = ActionDefinition::bounded_catalog(SET_RESULT_FIELD_ACTION_ID, LocalizedLabel::native("Set result field", "Ergebnisfeld setzen"), ActionKind::View)
+    let mut action = CommandDefinition::bounded_catalog(SET_RESULT_FIELD_ACTION_ID, LocalizedLabel::native("Set result field", "Ergebnisfeld setzen"), "appearance", ActionKind::View)
         .with_args(vec![ActionArgDef::select("field", LocalizedLabel::native("Coloured by", "Eingefärbt nach"), options).required()]);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     action
@@ -73,8 +73,8 @@ pub fn result_field_action() -> ActionDefinition {
 /// 📅️ The one DOCUMENT verb this window owns. The run period is model data, so it is an
 /// `ActionKind::Mutation` reduced through the field-granular `change-run-period-*` kinds — declared HERE because
 /// this window is where it is rendered and edited.
-pub fn run_period_action() -> ActionDefinition {
-    let mut action = ActionDefinition::bounded_catalog(crate::editor_commands::SET_RUN_PERIOD_ACTION_ID, LocalizedLabel::native("Set run period", "Simulationszeitraum setzen"), ActionKind::Mutation).with_args(vec![
+pub fn run_period_command() -> CommandDefinition {
+    let mut action = CommandDefinition::bounded_catalog(crate::editor_commands::SET_RUN_PERIOD_ACTION_ID, LocalizedLabel::native("Set run period", "Simulationszeitraum setzen"), "document", ActionKind::Mutation).with_args(vec![
         ActionArgDef::slider("startMonth", LocalizedLabel::native("Start month", "Startmonat"), 1.0, 12.0).required(),
         ActionArgDef::slider("startDay", LocalizedLabel::native("Start day", "Starttag"), 1.0, 31.0).required(),
         ActionArgDef::slider("endMonth", LocalizedLabel::native("End month", "Endmonat"), 1.0, 12.0).required(),

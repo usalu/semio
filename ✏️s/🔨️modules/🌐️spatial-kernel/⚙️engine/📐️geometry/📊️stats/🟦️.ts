@@ -8,12 +8,13 @@ import { objectPrimitiveRefs, Model, resolveStandalonePrimitiveKind, resolvePrim
 import { type ModelPrimitiveDocumentNode, buildModelPrimitiveDocument } from "../🧾️primitive-document/🟦️.ts";
 import { listModelObjectsForModelDefinition } from "../🧭️definition-ownership/🟦️.ts";
 import type { SpatialObjectRecord } from "../🟦️.ts";
+import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 // #region 📊️StatDefinitions
 /** 📊️ Live stat output descriptor shipped with a model definition. */
 export interface StatOutputSpec {
   readonly key: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly unit?: string;
   readonly format?: "integer" | "decimal" | "percent";
 }
@@ -23,8 +24,8 @@ export interface StatDefinitionSpec {
   readonly schema: "spatial.stat";
   readonly id: string;
   readonly version: string;
-  readonly label: string;
-  readonly description?: string;
+  readonly label: LocalizedLabel;
+  readonly description?: LocalizedLabel;
   readonly scopes: readonly ("model" | "selection")[];
   readonly sources?: Readonly<{ readonly typologies?: readonly string[] }>;
   readonly outputs: readonly StatOutputSpec[];
@@ -35,16 +36,19 @@ export function parseStatDefinitionSpec(raw: unknown): StatDefinitionSpec | null
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== "spatial.stat") return null;
-  if (typeof r.id !== "string" || typeof r.version !== "string" || typeof r.label !== "string") return null;
+  const label = parseLocalizedLabel(r.label);
+  const description = r.description === undefined ? undefined : parseLocalizedLabel(r.description);
+  if (typeof r.id !== "string" || typeof r.version !== "string" || label === null || description === null) return null;
   if (!Array.isArray(r.outputs) || r.outputs.length === 0) return null;
   const outputs: StatOutputSpec[] = [];
   for (const row of r.outputs) {
     if (!row || typeof row !== "object") return null;
     const o = row as Record<string, unknown>;
-    if (typeof o.key !== "string" || typeof o.label !== "string") return null;
+    const outputLabel = parseLocalizedLabel(o.label);
+    if (typeof o.key !== "string" || outputLabel === null) return null;
     outputs.push({
       key: o.key,
-      label: o.label,
+      label: outputLabel,
       unit: typeof o.unit === "string" ? o.unit : undefined,
       format: o.format === "integer" || o.format === "decimal" || o.format === "percent" ? o.format : undefined,
     });
@@ -63,8 +67,8 @@ export function parseStatDefinitionSpec(raw: unknown): StatDefinitionSpec | null
     schema: "spatial.stat",
     id: r.id,
     version: r.version,
-    label: r.label,
-    description: typeof r.description === "string" ? r.description : undefined,
+    label,
+    description,
     scopes,
     sources: sources?.typologies?.length ? sources : undefined,
     outputs,

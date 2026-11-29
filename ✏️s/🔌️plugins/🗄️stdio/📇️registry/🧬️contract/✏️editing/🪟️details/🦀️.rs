@@ -1,7 +1,7 @@
 //! 🪟️ Bounded, localized typed snapshot details shared by stdio artifact editors.
 
 use semio_s_artifact_stdio_contract_editing::{
-    snapshot_edit_actions, INSERT_SNAPSHOT_VALUE_ACTION_ID, MOVE_SNAPSHOT_VALUE_ACTION_ID, REMOVE_SNAPSHOT_VALUE_ACTION_ID, RENAME_SNAPSHOT_KEY_ACTION_ID, REPLACE_SNAPSHOT_SOURCE_ACTION_ID, SET_SNAPSHOT_VALUE_ACTION_ID,
+    INSERT_SNAPSHOT_VALUE_ACTION_ID, MOVE_SNAPSHOT_VALUE_ACTION_ID, REMOVE_SNAPSHOT_VALUE_ACTION_ID, RENAME_SNAPSHOT_KEY_ACTION_ID, REPLACE_SNAPSHOT_SOURCE_ACTION_ID, SET_SNAPSHOT_VALUE_ACTION_ID,
 };
 use pack::snapshot::ArtifactDsl;
 use semio_os_kernel as kernel;
@@ -17,7 +17,6 @@ use semio_plugin::Buildable;
 use semio_plugin::BuiltNode;
 use semio_plugin::HasBase;
 use semio_plugin::HasChildren;
-use semio_plugin::InteractiveJobClassification;
 use semio_plugin::PluginAssemblyError;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;

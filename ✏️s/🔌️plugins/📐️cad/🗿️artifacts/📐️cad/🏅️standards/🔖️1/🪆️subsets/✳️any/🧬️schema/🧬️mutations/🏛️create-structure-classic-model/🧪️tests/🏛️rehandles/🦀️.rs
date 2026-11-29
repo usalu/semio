@@ -96,7 +96,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "create-structure-classic-model/rehandles-the-occupied-structure-classic-slot: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let slot = produced.diff().structure_classic_model.as_ref().expect("create-structure-classic-model fills the `structure_classic_model` slot diff");
-    let handle = slot.as_ref().expect("create-structure-classic-model's diff sets the slot to the occupied arm");
+    let handle = slot.child.as_ref().expect("create-structure-classic-model's diff sets the slot to the occupied arm");
     assert_eq!(handle.child_id, "cad-structure-2", "the slot diff carries the payload child id");
     assert!(produced.diff().drawings.is_none() && produced.diff().nodes.is_none(), "create-structure-classic-model emits nothing but its own slot field");
 }

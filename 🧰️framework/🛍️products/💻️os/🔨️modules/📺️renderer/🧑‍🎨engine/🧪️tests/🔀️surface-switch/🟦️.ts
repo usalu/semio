@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
 import { describe, it } from "vitest";
 import { SHELL_KEYBINDINGS, ariaKeyshortcutsText, composeControlKeybindings, formatKeybindingShortcut } from "@semio-tech/ui-react";
 import { keyboardEventMatchesOwnedHotkey, parseOwnedHotkeyChords } from "@semio-tech/ui/modules/control-keybinding-context";
@@ -491,7 +492,10 @@ export async function testSurfaceSwitch(): Promise<void> {
   }
 
   const composed = composeControlKeybindings(new Map(), {});
-  for (const row of fixture.keybindings) {
+  const { window } = new JSDOM();
+  const keybindings = fixture.keybindings.map((row) => ({ row, event: new window.KeyboardEvent("keydown", row.event) }));
+  window.close();
+  for (const { row, event } of keybindings) {
     assert.equal(SHELL_KEYBINDINGS[row.controlId], row.chord, `${row.controlId}: declared chord`);
     assert.equal(composed.get(row.controlId), row.chord, `${row.controlId}: reaches the settings registry`);
     assert.equal(ariaKeyshortcutsText(row.chord, "Win32"), row.aria, `${row.controlId}: aria-keyshortcuts`);
@@ -502,7 +506,7 @@ export async function testSurfaceSwitch(): Promise<void> {
     assert.ok(row.aria.startsWith("Control+") && row.badge.startsWith("Ctrl+"), `${row.controlId}: badge and aria name the same physical key off Apple`);
     const chords = parseOwnedHotkeyChords(row.chord, false);
     assert.equal(chords.length, 1, `${row.controlId}: one chord`);
-    assert.equal(keyboardEventMatchesOwnedHotkey(new KeyboardEvent("keydown", row.event), chords[0]!), true, `${row.controlId}: matches its own event`);
+    assert.equal(keyboardEventMatchesOwnedHotkey(event, chords[0]!), true, `${row.controlId}: matches its own event`);
     const dispatches = row.dispatches;
     if (dispatches === null) continue;
     const apps = appsOf("procedural");

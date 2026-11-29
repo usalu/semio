@@ -32,6 +32,7 @@ semio-s-artifact-cad-cad-catalog-structure = { workspace = true }
 semio-s-artifact-cad-cad-inferences = { workspace = true }
 semio-s-artifact-cad-cad-interaction-spec = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }

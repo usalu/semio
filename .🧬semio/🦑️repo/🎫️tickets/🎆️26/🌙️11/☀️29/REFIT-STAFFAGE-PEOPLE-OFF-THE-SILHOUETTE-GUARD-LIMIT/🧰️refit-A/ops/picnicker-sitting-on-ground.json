@@ -1,0 +1,12 @@
+[
+  {"op": "loft", "scale": "50", "solid": "palm-r"},
+  {"op": "loft", "scale": "50", "solid": "thenar-r", "like": "palm-r", "z": {"elevation": 2.7395, "front": 2.7395, "plan": 2.7395}},
+  {"op": "loft", "scale": "50", "solid": "boot-toe-r"},
+  {"op": "loft", "scale": "50", "solid": "boot-toe-l"},
+  {"op": "trace", "scale": "50", "view": "front", "solids": ["hair", "nose"]},
+  {"op": "loft", "scale": "50", "solid": "palm-l"},
+  {"op": "loft", "scale": "50", "solid": "thenar-l", "like": "palm-l", "z": {"elevation": 2.7395, "front": 2.7395, "plan": 2.7395}},
+  {"op": "loft", "scale": "50", "solid": "boot-sole-r"},
+  {"op": "loft", "scale": "50", "solid": "boot-shaft-r", "like": "shank-r", "z": {"elevation": 5.6995, "front": 5.1995, "plan": 2.6995}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: palm-r, thenar-r, boot-toe-r, boot-toe-l, palm-l, thenar-l, boot-sole-r, boot-shaft-r. Drawn as the outline of their body solids in the default pose: hair (front elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: palm-r, thenar-r, boot-toe-r, boot-toe-l, palm-l, thenar-l, boot-sole-r, boot-shaft-r. Als Umriss ihrer Körper in der Grundhaltung gezeichnet: hair (Vorderansicht)."}
+]

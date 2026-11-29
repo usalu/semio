@@ -196,6 +196,7 @@ impl IncrementPlan {
         } else {
             seeds.insert(root.num, row(root, PdfObject::Dict(restrict(tree, &[]))));
         }
+        strip_tree_resources(&mut seeds);
         let trailer = trailer_entries(loan);
         let version = &snapshot.declared_version;
         let bytes = Cell::new(0);
@@ -262,13 +263,24 @@ impl IncrementPlan {
                 seeds.insert(node.num, row(*node, PdfObject::Dict(restrict(dictionary(loan, *node).ok_or(Compact::Tree)?, &[child]))));
             }
         }
-        seeds.insert(page_ref.num, row(page_ref, PdfObject::Dict(original.to_vec())));
+        strip_tree_resources(&mut seeds);
+        let own_resources = dict_get(original, "Resources");
+        let inherited_resources = if own_resources.is_none() {
+            chain.iter().find_map(|owner| dictionary(loan, *owner).and_then(|entries| dict_get(entries, "Resources")))
+        } else {
+            None
+        };
+        let mut page = original.to_vec();
+        if let Some(resources) = inherited_resources {
+            page.push(PdfDictEntry::new("Resources", resources.clone()));
+        }
+        seeds.insert(page_ref.num, row(page_ref, PdfObject::Dict(page)));
         let contents = dict_get(original, "Contents").and_then(reference).and_then(|target| loan.lookup(target));
         if let Some(array) = contents.filter(|object| matches!(object.value, PdfObject::Array(_))) {
             seeds.insert(array.id.num, array.clone());
         }
-        for owner in std::iter::once(page_ref).chain(chain.iter().copied()) {
-            if let Some(resources) = dictionary(loan, owner).and_then(|owner| dict_get(owner, "Resources")) { seed_resources(loan, resources, &mut seeds, &mut resource_rows, 0); }
+        if let Some(resources) = own_resources.or(inherited_resources) {
+            seed_resources(loan, resources, &mut seeds, &mut resource_rows, 0);
         }
         let trailer = vec![PdfDictEntry::new("Root", PdfObject::Ref(catalog))];
         let version = &snapshot.declared_version;
@@ -336,9 +348,16 @@ impl IncrementPlan {
                     None if *number < before => return Err(Compact::Page),
                     _ => {}
                 }
-                capacity += row_capacity(object);
-                copied += row_capacity(object) + size_of::<PdfIndirectObject>();
-                added.push(object.clone());
+                let mut output = object.clone();
+                if *number == page_ref.num {
+                    if let (Some(inherited), PdfObject::Dict(entries)) = (inherited_resources, &mut output.value) {
+                        entries.retain(|entry| entry.key != "Resources" || &entry.value != inherited);
+                    }
+                }
+                let bytes = row_capacity(&output);
+                capacity += bytes;
+                copied += bytes + size_of::<PdfIndirectObject>();
+                added.push(output);
             }
             if copied > room.copy || capacity > room.capacity { return Err(Compact::Extent); }
             self.next = graft.next;
@@ -525,6 +544,17 @@ fn restrict(tree: &[PdfDictEntry], kids: &[ObjRef]) -> Vec<PdfDictEntry> {
     entries.push(PdfDictEntry::new("Kids", PdfObject::Array(kids.iter().map(|kid| PdfObject::Ref(*kid)).collect())));
     entries.push(PdfDictEntry::new("Count", PdfObject::Int(kids.len() as i64)));
     entries
+}
+
+/// 🌿 Keeps inherited resources local to the page being lifted so page stubs carry only navigation targets.
+fn strip_tree_resources(seeds: &mut BTreeMap<u32, PdfIndirectObject>) {
+    for object in seeds.values_mut() {
+        if let PdfObject::Dict(entries) = &mut object.value {
+            if name_is(entries, "Type", "Pages") {
+                entries.retain(|entry| entry.key != "Resources");
+            }
+        }
+    }
 }
 
 fn trailer_entries(loan: GraphLoan<'_>) -> Vec<PdfDictEntry> {

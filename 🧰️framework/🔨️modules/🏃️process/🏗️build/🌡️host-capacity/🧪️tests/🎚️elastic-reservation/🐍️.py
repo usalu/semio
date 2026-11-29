@@ -14,9 +14,13 @@ def elastic(row, age_ms):
     if "peakMegabytes" not in row or row.get("observations", 0) < ELASTIC["minimumObservations"] or age_ms < ELASTIC["warmupMilliseconds"]:
         return None
     reserved = row["reservedMegabytes"]
-    peak = max(row["peakMegabytes"], row["observedMegabytes"])
+    plan = row["operation"] == "graph-plan"
+    if plan:
+        peak = max(row["observedMegabytes"], math.ceil(row["peakMegabytes"] * ELASTIC["planPeakKeepBasisPoints"] / 10000))
+    else:
+        peak = max(row["peakMegabytes"], row["observedMegabytes"])
     slack = max(0, reserved - peak)
-    margin = max(ELASTIC["marginMinimumMegabytes"], row["deviationMegabytes"] * ELASTIC["deviationFactor"], math.ceil(slack * ELASTIC["classKeepBasisPoints"] / 10000))
+    margin = max(ELASTIC["marginMinimumMegabytes"], 0 if plan else row["deviationMegabytes"] * ELASTIC["deviationFactor"], math.ceil(slack * ELASTIC["classKeepBasisPoints"] / 10000))
     target = min(reserved, peak + margin)
     elapsed = min(age_ms - ELASTIC["warmupMilliseconds"], ELASTIC["convergeMilliseconds"])
     return reserved - (reserved - target) * elapsed // ELASTIC["convergeMilliseconds"]

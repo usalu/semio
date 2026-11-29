@@ -7,6 +7,7 @@ import {Database} from "bun:sqlite";
 import {clearPinnedAuthorityV1,withImplementationPinV1} from "../../../📥️inputs/🔏️revision/🟨️.mjs";
 import {readBuildOwnerRegistrySourceV1} from "../../../🕸️graph/📥️inference/🟨️.mjs";
 import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../../../🕸️graph/📥️load/🧭️registry-follow/🟦️.ts";
+import {GRAPH_LIMITS_V1} from "../../../🕸️graph/🔐️authority/🟦️.ts";
 import {joinOwnerFailuresV1,ownerFailureV1} from "../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts";
 
 const dependency="🧰️framework/🚚️window-resource/📦️packages/🦀️rust";
@@ -60,6 +61,6 @@ test("a physical registry that still lacks the row is refused typed after the bo
   let calls=0;
   const error=await settleOwnerRegistryV1(l.root,custody(async()=>{calls++;throw failureOf([dependency]);})).catch(value=>value);
   expect(error.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");expect(error.roots).toEqual([dependency]);
-  expect(calls).toBeLessThanOrEqual(5);
+  expect(calls).toBeLessThanOrEqual(GRAPH_LIMITS_V1.repairRounds+2);
  }finally{rmSync(l.root,{recursive:true,force:true});}
 });

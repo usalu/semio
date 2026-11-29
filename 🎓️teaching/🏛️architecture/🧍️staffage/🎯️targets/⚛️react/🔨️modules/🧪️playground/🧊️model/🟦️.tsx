@@ -12,24 +12,22 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { authoredScales, modeOf, sceneIdOf } from "@teaching/staffage";
-import type { Asset, EvaluationQuery, Language, View } from "@teaching/staffage";
+import type { Asset, Language, View } from "@teaching/staffage";
 import { ModelViewer, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import type { Placement } from "../../💾️persistence/🟦️.ts";
+import { flowsIn } from "../../🌊️flow/🟦️.ts";
+import { figureAir, type AirView } from "../../🌊️flow/🌬️air/🟦️.ts";
+import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
+import { evaluateState } from "../../🧮️pipeline/🟦️.ts";
+import { trackedQuery } from "../../📍️placed/🟦️.tsx";
 import { prepareModel } from "../../🧊️spatial/🏭️prepare/🟦️.ts";
+import { newMatrices, viewerProjection } from "../../🧊️spatial/🌊️projection/🟦️.ts";
 import { CAMERA_PRESETS, variantOf, type CameraPresetName } from "../../🧊️spatial/🟦️.ts";
 import { Bar, Button, Notice, ProgressNotice } from "../../🪟️chrome/🟦️.tsx";
-import { clipOf, passS, playable, windowEndS } from "../🎞️timeline/🟦️.ts";
+import { clipOf, restQuery, windowEndS, playable } from "../🎞️timeline/🟦️.ts";
 import { composePlayground, placementOf, TIMELINE_ANIMATION, type Floor, type Part } from "./🧩️compose/🟦️.ts";
-
-/** 🎯️ The query of the model of a placement: its pose, its clip (its first instant is the static state), else the asset's default pose. */
-export function modelQueryOf(asset: Asset, pick: Placement["pick"]): EvaluationQuery {
-  const chosen = playable(asset, pick);
-  if (chosen?.kind === "pose") return { kind: "pose", pose: chosen.pose };
-  const clip = clipOf(asset, chosen);
-  return clip === undefined ? { kind: "pose", pose: asset.presentation.defaultPose } : { kind: "clip", clip: clip.id, timeS: 0 };
-}
 
 /** 🟫️ The floor under the placements: their footprints and a margin, at least 4 m by 4 m, a grid line every metre. */
 export function floorOf(placements: readonly Placement[], assets: ReadonlyMap<string, Asset>): Floor {
@@ -60,6 +58,9 @@ export type ModelPlaygroundProps = {
   readonly language: Language;
   readonly clock: StaffageClock;
   readonly timelineS: number;
+  /** 🌬️ The air of the thermal view: every placement that moves air shows its flow in the scene under it; `null` shows none. */
+  readonly air?: AirView | null;
+  readonly flowTheme?: "light" | "dark";
   readonly onSelect?: (id: string) => void;
   readonly onCamera?: (camera: CameraPresetName) => void;
   readonly reducedMotion?: boolean;
@@ -93,6 +94,9 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   const job = useRef<AbortController | null>(null);
   const loaded = useRef("");
   const order = useRef<readonly string[]>([]);
+  const host = useRef<HTMLDivElement | null>(null);
+  const flows = useRef(new Map<string, FlowStage>());
+  const matrices = useMemo(newMatrices, []);
   const drawn = useMemo(() => placements.filter((placement) => {
     const asset = assets.get(placement.asset);
     return asset !== undefined && authoredScales(asset.volumes).includes(scale);
@@ -120,6 +124,9 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       const id = placementOf(hit.node, order.current);
       if (id !== null) latest.current.onSelect?.(id);
     });
+    created.on("camera", () => {
+      for (const flow of flows.current.values()) flow.redraw();
+    });
     created.on("preset", ({ preset }) => {
       if (preset !== null && preset !== latest.current.camera) latest.current.onCamera?.(preset as CameraPresetName);
     });
@@ -129,6 +136,47 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       loaded.current = "";
     };
   }, [t]);
+  const flowing = stage.phase === "ready" && props.air !== null && props.air !== undefined && props.air.flow.length > 0 ? drawn.filter((placement) => flowsIn(assets.get(placement.asset)!, view)) : [];
+  useEffect(() => {
+    const known = flows.current;
+    for (const [id, layer] of known) {
+      if (flowing.some((placement) => placement.id === id)) continue;
+      layer.dispose();
+      known.delete(id);
+    }
+    if (host.current === null || props.air === null || props.air === undefined) return;
+    for (const placement of flowing) {
+      const asset = assets.get(placement.asset)!;
+      const air = figureAir(asset, props.air);
+      const options = {
+        asset,
+        query: restQuery(asset, placement.pick),
+        environment: air.environment ?? asset.thermal.environment,
+        conditions: air.flowConditions,
+        detail: air.flowDetail,
+        clock,
+        layers: air.flow,
+        theme: props.flowTheme ?? "light",
+        range: { mode: "auto" } as const,
+        scale,
+        language,
+        projection: () => {
+          const target = viewer.current;
+          const element = canvas.current;
+          if (target === null || element === null || loaded.current === "") return null;
+          const rootM = evaluateState(asset, trackedQuery({ asset, selection: placement.pick, offsetS: placement.offsetS, track: { input: placement, timelineS } }, clock.state.frame / clock.state.fps)).bones[asset.rig.root]?.origin.x ?? 0;
+          return viewerProjection(target, element, matrices, { xM: placement.xM, zM: placement.zM, yawDeg: placement.yawDeg, rootM });
+        },
+      };
+      const layer = known.get(placement.id);
+      if (layer === undefined) known.set(placement.id, new FlowStage(host.current, options));
+      else layer.update(options);
+    }
+  });
+  useEffect(() => () => {
+    for (const layer of flows.current.values()) layer.dispose();
+    flows.current.clear();
+  }, []);
   const apply = (): void => {
     const current = viewer.current;
     if (current === null || loaded.current === "") return;
@@ -171,7 +219,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
           for (const [index, placement] of drawn.entries()) {
             const asset = assets.get(placement.asset)!;
             const chosen = playable(asset, placement.pick);
-            const query = modelQueryOf(asset, chosen);
+            const query = restQuery(asset, chosen);
             const document = await prepareModel(asset, { view, scale, language, query, scales: [scale] }, {
               signal: controller.signal,
               progress: (fraction, phase) => setStage({ phase: "preparing", fraction: ((index + fraction) / drawn.length) * WEIGHTS.prepare, message: t(`model.phase.${phase}` as Key) }),
@@ -229,7 +277,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   const names = skipped.map((placement) => assets.get(placement.asset)?.title[language] ?? placement.asset);
   return (
     <div className={props.className} data-model-playground="" data-state={stage.phase} data-scale={scale} data-parts={drawn.length} lang={language} style={{ display: "flex", flexDirection: "column", gap: "0.5rem", blockSize: "100%", minBlockSize: 0 }}>
-      <Bar below="tablet">
+      <Bar below="never" wrap>
         {CAMERA_PRESETS.map((name) => (
           <Button key={name} grouped aria-pressed={camera === name} onClick={() => props.onCamera?.(name)} data-preset={name}>{t(`model.camera.${name}` as Key)}</Button>
         ))}
@@ -239,8 +287,8 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       {stage.phase === "error" ? <Notice kind="error" compact title={t("model.error")} actions={<Button onClick={() => setAttempt((count) => count + 1)}>{t("model.retry")}</Button>}>{t("model.errorBody", { message: stage.message })}</Notice> : null}
       {skipped.length > 0 ? <Notice kind="unavailable" compact title={t("playground.model.skipped", { count: skipped.length, scale })}>{names.join(", ")}</Notice> : null}
       {drawn.length === 0 && skipped.length === 0 ? <Notice kind="empty" compact title={t("playground.empty.title")}>{t("playground.model.empty")}</Notice> : null}
-      <div style={{ position: "relative", flex: "1 1 auto", minBlockSize: "20rem", border: "1px solid currentColor" }}>
-        <canvas ref={canvas} data-model-canvas="" style={{ display: "block", inlineSize: "100%", blockSize: "100%", minBlockSize: "20rem" }} />
+      <div ref={host} style={{ position: "relative", flex: "1 1 0", minBlockSize: "6rem", border: "1px solid currentColor" }}>
+        <canvas ref={canvas} data-model-canvas="" style={{ display: "block", inlineSize: "100%", blockSize: "100%", minBlockSize: 0 }} />
       </div>
     </div>
   );

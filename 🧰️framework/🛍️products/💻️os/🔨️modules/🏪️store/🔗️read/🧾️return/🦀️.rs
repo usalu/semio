@@ -129,33 +129,33 @@ impl ErasedSnapshotReadRetirement {
   done(Ok(RetainedCloneStep::Progress(step.progress())),turn.work)
  }
 }
-impl super::ErasedSnapshotRead {
- /// ❄️ True while an uncontended registry still holds this exact original slot and other handles keep the registry frame alive, so the return-and-forget is O(1) and releases no heap.
- fn cold_return_ready(&self)->bool{
-  let(Some(lease),Some(owner))=(self.lease.as_ref(),self.owner.as_ref())else{return false};
-  if lease.registry.strong_count()<=1{return false}
-  let Ok(locked)=lease.registry.state.try_lock()else{return false};
-  let slot=lease.index as usize;
-  if slot>=super::SNAPSHOT_READ_LEASE_CAPACITY||!locked.slots.resident()||locked.occupied[slot/64]&(1<<(slot%64))==0||lease.registry.lease_generations[slot].load(std::sync::atomic::Ordering::Acquire)!=lease.generation{return false}
-  let original=unsafe{locked.slots[slot].assume_init_ref()};
-  original.generation==lease.generation&&Arc::as_ptr(&original.owner)as*const()==Arc::as_ptr(owner)as*const()
- }
+/// ❄️ True while an uncontended registry still holds this exact original slot and other handles keep the registry frame alive, so the return-and-forget is O(1) and releases no heap.
+pub(crate) fn cold_return_ready<T:?Sized>(owner:&Option<Arc<T>>,lease:&Option<super::SnapshotReadLease>)->bool{
+ let(Some(lease),Some(owner))=(lease.as_ref(),owner.as_ref())else{return false};
+ if lease.registry.strong_count()<=1{return false}
+ let Ok(locked)=lease.registry.state.try_lock()else{return false};
+ let slot=lease.index as usize;
+ if slot>=super::SNAPSHOT_READ_LEASE_CAPACITY||!locked.slots.resident()||locked.occupied[slot/64]&(1<<(slot%64))==0||lease.registry.lease_generations[slot].load(std::sync::atomic::Ordering::Acquire)!=lease.generation{return false}
+ let original=unsafe{locked.slots[slot].assume_init_ref()};
+ original.generation==lease.generation&&Arc::as_ptr(&original.owner)as*const()==Arc::as_ptr(owner)as*const()
+}
+/// ❄️ Marks the exact original generation returned, drops the payload alias and the registry witness, and answers the released bytes; `None` leaves everything untouched.
+pub(crate) fn cold_return_release<T:?Sized>(owner:&mut Option<Arc<T>>,lease:&mut Option<super::SnapshotReadLease>)->Option<usize>{
+ if !cold_return_ready(owner,lease){return None}
+ let taken=lease.take()?;
+ let registry=taken.registry.clone();let index=taken.index;let generation=taken.generation;
+ let slot=index as usize;
+ registry.returned.fetch_add(1,std::sync::atomic::Ordering::AcqRel);
+ if registry.lease_generations[slot].compare_exchange(generation,generation|(1u64<<63),std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).is_err(){registry.returned.fetch_sub(1,std::sync::atomic::Ordering::AcqRel);*lease=Some(taken);return None}
+ taken.disarm();drop(owner.take());
+ Some(SnapshotReadReturn{registry,index,generation}.retirement_cold_release().unwrap_or_else(|_|unreachable!("a cold quote covers the shared registry handle")))
 }
 impl RetireOwned for super::ErasedSnapshotRead {
  type RetirementCursor=ErasedSnapshotReadRetirement;
  fn retirement_seed(self)->Self::RetirementCursor{ErasedSnapshotReadRetirement::new(self)}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ErasedSnapshotReadRetirement>())}
- fn retirement_cold_bytes(&self)->Option<usize>{self.cold_return_ready().then_some(0)}
- fn retirement_cold_release(mut self)->Result<usize,Self>{
-  if !self.cold_return_ready(){return Err(self)}
-  let Some(lease)=self.lease.take()else{return Err(self)};
-  let registry=lease.registry.clone();let index=lease.index;let generation=lease.generation;
-  let slot=index as usize;
-  registry.returned.fetch_add(1,std::sync::atomic::Ordering::AcqRel);
-  if registry.lease_generations[slot].compare_exchange(generation,generation|(1u64<<63),std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).is_err(){registry.returned.fetch_sub(1,std::sync::atomic::Ordering::AcqRel);self.lease=Some(lease);return Err(self)}
-  lease.disarm();drop(self.owner.take());
-  SnapshotReadReturn{registry,index,generation}.retirement_cold_release().map_err(|_|unreachable!("a cold quote covers the shared registry handle"))
- }
+ fn retirement_cold_bytes(&self)->Option<usize>{cold_return_ready(&self.owner,&self.lease).then_some(0)}
+ fn retirement_cold_release(mut self)->Result<usize,Self>{match cold_return_release(&mut self.owner,&mut self.lease){Some(bytes)=>Ok(bytes),None=>Err(self)}}
  fn controlled_retirement_supported()->bool{true}
 }
 impl RetirementCursor for ErasedSnapshotReadRetirement {

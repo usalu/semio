@@ -105,10 +105,12 @@ async fn home_manifest_derives_the_canonical_surface_id() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn home_declares_create_space_action() {
+async fn home_declares_its_whole_artifact_verbs_as_commands() {
     let definition = create_home_app().await;
-    let main = definition.window_kinds.iter().find(|window| window.id == crate::editor::home::modes::explore::windows::main::S_HOME_WINDOW).expect("home main window");
-    assert!(main.actions.iter().any(|action| action.id == "createStudio"));
+    for verb in ["createStudio", "importSpace", "createSpace", "deleteSpace", "renameSpace", "shareSpace", "promoteToHubSpace", "persistLocally"] {
+        assert!(definition.commands.iter().any(|command| command.id == verb), "{verb} is a command");
+        assert!(!definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == verb), "{verb} is no action");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

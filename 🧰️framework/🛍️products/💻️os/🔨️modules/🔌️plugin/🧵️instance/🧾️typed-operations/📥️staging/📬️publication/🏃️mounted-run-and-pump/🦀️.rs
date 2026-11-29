@@ -198,6 +198,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Ok(publication_pump_counts_as_attempt(attempted, moved, true));
             }
             attempted = true;
+            semio_plugin_retained_command_operation::typed_operation::clear_publication_wait(mounted.operation.operation.0);
             let before = cx.retained_progress();
             let reserved_before = cx.reserved_return_progress();
             let fuel = cx.fuel_remaining();
@@ -254,6 +255,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     return Ok(publication_pump_counts_as_attempt(attempted,moved,cx.should_yield()));
                 }
             }
+            if !staged&&cx.fuel_remaining()==fuel&&cx.retained_progress()==before&&semio_plugin_retained_command_operation::typed_operation::last_publication_wait(mounted.operation.operation.0).is_none(){semio_plugin_retained_command_operation::typed_operation::note_publication_wait(mounted.operation.operation.0,"the publication unit ran no funded step and named no cause (stage, pending child group, retained items)",[mounted.stage as u64,u64::from(mounted.pending_child_publication.is_some()),cx.retained_grant().maximum_items as u64]);}
             moved=true;
             if cx.fuel_remaining()==fuel{cx.consume_fuel(1)}
             if !staged{let after=semio_plugin_ownership::bounded_ownership::original_lifecycle_net_after(cx.retained_progress(),reserved_before,cx.reserved_return_progress());let delta=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,after)?;*spent=spent.checked_add(delta)?;}

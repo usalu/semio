@@ -10,6 +10,7 @@
 use crate::editor::playground::commands::{change_schema, set_active_example};
 use crate::editor::playground::modes::edit;
 use crate::editor::playground::modes::edit::windows::main;
+use crate::editor::playground::panels::artifact as artifact_panel;
 use crate::standards::v1::subsets::any::schema::empty_playground_snapshot;
 use crate::standards::v1::subsets::any::schema::mutations::PlaygroundMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::PlaygroundSnapshot;
@@ -257,7 +258,7 @@ impl ArtifactEditor for PlaygroundEditor {
         command.command_id()
     }
 
-    /// 🗺️ Maps the manifest `changeSchema` action (declared via `.mutation(...)` below) to the one
+    /// 🗺️ Maps the manifest `changeSchema` action (declared via `.app_command(...)` below) to the one
     /// typed command row — the same shape `gis2d`'s `command_from_action` uses for its own rows.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<PlaygroundCommand, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
@@ -294,8 +295,13 @@ impl ArtifactEditor for PlaygroundEditor {
         command.dispatch(doc, cfg)
     }
 
+    fn interaction_topology(doc: &ArtifactView<'_, PlaygroundSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(artifact_panel::interaction_topology(doc.snapshot))
+    }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, PlaygroundSnapshot>, _cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> UiAssemblyResult<ComponentTree> {
         match body_key {
+            artifact_panel::PLAYGROUND_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, artifact_panel::labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::PLAYGROUND_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
             main::BODY_KEY => {
                 let publication_revision = semio_plugin::app::artifact_render_publication_revision(doc)?;
                 main::render(doc.snapshot, view_state.locale, publication_revision).map(semio_plugin::built_to_component_tree)
@@ -319,9 +325,11 @@ pub fn create_playground_editor() -> semio_plugin::AppDefinition {
         .default_mode_id(edit::PLAYGROUND_EDIT_MODE_EDIT)
         .window_kind_def(main::definition())
         .default_layout(edit::layout())
-        .mutation("changeSchema", LocalizedLabel::native("Change Schema", "Schema ändern"))
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction_definition())
+        .app_command("changeSchema", LocalizedLabel::native("Change Schema", "Schema ändern"), "document", semio_plugin::ActionKind::Mutation)
         .action_interactive_job("changeSchema", InteractiveJobClassification::Migrated)
-        .mutation("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"))
+        .app_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document", semio_plugin::ActionKind::Mutation)
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
         .action_destructive("setActiveExample")
         .action_describe(

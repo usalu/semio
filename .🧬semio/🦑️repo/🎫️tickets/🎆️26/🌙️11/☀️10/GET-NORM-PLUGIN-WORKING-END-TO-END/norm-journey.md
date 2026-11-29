@@ -24,17 +24,17 @@ Selection uses roles and ARIA (`treeitem`, `aria-selected`, `combobox`, `option`
 repo run @semio-tech/norm-js:browser-acceptance -- --hub <hub-url> --serve http://127.0.0.1:6070/ --kinds <kind-id> --locale en --out <ticket>/🗑️generated/norm-journey
 ```
 
-`--kinds` is the creatable kind id of the EN 1993 editor in the hub catalogue; it was not discoverable statically (the catalog excludes norm today, see chain-audit.md), so it must be taken from the Space app picker once norm is published.
+The EN 1993 kind id is `s.norm-eurocode-structural.en1993`. The generated composition also declares the editor and viewer app ids for that kind.
 
 ## Run status
 
-- Witness `test-browser-journey`: started via `repo run` but never executed; the capacity gate held it for over 3 minutes (free memory below the floor, 5 jobs ahead), so I stopped it. Not run, not verified. Type check and execution of the new files are therefore still open.
-- Live journey: not run. `http://127.0.0.1:6070/` was not serving (curl exit 7) and, per the audit, the s catalog does not yet publish norm, so there is no creatable EN 1993 kind to open.
+- All six TypeScript journey witness tests passed, including fixture validation, argument handling and an independent DOM check that each accessible name belongs to its own visible window.
+- The EN 1993 editor and viewer belong to `norm-eurocode-structural`. The trusted candidate publisher proves a GIS cold map before it admits any bundle. The initial four-package probe resolved its declared dependencies but omitted that runtime requirement. The corrected five-package selection `stdio,gis,space,norm,norm-eurocode-structural` passed both package and descriptor checks. The local journey invokes the retained producer in release mode so its original compiler custody matches the requested component profile. It is queued for host capacity.
 
-## Unverified assumptions to confirm on first live run
+## Selectors to confirm in the live browser
 
 1. Window kind ids end in `-outliner|viewport|properties|checks|diagrams` or `.outliner...` (focus-order roles; viewer ids `norm.en1993.view.*` fit the dot form).
 2. Outline rows are `role=treeitem` with `data-ui-node-key` ending in `member-b1` (from `norm-outliner.<path>` ids).
 3. The Properties length field has an `aria-label` containing "Length"/"Länge" and exposes `value` or `aria-valuenow`.
 4. Regions expose their accessible name as `aria-label` equal to the Rust names. If the app names them differently, fix the app label (the catalogue is authoritative) rather than the fixture.
-5. The README says the viewer has three windows, while `single_window_layout` documentation in `🏷️ids-chrome-and-labels` says every norm viewer has exactly one window (report table). The journey asserts three; if the live viewer shows one, that is an app/doc inconsistency to fix.
+The EN 1993 viewer registers viewport, checks and diagrams in `create_en1993_viewer`, and its body renderer dispatches all three. The EN 1993 browser fixture checks those three window roles.

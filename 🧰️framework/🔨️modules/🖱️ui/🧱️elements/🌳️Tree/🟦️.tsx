@@ -33,7 +33,7 @@ export type { FileTreeNode, TreeFilesProps } from "./🧩️props/🟦️.ts";
 import { TreeStateProvider, hasNonEmptyChildren, useTreeOpenState } from "./🌿️state/🟦️.tsx";
 import type { TreeDataItem, TreeDataSection } from "./📋️data/🟦️.ts";
 import { TreeHighlightContext, TreeSelectionContext, collectTreeItemMap, createTreeHighlightStore, createTreeSelectionStore, getTreeNextSelectionState, normalizeTreeSelectedIds } from "./🎚️selection/🟦️.ts";
-import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition } from "./🧲️drag-drop/🟦️.tsx";
+import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition, treeForeignDropMime } from "./🧲️drag-drop/🟦️.tsx";
 import { getTreeItemOrderedIds } from "./🎨️chrome/🟦️.tsx";
 import { getTreeDropData } from "./📄️row/🟦️.tsx";
 import { useTreeHoverPathRootHandlers, useTreeSelectionPathSync } from "./🧷️path-marking/🟦️.ts";
@@ -182,13 +182,23 @@ export const Tree = (({
   const handleDragOver = reactHostPort.useCallback((event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     const types = [...event.dataTransfer.types];
-    const acceptsCopy = types.some((kind) => kind !== treeDefaultDragMimeKind && kind.startsWith("application/"));
+    const acceptsCopy = event.dataTransfer.effectAllowed === "copy" || types.some((kind) => kind !== treeDefaultDragMimeKind && kind.startsWith("application/"));
     event.dataTransfer.dropEffect = acceptsCopy ? "copy" : "move";
   }, []);
 
   const handleDragOverItem = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>, item: TreeDataItem) => {
       const mime = dragAndDropController?.rowReorderMime;
+      const foreignKind = mime ? treeForeignDropMime([...event.dataTransfer.types], mime) : undefined;
+      if (mime && foreignKind) {
+        event.preventDefault();
+        event.stopPropagation();
+        const position = resolveTreeDropPosition(event);
+        const accepts = position !== "inside" && Boolean(item.dragData?.[mime]);
+        event.dataTransfer.dropEffect = accepts ? "copy" : "none";
+        setDropPreview((previous) => !accepts ? null : previous?.targetId === item.id && previous.position === position ? previous : { targetId: item.id, position });
+        return;
+      }
       if (mime && event.dataTransfer.types.includes(mime)) {
         event.preventDefault();
         event.stopPropagation();
@@ -277,16 +287,26 @@ export const Tree = (({
   const handleDrop = reactHostPort.useCallback(
     (event: React.DragEvent<HTMLDivElement>, target: TreeDataItem | TreeDataSection, targetKind: "item" | "section", section: TreeDataSection) => {
       event.preventDefault();
-      const sourceIds = draggedIds.length > 0 ? draggedIds : JSON.parse(event.dataTransfer.getData(treeDefaultDragMimeKind) || "[]");
       const dropPosition = targetKind === "item" ? resolveTreeDropPosition(event) : undefined;
-      dragAndDropController?.handleDrop?.({
-        target,
-        targetKind,
-        data: getTreeDropData(event),
-        sourceItems: sourceIds.map((id: string) => itemMap[id]).filter(Boolean),
-        section,
-        dropPosition,
-      });
+      const data = getTreeDropData(event);
+      if ("onDropData" in target && target.onDropData) {
+        event.stopPropagation();
+        delete data[treeDefaultDragMimeKind];
+        target.onDropData(data);
+      } else if (dragAndDropController?.handleDrop) {
+        let sourceIds = draggedIds;
+        if (!sourceIds.length && data[treeDefaultDragMimeKind]) {
+          try {
+            const ids: unknown = JSON.parse(data[treeDefaultDragMimeKind]);
+            if (Array.isArray(ids)) sourceIds = ids.filter((id): id is string => typeof id === "string");
+          } catch { sourceIds = []; }
+        }
+        dragAndDropController.handleDrop({
+          target, targetKind, data,
+          sourceItems: sourceIds.map(id => itemMap[id]).filter((item): item is TreeDataItem => item !== undefined),
+          section, dropPosition,
+        });
+      }
       setDraggedIds([]);
       setDropPreview(null);
     },

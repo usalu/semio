@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "energy.energy.constructBasePlateFromSurface",
   "version": "1.0.0",
-  "label": "Construct Base Plate From Surface",
+  "label": {
+    "native": { "en": "Construct Base Plate From Surface", "de": "Bodenplatte aus Fläche konstruieren" },
+    "reuse": { "en": "Construct Base Plate From Surface", "de": "Bodenplatte aus Fläche konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -16,5 +16,5 @@ pub fn handle(_payload: &AddGrip, doc: &ArtifactView<'_, Block5dSnapshot>, _cfg:
     };
     let id = semio_s_artifact_block_5d_schema::next_id(doc.snapshot.grips.iter().map(|grip| grip.id.as_str()), "grip-");
     let grip = Block5dGripTemplate { id, grip_kind: grip_kind_id, angle: 0.0, radius_2d: 0.36, position: [0.0, 0.0, 0.0], direction: [0.0, 1.0, 0.0], radius_3d: 0.36 };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_5d_mut_grips::create_grip(grip)]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_5d_mut_grips::create_grip::create_grip(grip)]))
 }

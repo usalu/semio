@@ -429,3 +429,23 @@ fn retained_paged_list_cancellation_preserves_source_and_retires_partial_pages()
     assert_eq!(expected.len(), fixture.entry_count);
 }
 
+
+#[test]
+fn cold_paged_list_quotes_page_plus_elements_and_releases_exactly_that() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/❄️cold-paged.json")).unwrap();
+    let mut values = PagedList::<OversizedOwner, 8>::default();
+    let mut elements_bytes = 0usize;
+    for text in fixture["elements"].as_array().unwrap() {
+        let owner = OversizedOwner { first: text.as_str().unwrap().into(), second: String::new(), third: String::new() };
+        elements_bytes += owner.first.capacity();
+        while !values.has_reserved_slot() {
+            assert!(effect::progressed(&effect::run(effect::STOCK, |e| values.reserve_one(e)).result.expect("cold paged reserve")));
+        }
+        values.push_reserved(owner).expect("cold paged placement");
+    }
+    let expected = values.allocated_bytes() + elements_bytes;
+    assert_eq!(values.retirement_cold_bytes(), Some(expected));
+    let (released, (requested, _)) = observe_retirement_allocations(|| values.retirement_cold_release().ok().expect("small cold paged list"));
+    assert_eq!(released, expected);
+    assert_eq!(requested, 0);
+}

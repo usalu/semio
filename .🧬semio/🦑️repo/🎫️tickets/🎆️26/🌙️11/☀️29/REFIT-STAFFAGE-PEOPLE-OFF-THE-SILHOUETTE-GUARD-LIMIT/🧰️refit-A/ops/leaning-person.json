@@ -1,0 +1,15 @@
+[
+  {"op": "loft", "scale": "50", "solid": "thigh-l"},
+  {"op": "loft", "scale": "50", "solid": "hand-r-index-2", "z": {"front": 0.9995, "plan": 1.3995}},
+  {"op": "loft", "scale": "100", "solid": "hand-r"},
+  {"op": "loft", "scale": "100", "solid": "upper-arm-r"},
+  {"op": "loft", "scale": "200", "solid": "forearm-l"},
+  {"op": "loft", "scale": "50", "solid": "hood-string-l"},
+  {"op": "loft", "scale": "50", "solid": "hood-string-r"},
+  {"op": "loft", "scale": "50", "solid": "hood-aglet-l", "like": "hood-string-l", "dz": 0.0005},
+  {"op": "loft", "scale": "50", "solid": "hood-aglet-r", "like": "hood-string-r", "dz": 0.0005},
+  {"op": "loft", "scale": "50", "solid": "hand-r-little-3", "z": {"front": 0.999, "plan": 1.399}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: thigh-l, hand-r-index-2, hood-string-l, hood-string-r, hood-aglet-l, hood-aglet-r, hand-r-little-3.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: thigh-l, hand-r-index-2, hood-string-l, hood-string-r, hood-aglet-l, hood-aglet-r, hand-r-little-3."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: hand-r, upper-arm-r.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hand-r, upper-arm-r."},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: forearm-l.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: forearm-l."}
+]

@@ -1,0 +1,5 @@
+{
+  "emptyReleaseBytes": 0,
+  "entry": ["sample", 1],
+  "retainsBackingAfterRemoval": true
+}

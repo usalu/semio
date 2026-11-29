@@ -26,7 +26,7 @@ test("releasing a graph collects its content and refuses every later read",()=>{
  const result=Bun.spawnSync([process.execPath,child,library,"60"],{stdout:"pipe",stderr:"pipe"});
  expect(result.exitCode,result.stderr.toString()).toBe(0);
  const row=JSON.parse(result.stdout.toString());
- expect(row.before-row.after).toBeGreaterThan(row.before*0.8);
+ expect(row.before).toBeGreaterThan(row.baseline);expect(row.before-row.after).toBeGreaterThan((row.before-row.baseline)*0.8);
  expect(row.refused).toEqual([true,true,true]);
  expect(row.keys).toEqual(["version"]);
  expect(row.survivor).toBe(4000);

@@ -34,7 +34,8 @@
       const norm = (s) => String(s || "").trim();
       return [...root.querySelectorAll("button,[role=tab],[role=menuitem],[role=option],[role=button]")].find((b) => norm(b.getAttribute("aria-label")) === label || norm(b.innerText) === label || norm(b.innerText).split("\n")[0].trim() === label);
     },
-    click(label, scope) {
+    async click(label, scope) {
+      if (!scope) await this.reveal(label).catch(() => {});
       const b = this.find(label, scope);
       if (!b) throw new Error("no button: " + label + " in " + document.body.innerText.slice(0, 300).replace(/\n/g, "|"));
       b.click();
@@ -54,10 +55,26 @@
   Object.assign(window.__h, {
     ok(cond, msg) { if (!cond) throw new Error("ASSERT " + msg); return msg; },
     json: (v) => JSON.stringify(v),
-    async actions() { if (!this.find("Add Step…")) { this.click("Actions"); await this.until(() => this.find("Add Step…"), 20000, "actions panel"); } },
-    async panel(name) { const b = () => document.querySelector('button[aria-label="' + name + '"][data-slot=panel-tab-button]'); if (b().getAttribute("aria-pressed") !== "true") { b().click(); await this.until(() => b().getAttribute("aria-pressed") === "true", 10000, name + " panel"); } await this.wait(1200); },
+    frames: () => [...document.querySelectorAll("[data-slot=panel-tab-frame]")],
+    groupTabs() { return [...document.querySelectorAll('[role=tablist][aria-label$=" groups"] [role=tab], [role=tablist][aria-label^="Gruppen von"] [role=tab]')]; },
+    tabBtn(name) { return document.querySelector('button[aria-label="' + name + '"][data-slot=panel-tab-button]'); },
+    paneOpen: () => !![...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "Select All"),
+    async surfaces() {
+      if (!this.paneOpen()) { const t = [...document.querySelectorAll("[data-slot=window-pane-chrome-toggle]")].find((b) => b.innerText.trim() === "Actions"); if (!t) throw new Error("ASSERT no Actions toggle"); if (!t.getAttribute("aria-controls")) throw new Error("ASSERT Actions toggle lacks aria-controls"); t.click(); const live = () => document.getElementById(t.id); await this.until(() => live() && live().getAttribute("aria-expanded") === "true", 20000, "actions toggle expanded"); await this.until(() => this.paneOpen(), 20000, "actions pane"); }
+      const c = () => this.tabBtn("Command"); if (c().getAttribute("aria-pressed") !== "true") { c().click(); await this.until(() => c().getAttribute("aria-pressed") === "true" && this.groupTabs().length, 20000, "command panel"); }
+    },
+    async actions() { await this.surfaces(); },
+    async reveal(label) {
+      if (this.find(label)) return;
+      if (/^(Undo|Redo|Commit Checkpoint|Create Alternative|Checkout Checkpoint)$/.test(label)) { const h = this.tabBtn("History"); if (h.getAttribute("aria-pressed") !== "true") h.click(); await this.until(() => this.find(label), 8000, label).catch(() => {}); if (this.find(label)) return; }
+      await this.surfaces();
+      if (this.find(label)) return;
+      for (const g of this.groupTabs()) { g.click(); await this.until(() => this.find(label), 3000, label).catch(() => {}); if (this.find(label)) return; }
+      throw new Error("ASSERT no action: " + label + " groups=" + this.groupTabs().map((g) => g.getAttribute("aria-label") + ":" + g.getAttribute("aria-selected")).join(",") + " lists=" + [...document.querySelectorAll("[role=tablist]")].map((l) => l.getAttribute("aria-label")).join(",") + " cmd=" + (this.tabBtn("Command") && this.tabBtn("Command").getAttribute("aria-pressed")) + " btns=" + [...document.querySelectorAll("button")].map((b) => b.innerText.trim().split("\n")[0]).slice(0, 60).join("|"));
+    },
+    async panel(name) { const b = () => this.tabBtn(name); if (b().getAttribute("aria-pressed") !== "true") { b().click(); await this.until(() => b().getAttribute("aria-pressed") === "true", 10000, name + " panel"); } await this.wait(1200); },
     formOpen(label) { const head = label.replace("…", "").trim().toUpperCase(); return !!this.find("Execute") && document.body.innerText.includes(head + "\n"); },
-    async form(label) { await this.actions(); if (this.formOpen(label)) return; this.click(label); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
+    async form(label) { await this.actions(); if (this.formOpen(label)) return; await this.reveal(label); this.find(label).click(); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
     async pick(option) {
       const boxes = [...document.querySelectorAll("[role=combobox]")].filter((b) => b.getAttribute("aria-label") !== "Example");
       const box = boxes[boxes.length - 1];
@@ -67,7 +84,7 @@
       opt.click();
       await this.wait(500);
     },
-    async exec() { this.click("Execute"); await this.wait(800); },
+    async exec() { this.find("Execute").click(); await this.wait(800); },
     setInput(el, value) {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
       el.focus(); setter.call(el, String(value));

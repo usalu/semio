@@ -11,9 +11,7 @@ pub const BODY_KEY: &str = ImageWindowKit::KIND_ID;
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = ImageWindowKit::editable_window_kind();
-    definition.actions.push(crate::editor::gif_89a::paint_region::action());
-    definition
+    ImageWindowKit::editable_window_kind()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

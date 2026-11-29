@@ -39,26 +39,24 @@ impl OriginalTurnOutput{
   let value=self.value.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original turn result is absent"))?;
   let Some(source)=KernelTurnJsonSource::try_borrow(value)?else{return Ok(false)};self.encoder.advance(&source,&mut self.encoded,cx)
  }
- /// 🧶️ Advances up to 32 paid JSON phases while the current Poll still has time and work.
+ /// 🧶️ Advances paid JSON phases until the encoding completes, makes no progress, or the current Poll has no time or work left, so one crossing carries every phase it can pay for instead of a fixed few.
  pub fn encode_batch_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-  for _ in 0..32 {
+  loop {
    if cx.is_cancelled() || cx.should_yield() { return Ok(false); }
    let before = (cx.retained_progress(), cx.fuel_remaining());
    if self.encode_step(cx)? { return Ok(true); }
    if before == (cx.retained_progress(), cx.fuel_remaining()) { return Ok(false); }
   }
-  Ok(false)
  }
- /// 🪜️ Advances individually funded closure transitions within one original Source turn.
+ /// 🪜️ Advances individually funded closure transitions within one original Source turn until the output is empty, a transition makes no progress, or the turn has no time or work left.
  pub fn close_batch_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.is_empty(){return Ok(true)}
-  for _ in 0..32{
+  loop{
    if cx.retirement_should_yield(){return Ok(false)}
    let before=(cx.retained_progress(),cx.fuel_remaining());
    if self.close_step(cx)?{return Ok(true)}
    if before==(cx.retained_progress(),cx.fuel_remaining()){return Ok(false)}
   }
-  Ok(false)
  }
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   self.validate(cx)?;
@@ -192,11 +190,13 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
   let batched = run(true, None);
   let factor = batch["minimumTurnReduction"].as_u64().unwrap() as usize;
   assert!(single.0 >= batched.0 * factor, "one-step {:?}, batched {:?}", single, batched);
+  assert!(batched.0 <= batch["maximumBatchedTurns"].as_u64().unwrap() as usize, "one crossing must carry every phase it can pay for: {:?}", batched);
   assert!(batched.1 > 0 && batched.1 <= single.1);
   assert_eq!(batched.2.retained_capacity_bytes, single.2.retained_capacity_bytes);
   assert_eq!(batched.2.released_bytes, single.2.released_bytes);
   assert_eq!(batched.3, single.3);
   for cut in batch["cancelAfterTurns"].as_array().unwrap() {
+   assert!((cut.as_u64().unwrap() as usize) < batched.0, "a cancel after the batched encoding completed would test nothing: cut {cut}, batched {:?}", batched);
    run(true, Some(cut.as_u64().unwrap() as usize));
   }
   eprintln!("[DEBUG] owned turn encoding single={single:?}, batched={batched:?}");
@@ -256,6 +256,7 @@ impl Drop for OriginalTurnOutput{fn drop(&mut self){assert!(std::thread::panicki
   let (single,normal)=run(false);
   let (batched,compressed)=run(true);
   assert!(batched<single&&compressed.released_bytes==normal.released_bytes&&compressed.released_bytes>0);
+  assert!(batched<=law["batchedRetirement"]["maximumBatchedTurns"].as_u64().unwrap() as usize,"one crossing must retire every transition it can pay for: {batched}");
   eprintln!("[DEBUG] owned turn retirement calls single={single}, batched={batched}, releases={}",normal.released_bytes);
  }
  #[test]

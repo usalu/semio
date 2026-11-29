@@ -1,19 +1,17 @@
 //! 🛍️ Drawing play app panel — the layer-kind catalogue (constitutional: was `ui`'s `Panels` region,
 //! catalogue half).
 //!
-//! 🪟️ The fixed roster (layer kinds, then boolean operations) is ONE windowed section over a single
-//! `&[CatalogueRow]` slice, so the section stamps its full extent and the host materialises the slice
-//! it can see — no truncation, no `+N` row.
+//! 🪟️ The fixed roster of layer kinds is ONE windowed section over a single `&[CatalogueRow]` slice,
+//! so the section stamps its full extent and the host materialises the slice it can see — no
+//! truncation, no `+N` row.
 //!
 //! 🕹️ Deliberately UNBOUND to any interaction domain: catalogue rows are not document targets, they
-//! carry their own drag payload (layer kinds) or their own `combineBoolean` action.
+//! only carry their own drag payload. Combining layers is the whole-artifact `combineBoolean`
+//! verb (palette, menus, the boolean utility), never a catalogue row.
 
 use crate::terminology::DrawingPlayLabels;
-use crate::{drawing_play_action, ui_value_list, ui_value_map, ui_value_text};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-use semio_s_artifact_draw_drawing_model::DRAWING_BOOLEAN_OPERATIONS;
 use semio_plugin::{Buildable, HasBase};
-use semio_plugin::tree_item_with_action;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LabelText;
 use semio_plugin::PanelGroup;
@@ -25,7 +23,6 @@ use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiFixedMap;
 use semio_plugin::UiText;
-use semio_plugin::UiValue;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL;
 use semio_ui_contract as ui;
@@ -45,15 +42,13 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🛍️ One row of the catalogue's single logical roster: a draggable layer kind, or a boolean operation
-/// that dispatches its own `combineBoolean` action.
+/// 🛍️ One row of the catalogue's single logical roster: a draggable layer kind.
 enum CatalogueRow {
     Kind(&'static str, LabelText, &'static str),
-    Boolean(&'static str),
 }
 
 fn catalogue_rows(labels: &DrawingPlayLabels) -> Vec<CatalogueRow> {
-    let mut rows = vec![
+    vec![
         CatalogueRow::Kind("path", labels.kind_path, "pen-tool"),
         CatalogueRow::Kind("shape:rect", labels.kind_rectangle, "square"),
         CatalogueRow::Kind("shape:ellipse", labels.kind_ellipse, "circle"),
@@ -64,9 +59,7 @@ fn catalogue_rows(labels: &DrawingPlayLabels) -> Vec<CatalogueRow> {
         CatalogueRow::Kind("group", labels.kind_group, "folder"),
         CatalogueRow::Kind("boolean", labels.kind_boolean, "combine"),
         CatalogueRow::Kind("trace", labels.kind_trace, "scan-line"),
-    ];
-    rows.extend(DRAWING_BOOLEAN_OPERATIONS.iter().copied().map(CatalogueRow::Boolean));
-    rows
+    ]
 }
 
 fn kind_row(kind: &str, label: LabelText, icon: &str) -> UiAssemblyResult<BuiltNode> {
@@ -86,22 +79,12 @@ fn kind_row(kind: &str, label: LabelText, icon: &str) -> UiAssemblyResult<BuiltN
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing catalogue row admission failed"))
 }
 
-fn boolean_row(operation: &str, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {
-    let args = ui_value_map([("ids", ui_value_list(std::iter::empty::<UiValue>())?), ("operation", ui_value_text(operation)?)])?;
-    let mut item = tree_item_with_action(format!("drawing-play-catalogue.bool.{operation}"), format!("{} {operation}", labels.kind_boolean.as_str()), None, drawing_play_action("combineBoolean", Some(args))?)?;
-    if let semio_plugin::Component::TreeItem(props) = &mut item.component {
-        props.icon = Some(UiText::try_from_str("combine").ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "drawing boolean icon admission failed"))?);
-    }
-    Ok(item)
-}
-
 pub fn render(_document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let rows = catalogue_rows(labels);
     let section = ui::Label::try_from(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "drawing catalogue section label admission failed"))?;
     PanelTreeBuilder::new("drawing-play-catalogue")?
         .window_section(windows, "drawing-play-catalogue", Some(section), true, &rows, |row| match row {
             CatalogueRow::Kind(kind, label, icon) => kind_row(kind, *label, icon),
-            CatalogueRow::Boolean(operation) => boolean_row(operation, labels),
         })?
         .build()
 }

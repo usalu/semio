@@ -155,7 +155,11 @@ impl ArtifactEditor for $editor {
     fn agent_target_revision(_action: &str, args: &semio_framework_value::DslValue, doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Option<String>, Fault> {
         crate::editor::page::page_text_agent_revision(doc.snapshot, args)
     }
-    crate::editor::page::clipboard::pdf_text_clipboard!($controller);
+    crate::editor::page::clipboard::pdf_object_clipboard!($controller);
+
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+        crate::editor::page::object_hover_scope(verb, domains)
+    }
 
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
         Ok(crate::editor::page::object_topology(doc.snapshot))
@@ -206,6 +210,7 @@ impl ArtifactEditor for $editor {
             return tree;
         }
         match body_key {
+            semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, $controller).map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
                 doc,
                 view_state.locale,
@@ -314,13 +319,27 @@ pub fn $create() -> semio_plugin::AppDefinition {
     let builder = builder.window_kind_def(crate::editor::page::thumbnails_window_definition());
     let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition());
     let builder = builder.default_layout(crate::editor::page::document_layout(main::WINDOW_KIND_ID));
-    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_actions_with(crate::editor::page::edit_actions_with(builder)).build_definition();
-    definition.actions.retain(|action| action.id != "insert-image");
+    let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(crate::editor::page::edit_commands_with(builder)).build_definition();
+    definition.commands.retain(|command| command.id != "insert-image");
     crate::editor::page::install_object_interaction(&mut definition);
     definition
 }
 
 
 
+
+#[cfg(test)]
+mod artifact_tree_contract {
+    /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
+    #[test]
+    fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let definition = super::$create();
+        let snapshot = (<super::$editor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document");
+        let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::$editor>(&definition, &snapshot).unwrap_or_else(|reason| panic!("{reason}"));
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
+        semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}
     };
 }

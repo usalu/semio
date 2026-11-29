@@ -53,6 +53,8 @@ test("the guarded workflows retain their lanes, probe arguments and picker setti
   expect(() => din4108Plan({ PLAY_TEST_GUEST: "core.wasm" })).toThrow("needs both");
   expect(() => din4108Plan({ PLAY_TEST_GUEST_JS: "bindings.js" })).toThrow("needs both");
   expect(standardsPlan.environment?.PLAY_ROUTE_CONCURRENCY).toBe("1");
+  const browser = standardsPlan.probes.find(probe => probe.args?.[0] === "browser");
+  expect(browser?.environment).toMatchObject(fixture.standardsBrowserEnvironment);
 });
 
 test("unguarded direct re-entry refuses all three workflows before starting any command", async () => {

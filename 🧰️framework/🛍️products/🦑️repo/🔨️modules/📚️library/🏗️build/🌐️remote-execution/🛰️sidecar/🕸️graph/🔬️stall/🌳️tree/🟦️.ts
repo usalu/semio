@@ -3,8 +3,8 @@ import type{WantedServerPolicyV1}from"../../../../../🪪️graph-state/🙋️w
 /** 🌳️ One process of the table: `ps -axo pid=,ppid=,etime=,pcpu=,rss=,state=,command=`. */
 export type ReadProcessRowV1=Readonly<{pid:number;parentPid:number;elapsedSeconds:number;cpu:number;rssMegabytes:number;state:string;command:string}>;
 
-/** 🌳️ What the tree of a read does, summed: running, idle (no CPU for a minute) and paging (uninterruptible) processes, resident and physical memory, the largest process. */
-export type ReadTreeSummaryV1=Readonly<{processes:number;running:number;idle:number;paging:number;rssMegabytes:number;footprintMegabytes:number|undefined;largest:Readonly<{pid:number;megabytes:number}>|undefined}>;
+/** 🌳️ What the tree of a read does, summed (and, per process, the size the sum used): running, idle (no CPU for a minute) and paging (uninterruptible) processes, resident and physical memory, the largest process. */
+export type ReadTreeSummaryV1=Readonly<{processes:number;running:number;idle:number;paging:number;rssMegabytes:number;footprintMegabytes:number|undefined;largest:Readonly<{pid:number;megabytes:number}>|undefined;members:readonly Readonly<{pid:number;parentPid:number;megabytes:number}>[]}>;
 
 const ROW=/^\s*(\d+)\s+(\d+)\s+(?:(?:(\d+)-)?(?:(\d+):)?)(\d+):(\d+)\s+([\d.]+)\s+(\d+)\s+(\S+)\s+(.*)$/u;
 const IDLE_SECONDS=60;
@@ -31,7 +31,7 @@ export function readTreeRowsV1(rows:readonly ReadProcessRowV1[],rootPid:number):
 
 /** 🌳️ Sums the tree; `footprints` (megabytes per pid, where the system can say) beat the resident size, which leaves out what the system compressed or swapped. */
 export function summarizeReadTreeV1(rows:readonly ReadProcessRowV1[],footprints:ReadonlyMap<number,number>|undefined):ReadTreeSummaryV1{
- let running=0,idle=0,paging=0,rss=0,footprint=0,measured=false,largest:{pid:number;megabytes:number}|undefined;
+ let running=0,idle=0,paging=0,rss=0,footprint=0,measured=false,largest:{pid:number;megabytes:number}|undefined;const members:{pid:number;parentPid:number;megabytes:number}[]=[];
  for(const row of rows){
   rss+=row.rssMegabytes;
   if(row.state.startsWith("U"))paging++;
@@ -39,10 +39,10 @@ export function summarizeReadTreeV1(rows:readonly ReadProcessRowV1[],footprints:
   else if(row.cpu<0.5&&row.elapsedSeconds>=IDLE_SECONDS)idle++;
   const own=footprints?.get(row.pid);
   if(own!==undefined){measured=true;footprint+=own;}
-  const size=own??row.rssMegabytes;
+  const size=own??row.rssMegabytes;members.push({pid:row.pid,parentPid:row.parentPid,megabytes:size});
   if(largest===undefined||size>largest.megabytes)largest={pid:row.pid,megabytes:size};
  }
- return{processes:rows.length,running,idle,paging,rssMegabytes:rss,footprintMegabytes:measured?footprint:undefined,largest};
+ return{processes:rows.length,running,idle,paging,rssMegabytes:rss,footprintMegabytes:measured?footprint:undefined,largest,members};
 }
 
 /** 🌳️ The physical footprints of the output of the system tool `footprint`, in megabytes per pid. */
@@ -81,8 +81,39 @@ export async function measureReadTreeV1(rootPid:number):Promise<ReadTreeSummaryV
  return summarizeReadTreeV1(rows,await readFootprintsV1(rows.map(row=>row.pid)));
 }
 
-/** 🚨️ Whether a read has overrun its memory: its tree holds `memoryOverrunFactor` times its grant or more, the host is under pressure and the read has been silent for `memoryOverrunMilliseconds`. Such a read pages against the swap and waits for nothing; every minute it goes on slows the machine for all others. */
-export function memoryOverrunV1(input:Readonly<{footprintMegabytes:number|undefined;grantMegabytes:number|undefined;pressure:string;silentMilliseconds:number;policy:Pick<WantedServerPolicyV1,"memoryOverrunFactor"|"memoryOverrunMilliseconds">}>):boolean{
- if(input.footprintMegabytes===undefined||input.grantMegabytes===undefined||input.grantMegabytes<=0)return false;
- return input.pressure!=="normal"&&input.silentMilliseconds>=input.policy.memoryOverrunMilliseconds&&input.footprintMegabytes>=input.grantMegabytes*input.policy.memoryOverrunFactor;
+/** 🧯️ One farm child of a read: its pid and the memory it holds now. */
+export type ReadMemoryChildV1=Readonly<{pid:number;megabytes:number}>;
+
+/** 🧯️ What the machine says about the memory of a read: the pressure and the memory available, the memory held by the read process and everything that is not a child of it (`parentMegabytes`), the grant of the read itself (`parentGrantMegabytes`), the sum of every grant of the gate for the tree (`grantedMegabytes`, the read's grant included) and the farm children. */
+export type ReadMemorySampleV1=Readonly<{pressure:string;availableMegabytes:number;parentMegabytes:number;parentGrantMegabytes:number|undefined;grantedMegabytes:number;children:readonly ReadMemoryChildV1[]}>;
+
+/** 🧯️ What to do about the memory of a read and why: nothing, shed the children `pids` (the farm sends their jobs again), or stop the read. `budgetMegabytes` is the plan's own budget (the parent as it is plus the children as the gate funded them), `footprintMegabytes` what the tree holds. */
+export type ReadMemoryActionV1=Readonly<{action:"none"|"shed"|"stop";why:"calm"|"working"|"settling"|"within-grant"|"unfunded"|"over-budget"|"largest"|"parent-over-grant";pids:readonly number[];footprintMegabytes:number;budgetMegabytes:number}>;
+
+/** 🧯️ Decides what to do about a read that holds much memory. The read is judged against its own plan and never against a fixed multiple of its grant: the parent is what it is (it grew while it read), the children are funded by the gate (what it granted beyond the grant of the read, or what the grant of the read leaves unused: the workers are lent from it). Nothing happens unless the machine is really short (pressure critical, or pressure above normal with less than `memoryShortMegabytes` available) and the read has been silent for `memoryOverrunMilliseconds`. Then the children go first, the largest first until the rest fits their funding (one largest child when they fit already), and every `memoryShedSettleMilliseconds` again while the machine stays short; only a read without children whose own memory is `memoryOverrunFactor` times its grant is stopped.
+ */
+export function readMemoryActionV1(input:Readonly<{sample:ReadMemorySampleV1;silentMilliseconds:number;shedAgeMilliseconds:number|undefined;policy:Pick<WantedServerPolicyV1,"memoryOverrunFactor"|"memoryOverrunMilliseconds"|"memoryShortMegabytes"|"memoryShedSettleMilliseconds">}>):ReadMemoryActionV1{
+ const{sample,policy}=input,live=sample.children.reduce((sum,child)=>sum+child.megabytes,0),grant=sample.parentGrantMegabytes??0,funded=Math.max(0,sample.grantedMegabytes-grant,grant-sample.parentMegabytes);
+ const answer=(action:ReadMemoryActionV1["action"],why:ReadMemoryActionV1["why"],pids:readonly number[]=[]):ReadMemoryActionV1=>({action,why,pids,footprintMegabytes:sample.parentMegabytes+live,budgetMegabytes:sample.parentMegabytes+funded});
+ const short=sample.pressure==="critical"||sample.pressure!=="normal"&&sample.availableMegabytes<policy.memoryShortMegabytes;
+ if(!short)return answer("none","calm");
+ if(input.silentMilliseconds<policy.memoryOverrunMilliseconds)return answer("none","working");
+ if(sample.children.length>0){
+  if(input.shedAgeMilliseconds!==undefined&&input.shedAgeMilliseconds<policy.memoryShedSettleMilliseconds)return answer("none","settling");
+  const order=[...sample.children].sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid);
+  if(live<policy.memoryOverrunFactor*funded)return answer("shed","largest",[order[0]!.pid]);
+  const pids:number[]=[];let rest=live;
+  for(const child of order){if(rest<=funded)break;pids.push(child.pid);rest-=child.megabytes;}
+  return pids.length>0?answer("shed","over-budget",pids):answer("shed","largest",[order[0]!.pid]);
+ }
+ if(sample.parentGrantMegabytes===undefined||sample.parentGrantMegabytes<=0)return answer("none","unfunded");
+ return sample.parentMegabytes>=policy.memoryOverrunFactor*sample.parentGrantMegabytes?answer("stop","parent-over-grant"):answer("none","within-grant");
+}
+
+/** 🧯️ The sample {@link readMemoryActionV1} judges, from the tree of a read and the host view: the largest process of the tree is the one that reads (the parent), its descendants are the farm children, everything else of the tree counts with the parent; the grant of the read is the one the gate booked for `rootPid`, the granted sum every grant of a process of the tree. Without a host view the pressure is normal and nothing is judged. */
+export function readMemorySampleV1(tree:ReadTreeSummaryV1,rootPid:number,view:Readonly<{host:Readonly<{pressure:string;availableMegabytes:number}>;grants:readonly Readonly<{pid:number;reservedMegabytes:number}>[]}>|undefined):ReadMemorySampleV1{
+ const pids=new Set(tree.members.map(member=>member.pid)),reader=tree.largest?.pid??rootPid,below=new Set<number>([reader]);
+ for(let grown=true;grown;){grown=false;for(const member of tree.members)if(!below.has(member.pid)&&below.has(member.parentPid)){below.add(member.pid);grown=true;}}
+ const children=tree.members.filter(member=>member.pid!==reader&&below.has(member.pid)).map(member=>({pid:member.pid,megabytes:member.megabytes})),total=tree.members.reduce((sum,member)=>sum+member.megabytes,0);
+ return{pressure:view?.host.pressure??"normal",availableMegabytes:view?.host.availableMegabytes??Number.MAX_SAFE_INTEGER,parentMegabytes:total-children.reduce((sum,child)=>sum+child.megabytes,0),parentGrantMegabytes:view?.grants.find(grant=>grant.pid===rootPid)?.reservedMegabytes,grantedMegabytes:view?.grants.filter(grant=>pids.has(grant.pid)).reduce((sum,grant)=>sum+grant.reservedMegabytes,0)??0,children};
 }

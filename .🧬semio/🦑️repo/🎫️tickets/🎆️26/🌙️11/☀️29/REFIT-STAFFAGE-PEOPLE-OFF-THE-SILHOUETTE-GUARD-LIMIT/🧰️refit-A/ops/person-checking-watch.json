@@ -1,0 +1,8 @@
+[
+  {"op": "loft", "scale": "50", "solid": "sleeve-r"},
+  {"op": "loft", "scale": "50", "solid": "hair"},
+  {"op": "loft", "scale": "50", "solid": "forearm-r"},
+  {"op": "loft", "scale": "50", "solid": "forearm-l"},
+  {"op": "set", "scale": "50", "view": "front", "id": "sole-line-r", "set": {"points": [[-0.141864, 0.024852], [-0.040385, 0.024852]]}},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: sleeve-r, hair, forearm-r, forearm-l. Set by hand onto their body: sole-line-r (front elevation).", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: sleeve-r, hair, forearm-r, forearm-l. Von Hand auf ihren Körper gesetzt: sole-line-r (Vorderansicht)."}
+]

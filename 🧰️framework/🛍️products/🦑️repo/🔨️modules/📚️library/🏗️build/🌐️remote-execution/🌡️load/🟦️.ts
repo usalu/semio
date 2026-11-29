@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {homedir,hostname} from "node:os";
 import {delimiter,join} from "node:path";
-import {evaluateHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostCapacityPolicyV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {evaluateHostCapacityV1,hostFloorMegabytesV1,requireHostCapacityV1,withUnmanagedHostV1,type HostCapacityPolicyV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {hostCapacityDirectoryV1,readHostCapacityStatusV1,type HostCapacityStatusV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {readHostAsksV1,type HostAskV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
@@ -116,22 +116,37 @@ export function remoteExecutionPressureGateV1(host:Pick<HostSampleV1,"pressure"|
  return megabytes>rules.warnMaximumMegabytes||rate!==null&&rate*10000>=host.totalMegabytes*swapActiveBasisPointsPerSecond?"pressure-warn":"relaxed";
 }
 
+/** 🔬️ The measured numbers behind one admission verdict: the floor of the host and what is free above it, the unit asked for, the load and cores, the pressure level, how many local requests wait and the first of them (its operation, its megabytes and why it waits). */
+export type RemoteExecutionAdmissionFactsV1=Readonly<{floorMegabytes:number;spareMegabytes:number;megabytes:number;load:number|null;cores:number;pressure:"normal"|"warn"|"critical";waiting:number;blocker:Readonly<{operation:string;megabytes:number;reason:string}>|null}>;
+
+/** 🗣️ The sentence that names the refusal `reason` with the numbers of `facts` in `language`; `undefined` for a reason that has no numbers to show (the caller then shows the reason itself).
+ * @see ./🧬️schema/🔣️.json */
+export function remoteExecutionRefusalTextV1(language:"en"|"de",reason:RemoteExecutionRefusalV1,facts:RemoteExecutionAdmissionFactsV1):string|undefined{
+ if(reason==="load")return remoteExecutionLoadTextV1(language,facts);
+ const messages=admissionSchema.definitions.Messages.const[language] as Readonly<Record<string,string>>,key=reason==="memory"?"memory":reason==="queue-order"&&facts.blocker!==null?"queueOrder":reason==="pressure-warn"||reason==="pressure-critical"?"pressure":undefined;
+ if(key===undefined)return undefined;
+ const fields:Record<string,string>={spare:String(facts.spareMegabytes),floor:String(facts.floorMegabytes),megabytes:String(facts.megabytes),waiting:String(facts.waiting),operation:facts.blocker?.operation??"?",blocker:String(facts.blocker?.megabytes??0),blockerReason:facts.blocker?.reason??"?",pressure:facts.pressure};
+ return messages[key]!.replace(/\{(\w+)\}/gu,(_,name:string)=>fields[name]??"?");
+}
+
 /** 🧱️ One remote unit this machine runs, as its admission charges it: the peak it was admitted with (`megabytes`) and what its process group holds now (`usedMegabytes`, 0 before it started or where nothing measures it). */
 export type RemoteExecutionHeldUnitV1=Readonly<{megabytes:number;usedMegabytes:number}>;
 
 /** 🎚️ Decides whether this machine takes one more remote unit of `megabytes` (its predicted peak; without one the host capacity policy's build kind) and what a unit may still take: it asks the single admission decision of the host (`evaluateHostCapacityV1`) as a request of the lent class (served after every request of this machine, admitted only while none of them waits) for one build job of that size beside the grants of its local builds, the readiness stage (its measured use plus margin, nothing while it waits) and the running remote units (`held`; without it one build kind each, taken as already held in the sample). Each running unit is charged once: what it holds now is already in the sample, the part of its peak it has not grown into yet (`megabytes - usedMegabytes`) is kept free for it, so two units admitted a second apart never both count on the memory the first is about to take. A worker with all its slots busy refuses with `slots`; beyond that only measured memory decides how many units it lends, also while its readiness stage runs: the stage keeps its own reserve (the claim in the view), and a fixed count of one unit left a worker whose stage reads for hours with memory to spare idle for every final of the fleet. Pressure goes through {@link remoteExecutionPressureGateV1}: a stage that runs no longer refuses a small unit under `warn`. `spareMegabytes` is what the decision leaves above the floor. Pure.
  * @see ../🧪️tests/🏋️unit-admission/🐍️.py */
-export function evaluateRemoteExecutionAdmissionV1(input:Readonly<{view:RemoteExecutionHostViewV1;running:number;concurrency:number;nowMs:number;policy?:HostCapacityPolicyV1;megabytes?:number;held?:readonly RemoteExecutionHeldUnitV1[]}>):Readonly<{admission:RemoteExecutionAdmissionV1;spareMegabytes:number}>{
+export function evaluateRemoteExecutionAdmissionV1(input:Readonly<{view:RemoteExecutionHostViewV1;running:number;concurrency:number;nowMs:number;policy?:HostCapacityPolicyV1;megabytes?:number;held?:readonly RemoteExecutionHeldUnitV1[]}>):Readonly<{admission:RemoteExecutionAdmissionV1;spareMegabytes:number;facts:RemoteExecutionAdmissionFactsV1}>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,megabytes=input.megabytes??remoteExecutionActionMegabytesV1(policy),gate=remoteExecutionPressureGateV1(input.view.host,megabytes,policy.swap.activeBasisPointsPerSecond);
  const held=input.held??Array.from({length:input.running},()=>({megabytes:remoteExecutionActionMegabytesV1(policy),usedMegabytes:remoteExecutionActionMegabytesV1(policy)}));
  const remote:HostGrantV1[]=held.map((row,index)=>({id:`remote-${index}`,operation:"remote-execution",jobs:1,cpu:1,reservedMegabytes:row.megabytes,admittedAtMs:input.nowMs,observedMegabytes:row.usedMegabytes,pid:process.pid,bootAtMs:0})),host:HostSampleV1=withUnmanagedHostV1(gate==="relaxed"?{...input.view.host,pressure:"normal"}:input.view.host,[...input.view.grants,...remote]);
  const waiter:HostWaiterV1={request:{id:"remote-candidate",operation:"remote-execution",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:input.nowMs,pid:process.pid};
  const evaluation=evaluateHostCapacityV1(policy,host,[...input.view.grants,...remote],[...input.view.waiters,waiter],input.nowMs),decision=evaluation.decisions.find(row=>row.id==="remote-candidate"),spareMegabytes=Math.max(0,Math.round(evaluation.headroomMegabytes));
- if(input.running>=input.concurrency)return {admission:{admit:false,reason:"slots"},spareMegabytes};
- if(remoteExecutionLoadSaturatedV1(input.view.host))return {admission:{admit:false,reason:"load"},spareMegabytes};
- if(gate==="pressure-warn"||gate==="pressure-critical")return {admission:{admit:false,reason:gate},spareMegabytes};
- if(decision?.verdict==="admit")return {admission:{admit:true},spareMegabytes};
- return {admission:{admit:false,reason:(decision?.reason??"memory") as RemoteExecutionRefusalV1},spareMegabytes};
+ const first=input.view.waiters.map(row=>({row,answer:evaluation.decisions.find(each=>each.id===row.request.id)})).find(each=>each.answer?.verdict==="wait"),facts:RemoteExecutionAdmissionFactsV1={floorMegabytes:Math.round(hostFloorMegabytesV1(policy,input.view.host)),spareMegabytes,megabytes,load:input.view.host.load,cores:Math.max(1,input.view.host.cores),pressure:input.view.host.pressure,waiting:input.view.waiters.length,blocker:first===undefined?null:{operation:first.row.request.operation,megabytes:Math.round(first.row.request.fixedMegabytes+first.row.request.minimumJobs*first.row.request.perJobMegabytes),reason:first.answer!.reason}};
+ const answer=(admission:RemoteExecutionAdmissionV1)=>({admission,spareMegabytes,facts});
+ if(input.running>=input.concurrency)return answer({admit:false,reason:"slots"});
+ if(remoteExecutionLoadSaturatedV1(input.view.host))return answer({admit:false,reason:"load"});
+ if(gate==="pressure-warn"||gate==="pressure-critical")return answer({admit:false,reason:gate});
+ if(decision?.verdict==="admit")return answer({admit:true});
+ return answer({admit:false,reason:(decision?.reason??"memory") as RemoteExecutionRefusalV1});
 }
 
 /** ⚖️ The verdict of {@link evaluateRemoteExecutionAdmissionV1} alone. */
@@ -150,11 +165,20 @@ export async function readRemoteExecutionHostViewV1(environment:Readonly<Record<
  return withReadyStageV1({host:status.host,grants:status.grants,waiters:status.waiters,asks:readHostAsksV1(hostCapacityDirectoryV1(environment))},readReadyStageClaimV1(hostCapacityDirectoryV1(environment),Date.now()),Date.now());
 }
 
+const withoutWhy=(worker:RemoteExecutionWorkerStateV1):Omit<RemoteExecutionWorkerStateV1,"why">=>{const {why:_why,...rest}=worker;return rest;};
+
+/** 🔎️ Why a machine that fails its own admission is refusing: the reason with its measured numbers in English and German where there are some, else the reason itself. */
+const refusalWhy=(reason:RemoteExecutionRefusalV1,facts:RemoteExecutionAdmissionFactsV1):RemoteExecutionWorkerWhyV1=>{
+ const en=remoteExecutionRefusalTextV1("en",reason,facts),de=remoteExecutionRefusalTextV1("de",reason,facts);
+ return en===undefined||de===undefined?remoteExecutionWorkerWhyV1("no-headroom",reason):Object.freeze({...remoteExecutionWorkerWhyV1("no-headroom",reason),en,de});
+};
+
 /** 📻️ Builds the load report of this machine from the host view: the pressure level is the sample's, `running` counts the local grants and the remote actions, `queued` the local waiters, `freeMegabytes` is what a unit may still take above the machine's floor (the memory the scheduler places a unit's predicted peak against), and `headroom` is this machine's own admission verdict for the smallest unit (slots are the scheduler's business, so a full worker still has headroom; whether a larger unit fits is the scheduler's comparison with `freeMegabytes`). The running remote units count here by what they hold now only: the part of their peak they have not grown into yet is charged by the scheduler (`placementChargeMegabytesV1`), so reporting it too would charge every growing unit twice.  The retained host capacity reservations of the worker (`reservationOwner` is its pid) are the remote actions `held` already counts, so they leave the grants once instead of being charged twice. */
 export function buildRemoteExecutionLoadReportV1(input:Readonly<{origin:string;identity:RemoteExecutionPlatformIdentityV1;view:RemoteExecutionHostViewV1;worker:RemoteExecutionWorkerStateV1;counters:RemoteExecutionMachineCountersV1;code?:string;nowMs:number;policy?:HostCapacityPolicyV1;held?:readonly RemoteExecutionHeldUnitV1[];reservationOwner?:number}>):RemoteExecutionLoadReportV1{
  const owner=input.reservationOwner,view:RemoteExecutionHostViewV1=owner===undefined?input.view:{...input.view,grants:input.view.grants.filter(grant=>grant.operation!=="remote-execution"||grant.pid!==owner)},host=view.host,held=(input.held??Array.from({length:input.worker.running},()=>({megabytes:0,usedMegabytes:0}))).map(row=>({megabytes:row.usedMegabytes,usedMegabytes:row.usedMegabytes}));
- const {admission,spareMegabytes}=evaluateRemoteExecutionAdmissionV1({view,running:input.worker.running,concurrency:Number.MAX_SAFE_INTEGER,nowMs:input.nowMs,megabytes:REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes,held,...input.policy?{policy:input.policy}:{}});
- const report:RemoteExecutionLoadReportV1={version:1,origin:input.origin,platform:input.identity,capacity:{cores:Math.max(1,host.cores),memoryMegabytes:Math.max(1,host.totalMegabytes)},running:view.grants.length+input.worker.running,queued:view.waiters.length,pressure:host.pressure,freeMegabytes:spareMegabytes,load:host.load===null?null:Math.max(0,host.load),headroom:admission.admit,wallMs:input.nowMs,worker:input.worker.state==="absent"||admission.admit?input.worker:{...input.worker,state:"refusing",why:admission.reason==="load"?Object.freeze({...remoteExecutionWorkerWhyV1("no-headroom",admission.reason),en:remoteExecutionLoadTextV1("en",host),de:remoteExecutionLoadTextV1("de",host)}):remoteExecutionWorkerWhyV1("no-headroom",admission.reason)},counters:input.counters,...input.code===undefined?{}:{code:input.code}};
+ const {admission,spareMegabytes,facts}=evaluateRemoteExecutionAdmissionV1({view,running:input.worker.running,concurrency:Number.MAX_SAFE_INTEGER,nowMs:input.nowMs,megabytes:REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes,held,...input.policy?{policy:input.policy}:{}});
+ const latched=input.worker.state==="refusing"&&(input.worker.why===undefined||input.worker.why.code==="no-headroom"),state:RemoteExecutionWorkerStateV1=input.worker.state==="absent"?input.worker:admission.admit?latched?{...withoutWhy(input.worker),state:input.worker.running>0?"busy":"idle"}:input.worker:{...input.worker,state:"refusing",why:refusalWhy(admission.reason,facts)};
+ const report:RemoteExecutionLoadReportV1={version:1,origin:input.origin,platform:input.identity,capacity:{cores:Math.max(1,host.cores),memoryMegabytes:Math.max(1,host.totalMegabytes)},running:view.grants.length+input.worker.running,queued:view.waiters.length,pressure:host.pressure,freeMegabytes:spareMegabytes,load:host.load===null?null:Math.max(0,host.load),headroom:admission.admit,wallMs:input.nowMs,worker:state,counters:input.counters,...input.code===undefined?{}:{code:input.code}};
  requireRemoteExecutionShapeV1("LoadReport",report,"Closed load report required");
  return report;
 }

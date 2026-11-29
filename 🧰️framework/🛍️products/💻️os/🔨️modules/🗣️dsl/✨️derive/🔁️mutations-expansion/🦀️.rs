@@ -19,6 +19,7 @@ pub struct MutationsAttrs {
     retained: Option<()>,
     pub(super) group: Option<()>,
     pub(super) grouped: Option<()>,
+    order: Option<syn::Path>,
 }
 
 // 🚫️async: E1 pure accessor consumed by external-trait/E3 proc-macro entry points — see R9
@@ -57,12 +58,18 @@ pub struct MutationsAttrs {
             } else if meta.path.is_ident("grouped") {
                 if out.grouped.is_some() { return Err(meta.error("duplicate mutations grouped")); }
                 out.grouped = Some(());
+            } else if meta.path.is_ident("order") {
+                if out.order.is_some() { return Err(meta.error("duplicate mutations order")); }
+                out.order = Some(meta.value()?.parse()?);
             } else { return Err(meta.error("unsupported mutations attribute")); }
             Ok(())
         })?;
         }
     if out.group.is_some() && out.grouped.is_some() {
         return Err(syn::Error::new_spanned(input, "mutations group and grouped are exclusive"));
+    }
+    if out.order.is_some() && out.grouped.is_none() {
+        return Err(syn::Error::new_spanned(input, "mutations order requires a grouped root"));
     }
     if out.reference.is_some() != out.reference_diff.is_some() {
         return Err(syn::Error::new_spanned(input, "mutations reference and reference_diff must be supplied together"));
@@ -97,6 +104,83 @@ pub fn expand_derive_mutations(input: TokenStream) -> TokenStream {
 #[path="../🧳️retained/🦀️.rs"]
 mod retained_mutations;
 
+/// 🧯️ Refuses an aggregate whose leaves own hot values (the identifiers of the declared contract in the field types of their structs, enums and aliases) while it names no `retire_cold` disposer: the plain drop it would get aborts the process when the store retires scratch edits, a failure that otherwise shows only when a test of the built crate runs.
+/// @see ../🧬️schema/🔣️retire-cold.json
+fn require_retire_cold(input: &DeriveInput, authority: &MutationAggregateSourceAuthority) -> syn::Result<()> {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../🧬️schema/🔣️retire-cold.json")).map_err(|error| syn::Error::new_spanned(input, error.to_string()))?;
+    let names = |key: &str| contract[key].as_array().map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_owned)).collect::<Vec<_>>()).unwrap_or_default();
+    let (hot, skipped) = (names("hotValues"), names("excludedSegments"));
+    let maximum = contract["maximumFiles"].as_u64().unwrap_or(2000) as usize;
+    let mut found: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = std::collections::BTreeMap::new();
+    let (mut pending, mut seen) = (vec![authority.mutation_root.clone()], 0usize);
+    while let Some(directory) = pending.pop() {
+        let Ok(entries) = crate::compiler_resources::read_dir(&directory) else { continue };
+        for entry in entries.flatten() {
+            let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+            if skipped.contains(&name) { continue; }
+            if path.is_dir() { pending.push(path); continue; }
+            if path.extension().and_then(|extension| extension.to_str()) != Some("rs") || path == authority.source_path { continue; }
+            seen += 1;
+            if seen > maximum { break; }
+            let Ok(text) = crate::compiler_resources::read_to_string(&path) else { continue };
+            let Ok(tokens) = text.parse::<proc_macro2::TokenStream>() else { continue };
+            let mut values = std::collections::BTreeSet::new();
+            hot_in_types(tokens, &hot, &mut values);
+            if values.is_empty() { continue; }
+            let leaf = path.strip_prefix(&authority.mutation_root).ok().and_then(|relative| relative.components().next()).map(|component| component.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
+            found.entry(leaf).or_default().extend(values);
+        }
+    }
+    if found.is_empty() { return Ok(()); }
+    let leaves = found.keys().cloned().collect::<Vec<_>>().join(", ");
+    let values = found.values().flatten().cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ");
+    let text = |language: &str| contract["messages"]["missing"][language].as_str().unwrap_or_default().replace("{aggregate}", &input.ident.to_string()).replace("{leaves}", &leaves).replace("{values}", &values);
+    Err(syn::Error::new_spanned(input, format!("{}\n{}", text("en"), text("de"))))
+}
+
+/// 🔎️ Collects the declared hot-value identifiers that stand in a type position of the stream: the body of every `struct`, `enum` and `union` and the right side of every `type` alias, at any depth; function bodies, comments and string contents are no type positions.
+fn hot_in_types(tokens: proc_macro2::TokenStream, hot: &[String], found: &mut std::collections::BTreeSet<String>) {
+    use proc_macro2::{Delimiter, TokenTree};
+    let list: Vec<TokenTree> = tokens.into_iter().collect();
+    let mut at = 0;
+    while at < list.len() {
+        let item = matches!(&list[at], TokenTree::Ident(ident) if ["struct", "enum", "union", "type"].contains(&ident.to_string().as_str())) && matches!(list.get(at + 1), Some(TokenTree::Ident(_)));
+        if !item {
+            if let TokenTree::Group(group) = &list[at] { hot_in_types(group.stream(), hot, found); }
+            at += 1;
+            continue;
+        }
+        let alias = matches!(&list[at], TokenTree::Ident(ident) if ident == "type");
+        let (mut depth, mut end, mut dash) = (0i32, at + 2, false);
+        while end < list.len() {
+            let stop = match &list[end] {
+                TokenTree::Punct(punct) if punct.as_char() == '<' => { depth += 1; false }
+                TokenTree::Punct(punct) if punct.as_char() == '>' && depth > 0 && !dash => { depth -= 1; false }
+                TokenTree::Punct(punct) if depth == 0 && punct.as_char() == ';' => true,
+                TokenTree::Group(group) if depth == 0 && !alias && group.delimiter() != Delimiter::Bracket => true,
+                _ => false,
+            };
+            if stop { break; }
+            dash = matches!(&list[end], TokenTree::Punct(punct) if punct.as_char() == '-');
+            end += 1;
+        }
+        let body: proc_macro2::TokenStream = if alias { list[at + 2..end].iter().cloned().collect() } else { list.get(end).cloned().into_iter().collect() };
+        hot_identifiers(body, hot, found);
+        at = end + 1;
+    }
+}
+
+/// 🔍️ Collects the declared hot-value identifiers of a token stream, groups included.
+fn hot_identifiers(tokens: proc_macro2::TokenStream, hot: &[String], found: &mut std::collections::BTreeSet<String>) {
+    for token in tokens {
+        match token {
+            proc_macro2::TokenTree::Ident(ident) => { let name = ident.to_string(); if hot.contains(&name) { found.insert(name); } }
+            proc_macro2::TokenTree::Group(group) => hot_identifiers(group.stream(), hot, found),
+            _ => {}
+        }
+    }
+}
+
 #[doc(hidden)]
 pub fn expand_mutations(input: &DeriveInput, authority: &MutationAggregateSourceAuthority) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
@@ -112,6 +196,9 @@ pub fn expand_mutations(input: &DeriveInput, authority: &MutationAggregateSource
     let attrs = parse_mutations_attrs(input)?;
     if attrs.grouped.is_some() {
         return expand_grouped_mutations(input, authority, attrs);
+    }
+    if attrs.retire_cold.is_none() {
+        require_retire_cold(input, authority)?;
     }
     let group = attrs.group.is_some();
     let reference = attrs.reference.zip(attrs.reference_diff);
@@ -403,7 +490,7 @@ impl #impl_generics ::protocol::Mutation<#snapshot_ty> for #aggregate_ty #where_
     })
 }
 
-/// 🧩️ Expands a root aggregate whose variants each wrap one `#[mutations(group)]` enum: every trait method forwards to its group, so the root's code is bounded by the group count, never by the leaf count. Row-aligned tables concatenate the groups' own tables in declaration order, and the union roster is validated once at the root.
+/// 🧩️ Expands a root aggregate whose variants each wrap one `#[mutations(group)]` enum. Trait methods forward to the owning groups. A declared `order` selects the public order of the row-aligned tables.
 fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSourceAuthority, attrs: MutationsAttrs) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
     let Data::Enum(data) = &input.data else {
@@ -453,20 +540,43 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
             fn from(group: #ty) -> Self { Self::#variant(group) }
         }
     });
-    let concat = |table: proc_macro2::TokenStream, element: proc_macro2::TokenStream, fill: proc_macro2::TokenStream| {
-        let parts = groups.iter().map(|(_, ty)| quote! { <#ty as #mutation>::#table }).collect::<Vec<_>>();
+    let order = attrs.order;
+    let concat = |parts: &[proc_macro2::TokenStream], element: proc_macro2::TokenStream, fill: proc_macro2::TokenStream, ordered: bool| {
+        let rows = if ordered && order.is_some() {
+            quote! {{
+                const ORDERED: [#element; LEN] = {
+                    let mut output = ALL;
+                    let mut index = 0;
+                    while index < LEN {
+                        output[index] = ALL[<#name>::MUTATION_GROUP_ORDER[index]];
+                        index += 1;
+                    }
+                    output
+                };
+                &ORDERED
+            }}
+        } else {
+            quote! { &ALL }
+        };
         quote! {{
             const LEN: usize = 0 #(+ #parts.len())*;
             const ALL: [#element; LEN] = ::semio_os_command::concat_const_slices::<#element, LEN>(&[#(#parts),*], #fill);
-            &ALL
+            #rows
         }}
     };
-    let descriptors = concat(quote! { DESCRIPTORS }, quote! { ::protocol::MutationLeafDescriptor }, { let (_, ty) = groups[0]; quote! { <#ty as #mutation>::DESCRIPTORS[0] } });
-    let input_schemas = concat(quote! { INPUT_SCHEMAS }, quote! { &'static str }, quote! { "" });
-    let input_schema_documents = concat(quote! { INPUT_SCHEMA_DOCUMENTS }, quote! { &'static [&'static str] }, quote! { &[] });
-    let compiled_inputs = concat(quote! { COMPILED_INPUTS }, quote! { ::core::option::Option<::protocol::CompiledMutationInputDefinitions> }, quote! { ::core::option::Option::None });
-    let kind_parts = groups.iter().map(|(_, ty)| quote! { <#ty>::SEMANTIC_KINDS }).collect::<Vec<_>>();
+    let table = |table: proc_macro2::TokenStream, element, fill, ordered| {
+        let parts = groups.iter().map(|(_, ty)| quote! { <#ty as #mutation>::#table }).collect::<Vec<_>>();
+        concat(&parts, element, fill, ordered)
+    };
     let first_group = groups[0].1;
+    let descriptor_table = |ordered| table(quote! { DESCRIPTORS }, quote! { ::protocol::MutationLeafDescriptor }, quote! { <#first_group as #mutation>::DESCRIPTORS[0] }, ordered);
+    let descriptors = descriptor_table(true);
+    let ordering = order.as_ref().map(|order| grouped_mutation_order(name, order, descriptor_table(false)));
+    let input_schemas = table(quote! { INPUT_SCHEMAS }, quote! { &'static str }, quote! { "" }, true);
+    let input_schema_documents = table(quote! { INPUT_SCHEMA_DOCUMENTS }, quote! { &'static [&'static str] }, quote! { &[] }, true);
+    let compiled_inputs = table(quote! { COMPILED_INPUTS }, quote! { ::core::option::Option<::protocol::CompiledMutationInputDefinitions> }, quote! { ::core::option::Option::None }, true);
+    let kind_parts = groups.iter().map(|(_, ty)| quote! { <#ty>::SEMANTIC_KINDS }).collect::<Vec<_>>();
+    let semantic_kinds = concat(&kind_parts, quote! { ::semio_os_command::SemanticDescriptor }, quote! { <#first_group>::SEMANTIC_KINDS[0] }, true);
     let owner_layout = quote! { ::protocol::MutationOwnerLayout::Flat };
     let diff_arms = arms(&|ty| quote! { <#ty as #cold>::diff(group, base) });
     let foreign_cold_arms = arms(&|ty| quote! { <#ty as #cold>::foreign_step_source(group, base, index) });
@@ -491,6 +601,7 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
         #(const _: &str = ::core::include_str!(#dependencies);)*
         const _: () = { let _ = <#name as #mutation>::DESCRIPTORS; };
         #(#conversions)*
+        #ordering
 
         impl #cold for #name {
             type ReferenceDiff = #reference_diff_ty;
@@ -544,9 +655,7 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
 
         impl #semantic for #name {
             fn kinds() -> &'static [::semio_os_command::SemanticDescriptor] {
-                const LEN: usize = 0 #(+ #kind_parts.len())*;
-                const ALL: [::semio_os_command::SemanticDescriptor; LEN] = ::semio_os_command::concat_const_slices::<::semio_os_command::SemanticDescriptor, LEN>(&[#(#kind_parts),*], <#first_group>::SEMANTIC_KINDS[0]);
-                &ALL
+                #semantic_kinds
             }
             fn semantics(&self) -> &'static ::semio_os_command::SemanticDescriptor { #semantics }
             fn label(&self) -> ::semio_ui_locale::LocalizedLabel { #label }
@@ -567,6 +676,68 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
 
         #payload_law
     })
+}
+
+/// 🧭️ Validates and builds a single compile-time permutation from the authored kind roster.
+fn grouped_mutation_order(name: &syn::Ident, order: &syn::Path, descriptors: proc_macro2::TokenStream) -> proc_macro2::TokenStream {
+    quote! {
+        impl #name {
+            const MUTATION_GROUP_ORDER: [usize; (#order).len()] = {
+                const AUTHORED: &[&str] = #order;
+                const DESCRIPTORS: &[::protocol::MutationLeafDescriptor] = #descriptors;
+                const CAPACITY: usize = (2 * AUTHORED.len()).next_power_of_two();
+                const EMPTY: usize = usize::MAX;
+
+                const fn bucket(kind: &str) -> usize {
+                    let bytes = kind.as_bytes();
+                    let mut hash = 2166136261u32;
+                    let mut index = 0;
+                    while index < bytes.len() {
+                        hash = (hash ^ bytes[index] as u32).wrapping_mul(16777619);
+                        index += 1;
+                    }
+                    hash as usize % CAPACITY
+                }
+
+                assert!(DESCRIPTORS.len() == AUTHORED.len(), "ordered Mutations requires one kind per group leaf");
+                let mut buckets = [EMPTY; CAPACITY];
+                let mut index = 0;
+                while index < DESCRIPTORS.len() {
+                    let mut position = bucket(DESCRIPTORS[index].semantic_kind);
+                    while buckets[position] != EMPTY {
+                        position = (position + 1) % CAPACITY;
+                    }
+                    buckets[position] = index;
+                    index += 1;
+                }
+                let mut order = [EMPTY; AUTHORED.len()];
+                let mut used = [false; AUTHORED.len()];
+                index = 0;
+                while index < AUTHORED.len() {
+                    let mut position = bucket(AUTHORED[index]);
+                    loop {
+                        let row = buckets[position];
+                        assert!(row != EMPTY, "ordered Mutations names an unknown kind");
+                        let left = DESCRIPTORS[row].semantic_kind.as_bytes();
+                        let right = AUTHORED[index].as_bytes();
+                        if left.len() == right.len() {
+                            let mut byte = 0;
+                            while byte < left.len() && left[byte] == right[byte] { byte += 1; }
+                            if byte == left.len() {
+                                assert!(!used[row], "ordered Mutations repeats a kind");
+                                used[row] = true;
+                                order[index] = row;
+                                break;
+                            }
+                        }
+                        position = (position + 1) % CAPACITY;
+                    }
+                    index += 1;
+                }
+                order
+            };
+        }
+    }
 }
 
 /// ⚖️ The `#[cfg(test)]` editable-payload law `#[derive(Mutations)]` emits for a non-generic aggregate: every leaf publishes one
@@ -634,3 +805,21 @@ fn mutation_relative_path(from: &Path, to: &Path) -> Option<String> {
     Some(segments.join("/"))
 }
 //#endregion 🔖️Mutations
+
+#[cfg(test)]
+mod retire_cold_laws {
+    use super::hot_in_types;
+
+    /// 🧪️ Every case of the shared table (read by the TypeScript check and an independent Python recomputation too) finds exactly its hot values in type positions.
+    #[test]
+    fn hot_values_stand_in_type_positions_exactly_as_the_shared_table_says() {
+        let table: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🔬️retire-cold/🔣️.json")).expect("the shared table parses");
+        let names = |value: &serde_json::Value| value.as_array().expect("an array").iter().map(|row| row.as_str().expect("a string").to_owned()).collect::<Vec<_>>();
+        let hot = names(&table["hotValues"]);
+        for case in table["cases"].as_array().expect("cases") {
+            let mut found = std::collections::BTreeSet::new();
+            hot_in_types(case["source"].as_str().expect("source").parse().expect("tokens"), &hot, &mut found);
+            assert_eq!(found.into_iter().collect::<Vec<_>>(), names(&case["found"]), "{}", case["name"]);
+        }
+    }
+}

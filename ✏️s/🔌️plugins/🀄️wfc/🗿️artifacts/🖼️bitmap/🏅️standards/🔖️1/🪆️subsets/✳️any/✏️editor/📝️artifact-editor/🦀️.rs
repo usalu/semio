@@ -193,6 +193,11 @@ impl ArtifactEditor for BitmapEditor {
         bitmap_command_id(command)
     }
 
+    /// 🕹️ The `artifact` domain's addressable ids — the very row ids the artifact panel renders.
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(artifact_panel::interaction_topology(doc.snapshot))
+    }
+
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
@@ -214,7 +219,7 @@ impl ArtifactEditor for BitmapEditor {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        Self::render_bodies(body_key, doc, cfg, &BitmapTransient::default(), None, view_state.locale)
+        Self::render_bodies(body_key, doc, cfg, &BitmapTransient::default(), None, view_state)
     }
 
     /// 🧮️ The real render path: the same bodies, but reading the solve cache the `Solve` command published on the
@@ -230,7 +235,7 @@ impl ArtifactEditor for BitmapEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        Self::render_bodies(body_key, doc, cfg, transient.snapshot, doc.tool_run(), view_state.locale)
+        Self::render_bodies(body_key, doc, cfg, transient.snapshot, doc.tool_run(), view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -312,8 +317,10 @@ impl BitmapEditor {
         })
     }
 
-    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, transient: &BitmapTransient, tool_run: Option<&semio_plugin::ToolRunView>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, transient: &BitmapTransient, tool_run: Option<&semio_plugin::ToolRunView>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let locale = view_state.locale;
         match body_key {
+            artifact_panel::WFC_BITMAP_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             input::BODY_KEY => input::render(doc.snapshot, &input::config::current(cfg), locale).map(semio_plugin::built_to_component_tree),
             output::BODY_KEY => output::render(doc.snapshot, transient, &output::config::current(cfg), tool_run, doc.render_operation_ref().map(|operation| operation.canonical_base_revision), locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),

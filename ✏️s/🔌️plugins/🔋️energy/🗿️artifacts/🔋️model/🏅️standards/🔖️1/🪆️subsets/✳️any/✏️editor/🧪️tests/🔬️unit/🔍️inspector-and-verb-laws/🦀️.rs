@@ -230,19 +230,17 @@ async fn the_glazing_and_gas_property_verbs_refuse_the_three_bad_payloads() {
 }
 //#endregion 🔍️InspectorVerbs
 
-//#region 🪟️ActionOwnership
-/// 🪟️ THE law the first browser probe broke: a panel action is dispatched in the ACTIVE window's
-/// context, and `VcsArtifactApp` refuses one the active window kind does not own
-/// (`window kind energy.model.3d does not own action set-fenestration-property`). So EVERY verb the
-/// inspection panel can dispatch must be declared app-level — an action listed on one window kind is
-/// "explicitly owned" and `build_definition` then stops copying it onto the others.
+//#region 🪟️CommandOwnership
+/// 🪟️ THE law the first browser probe broke, now structural: every verb the inspection panel can dispatch affects the whole artifact, so it is declared once as a command of the artifact and
+/// never as an action of one window kind that another window would refuse.
 #[semio_framework_async_macros::async_test]
-async fn every_inspector_verb_is_owned_by_every_window_kind() {
+async fn every_inspector_verb_is_a_command_of_the_artifact() {
     let def = definition();
     assert!(def.window_kinds.len() >= 3, "the editor declares its windows");
-    for action in inspector_action_definitions() {
+    for command in inspector_action_definitions() {
+        assert_eq!(def.commands.iter().filter(|declared| declared.id == command.id).count(), 1, "the artifact declares inspector command {} exactly once", command.id);
         for window in &def.window_kinds {
-            assert!(semio_framework::window_kind_actions(&def, window).iter().any(|declared| declared.id == action.id), "window kind {} does not own inspector action {}", window.id, action.id);
+            assert!(semio_framework::window_kind_actions(&def, window).iter().all(|declared| declared.id != command.id), "window kind {} lists inspector command {} as its own action", window.id, command.id);
         }
     }
 }
@@ -257,7 +255,7 @@ async fn no_window_kind_declares_an_inspector_verb_itself() {
         (zones::WINDOW_KIND_ID, zones::actions()),
     ] {
         for action in own {
-            assert!(!inspector.contains(&action.id), "window kind {window} re-declares inspector verb {}, which would un-own it everywhere else", action.id);
+            assert!(!inspector.contains(&action.id), "window kind {window} re-declares inspector verb {}, which would split it into an action and a command", action.id);
         }
     }
 }
@@ -269,12 +267,12 @@ async fn every_inspector_verb_stays_a_classified_retained_tool() {
     let def = definition();
     for action in inspector_action_definitions() {
         assert!(ENERGY_MODEL_RETAINED_TOOL_IDS.contains(&action.id.as_str()), "{} left the retained roster", action.id);
-        let declared = def.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&def, window)).find(|declared| declared.id == action.id).expect("declared on a window");
+        let declared = def.commands.iter().find(|declared| declared.id == action.id).expect("declared as a command of the artifact");
         assert_eq!(declared.semantics.execution.interactive_job, InteractiveJobClassification::Migrated, "{} is not Migrated", action.id);
         assert!(!declared.args.is_empty(), "{} lost its argument declarations", action.id);
     }
 }
-//#endregion 🪟️ActionOwnership
+//#endregion 🪟️CommandOwnership
 
 
 //#region 🧱️MaterialAndConstructionVerbs

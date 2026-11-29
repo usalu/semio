@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "structure.linefem.lineelement",
   "version": "1.0.0",
-  "label": "Line Element",
-  "description": "Derived structural element represented with line mesh.",
+  "label": {
+    "native": { "en": "Line Element", "de": "Linienelement" },
+    "reuse": { "en": "Line Element", "de": "Linienelement" }
+  },
+  "description": {
+    "native": { "en": "Derived structural element represented with line mesh.", "de": "Abgeleitetes Tragwerkselement, als Liniennetz dargestellt." },
+    "reuse": { "en": "Derived structural element represented with line mesh.", "de": "Abgeleitetes Tragwerkselement, als Liniennetz dargestellt." }
+  },
   "actions": ["structure.linefem.constructLineElementFrom2PointsAndHeight", "structure.linefem.constructLineElementFromCurveAndHeight", "structure.linefem.constructLineElementFromSurface"],
   "interactions": ["structure.linefem.constructLineElement"],
   "primitiveKinds": ["curve"]

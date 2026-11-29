@@ -8,6 +8,7 @@
 //! `🗒️note` fallback chain) and turns one pick into `pin-cell`, `mask-cell`, or nothing at all.
 
 use crate::editor::grid3d::modes::edit;
+use crate::editor::grid3d::panels::artifact as artifact_panel;
 use crate::editor::grid3d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid3d::modes::edit::windows::{grid, preview};
 use crate::editor::grid3d::window::{addressed_config, config_from_view, Grid3dWindowConfigMutation, Grid3dWindowConfigSetActiveTile, Grid3dWindowConfigSetCamera};
@@ -653,6 +654,11 @@ impl ArtifactEditor for Grid3dEditor {
             Grid3dEditorCommand::SetActiveExample { .. } => grid::ACTION_SET_ACTIVE_EXAMPLE,
             Grid3dEditorCommand::Solve => "solve",
         }
+
+    /// 🕹️ The `artifact` domain's addressable ids — the very row ids the artifact panel renders.
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(artifact_panel::interaction_topology(doc.snapshot))
+    }
     }
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
@@ -746,6 +752,7 @@ impl Grid3dEditor {
     fn render_bodies(body_key:&str,doc:&ArtifactView<'_,Grid3dSnapshot>,cfg:&ConfigView<'_,NoConfig>,view_state:&semio_plugin::ViewModel,transient:&Grid3dTransient)->semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>{
         let window_config=config_from_view(cfg);
         match body_key {
+            artifact_panel::WFC_GRID3D_BODY_ARTIFACT=>artifact_panel::render(doc.snapshot,view_state).map(semio_plugin::built_to_component_tree),
             grid::BODY_KEY=>grid::render(doc.snapshot,&window_config,&[],None,grid3d_active_utility(Some(view_state)),view_state.locale).map(semio_plugin::built_to_component_tree),
             preview::BODY_KEY=>preview::render(doc.snapshot,&window_config,transient,doc.tool_run(),doc.render_operation_ref().map(|operation|&operation.canonical_base_revision),view_state.locale).map(semio_plugin::built_to_component_tree),
             _=>semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -760,7 +767,10 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
     for utility in grid::utilities() {
         builder = builder.utility(utility);
     }
+    builder = grid::commands().into_iter().fold(builder, |builder, command| builder.command(command));
     builder
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction())
         .mode_def(edit::definition())
         .default_mode_id(edit::GRID3D_EDIT_MODE_ID)
         .window_kind_def(grid::definition())

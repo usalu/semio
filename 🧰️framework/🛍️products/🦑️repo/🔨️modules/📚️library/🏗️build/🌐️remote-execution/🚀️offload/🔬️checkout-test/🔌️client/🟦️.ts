@@ -10,7 +10,7 @@ import {shipOffloadActionV1} from "../../📜️action/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1,runBoundedOffloadPhaseV1,type OffloadStageV1} from "../../🔌️client/🟦️.ts";
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import type {OffloadReasonV1} from "../../📐️policy/🟦️.ts";
-import {checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1} from "../📐️policy/🟦️.ts";
+import {checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import {fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
@@ -22,10 +22,10 @@ export type CheckoutTestPortsV1=Readonly<{replica?:CheckoutTestReplicaV1;openSes
 const NEXT_MACHINE_V1:ReadonlySet<OffloadReasonV1>=new Set<OffloadReasonV1>(["no-idle-machine","no-compatible-worker","queue-timeout","worker-policy"]);
 
 /** 🏁️ How one remote test run ended: the origin that ran the file with its structured result, its exit status and its output; or a reason to run the file here. A failing test file is a result, never a reason to run it again here. */
-export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>;
+export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;fault?:CheckoutTestFaultV1}>|Readonly<{kind:"unmet";origin:string;unmet:CheckoutTestUnmetV1["unmet"];detail:string}>;
 
 /** 🚀️ Hands one test file to an idle Ready machine of the fleet and waits for it: takes the Ready machines of this platform from their readiness records (`peers`), ships the request (the file's digest and this replica's applied cut) as the one input file of an action pinned to one of them at a time (`if-idle`: a machine without room or that refuses the file answers at once and the next one is tried, at most `maximumCandidates`; without `peers` the scheduler picks; when every one had no room all are asked again every `pauseMilliseconds` for at most `retryMilliseconds`), follows its stages, cancels it when `signal` aborts, and reads the worker's result from the standard output of the action. With `overlay` the work is one gate of a changeset (the delta travels as input files, the worker checks its replica against the bases of the entries and `file` only names the gate); every other fault (no scheduler, no credential, no idle machine, refusal, replica behind, lost operation, deadline, unreadable answer) is a `local` outcome with its reason and the caller runs the file here; nothing throws. Output of the worker is delivered when its file ends, with the stages (`QUEUED`, `EXECUTING`) as progress meanwhile. */
-export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
+export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;needs?:CheckoutTestRequestV1["needs"];language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
  const policy=CHECKOUT_TEST_POLICY_V1,local=(reason:OffloadReasonV1,detail=""):CheckoutTestOutcomeV1=>({kind:"local",reason,detail:detail.slice(0,300)}),ports=input.ports??{},cancelled=input.signal??new AbortController().signal,started=Date.now();
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root);
@@ -39,7 +39,7 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
   if("decline" in session)return local(session.decline,session.detail);
   const {endpoint,content,instance,executionToken,workspace}=session as OffloadSessionV1,origin=workspace===undefined?replica.origin:remoteExecutionOriginV1(workspace,input.environment),seconds=input.budgetSeconds+policy.timeouts.marginSeconds;
   const attempt=async(pin:string|undefined):Promise<CheckoutTestOutcomeV1>=>{
-   const request:CheckoutTestRequestV1={version:1,nonce:randomBytes(16).toString("hex"),file:input.file,fileSha256:sha,...input.overlay===undefined?{}:{overlay:input.overlay.value},cut,language:input.language,budgetSeconds:input.budgetSeconds,...input.stretchBasisPoints===undefined?{}:{stretchBasisPoints:input.stretchBasisPoints},...checkoutTestForwardedV1(input.environment)},text=JSON.stringify(request);
+   const request:CheckoutTestRequestV1={version:1,nonce:randomBytes(16).toString("hex"),file:input.file,fileSha256:sha,...input.overlay===undefined?{}:{overlay:input.overlay.value},cut,language:input.language,budgetSeconds:input.budgetSeconds,...input.stretchBasisPoints===undefined?{}:{stretchBasisPoints:input.stretchBasisPoints},...input.needs===undefined?{}:{needs:input.needs},...checkoutTestForwardedV1(input.environment)},text=JSON.stringify(request);
    requireCheckoutTestShapeV1("Request",request,"Closed checkout test request required");
    if(Buffer.byteLength(text)>policy.limits.maximumRequestBytes)return local("inputs-too-large","request");
    const staging=mkdtempSync(join(tmpdir(),"semio-checkout-test-"));
@@ -63,6 +63,10 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
     const downloading=AbortSignal.any([cancelled,AbortSignal.timeout(policy.timeouts.downloadMilliseconds)]),outputs=await (ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading);
     const full=outputs.stderr.toString("utf8"),live=following.current,streamedBytes=live?.bytes()??0,stderr=streamedBytes>0?live!.finish(outputs.stderr.subarray(Math.min(streamedBytes,outputs.stderr.length))):full,limit=policy.limits.maximumResultBytes;
     if(outputs.stdout.length>limit)return local("remote-failed-local-redo",checkoutTestBothV1("detail.too-large",{maximum:limit}));
+    const lacking=checkoutTestUnmetOfV1(outputs.stdout);
+    if(lacking!==undefined)return{kind:"unmet",origin:lacking.origin,unmet:lacking.unmet,detail:checkoutTestBothV1("detail.unmet",{needs:lacking.unmet.map(row=>row.kind+" "+row.id).join(", "),origin:lacking.origin})};
+    const faulted=checkoutTestFaultOfV1(outputs.stdout);
+    if(faulted!==undefined)return{kind:"local",reason:"remote-failed-local-redo",detail:checkoutTestBothV1("detail.fault",{origin:faulted.origin,reason:faulted.fault.reason,code:faulted.fault.exitCode,signal:faulted.fault.signal??"none",tail:(faulted.fault.stderrTail||faulted.fault.stdoutTail).slice(-policy.limits.maximumTailCharacters)}).slice(0,policy.limits.maximumTailCharacters*2),fault:faulted};
     if(outputs.exitCode!==0&&outputs.exitCode!==1)return local("remote-failed-local-redo",checkoutTestBothV1("detail.exit",{code:outputs.exitCode,tail:full.slice(-policy.limits.maximumTailCharacters)}));
     let parsed:unknown;
     try{parsed=JSON.parse(outputs.stdout.toString("utf8"));}catch{return local("remote-failed-local-redo",checkoutTestBothV1("detail.not-json"));}
@@ -73,16 +77,20 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
    }finally{rmSync(staging,{recursive:true,force:true});}
   };
   const now=ports.now??Date.now,until=now()+(input.retryMilliseconds??policy.wait.retryMilliseconds),pause=ports.sleep??((milliseconds,signal)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
-  let last:CheckoutTestOutcomeV1=local("no-idle-machine"),candidates=peers;
-  for(;;){
+  let last:CheckoutTestOutcomeV1=local("no-idle-machine"),candidates=peers,lacking:CheckoutTestOutcomeV1|undefined;
+  for(let busy=false;;busy=false){
    const free=candidates===undefined?[undefined]:candidates.filter(pin=>input.claim===undefined||!input.claim.has(pin)).slice(0,policy.limits.maximumCandidates);
    if(candidates!==undefined&&candidates.length>0&&free.length===0)return local("no-idle-machine",checkoutTestBothV1("detail.claimed"));
    for(const pin of free){
     if(cancelled.aborted)return local("cancelled");
     if(pin!==undefined)input.claim?.add(pin);
     try{last=await attempt(pin);}finally{if(pin!==undefined)input.claim?.delete(pin);}
+    if(last.kind==="unmet"){lacking=last;continue;}
     if(last.kind==="done"||!NEXT_MACHINE_V1.has(last.reason))return last;
+    if(last.reason==="no-idle-machine")busy=true;
    }
+   if(lacking!==undefined&&!busy)return lacking;
+   if(last.kind==="unmet")last=local("no-idle-machine");
    if(candidates===undefined||last.kind!=="local"||last.reason!=="no-idle-machine"||now()+policy.wait.pauseMilliseconds>until)return last;
    await pause(policy.wait.pauseMilliseconds,cancelled);
    if(cancelled.aborted)return local("cancelled");
@@ -93,6 +101,20 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
   if(input.signal?.aborted)return local("cancelled");
   return local("infrastructure",String((error as Error)?.message??error));
  }
+}
+
+/** 🚫️ The typed answer of a worker that lacks what the file declares it needs, when its answer is one; `undefined` for any other answer. */
+export function checkoutTestUnmetOfV1(bytes:Uint8Array):CheckoutTestUnmetV1|undefined{
+ let value:unknown;
+ try{value=JSON.parse(new TextDecoder().decode(bytes));}catch{return undefined;}
+ return typeof value==="object"&&value!==null&&"unmet" in value&&checkoutTestProblemV1("Unmet",value)===undefined?value as CheckoutTestUnmetV1:undefined;
+}
+
+/** 🚨️ The typed fault a worker returned instead of a result, when its answer is one; `undefined` for any other answer. */
+export function checkoutTestFaultOfV1(bytes:Uint8Array):CheckoutTestFaultV1|undefined{
+ let value:unknown;
+ try{value=JSON.parse(new TextDecoder().decode(bytes));}catch{return undefined;}
+ return typeof value==="object"&&value!==null&&"fault" in value&&checkoutTestProblemV1("Fault",value)===undefined?value as CheckoutTestFaultV1:undefined;
 }
 
 /** 🌊️ A follower of the live output of one remote run: reads piece after piece from the action cache (`read` by key, in order, each checked against the nonce, the index and the byte offset it must have), hands the decoded text to `onText` while the file runs, and stops at the last piece, at the first piece that is not the expected one or when stopped. `stop` makes one more pass over what the worker wrote before it answered; `bytes` is how many bytes were shown; `finish` decodes the rest of the output (what the final answer holds beyond them) with the same decoder, so no character is split. */

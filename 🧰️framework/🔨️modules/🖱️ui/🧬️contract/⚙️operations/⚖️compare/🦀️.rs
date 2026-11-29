@@ -86,6 +86,14 @@ impl UiComponentCompare {
 }
 impl UiTypedRetire for OwnedComparison {
     const DEPTH: usize = 1 + <Option<Component> as UiTypedRetire>::DEPTH;
+    fn original_release_demand(&self, path: &[u8], value: &Option<UiValueRetirement>) -> Result<usize, &'static str> {
+        let (field, path) = path.split_first().ok_or("component comparison retirement exceeds schema depth")?;
+        match *field {
+            0 => self.left.original_release_demand(path, value),
+            1 => self.right.original_release_demand(path, value),
+            _ => Ok(0),
+        }
+    }
     fn retire_typed(&mut self, path: &mut [u8], value: &mut Option<UiValueRetirement>, bytes: usize) -> Result<UiValueRetirementStep, &'static str> {
         let (field, path) = path.split_first_mut().ok_or("component comparison retirement exceeds schema depth")?;
         let mut step = match *field {

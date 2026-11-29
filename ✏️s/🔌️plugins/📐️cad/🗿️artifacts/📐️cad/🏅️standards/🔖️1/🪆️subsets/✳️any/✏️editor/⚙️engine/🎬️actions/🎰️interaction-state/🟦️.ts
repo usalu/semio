@@ -2,6 +2,7 @@
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { FaceRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { EffectSpec, InteractionEngagementControlKind, InteractionEngagementEntryControl, InteractionLengthEntrySpec, InteractionOutputBinding, InteractionScalarEntrySpec, InteractionSpec, ResolvedInteractionEngagementControl, StateDefSpec, initialContextForSpec } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
+import { type LocalizedLabel, dataLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { PathSegment, writePathSegments } from "@semio-tech/s-spatial-kernel-ts/geometry/paths";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { assertActionAvailableInModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
@@ -213,14 +214,14 @@ export function interactionScalarEntryForState(spec: InteractionSpec, state: str
   return mergeInteractionSpatial(spec).scalarEntry.find((row) => row.state === state) ?? null;
 }
 
-function engagementLabelForInteractionEntry(field: string, event?: string): string {
-  if (event === "set.height") return "Height";
-  if (event === "set.distance") return "Distance";
-  if (event === "set.angle") return "Angle";
-  if (event === "set.radius" || field === "radius") return "Radius";
+function engagementLabelForInteractionEntry(field: string, event?: string): LocalizedLabel {
+  if (event === "set.height") return localizedLabel("Height", "Höhe");
+  if (event === "set.distance") return localizedLabel("Distance", "Abstand");
+  if (event === "set.angle") return localizedLabel("Angle", "Winkel");
+  if (event === "set.radius" || field === "radius") return localizedLabel("Radius", "Radius");
   const trimmed = field.trim();
-  if (!trimmed) return "Value";
-  return trimmed.replace(/[._-]+/g, " ").replace(/\b\w/g, (character) => character.toUpperCase());
+  if (!trimmed) return localizedLabel("Value", "Wert");
+  return dataLabel(trimmed.replace(/[._-]+/g, " ").replace(/\b\w/g, (character) => character.toUpperCase()));
 }
 
 function interactionContextNumericField(context: Record<string, unknown>, field: string, fallback: number): number {
@@ -251,7 +252,7 @@ export function interactionControlForState(spec: InteractionSpec, state: string,
       const options = Array.from({ length: segments }, (_, index) => {
         const numeric = min + (index * (max - min)) / segments;
         const rounded = Math.round(numeric);
-        return { id: `angle-${rounded}`, label: `${rounded}°` };
+        return { id: `angle-${rounded}`, label: dataLabel(`${rounded}°`) };
       });
       const nearest = options.reduce((best, row) => {
         const rowValue = Number(row.id.slice("angle-".length));
@@ -284,7 +285,7 @@ export function interactionControlForState(spec: InteractionSpec, state: string,
     const options = Array.from({ length: segments }, (_, index) => {
       const numeric = min + (index * (max - min)) / segments;
       const rounded = Math.round(numeric * 100) / 100;
-      return { id: `length-${rounded}`, label: `${rounded}${unit}` };
+      return { id: `length-${rounded}`, label: dataLabel(`${rounded}${unit}`) };
     });
     const nearest = options.reduce((best, row) => {
       const rowValue = Number(row.id.slice("length-".length));
@@ -547,7 +548,7 @@ const HOST_KEYBIND_EXCLUDED_KINDS = new Set(["pointer.move", "pointer.down", "se
 export interface InteractionKeybindRow {
   readonly eventKind: string;
   readonly key: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
 }
 
 /** ⌨️ Lists keyed transitions for the active state (excludes pointer + selection). */
@@ -562,7 +563,7 @@ export function listKeyedInteractionTransitions(spec: InteractionSpec, state: st
       const key = tr.key;
       const label = tr.label;
       if (typeof key !== "string" || key.length === 0) continue;
-      if (typeof label !== "string" || label.length === 0) continue;
+      if (label === undefined) continue;
       out.push({ eventKind: h.event, key, label });
     }
   }

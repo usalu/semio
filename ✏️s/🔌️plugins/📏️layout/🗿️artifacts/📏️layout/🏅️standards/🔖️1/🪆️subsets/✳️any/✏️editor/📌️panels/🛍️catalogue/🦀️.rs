@@ -56,8 +56,8 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-fn catalogue_tree_item(kind: &str, label: impl Into<Label>, icon: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let action = if kind == "page" { layout_action("addPage", None)? } else { layout_action("addFrame", Some(ui_value_map([("kind", ui_value_text(kind)?)])?))? };
+fn catalogue_tree_item(kind: &str, page_id: &str, label: impl Into<Label>, icon: &str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let action = if kind == "page" { layout_action("addPage", None)? } else { layout_action("addFrame", Some(ui_value_map([("kind", ui_value_text(kind)?), ("pageId", ui_value_text(page_id)?)])?))? };
     let item = tree_item_with_action(format!("layout-catalogue.{kind}"), label.into().as_str(), Some(kind.into()), action)?;
     let payload = UiText::try_from_string(serde_json::json!({ "kind": kind }).to_string())
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "layout catalogue kind drag payload admission failed"))?;
@@ -95,11 +95,11 @@ fn linked_catalogue_item(link: &ImageLink, document_id: Option<&str>, position: 
     catalogue_item_presentation(item, "image", "image", payload)
 }
 
-pub fn render(links: &[ImageLink], document_id: Option<&str>, labels: &LayoutLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(links: &[ImageLink], document_id: Option<&str>, page_id: &str, labels: &LayoutLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut panel = PanelTreeBuilder::new(LAYOUT_CATALOGUE_ROOT)?
         .window_section(windows, LAYOUT_CATALOGUE_KINDS_SECTION, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL)?), true, LAYOUT_CATALOGUE_ROSTER, |(kind, icon)| {
             let label = if *kind == "page" { labels.catalogue_page.into() } else { catalogue_kind_label(kind, labels) };
-            catalogue_tree_item(kind, label, icon)
+            catalogue_tree_item(kind, page_id, label, icon)
         })?;
     let linked_assets: Vec<_> = links.iter().enumerate().filter(|(_, link)| !link.artifact_ref.is_empty() || link.proxy_data_url.as_ref().is_some_and(|proxy| !proxy.is_empty())).collect();
     if !linked_assets.is_empty() {

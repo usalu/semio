@@ -1,18 +1,19 @@
 {
   "version": 1,
   "areas": [
-    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching", "area": "derive", "prefixLabel": "caching-", "slot": true},
-    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build", "area": "derive", "slot": true},
-    {"prefix": "🧰️framework/🔨️modules/🏃️process", "area": "process", "slot": true}
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap", "area": "caching-bootstrap", "cadence": "fixed"},
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching", "area": "derive", "prefixLabel": "caching-", "cadence": "closure"},
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build", "area": "derive", "cadence": "closure"},
+    {"prefix": "🧰️framework/🔨️modules/🏃️process", "area": "process", "cadence": "closure"}
   ],
   "fallbackArea": "other",
-  "slot": {
-    "startMinute": 0,
-    "endMinute": 10,
-    "overrunMinutes": 15,
+  "cadence": {
     "exemptSegments": ["/🧪️tests/"],
     "exemptExtensions": [".md"],
-    "boundBasenames": ["Cargo.toml", "package.json", "📋️project.json"]
+    "basenames": {"Cargo.toml": "fixed", "package.json": "fixed", "📋️project.json": "fixed"},
+    "fixed": {"everyMinutes": 15, "windowMinutes": 5, "overrunMinutes": 5},
+    "closure": {"maximumWaitMinutes": 15, "pollSeconds": 30, "unknown": "fixed"},
+    "batch": {"maximumChangesets": 32, "maximumRuns": 12}
   },
   "locks": {
     "root": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION",
@@ -20,37 +21,49 @@
     "ownerFile": "owner",
     "generationPrefix": "landing.generation.",
     "queuePrefix": "landing.queue.",
-    "slotQueueFile": "landing.slot-queue",
+    "admissionQueueFile": "landing.admission-queue",
     "waitMilliseconds": 180000,
     "pollMilliseconds": 2000,
     "staleMinutes": 20
   },
   "landings": {"file": "landings.md", "defaultWave": "Landing"},
   "overlay": {
-    "roots": ["🧰️framework"],
+    "roots": ["🧰️framework", ".storybook"],
     "rustRoots": ["✏️s"],
     "rootFiles": ["*"],
     "ownerRegistry": "📋️build-owners.json",
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
     "heavyMembers": ["node_modules", "🔌️plugins"],
-    "links": ["node_modules", ".cache", "✏️s", ".🧬semio", ".storybook", ".cargo"],
+    "links": ["node_modules", ".cache", "✏️s", ".🧬semio", ".cargo"],
     "cacheDirectory": "land",
-    "variable": "SEMIO_LAND_CACHE"
+    "variable": "SEMIO_LAND_CACHE",
+    "removal": {"attempts": 8, "retryMilliseconds": 2000, "retryCodes": ["EBUSY", "ENOTEMPTY", "EPERM", "EACCES"]}
   },
   "gates": {
     "scriptExtensions": [".ts", ".tsx", ".mts", ".mjs", ".d.mts"],
     "rustExtensions": [".rs", "Cargo.toml"],
-    "suiteLawTriggers": ["/🗂️suites/🔣️.json", "/📋️project.json"],
-    "suiteLawTests": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧪️tests/🟦️.ts"],
+    "suiteLaw": {
+      "paths": ["/🗂️suites/🔣️.json", "/📋️project.json", "/🖥️platforms/🔣️.json"],
+      "testSegment": "/🧪️tests/",
+      "testExtension": ".ts",
+      "tests": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🖥️platforms/🧪️tests/🟦️.ts"
+      ]
+    },
     "maximumTests": 12,
     "testBudgetMs": 600000,
     "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
     "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],
+    "grantWait": {"milliseconds": 120000, "waiting": ["[capacity] waiting"], "admitted": ["[capacity] admitted"]},
     "debugMarker": "[DEBUG\u005d ",
     "debugAllowPaths": [],
-    "benchCommand": ["bench", "latency", "--strict"]
+    "benchCommand": ["bench", "latency", "--strict"],
+    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 600, "pollSeconds": 15}
   },
-  "limits": {"maximumEntries": 512, "maximumBytes": 33554432, "maximumPathCharacters": 256, "diagnosticCharacters": 400, "maximumSlotWaitMinutes": 61},
+  "limits": {"maximumEntries": 512, "maximumBytes": 33554432, "maximumPathCharacters": 256, "diagnosticCharacters": 400},
   "refusedSegments": [".git", "node_modules", ".cache", "target"]
 }

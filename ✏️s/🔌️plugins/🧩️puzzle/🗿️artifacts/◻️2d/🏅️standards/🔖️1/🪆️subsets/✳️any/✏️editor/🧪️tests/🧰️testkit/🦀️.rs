@@ -327,6 +327,17 @@ fn settle(app: &mut Puzzle2dApp, result: Result<InvocationResult, Fault>) -> Res
     Err(Fault::from(format!("Puzzle 2D operation did not settle: {}; reserved phase {:?}", app.0.typed_operation_diagnostic(), app.0.media.reserved_mount.as_ref().map(|owner| owner.phase))))
 }
 
+/// 🧭️ Dispatches one verb through the endpoint its declaration names, as the shell does: the addressed command entry for a verb the app declares as a command, the action entry for every other verb.
+fn dispatch_declared(app: &mut Puzzle2dApp, verb: &str, args: Option<semio_framework_value::DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
+    let close = semio_plugin::artifact_app_laws::fixture_mounted_policy().close;
+    let definition = create_puzzle2d_app();
+    let admitted = match semio_framework::resolve_declared_command_address("", &definition, None, verb) {
+        Some(address) => block_on(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, args, None, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close)),
+        None => block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, args, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close)),
+    };
+    admitted.map_err(fault_of)
+}
+
 /// 🧪️ B1: test-only replacement for the deleted `VcsArtifactApp::handle_action` app-dispatch path
 /// (that method is FRAMEWORK-reserved now — an app's own actions go exclusively through the typed
 /// `Self::Command` channel). Reconstructs the `Puzzle2dCommand` from the same
@@ -359,7 +370,7 @@ pub fn dispatch(app: &mut Puzzle2dApp, action: &str, args: Option<&Value>, windo
         let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, dsl_args.clone(), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).and_then(|admitted| block_on(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()))).map_err(fault_of);
         return settle(app, result);
     }
-    let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, window_id), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(fault_of);
+    let result = dispatch_declared(app, action, action_args(args, window_id), &action_meta);
     settle(app, result)
 }
 
@@ -379,7 +390,7 @@ fn action_args(args: Option<&Value>, window_id: Option<&str>) -> Option<semio_fr
 pub fn dispatch_in_view(app: &mut Puzzle2dApp, action: &str, args: Option<&Value>, window_id: Option<&str>, view_state: ViewModel) -> Result<InvocationResult, Fault> {
     let _ = app.window_transient_generation(&view_state)?;
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view_state)), ..meta(app.stores.store.local_actor_id().0.as_str()) };
-    let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, window_id), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(fault_of);
+    let result = dispatch_declared(app, action, action_args(args, window_id), &action_meta);
     settle(app, result)
 }
 

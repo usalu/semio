@@ -3,6 +3,7 @@
  * @see ./🥒️.feature
  * @see ../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-agents16.md */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -10,6 +11,8 @@ import {describeHostBlockersV1,evaluateHostCapacityV1,hostBlockersV1,hostBootAtV
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import upgradeFixture from "../🔼️upgrade/🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
+import waiting from "./🧫️fixtures/⏳️waiting.json";
+import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
 
 const policy=readHostCapacityPolicyV1(decisionFixture.policy),fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16b-"));roots.push(root);return root;};
@@ -54,6 +57,22 @@ test("A growing run names what it stands behind and does not count its own quiet
 
 test("A request held back by the host itself names nothing of ours",()=>{
  expect([describeHostBlockersV1("en",[]),describeHostBlockersV1("de",[])]).toEqual(["the host itself (nothing of ours)","dem Rechner selbst (nichts von uns)"]);
+});
+
+test("Waiting arithmetic shows the managed-budget adjustment in English and German",()=>{
+ const database=new Database(":memory:"),request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1},now=Date.now();
+ try{for(const row of waiting){
+  const oracle=database.query("select ?1 - ?2 - ?3 - ?4 as adjustment, ?4 - ?5 as spare").get(row.available,row.floor,row.held,row.headroom,row.ahead) as {adjustment:number;spare:number};
+  expect(oracle.adjustment).toBe(row.budgetAdjustment);
+  const decisions=[{id:"ahead00000000001",verdict:"admit",jobs:1,reservedMegabytes:row.ahead,reason:"fits"},{id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"memory"}] as const;
+  const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,headroomMegabytes:row.headroom,binding,loadRoom:null,decisions};
+  for(const [language,spareLabel,budgetLabel] of [["en","MB spare","MB unavailable under the managed budget"],["de","MB frei","MB im verwalteten Budget nicht verfügbar"]] as const){
+   const line=hostWaitingLineV1(language,request,machine(row.available),evaluation,0,1,policy,[],[{request,pid:process.pid,arrivedAtMs:now}],now);
+   expect(line).toContain(oracle.spare+" "+spareLabel);
+   if(oracle.adjustment)expect(line).toContain(" - "+oracle.adjustment+" "+budgetLabel);
+   else expect(line).not.toContain(budgetLabel);
+  }
+ }}finally{database.close();}
 });
 
 test("A label is a line of printable text: control characters (escape sequences, tabs, line breaks) are refused, any other Unicode is kept",()=>{

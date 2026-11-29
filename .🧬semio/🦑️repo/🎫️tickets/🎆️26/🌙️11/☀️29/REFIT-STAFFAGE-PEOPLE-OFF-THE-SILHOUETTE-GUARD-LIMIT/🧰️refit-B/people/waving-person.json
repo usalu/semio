@@ -1,0 +1,73 @@
+{
+  "adds": {
+    "100": [
+      [
+        "sock-l",
+        "shank-l"
+      ]
+    ]
+  },
+  "lofts": {
+    "100": [
+      "sleeve-l",
+      "sleeve-r",
+      "hem-rib"
+    ],
+    "50": [
+      "cuff-rib-l",
+      "cuff-rib-r",
+      "forearm-l",
+      "forearm-r",
+      "shank-l",
+      "shank-r",
+      "sleeve-l",
+      "sleeve-r"
+    ]
+  },
+  "bodies": {
+    "100": [
+      [
+        "shoe-l",
+        "shoe-l"
+      ],
+      [
+        "sole-l",
+        "sole-l",
+        "shoe-l"
+      ]
+    ],
+    "50": [
+      [
+        "palm-l",
+        "hand-l"
+      ],
+      [
+        "thenar-l",
+        "thenar-l",
+        "palm-l"
+      ],
+      [
+        "hypothenar-l",
+        "hypothenar-l",
+        "palm-l"
+      ],
+      [
+        "skin-thumb-distal-l",
+        "skin-thumb-distal-l"
+      ],
+      [
+        "skin-thumb-proximal-l",
+        "skin-thumb-proximal-l"
+      ],
+      [
+        "hood-roll",
+        "hood-roll-l"
+      ],
+      [
+        "hood-roll-r",
+        "hood-roll-r",
+        "hood-roll"
+      ]
+    ]
+  }
+}

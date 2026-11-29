@@ -47,6 +47,9 @@
      "imageFullBasisPoints": 9000,
      "imageShownBasisPoints": 8000,
      "workerMemoryStaleSeconds": 60,
+     "workerDiskLowBytes": 25769803776,
+     "workerDiskCriticalBytes": 8589934592,
+     "workerDiskStaleSeconds": 1800,
      "workerSwapWarnBasisPoints": 2500,
      "wardenOverheadBasisPoints": 500
     },
@@ -305,10 +308,25 @@
       "sampleStaleSeconds",
       "underReservedBasisPoints",
       "wardenOverheadBasisPoints",
+      "workerDiskCriticalBytes",
+      "workerDiskLowBytes",
+      "workerDiskStaleSeconds",
       "workerMemoryStaleSeconds",
       "workerSwapWarnBasisPoints"
      ],
      "properties": {
+      "workerDiskCriticalBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "workerDiskLowBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "workerDiskStaleSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
       "workerMemoryStaleSeconds": {
        "type": "integer",
        "minimum": 0
@@ -840,8 +858,8 @@
      "de": "Worker: {ready} bereit, {working} arbeiten, {idle} untätig, {silent} still, {offline} offline, {absent} ohne Eintrag"
     },
     "workers.row": {
-     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{refusal}",
-     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{refusal}"
+     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{refusal}",
+     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{refusal}"
     },
     "workers.recent": {
      "en": ", last {hours} h in this stage: {parts} ({duration} run)",
@@ -1002,6 +1020,14 @@
      "en": "worker {origin}: its warden cancelled {recent} operations in the last {window} ({suspended} suspended, {resumed} resumed, {cancelled} cancelled since it started); last: {alarm}",
      "de": "Worker {origin}: sein Wächter hat in den letzten {window} {recent} Vorgänge abgebrochen ({suspended} angehalten, {resumed} fortgesetzt, {cancelled} abgebrochen seit dem Start); zuletzt: {alarm}"
     },
+    "finding.replica-backlog": {
+     "en": "replica {origin} is {events} events behind (bound {bound}); the busiest source of the events it still has to read is {source} with {share} percent",
+     "de": "Replikat {origin} liegt {events} Ereignisse zurück (Grenze {bound}); die aktivste Quelle der Ereignisse, die es noch lesen muss, ist {source} mit {share} Prozent"
+    },
+    "finding.ticket-tool-output": {
+     "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times in {hours} h); move it to a folder named {folder}, which is never replicated",
+     "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal in {hours} h neu geschrieben); verschiebe es in einen Ordner namens {folder}, der nie repliziert wird"
+    },
     "finding.worker-warden-absent": {
      "en": "worker {origin} lives but its warden is not visible: {reason}",
      "de": "Worker {origin} lebt, aber sein Wächter ist nicht sichtbar: {reason}"
@@ -1009,6 +1035,10 @@
     "finding.worker-warden-observing": {
      "en": "worker {origin}: its warden only observes (level {level}); it decides but does not act",
      "de": "Worker {origin}: sein Wächter beobachtet nur (Stufe {level}); er entscheidet, handelt aber nicht"
+    },
+    "finding.worker-disk-low": {
+     "en": "worker {origin} has {free} of {total} free on its disk, below {threshold}; its cache images hold {images}, the local ticket output {tickets}, the largest consumer is {largest}",
+     "de": "Worker {origin} hat {free} von {total} auf seiner Platte frei, unter {threshold}; seine Cache-Images belegen {images}, die lokale Ticket-Ausgabe {tickets}, der größte Verbraucher ist {largest}"
     },
     "finding.worker-swap-high": {
      "en": "worker {origin} uses {swap} MB of swap, {percent}% of its {total} MB memory",
@@ -1029,6 +1059,9 @@
     "summary.machine": {"en": "  {origin}: worker {worker}, pressure {pressure}{headroom}{why}{code}", "de": "  {origin}: Worker {worker}, Druck {pressure}{headroom}{why}{code}"},
     "summary.worker": {"en": "  {origin}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}{detail}", "de": "  {origin}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}{detail}"},
     "summary.tree": {"en": "tree {verdict}", "de": "Baum {verdict}"},
+    "summary.disk": {"en": "disk {free} free", "de": "Platte {free} frei"},
+    "workers.disk": {"en": ", disk {free} of {total} free, images {images}, ticket output {tickets}", "de": ", Platte {free} von {total} frei, Images {images}, Ticket-Ausgabe {tickets}"},
+    "workers.disk.stale": {"en": ", disk reading {age} old, not judged", "de": ", Plattenmessung {age} alt, nicht beurteilt"},
     "summary.level": {"en": "memory {level}, {available} MB free, swap {swap} MB", "de": "Speicher {level}, {available} MB frei, Auslagerung {swap} MB"},
     "summary.failed": {"en": "{count} failed run(s) recently", "de": "{count} fehlgeschlagene Läufe zuletzt"},
     "summary.healthy": {"en": "  healthy: {list}", "de": "  in Ordnung: {list}"},
@@ -1087,6 +1120,14 @@
     "fleet.why": {
      "en": "    {origin} worker {worker}: {reason}",
      "de": "    {origin} Worker {worker}: {reason}"
+    },
+    "fleet.width": {
+     "en": "    {origin} lends {count} test file(s) at once, limited by {limit}: memory {memory}, cpu {cpu}, slots {slots}, at {perFile} MB per file",
+     "de": "    {origin} verleiht {count} Testdatei(en) gleichzeitig, begrenzt durch {limit}: Speicher {memory}, CPU {cpu}, Plätze {slots}, bei {perFile} MB je Datei"
+    },
+    "fleet.refusals": {
+     "en": "  refusals by cause: {causes}",
+     "de": "  Ablehnungen nach Ursache: {causes}"
     },
     "fleet.code.same": {
      "en": ", code {code} (the tree's)",
@@ -1443,7 +1484,8 @@
       "cas",
       "offload",
       "rates",
-      "broken"
+      "broken",
+      "backlog"
      ]
     },
     "ok": {
@@ -2090,12 +2132,25 @@
     "broken": {
      "$ref": "#/definitions/BrokenSection"
     },
+    "backlog": {
+     "$ref": "#/definitions/BacklogFact"
+    },
     "offload": {
      "$ref": "#/definitions/OffloadFact"
     },
     "rates": {
      "$ref": "#/definitions/RatesFact"
     }
+   }
+  },
+  "BacklogFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["over", "toolOutput"],
+   "description": "Replicas behind the declared bound with the busiest source of the events they still have to read, and ticket files that look like tool output with size and rewrite count (from the replication journal).",
+   "properties": {
+    "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string"}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string"}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
+    "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}}
    }
   },
   "RunImplementation": {
@@ -4355,6 +4410,7 @@
            null
           ]
          },
+         "diskFreeBytes": {"type": "integer", "minimum": 0},
          "availableMegabytes": {
           "anyOf": [
            {
@@ -4614,7 +4670,8 @@
            "cas",
            "offload",
            "rates",
-           "broken"
+           "broken",
+           "backlog"
           ]
          },
          "error": {
@@ -4993,7 +5050,8 @@
     "cacheMiss": {"type": "integer", "minimum": 0},
     "cacheSkipped": {"type": "integer", "minimum": 0},
     "cacheSkipReasons": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,40}$"}, "additionalProperties": {"type": "integer", "minimum": 1}},
-    "why": {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}
+    "why": {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}},
+    "width": {"type": "object", "additionalProperties": false, "required": ["count", "limit", "perFileMegabytes", "memory", "cpu", "slots"], "properties": {"count": {"type": "integer", "minimum": 0}, "limit": {"enum": ["memory", "cpu", "slots"]}, "perFileMegabytes": {"type": "integer", "minimum": 1}, "memory": {"type": "integer", "minimum": 0}, "cpu": {"type": "integer", "minimum": 0}, "slots": {"type": "integer", "minimum": 0}}}
    }
   },
   "FleetFact": {
@@ -5011,6 +5069,7 @@
     "offloadRejected": {"type": "integer", "minimum": 0},
     "refused": {"type": "integer", "minimum": 0},
     "retried": {"type": "integer", "minimum": 0},
+    "refusals": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cause", "count"], "properties": {"cause": {"type": "string"}, "count": {"type": "integer", "minimum": 1}}}},
     "cache": {"type": "object", "additionalProperties": false, "required": ["hits", "misses", "puts"], "properties": {"hits": {"type": "integer", "minimum": 0}, "misses": {"type": "integer", "minimum": 0}, "puts": {"type": "integer", "minimum": 0}}},
     "claims": {"type": "object", "additionalProperties": false, "required": ["active", "waiting", "oldestSeconds"], "properties": {"active": {"type": "integer", "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "oldestSeconds": {"type": "integer", "minimum": 0}}},
     "keys": {"$ref": "#/definitions/KeyComparison"},
@@ -5046,6 +5105,7 @@
     "retried": {"type": "integer", "minimum": 0},
     "cacheHit": {"type": "integer", "minimum": 0},
     "cacheMiss": {"type": "integer", "minimum": 0},
+    "refusals": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cause", "count"], "properties": {"cause": {"type": "string"}, "count": {"type": "integer", "minimum": 1}}}},
     "cache": {"type": "object", "additionalProperties": false, "required": ["hits", "misses", "puts"], "properties": {"hits": {"type": "integer", "minimum": 0}, "misses": {"type": "integer", "minimum": 0}, "puts": {"type": "integer", "minimum": 0}}},
     "claims": {"type": "object", "additionalProperties": false, "required": ["active", "waiting", "oldestSeconds"], "properties": {"active": {"type": "integer", "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "oldestSeconds": {"type": "integer", "minimum": 0}}},
     "keys": {"$ref": "#/definitions/KeyComparison"}
@@ -5067,10 +5127,25 @@
     "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
+    "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
+   }
+  },
+  "WorkerDisk": {
+   "description": "The disk of one worker as its `partitions.json` states it: the volume of the checkout (free, total), what the fixed cache images of its partitions hold on that volume, what the local ticket output holds (the `🗑️generated` folders, never replicated) and the largest partition by allocated bytes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["ageSeconds", "freeBytes", "totalBytes", "imagesBytes", "ticketOutputBytes", "largest"],
+   "properties": {
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "freeBytes": {"type": "integer", "minimum": 0},
+    "totalBytes": {"type": "integer", "minimum": 0},
+    "imagesBytes": {"type": "integer", "minimum": 0},
+    "ticketOutputBytes": {"type": "integer", "minimum": 0},
+    "largest": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["name", "bytes"], "properties": {"name": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}]}
    }
   },
   "WorkerMemory": {
@@ -5128,6 +5203,7 @@
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
+    "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},

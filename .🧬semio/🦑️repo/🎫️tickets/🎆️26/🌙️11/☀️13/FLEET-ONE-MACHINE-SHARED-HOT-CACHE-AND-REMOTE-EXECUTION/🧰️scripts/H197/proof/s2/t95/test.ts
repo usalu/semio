@@ -1,0 +1,90 @@
+import {afterAll,expect,test} from "bun:test";
+import {createHash} from "node:crypto";
+import {mkdtempSync,rmSync} from "node:fs";
+import {rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {CAS_POLICY_V1} from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts";
+import {createCasStoreV1} from "../../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts";
+import {RemoteCacheStoreV1} from "../m94.ts";
+
+const scratch:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-law-${label}-`));scratch.push(path);return path;};
+afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+const body=(bytes:Uint8Array)=>(async function*(){yield bytes;})(),sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+const varint=(value:number):number[]=>{const out:number[]=[];let rest=value;while(rest>=0x80){out.push((rest&0x7f)|0x80);rest=Math.floor(rest/0x80);}out.push(rest);return out;};
+const named=(files:readonly {path:string;bytes:Uint8Array}[]):Uint8Array<ArrayBuffer>=>{
+ const parts:number[]=[];
+ for(const file of files){const text=new TextEncoder().encode(sha(file.bytes)),path=new TextEncoder().encode(file.path),digest=[0x0a,0x40,...text,0x10,...varint(file.bytes.length)],entry=[0x0a,...varint(path.length),...path,0x12,...varint(digest.length),...digest];parts.push(0x12,...varint(entry.length),...entry);}
+ return new Uint8Array(parts);
+};
+const retention=(minimumAgeMilliseconds:number)=>({minimumAgeMilliseconds,targetHours:48,consistencyBatch:100,dropLogBytes:1048576});
+const setup=async(minimumAgeMilliseconds:number,bound:number)=>{
+ const host=createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}}),store=await RemoteCacheStoreV1.open({directory:directory("store"),host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>bound,retention:retention(minimumAgeMilliseconds)});
+ return {host,store};
+};
+const publish=async(store:RemoteCacheStoreV1,name:string,size:number)=>{
+ const blob=new TextEncoder().encode(name.repeat(size)),result=named([{path:"out/lib.rlib",bytes:blob}]),hash=sha(blob);
+ expect(await store.put("main","cas",hash,body(blob),{mode:"content",verify:true,declaredLength:blob.length})).toMatch(/created|exists/u);
+ const key=sha(new TextEncoder().encode("ac-"+name));
+ return {key,hash,outcome:await store.put("main","ac",key,body(result),{mode:"replace",declaredLength:result.length})};
+};
+
+test("a blob that left the host store makes its action result dangling: the check names it, the repair and the next collection drop it and the ledger counts the drop",async()=>{
+ const {host,store}=await setup(0,2**30),first=await publish(store,"alpha",40),second=await publish(store,"beta",40);
+ expect(first.outcome).toBe("created");
+ expect((await store.verifyConsistency(false)).dangling).toEqual([]);
+ await rm(host.objectPath(first.hash));
+ const found=await store.verifyConsistency(false);
+ expect(found.dangling).toEqual([`main/ac/${first.key.slice(0,2)}/${first.key}`]);
+ expect((await store.read("main","ac",first.key))).toBeDefined();
+ await store.collect();
+ expect(await store.read("main","ac",first.key)).toBeUndefined();
+ expect(await store.read("main","ac",second.key)).toBeDefined();
+ expect(store.usage().retained?.drops.dangling).toBe(1);
+ await rm(host.objectPath(second.hash));
+ expect(await store.verifyConsistency(true)).toMatchObject({checked:1,repaired:1});
+ expect(await store.read("main","ac",second.key)).toBeUndefined();
+ await store.close();
+});
+
+test("an action result put without a slot gets a sidecar, so its blobs are known and pinned after a restart",async()=>{
+ const {host,store}=await setup(86400000,2**30),entry=await publish(store,"gamma",30);
+ expect(store.usage().slotted).toBe(1);
+ await store.collect();
+ await store.close();
+ const again=await RemoteCacheStoreV1.open({directory:store["options"].directory,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>2**30,retention:retention(86400000)});
+ expect(await again.pinLive()).toBe(1);
+ expect(await again.read("main","ac",entry.key)).toBeDefined();
+ await again.close();
+});
+
+test("the budget never takes an entry younger than the minimum age and refuses a new put with the typed fault; without the law the same budget drops it",async()=>{
+ const {store}=await setup(3600000,1),kept:string[]=[];
+ for(const name of ["a","b","c"])kept.push((await publish(store,name.repeat(5),50)).key);
+ await store.collect();
+ for(const key of kept)expect(await store.read("main","ac",key),"young entries stay").toBeDefined();
+ const blob=new TextEncoder().encode("late".repeat(10));
+ expect(await store.put("main","cas",sha(blob),body(blob),{mode:"content",verify:true,declaredLength:blob.length})).toBe("retention-full");
+ await store.close();
+ const open=await setup(0,1);
+ for(const name of ["a","b","c"])await publish(open.store,name.repeat(5),50);
+ await new Promise<void>(done=>setTimeout(done,120));
+ await open.store.collect();
+ expect(open.store.usage().evictedEntries).toBeGreaterThan(0);
+ await open.store.close();
+});
+
+test("interleaved puts, collections and blob losses never leave a readable action result without its blobs",async()=>{
+ const {host,store}=await setup(0,400),keys:{key:string;hash:string}[]=[];
+ const work=Array.from({length:12},async(_,index)=>{
+  const entry=await publish(store,`n${index}`,30+index);keys.push(entry);
+  if(index%3===0)await rm(host.objectPath(entry.hash)).catch(()=>undefined);
+  if(index%2===0)await store.collect();
+ });
+ await Promise.all(work);await store.collect();
+ const report=await store.verifyConsistency(true);
+ expect(report.checked).toBeGreaterThanOrEqual(0);
+ expect((await store.verifyConsistency(false)).dangling).toEqual([]);
+ for(const {key,hash} of keys)if(await store.read("main","ac",key)!==undefined)expect(await host.has([hash])).toEqual([true]);
+ await store.close();
+});

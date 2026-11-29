@@ -2518,7 +2518,7 @@
         "testEnv",
         "reads"
       ],
-      "cache": true,
+      "cache": false,
       "outputs": [],
       "dependsOn": [],
       "options": {
@@ -2531,6 +2531,11 @@
           "execution": {
             "version": 1,
             "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
           }
         }
       }
@@ -6277,7 +6282,7 @@
     },
     "test-build-cpu-profile": {
       "executor": "repo:script",
-      "cache": true,
+      "cache": false,
       "dependsOn": [],
       "outputs": [],
       "inputs": [
@@ -6313,6 +6318,11 @@
               "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/📊️cpu/🧬️schema/🔣️.json",
               "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/📊️cpu/🟨️.d.mts"
             ]
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
           }
         }
       }

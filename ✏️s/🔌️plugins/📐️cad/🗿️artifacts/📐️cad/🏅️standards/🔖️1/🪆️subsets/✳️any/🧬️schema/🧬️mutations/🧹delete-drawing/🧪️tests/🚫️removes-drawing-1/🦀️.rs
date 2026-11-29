@@ -85,7 +85,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-drawing/removes-drawing-1: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let list = produced.diff().drawings.as_ref().expect("delete-drawing fills the drawings child list");
-    assert!(list.values.is_empty(), "delete-drawing emits the WHOLE post-state list — empty here — rather than a removed-id delta");
+    assert!(list.removed.len() == 1 && list.removed[0].id == "cad-drawing-1" && list.inserted.is_empty() && list.moved.is_empty(), "delete-drawing emits a positional removal of the drawing child and nothing else");
     assert!(produced.diff().shape_model.is_none(), "delete-drawing must not emit a model-slot diff");
 }
 

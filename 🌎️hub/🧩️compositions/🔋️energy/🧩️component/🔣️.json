@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "energy",
-    "label": "Energy",
+    "label": {
+      "native": { "en": "Energy", "de": "Energie" },
+      "reuse": { "en": "Energy", "de": "Energie" }
+    },
     "version": "0.1.0",
     "apps": [
       {

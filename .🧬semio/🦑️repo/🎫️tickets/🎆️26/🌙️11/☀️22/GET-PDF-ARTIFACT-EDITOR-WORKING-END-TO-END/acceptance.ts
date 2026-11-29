@@ -1,9 +1,11 @@
 import { python } from "./command-python.ts";
+import { productFingerprint } from "./browser-fingerprint.ts";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { assessCoverage, auditInventory, type Feature } from "./acceptance-coverage.mjs";
+import { CONNECTED_AGENT_TEXT, CONNECTED_FILE, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
 import { resolveManifestActionSets, type ManifestWithActionSets } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 
 /** ✅️ Runs the PDF 1.7 editor acceptance gates and browser sweeps with isolated fixtures, host data and reports.
@@ -23,6 +25,7 @@ const fixtures = join(generated, "f");
 const hostState = join(root, ".cache/b/p/m", `pdf-${basename(generated)}`);
 const osDevScript = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts");
 const browserModules = join(root, ".cache/b/p/m/browser/prototype/modules/📘️stdio-pdf");
+const pdfCargo = ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "--manifest-path", join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml")];
 const committed = join(root, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/🔣️.json");
 const locales = ["en", "de"];
 const localized = (...steps: string[]) => locales.flatMap(locale => steps.map(step => `${step}-${locale}`));
@@ -32,12 +35,17 @@ const suites = [
   { id: "document", source: "sweep-document.ts", steps: localized("docA", "invalid", "inline", "transfer", "fixtures", "encrypt", "large") },
   { id: "protected", source: "protected-open.ts", steps: [] },
   { id: "annotations", source: "sweep-annotations.ts", steps: [] },
-  { id: "views", source: "sweep-views-history.ts", steps: [...localized("view", "undo-rail", "undo-keys", "fail", "obj", "det", "deti", "pal", "rev", "tedit-new", "tedit-overwrite", "tedit-back", "history-filter", "history-withdraw"), "history-opened", "ckpt", "ckpt-de", "shell", "webgpu", "cancel", "cancel-de"] },
+  { id: "views", source: "sweep-views-history.ts", steps: [...localized("view", "undo-rail", "undo-keys", "fail", "obj", "det", "deti", "pal", "rev", "tedit-new", "tedit-overwrite", "tedit-back", "history-filter", "history-withdraw", "history-replay", "hedit"), "history-opened", "ckpt", "ckpt-de", "shell", "webgpu", "cancel", "cancel-de"] },
 ];
 const rust = ["inferences", "io-export", "page-editor-tests", "page-editor-authoring-tests", "editor-kit", "editor-document", "image-route", "save-cause", "native-save"];
 type Check = { stage: string; name: string; command: string[]; exit: number; seconds: number; log: string };
 type Verdict = { step: string; pass: boolean; suite: string; evidence?: unknown };
-type App = ManifestWithActionSets["apps"][number] & { windowKinds: { actions?: { id: string }[] }[] };
+type Verb = { id: string };
+type App = ManifestWithActionSets["apps"][number] & {
+  commands?: Verb[];
+  modes?: { commands?: Verb[] }[];
+  windowKinds: { actions?: Verb[] }[];
+};
 type PdfManifest = Omit<ManifestWithActionSets, "apps"> & { apps: App[] };
 const checks: Check[] = [];
 const verdicts: Verdict[] = [];
@@ -59,7 +67,8 @@ async function inventoryAt(path: string) {
   const { apps } = resolveManifestActionSets(manifest);
   const app = apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
   if (!app) throw new Error(`PDF 1.7 editor descriptor is missing from ${path}`);
-  return [...new Set([...(app.actions ?? []), ...app.windowKinds.flatMap(window => window.actions ?? [])].map(action => action.id))].sort();
+  const verbs = [...(app.actions ?? []), ...(app.commands ?? []), ...app.windowKinds.flatMap(window => window.actions ?? []), ...(app.modes ?? []).flatMap(mode => mode.commands ?? [])];
+  return [...new Set(verbs.map(verb => verb.id))].sort();
 }
 
 const inventory = auditInventory(await inventoryAt(committed), manifest.features);
@@ -98,14 +107,6 @@ async function loadHost(slot: number) {
   throw new Error(cancelled ? "Acceptance cancelled while starting the PDF host" : "The PDF editor host did not answer within 300 s");
 }
 
-async function productFingerprint() {
-  const artifacts = (await readdir(browserModules)).filter(name => name.endsWith(".wasm") || name.endsWith(".js") || name === "🔣️.json").sort();
-  return Object.fromEntries(await Promise.all(artifacts.map(async name => {
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(join(browserModules, name))) hash.update(chunk);
-    return [name, hash.digest("hex")];
-  })));
-}
 
 let error: string | undefined;
 let product: Awaited<ReturnType<typeof productFingerprint>> | undefined;
@@ -115,16 +116,28 @@ try {
   if (stages.includes("gates")) {
     await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
     for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en"]);
-    await run("gates", "typecheck-harness", ["repo", "typecheck", "--no-importers", ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts"].map(file => join(here, file))]);
+    await run("gates", "typecheck-harness", ["repo", "typecheck", "--no-importers", ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts", "probe-connected-pdf-peers.ts", "probe-pdf-live-export.ts"].map(file => join(here, file))]);
     for (const [gate, test, step] of [
       ["registered-page-draft", "registered_pdf_draft_publishes_once_refuses_stale_and_undoes_redoes", "revision-guarded page draft applies, undoes, redoes and refuses stale input"],
       ["registered-png-import", "registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_edit", "PNG import publishes the RGB samples and soft mask atomically and rejects stale or reused picker input"],
     ] as const) {
-      const exit = await run("gates", gate, ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests", "--lib", test]);
+      const exit = await run("gates", gate, [...pdfCargo, "-p", "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests", "--lib", test]);
       const output = await readFile(join(generated, `${gate}.log`), "utf8");
       verdicts.push({ suite: "native", step, pass: exit === 0 && output.split("\n").some(line => line.includes(test) && /\.\.\. ok\s*$/u.test(line)) });
     }
-    for (const crate of rust) await run("gates", `cargo-${crate}`, ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", `semio-s-artifact-stdio-pdf-${crate}`, ...(crate === "native-save" ? ["--lib"] : [])]);
+    const anchorPdfs = join(generated, "anchor-pdfs");
+    await mkdir(anchorPdfs);
+    for (const crate of rust) {
+      const anchorTest = crate === "page-editor-tests";
+      const exit = await run("gates", `cargo-${crate}`, [...pdfCargo, "-p", `semio-s-artifact-stdio-pdf-${crate}`, ...(crate === "native-save" ? ["--lib"] : [])],
+        anchorTest ? { SEMIO_PDF_CLIPBOARD_ANCHOR_DIR: anchorPdfs } : {});
+      if (anchorTest) {
+        const output = await readFile(join(generated, `cargo-${crate}.log`), "utf8");
+        const passed = exit === 0 && /clipboard_places_multiple_rectangles_at_each_anchor \.\.\. ok\s*$/mu.test(output)
+          && await run("gates", "clipboard-anchor-oracle", [...python, join(here, "oracle-content.py"), "clipboard-anchors", anchorPdfs]) === 0;
+        verdicts.push({ suite: "native", step: "all seven Paste anchors translate a two-object selection and agree with both PDF readers", pass: passed });
+      }
+    }
   }
 
   if (stages.includes("e2e")) {
@@ -134,13 +147,18 @@ try {
     const build = wasm && described
       ? [process.execPath, join(here, "stage-pdf-component.ts"), wasm, join(generated, "transpile"), described]
       : ["repo", osDevScript, "plugin", "stdio-pdf-1-7"];
-    if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react" }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
+    const stagedProof = process.env.PDF_ACCEPTANCE_STAGED_PROOF;
+    if (stagedProof) {
+      if (wasm || described) throw new Error("Choose a verified staged product or component build inputs");
+      const verified = JSON.parse(await readFile(stagedProof, "utf8"));
+      if (!isDeepStrictEqual(verified.files, await productFingerprint(browserModules))) throw new Error("Served PDF product differs from the verified staging receipt");
+    } else if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react" }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
     await mkdir(fixtures);
     for (const fixture of ["document", "content", "annotations", "resources", "png"]) {
       if (await run("setup", `fixture-${fixture}`, [...python, join(here, `${fixture}-fixture.py`), fixtures]) !== 0) throw new Error(`Failed to generate ${fixture} fixtures`);
     }
     stagedInventory = auditInventory(await inventoryAt(join(browserModules, "🔣️.json")), manifest.features);
-    product = await productFingerprint();
+    product = await productFingerprint(browserModules);
     componentReceipt = await readFile(join(browserModules, "🧾️receipt.json"), "utf8").then(value => JSON.parse(value), () => undefined);
     const pending = [...suites];
     const worker = async (slot: number) => {
@@ -168,7 +186,16 @@ try {
     if (!Number.isInteger(jobs) || jobs < 1 || jobs > suites.length) throw new Error(`PDF_ACCEPTANCE_JOBS must be between 1 and ${suites.length}`);
     const workers = await Promise.allSettled(Array.from({ length: jobs }, (_, slot) => worker(slot)));
     for (const result of workers) if (result.status === "rejected") throw result.reason;
-    if (JSON.stringify(await productFingerprint()) !== JSON.stringify(product)) throw new Error("Staged PDF browser artifacts changed during the acceptance run");
+    const connectedProof = process.env.PDF_ACCEPTANCE_CONNECTED_REPORT;
+    if (connectedProof) {
+      const proof = JSON.parse(await readFile(connectedProof, "utf8"));
+      const pdf = join(dirname(connectedProof), CONNECTED_FILE);
+      const bytes = await readFile(pdf).catch(() => undefined);
+      const hashMatches = bytes !== undefined && createHash("sha256").update(bytes).digest("hex") === proof.export?.sha256;
+      const readable = hashMatches && await run("e2e", "oracle-connected-export", [...python, join(here, "oracle-content.py"), "live-export", pdf, CONNECTED_TEXT, CONNECTED_AGENT_TEXT]) === 0;
+      verdicts.push(...connectedPdfVerdicts(proof, product, readable));
+    }
+    if (JSON.stringify(await productFingerprint(browserModules)) !== JSON.stringify(product)) throw new Error("Staged PDF browser artifacts changed during the acceptance run");
   }
 } catch (caught) {
   error = String(caught);

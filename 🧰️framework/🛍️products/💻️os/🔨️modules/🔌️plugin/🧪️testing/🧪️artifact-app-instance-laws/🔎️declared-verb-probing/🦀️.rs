@@ -50,8 +50,61 @@ fn declared_verb_refusal(failure:impl Into<semio_plugin_ownership::bounded_owner
 /// presents it — replayed on every fixture, so an example that lands as operations, as owned
 /// children or as a host `LoadDocument` boots the same way the shell boots it.
 pub struct DeclaredVerbBoot {
+    pub owner: DeclaredVerbOwner,
     pub args: semio_framework::DslValue,
     pub view: semio_framework::ViewModel,
+}
+
+/// 🧭️ Who declares a probed verb: a window or app action, an app command or a command of one mode.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DeclaredVerbOwner {
+    Action,
+    App,
+    Mode(String),
+}
+
+/// 🪞️ The command read as the action the verdict laws probe: same id, kind, arguments, palette flag, category and semantics.
+fn declared_verb_command_action(command: &semio_framework::CommandDefinition) -> semio_framework::ActionDefinition {
+    let mut action = semio_framework::ActionDefinition::new(command.id.clone(), command.label.clone(), command.kind, command.icon_id.clone());
+    action.args = command.args.clone();
+    action.in_palette = command.in_palette;
+    action.category = Some(command.category.clone());
+    action.semantics = command.semantics.clone();
+    action
+}
+
+/// 📮️ The address of one declared command of `owner` on the live app.
+async fn declared_verb_command_address<A, M>(app: &VcsArtifactApp<A, M>, owner: &DeclaredVerbOwner, verb: &str) -> semio_framework::manifest::CommandAddress
+where
+    A: ArtifactApp + Default,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+    let app_id = app.app.instance_id().await.to_string();
+    let owner = match owner {
+        DeclaredVerbOwner::Mode(mode_id) => CommandOwnerAddress::Mode { plugin_id: String::new(), app_id, mode_id: mode_id.clone() },
+        _ => CommandOwnerAddress::App { plugin_id: String::new(), app_id },
+    };
+    CommandAddress { owner, command_id: verb.to_string() }
+}
+
+/// 🎟️ Dispatches one declared verb through the endpoint its owner declares: the action entry for an action, the addressed command entry for an app or mode command.
+async fn declared_verb_invoke<A, M>(app: &mut VcsArtifactApp<A, M>, owner: &DeclaredVerbOwner, active_mode: &str, verb: &str, args: Option<semio_framework::DslValue>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, close: RetainedCloneGrant) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure>
+where
+    A: ArtifactApp + Default,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    match owner {
+        DeclaredVerbOwner::Action => dispatch_fixture_action(app, verb, args, meta, identity, cx, close).await,
+        _ => {
+            let address = declared_verb_command_address(app, owner, verb).await;
+            let active_mode = match owner {
+                DeclaredVerbOwner::Mode(mode_id) => mode_id.as_str(),
+                _ => active_mode,
+            };
+            dispatch_fixture_command(app, &address, args, Some(active_mode), meta, identity, cx, close).await
+        }
+    }
 }
 
 /// 🎬️ The arguments the shell's example picker boots with: the staged declared defaults, and for every
@@ -82,7 +135,7 @@ where
     settle_store_constructor(&mut app, mounted_policy);
     if let Some(boot) = boot {
         let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(boot.view.clone())), ..meta("local") };
-        let result = dispatch_fixture_action(&mut app,"setActiveExample",Some(boot.args.clone()),&action_meta,identity,cx,mounted_policy.close).await.unwrap_or_else(|fault| panic!("the app's own boot example must be admitted: {fault:?}"));
+        let result = declared_verb_invoke(&mut app,&boot.owner,&definition.default_mode_id,"setActiveExample",Some(boot.args.clone()),&action_meta,identity,cx,mounted_policy.close).await.unwrap_or_else(|fault| panic!("the app's own boot example must be admitted: {fault:?}"));
         let receipt = settle_registered_typed_operation(&mut app, action_meta.instance_id, mounted_policy, identity,cx).await.unwrap_or_else(|fault| panic!("the app's own boot example must settle: {fault:?}"));
         for effect in result.requested_effects.into_iter().chain(receipt.effects) {
             if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
@@ -134,7 +187,7 @@ where
 }
 
 /// 🎯️ Dispatches one declared verb exactly as the shell does and reads back what it did.
-async fn declared_verb_dispatch<A, M>(definition: &semio_framework::AppDefinition, boot: Option<&DeclaredVerbBoot>, verb: &str, args: &semio_framework::DslValue, view: &semio_framework::ViewModel, body_key: &str, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> DeclaredVerbOutcome
+async fn declared_verb_dispatch<A, M>(definition: &semio_framework::AppDefinition, boot: Option<&DeclaredVerbBoot>, owner: &DeclaredVerbOwner, verb: &str, args: &semio_framework::DslValue, view: &semio_framework::ViewModel, body_key: &str, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> DeclaredVerbOutcome
 where
     A: ArtifactApp + Default,
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
@@ -147,7 +200,7 @@ where
     let unheld_before = declared_verb_unheld_children(&app).await;
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..meta("local") };
     let receiver = action_meta.instance_id;
-    let outcome = match dispatch_fixture_action(&mut app,verb,Some(args.clone()),&action_meta,identity,cx,mounted_policy.close).await {
+    let outcome = match declared_verb_invoke(&mut app,owner,&definition.default_mode_id,verb,Some(args.clone()),&action_meta,identity,cx,mounted_policy.close).await {
         Err(fault) => declared_verb_refusal(fault),
         Ok(result) => match settle_registered_typed_operation(&mut app, receiver, mounted_policy, identity,cx).await {
             Err(fault) => declared_verb_refusal(fault),
@@ -227,6 +280,7 @@ pub async fn render_registered_fixture_app_over<PA:semio_plugin_reactor_app::Plu
             let mut remaining=FIXTURE_TREE_MAX_NODES;
             let projected:Result<String,semio_framework_job::OriginalTurnFailure>=project_fixture_node(&tree.root,&mut remaining,0).and_then(|value|serde_json::to_string(&value).map_err(|_|"projection-json")).map_err(|source|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,source).into());
             release_fixture_render(app,cx)?;
+            if let Ok(text)=&projected{super::gate_artifact_panel_render(app.fixture_app_definition(),body_key,text)}
             return projected
         }
     }
@@ -279,6 +333,18 @@ where A:ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'sta
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original fixture preview did not settle under its supplied context").into())
 }
 
+/// 🪜️ [`preview_fixture_on_original`] for one addressed command.
+async fn preview_command_fixture_on_original<A,M>(app:&mut VcsArtifactApp<A,M>,invocation:&semio_framework::manifest::CommandInvocation,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::InvocationResult,semio_framework_job::OriginalTurnFailure>
+where A:ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static{
+    let fuel = OriginalFixtureCaller::turn_fuel();
+    let (grant, _) = cx.original_turn_ceiling();
+    for _ in 0..OriginalFixtureCaller::maximum_turns(){
+        fixture_renew_turn(cx, fuel, grant)?;
+        if let Some(result)=app.command_ctx().preview_addressed_command(invocation,meta,cx).await?{return Ok(result)}
+    }
+    Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original fixture command preview did not settle under its supplied context").into())
+}
+
 /// 🤖️ Previews `verb` with `args` exactly as the MCP gateway's `action_prepare` does — the agent lane's typed command
 /// frame, addressed to the caller's declared window instance with explicit language and terminology — and answers how many document ops
 /// the preview would commit (ticket 26/09/23, G12 session 14c).
@@ -312,7 +378,7 @@ where
 /// 🤖️ Dispatches one declared verb exactly as an agent does — the owner-qualified invocation the
 /// MCP gateway sends as a typed command frame (`dispatch_command_frame`, its `action_prepare`
 /// phase) — and reads back what that phase reports it would do.
-async fn declared_verb_agent_dispatch<A, M>(definition: &semio_framework::AppDefinition, boot: Option<&DeclaredVerbBoot>, verb: &str, args: &semio_framework::DslValue, window_kind_id: &str, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> DeclaredVerbOutcome
+async fn declared_verb_agent_dispatch<A, M>(definition: &semio_framework::AppDefinition, boot: Option<&DeclaredVerbBoot>, owner: &DeclaredVerbOwner, verb: &str, args: &semio_framework::DslValue, window_kind_id: &str, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> DeclaredVerbOutcome
 where
     A: ArtifactApp + Default,
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
@@ -337,9 +403,18 @@ where
         },
         arguments,
     };
-    let view = semio_framework::ViewModel { active_mode_id: Some(definition.default_mode_id.clone()), active_window_kind_id: Some(window_kind_id.to_string()), window_id: Some("declared-verb-agent".to_string()), window_instances: vec![semio_framework::ViewWindowInstance { id: "declared-verb-agent".to_string(), window_kind_id: window_kind_id.to_string() }], ..semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let command_invocation = semio_framework::manifest::CommandInvocation { address: declared_verb_command_address(&app, owner, verb).await, arguments: invocation.arguments.clone() };
+    let active_mode_id = match owner {
+        DeclaredVerbOwner::Mode(mode_id) => mode_id.clone(),
+        _ => definition.default_mode_id.clone(),
+    };
+    let view = semio_framework::ViewModel { active_mode_id: Some(active_mode_id), active_window_kind_id: Some(window_kind_id.to_string()), window_id: Some("declared-verb-agent".to_string()), window_instances: vec![semio_framework::ViewWindowInstance { id: "declared-verb-agent".to_string(), window_kind_id: window_kind_id.to_string() }], ..semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..meta("agent") };
-    let outcome = match preview_fixture_on_original(&mut app,&invocation,&action_meta,cx).await {
+    let previewed = match owner {
+        DeclaredVerbOwner::Action => preview_fixture_on_original(&mut app,&invocation,&action_meta,cx).await,
+        _ => preview_command_fixture_on_original(&mut app,&command_invocation,&action_meta,cx).await,
+    };
+    let outcome = match previewed {
         Err(fault) => declared_verb_refusal(fault),
         Ok(result) => {
             let count = |key: &str| result.output.get(key).and_then(|value| value.as_str()).and_then(|value| value.parse::<usize>().ok()).unwrap_or(0);
@@ -358,7 +433,8 @@ where
     result
 }
 
-/// 🧪️ Probes every verb `definition` declares, on the app's own boot example: each window kind's
+/// 🧪️ Probes every verb `definition` declares, on the app's own boot example: every app and mode command (dispatched
+/// as an addressed command from the first window kind) and each window kind's
 /// resolved actions (framework-reserved, tool-run and host-owned utility/tool verbs excluded) are
 /// dispatched from an instance of that window kind with the staged declared defaults — overlaid by
 /// the surface's example arguments, `examples` = `{"verbs": {"<verb>": {"<arg>": <value>}}}`, the
@@ -410,23 +486,38 @@ where
         let example = examples["verbs"].get(&action.id).map(DslValue::from).unwrap_or(DslValue::Object(Vec::new()));
         effective_action_args(&action.args, &example, None)
     };
-    let boot = definition.window_kinds.iter().enumerate().find_map(|(index, window)| {
-        window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setActiveExample").map(|action| DeclaredVerbBoot { args: declared_verb_boot_args(action, staged_of(action)), view: view_of(index) })
-    });
-    let mut order: Vec<(semio_framework::ActionDefinition, Vec<usize>)> = Vec::new();
+    let declared_commands = || definition.commands.iter().map(|command| (command, DeclaredVerbOwner::App)).chain(definition.modes.iter().flat_map(|mode| mode.commands.iter().map(move |command| (command, DeclaredVerbOwner::Mode(mode.id.clone())))));
+    let boot = definition
+        .window_kinds
+        .iter()
+        .enumerate()
+        .find_map(|(index, window)| window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setActiveExample").map(|action| DeclaredVerbBoot { owner: DeclaredVerbOwner::Action, args: declared_verb_boot_args(action, staged_of(action)), view: view_of(index) }))
+        .or_else(|| {
+            declared_commands().find(|(command, _)| command.id == "setActiveExample").map(|(command, owner)| {
+                let action = declared_verb_command_action(command);
+                DeclaredVerbBoot { owner, args: declared_verb_boot_args(&action, staged_of(&action)), view: view_of(0) }
+            })
+        });
+    let mut order: Vec<(semio_framework::ActionDefinition, Vec<usize>, DeclaredVerbOwner)> = Vec::new();
     for (index, window) in definition.window_kinds.iter().enumerate() {
         for action in window_kind_actions(&definition, window) {
             if semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(&action.id) || matches!(action.id.as_str(), semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID) {
                 continue;
             }
-            match order.iter_mut().find(|(known, _)| known.id == action.id) {
-                Some((_, windows)) => windows.push(index),
-                None => order.push((action.clone(), vec![index])),
+            match order.iter_mut().find(|(known, ..)| known.id == action.id) {
+                Some((_, windows, _)) => windows.push(index),
+                None => order.push((action.clone(), vec![index], DeclaredVerbOwner::Action)),
             }
         }
     }
+    for (command, owner) in declared_commands() {
+        if definition.window_kinds.is_empty() || semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(&command.id) || order.iter().any(|(known, ..)| known.id == command.id) {
+            continue;
+        }
+        order.push((declared_verb_command_action(command), vec![0], owner));
+    }
     let mut probes = Vec::new();
-    for (action, windows) in &order {
+    for (action, windows, owner) in &order {
         if only.is_some_and(|only| !only.contains(&action.id.as_str())) {
             continue;
         }
@@ -439,7 +530,7 @@ where
         for index in windows {
             let view = view_of(*index);
             let window = &definition.window_kinds[*index];
-            let staged_outcome = declared_verb_dispatch::<A, M>(&definition, boot, &action.id, &staged, &view, &window.body_key, mounted_policy, identity).await;
+            let staged_outcome = declared_verb_dispatch::<A, M>(&definition, boot, owner, &action.id, &staged, &view, &window.body_key, mounted_policy, identity).await;
             let mut arguments = Vec::new();
             if only.is_none() && audience != semio_framework::CapabilityAudience::Input && !matches!(staged_outcome, DeclaredVerbOutcome::Unreachable { .. }) {
                 for argument in &action.args {
@@ -453,8 +544,8 @@ where
                         args
                     };
                     let others_specified = action.args.iter().filter(|other| other.id != argument.id).all(|other| staged.get(&other.id).is_some_and(|value| !matches!(value, DslValue::Null)));
-                    let first = declared_verb_dispatch::<A, M>(&definition, boot, &action.id, &with(first), &view, &window.body_key, mounted_policy, identity).await;
-                    let second = declared_verb_dispatch::<A, M>(&definition, boot, &action.id, &with(second), &view, &window.body_key, mounted_policy, identity).await;
+                    let first = declared_verb_dispatch::<A, M>(&definition, boot, owner, &action.id, &with(first), &view, &window.body_key, mounted_policy, identity).await;
+                    let second = declared_verb_dispatch::<A, M>(&definition, boot, owner, &action.id, &with(second), &view, &window.body_key, mounted_policy, identity).await;
                     arguments.push(DeclaredArgumentProbe { argument: argument.id.clone(), others_specified, first, second });
                 }
             }
@@ -463,7 +554,7 @@ where
         let agent = match audience {
             semio_framework::CapabilityAudience::Agent => {
                 let claimed = definition.window_kinds.iter().find(|window| window.actions.iter().any(|claimed| claimed.id == action.id)).map_or("*", |window| window.id.as_str());
-                Some(declared_verb_agent_dispatch::<A, M>(&definition, boot, &action.id, &staged, claimed, mounted_policy, identity).await)
+                Some(declared_verb_agent_dispatch::<A, M>(&definition, boot, owner, &action.id, &staged, claimed, mounted_policy, identity).await)
             }
             _ => None,
         };
@@ -472,7 +563,7 @@ where
     probes
 }
 
-/// ⚖️ Every verb `definition` declares honours its declaration ([`declared_verb_findings`] over
+/// ⚖️ Every verb `definition` declares, window action and app or mode command alike, honours its declaration ([`declared_verb_findings`] over
 /// [`probe_declared_verbs`], with the surface's optional example arguments). Answers the probes, so a
 /// caller pins their count and the outcome of the verbs its examples make act — a surface that stops
 /// declaring its verbs or whose examples stop acting cannot turn the law vacuous.
@@ -482,6 +573,9 @@ where
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
 {
     let probes = probe_declared_verbs::<A, M>(definition, examples, mounted_policy, identity).await;
+    let declared = definition();
+    let unprobed = declared.commands.iter().chain(declared.modes.iter().flat_map(|mode| mode.commands.iter())).map(|command| command.id.as_str()).filter(|id| !semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(id) && !probes.iter().any(|probe| probe.verb == *id)).collect::<Vec<_>>();
+    assert!(unprobed.is_empty(), "declared command(s) without a probe: {unprobed:?}");
     let findings = probes.iter().flat_map(declared_verb_findings).filter(|finding| !matches!(finding, DeclaredVerbFinding::AgentLaneDiverges { .. })).map(|finding| finding.to_string()).collect::<Vec<_>>();
     assert!(findings.is_empty(), "{} finding(s) over {} declared verb(s):\n{}", findings.len(), probes.len(), findings.join("\n"));
     probes

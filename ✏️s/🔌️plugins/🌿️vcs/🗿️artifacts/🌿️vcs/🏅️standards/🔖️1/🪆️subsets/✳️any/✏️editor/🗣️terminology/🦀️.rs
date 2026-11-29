@@ -19,6 +19,8 @@ semio_ui_locale::app_labels! {
         tags: native_en "Tags", native_de "Schlagwörter", reuse_en "Tags", reuse_de "Schlagwörter";
         alternatives: native_en "Alternatives", native_de "Alternativen", reuse_en "Alternatives", reuse_de "Alternativen";
         no_checkpoints: native_en "(no checkpoints)", native_de "(keine Checkpoints)", reuse_en "(no checkpoints)", reuse_de "(keine Checkpoints)";
+        checkout: native_en "Check Out", native_de "Auschecken", reuse_en "Check Out", reuse_de "Auschecken";
+        switch_alternative: native_en "Switch To", native_de "Wechseln zu", reuse_en "Switch To", reuse_de "Wechseln zu";
         checkpoints: native_en "checkpoints", native_de "Checkpoints", reuse_en "checkpoints", reuse_de "Checkpoints";
     }
 }

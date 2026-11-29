@@ -13,7 +13,7 @@ import graphSchema from "../../../🧬️schema/🔣️.json" with { type: "json
 import { graphWaveMeterV1 } from "../../../📈️wave-row/🟨️.mjs";
 import { FOOTPRINT_POLICY_V1, createFootprintMeterV1, footprintAtLeastManagedV1, footprintGateV1, readTreeFootprintBytesV1 } from "../../../../🧠️memory/🦶️footprint/🟨️.mjs";
 
-let farmMeter;
+let farmMeter, farmParentMeter;
 
 /** 📏️ What the next farm child is booked at: the declared megabytes of a child until three children have reported their footprint, then the 75th percentile of the measured footprints plus 15 percent, never under 768 MB and never over the declared size, so the reservation follows what children really hold and the gate carries as many of them as the memory allows.
  * @see ./🧪️tests/🧮️measured-ask/🟦️.ts */
@@ -24,17 +24,22 @@ export const askWorkerMegabytesV1 = (declaredMegabytes, footprintsMegabytes) => 
 };
 
 /** 🛑️ Whether the farm holds its next job: admitting a job adds a child that peaks at `farmWorkerPeakMegabytes` of the plan policy (measured), so the farm holds while the tree footprint of this process (the worker and its farm children) plus that one child would pass the hard share of the ceiling of the footprint gate; with no gate it never holds. The reading is the farm's own meter of the same tree footprint the gate and the pool read, refreshed after one second: the meter of the gate answers from a reading up to five seconds old (`ttlMilliseconds`), and a farm child grew the tree to 9.4 and 10.0 GB within that time.
+ * A farm whose children the host booked one by one (`funded`: the megabytes of every booked child, and the meter of this process alone) is judged on its children alone: their footprint (the tree less this process) plus the one child it would admit against the hard share of what the host booked for them. The parent is never a fund of its children: a read whose parent holds 2.6 to 6.2 GB beside a rebuild grant of 3072 MB stood above the hard share of that grant for its whole length, so the farm held at once and ran one child at a time (busy 1 in 424 of 432 pool snapshots of the read of 11/29, 7 children idle with jobs queued).
  * Before it answers true the parent releases the caches it keeps beside its work (`release` returns the bytes it let go): the parent is the largest process of the read and must give back what it can before a child is held back.
  * @see ./🏊️pool/🟨️.mjs `hold` */
-export const farmHeldV1 = (gate = footprintGateV1(), allowanceMegabytes = PLAN_STAGE_POLICY_V1.farmWorkerPeakMegabytes["project-farm"], meter = (farmMeter ??= createFootprintMeterV1({ ttlMilliseconds: GRAPH_FARM_POLICY_V1.holdMeterMilliseconds, read: async () => footprintAtLeastManagedV1(await readTreeFootprintBytesV1(process.pid)) })), release = undefined) => {
+export const farmHeldV1 = (gate = footprintGateV1(), allowanceMegabytes = PLAN_STAGE_POLICY_V1.farmWorkerPeakMegabytes["project-farm"], meter = (farmMeter ??= createFootprintMeterV1({ ttlMilliseconds: GRAPH_FARM_POLICY_V1.holdMeterMilliseconds, read: async () => footprintAtLeastManagedV1(await readTreeFootprintBytesV1(process.pid)) })), release = undefined, funded = undefined) => {
   const grant = gate?.grantBytes();
   if (!(grant > 0)) return false;
+  if (funded !== undefined) return Math.max(0, meter.bytes() - funded.parent.bytes()) + allowanceMegabytes * 1048576 > funded.megabytes * 1048576 * FOOTPRINT_POLICY_V1.hardPercent / 100;
   const limit = grant * FOOTPRINT_POLICY_V1.hardPercent / 100, over = freed => meter.bytes() - freed + allowanceMegabytes * 1048576 > limit;
   if (!over(0)) return false;
   let freed = 0;
   try { const bytes = release?.(); if (Number.isFinite(bytes) && bytes > 0) freed = bytes; } catch {}
   return over(freed);
 };
+
+/** 💰️ What the host booked for the children of a farm: every pool the host granted counts its workers at their booked megabytes, and the parent is measured alone, so the tree less the parent is the children. Undefined for a farm that runs inside the grant of this process (its one worker is judged with the tree against that grant). */
+const fundedChildrenV1 = pools => pools.some(pool => pool.source === "host") ? { megabytes: pools.reduce((sum, pool) => sum + pool.workers * pool.megabytes, 0), parent: (farmParentMeter ??= createFootprintMeterV1({ ttlMilliseconds: GRAPH_FARM_POLICY_V1.holdMeterMilliseconds })) } : undefined;
 import { requestBuildFarmCapacityV1 } from "../../../../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { PLAN_STAGE_POLICY_V1, leanSliceV1, reserveFarmV1 } from "../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import { leanFarmPolicyV1, renderLeanSliceMessageV1 } from "../../../../🧠️memory/🪶️lean/🟨️.mjs";
@@ -100,11 +105,11 @@ export async function closeProjectFarmsV1() {
  * A project that a worker fails goes back to the pool once, on any worker; this process infers it only when the second try fails as well or no worker is left. Cancelling the signal of a construction retires the pools of its session at once, and a process that exits takes its workers with it.
  * Once the graph cache declines the leaves a worker produced for headroom, retained quota or ledger contention, no further project goes to a worker and every pool is closed at once: a declined project is inferred again by this process, so going on would infer each one twice and keep the workers' memory and grants.
  * A pool that is disabled (its workers refused for a differing identity, or degraded) gives its host grant back at once, so the memory and cores reserved for workers that never run are free for the other runs of the machine at once.
- * The farm starts the worker the capacity grant of this process already pays for and asks the host capacity governor for more workers in the fair machine-wide queue without waiting for the answer; any grant of at least one worker starts a pool of its own. Each worker runs the real project inference into a staging directory of its own; the parent adopts the finished leaves under its writer custody (`prepare`) and then reads the record exactly as it would read one a previous run left, so the farm changes how fast a record appears, never what it holds.
+ * The width the caller asks for (`maximumWorkers`) is the capacity of the host, not what the sample of that moment funds: `availableMegabytes` and `liveMegabytes` are the inputs of the same decision (`farmPlanV1`), so the lease of the plan stage plans the width the cap was given and not another from a different sample, and `fundedNow` false makes the first request an ordinary one that waits for free memory instead of an essential one that may start despite its shortage. The farm starts the worker the capacity grant of this process already pays for and asks the host capacity governor for more workers in the fair machine-wide queue without waiting for the answer; any grant of at least one worker starts a pool of its own. Each worker runs the real project inference into a staging directory of its own; the parent adopts the finished leaves under its writer custody (`prepare`) and then reads the record exactly as it would read one a previous run left, so the farm changes how fast a record appears, never what it holds.
  * The session hands every worker what the parent keyed its projects with (the registry, the command inputs and the generator contracts it read once), so a peer edit between the parent's read and a worker's start can never put content of other contracts under the parent's key.
  * In a process that runs from a captured snapshot (`launch`, by default the snapshot this process adopted; `null` starts workers from the files) every worker is started from that same snapshot, written once to a private file its environment names, and serves only when it reports the captured implementation and the record identity of this process, under the sealed load authority this process sends it (a worker never repeats what this command read before its first project); a worker loaded from the files on disk, which peers may have changed since the capture, is refused.
  */
-export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, cores = availableParallelism(), maximumWorkers = Infinity, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
+export function openProjectFarmV1({ workspaceRoot, context, contracts, closureStore, projects, commandInputs, lateClosures = false, projectsByRoot, componentRoots, environment = process.env, signal = undefined, onOwnerRegistryFailure, processed = () => 0, launch = adoptedCapturedBuildLaunchV1(), command = undefined, commandArguments = undefined, spawnProcess = undefined, request = requestBuildFarmCapacityV1, adopt = adoptStagedGraphLeavesV1, cores = availableParallelism(), maximumWorkers = Infinity, availableMegabytes = undefined, liveMegabytes = undefined, fundedNow = true, engage = false, immediate = false, releaseCaches = undefined, policy: declaredPolicy = GRAPH_FARM_POLICY_V1, write = line => { process.stderr.write(line + "\n"); } }) {
   const lean = leanSliceV1({ environment, cores, residentMegabytes: process.memoryUsage().rss / 1048576 }), policy = leanFarmPolicyV1(declaredPolicy, lean);
   if (lean.lean) engage = true;
   const say = (key, fields) => { for (const line of renderGraphFarmMessagesV1(key, fields, environment)) write(line); };
@@ -116,7 +121,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
   if (hub === undefined && REFUSED.has(key)) { say("serial", { projects, reason: "identity" }); return undefined; }
   if (hub === undefined) {
     if (plan.workers === 0) { if (plan.reason === "work" || plan.reason === "cpu" || plan.reason === "memory") say("serial", { projects, reason: plan.reason }); return undefined; }
-    const lease = reserveFarmV1({ kind: "project-farm", workerMegabytes: policy.workerMegabytes, wanted: plan.workers, environment });
+    const lease = reserveFarmV1({ kind: "project-farm", workerMegabytes: policy.workerMegabytes, wanted: plan.workers, environment, ...availableMegabytes === undefined ? {} : { availableMegabytes }, ...liveMegabytes === undefined ? {} : { liveMegabytes } });
     if (lease.workers < 1) { lease.release(); if (lean.lean) for (const line of renderLeanSliceMessageV1("tooSmall", { child: lean.childMegabytes, parent: lean.parentMegabytes, ceiling: Math.round(lean.limitMegabytes ?? 0) }, environment)) write(line); say("serial", { projects, reason: "memory" }); return undefined; }
     plan.workers = Math.min(plan.workers, lease.workers);
     hub = createHubV1(key);
@@ -154,7 +159,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     pool.farm = createFarmV1({
       entry: captured === undefined ? ENTRY : GRAPH_FARM_WORKER_ROLE_V1, service: SERVICE, workers, megabytes, policy, limitMegabytes: lean.limitMegabytes ?? Infinity, environment: captured === undefined ? environment : { ...environment, ...captured.environment },
       session: { version: 3, workspaceRoot, closureStore, registry: context.registry ?? null, contracts, commandInputs: commandInputs ?? null, lateClosures, projectsByRoot: [...projectsByRoot], componentRoots, stagingBase: base, authority: inferenceAuthorityRowsV1() },
-      hold: () => farmHeldV1(undefined, undefined, undefined, releaseCaches),
+      hold: () => farmHeldV1(undefined, undefined, undefined, releaseCaches, fundedChildrenV1(pools.includes(pool) ? pools : [...pools, pool])),
       accept: identity => { const difference = graphFarmIdentityDifferenceV1(graphFarmIdentityV1(inferenceRecordIdentityV1(), captured?.implementation), identity); hub.refusal = difference === "" ? undefined : difference + (Array.isArray(identity?.conflicts) && identity.conflicts.length ? " (" + identity.conflicts.join(", ") + ")" : ""); return difference === ""; },
       report: (event, fields) => {
         if (event === "disabled") {
@@ -202,7 +207,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
         if (have < plan.workers && !hub.closing && hub.state !== "off") return ask(plan.workers - have);
       });
     };
-    hub.opening = ask(plan.workers, pools.length === 0).catch(error => { if (pools.length === 0) stop("serial", { projects, reason: String(error?.message ?? error) }); hub.wake(); });
+    hub.opening = ask(plan.workers, pools.length === 0 && fundedNow).catch(error => { if (pools.length === 0) stop("serial", { projects, reason: String(error?.message ?? error) }); hub.wake(); });
   };
   const refreshOwned = () => { if (hub.ownedRefresh) return hub.ownedRefresh; const pool = pools.find(each => each.source === "own" && each.ready && each.farm.usable); if (!pool) return Promise.resolve(); const next = ownGrantPoolV1(environment, policy); hub.ownedRefresh = retireOwnedGraphPoolV1(pool, next).then(retired => { if (retired && !hub.closing && hub.state !== "off") { const current = ownGrantPoolV1(environment, policy); if (current) start(current, () => {}); } }).finally(() => { hub.ownedRefresh = undefined; }); return hub.ownedRefresh; };
   const peaks = new Map();

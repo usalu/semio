@@ -19,3 +19,7 @@ Model workspace: `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️mode
 - Framework panics (`semio-framework-value-retirement … controlled retirement abandoned before terminal-empty`, `UI value arena requires its actual registered Source`, `stack overflow`) are in scope: find whether bim misuses the framework API or the framework is wrong, and fix it where it is wrong.
 - Concise code, no comments inside definitions, docstrings start with a unique emoji. Temporary prints start with `[DEBUG] ` and are removed before you finish.
 - Write your report to `$T/<your report name>.md`: per failure the cause, the fix, files touched (created, updated, removed), what you could not resolve and why, and the bless list. Your final message is one short paragraph pointing at the report.
+
+## Round 2 (11-28 14:00)
+- Evidence for round 2: `$T/model-test54-failures.md` (failures of cycle 54, after round 1) and the full log `$T/model-test54-partial.log` (grep one test with `grep -n -A40 "<test name> stdout ----"`). Round 1 reports: `fix-io.md`, `fix-panels.md`, `fix-commands.md`, `fix-inferences.md`, `fix-exports.md`, audit `fix-round-audit.md`. A failure may be caused by a round 1 edit: check `git diff -- <file>` (read-only).
+- Prototype builds carry no debug info now. All other rules above still hold, above all: no Rust build.

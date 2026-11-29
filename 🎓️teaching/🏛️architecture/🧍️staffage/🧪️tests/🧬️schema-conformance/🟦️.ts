@@ -115,9 +115,9 @@ describe("🧬️ schema conformance", () => {
     expect(schema.$defs.AssetDocument.properties.version.const).toBe(twin.SCHEMA_VERSION);
   });
 
-  it("builds Shape from exactly the seven geometries (the five planar ones, the member and the loft)", () => {
+  it("builds Shape from exactly the eight geometries (the five planar ones, the member, the loft and the body)", () => {
     const kinds = schema.$defs.Shape.oneOf.map((branch: any) => branch.properties.kind.const);
-    expect(kinds).toEqual(["capsule", "ellipse", "rect", "poly", "path", "member", "loft"]);
+    expect(kinds).toEqual(["capsule", "ellipse", "rect", "poly", "path", "member", "loft", "body"]);
     for (const branch of schema.$defs.Shape.oneOf) for (const common of ["id", "bone", "role", "z", "filled", "tone"]) expect(branch.required).toContain(common);
   });
 

@@ -11,7 +11,7 @@ use semio_renderer_wgpu_shell_directory::{DirectoryState, HISTORY_MUTATION_ROW_K
 pub use semio_renderer_wgpu_shell_doc_open::import_transfer_notice;
 use semio_renderer_wgpu_shell_doc_open::{OpeningState, present_media_export_bytes_cancellable};
 use semio_renderer_wgpu_shell_dock::{DockInputIdentity, ShellDock, ShellDockState, dock_tab_path, os_shell_config_document, shell_sync_pill_text};
-use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, SearchPaletteItem, SpacePanelState, SpawnedAppEntry, shell_offered_examples, take_spawned_entry};
+use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_EXTENSIONS_TAB_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, SearchPaletteItem, SpacePanelState, SpawnedAppEntry, shell_offered_examples, take_spawned_entry};
 use semio_renderer_wgpu_shell_history::{HistoryState, TimeTravelFocus};
 use semio_renderer_wgpu_shell_input::{OverlayState, ShellInputState, ShellPaletteKind};
 use semio_renderer_wgpu_shell_plugins::{PluginState, ShellExtensionLoadStatus, ShellExtensionProjection, flatten_panel_tab_leaves};

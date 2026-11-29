@@ -6,6 +6,7 @@ import {dirname,join} from "node:path";
 import {countEventV1} from "../../📈️counter-ledger/🟦️.ts";
 import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
 import {createCasGuardV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
+import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 
@@ -26,7 +27,7 @@ export type CasStoreV1=Readonly<{
  link(hash:string,destination:string,mode?:CasLinkModeV1|"auto"):Promise<CasLinkModeV1|undefined>;
  touch(hash:string):Promise<void>;
  adopt(path:string,signal?:AbortSignal):Promise<CasDigestV1>;
- pin(holder:string,hashes:readonly string[],ttlMs?:number):Promise<void>;
+ pin(holder:string,hashes:readonly string[],ttlMs?:number,slicer?:CasSlicerV1):Promise<void>;
  lease(hashes:readonly string[],ttlMs?:number,action?:string):Promise<void>;
  releaseLease(hashes:readonly string[],action?:string):Promise<void>;
  release(holder:string):Promise<void>;
@@ -150,7 +151,7 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
    }
    await touch(digest);return Object.freeze({hash:digest,size});
   },
-  pin:(holder,hashes,ttlMs=policy.leaseMaxMs)=>pinCasV1(root,policy,holder,hashes,ttlMs,now(),pid),
+  pin:(holder,hashes,ttlMs=policy.leaseMaxMs,slicer)=>pinCasV1(root,policy,holder,hashes,ttlMs,now(),pid,slicer),
   release:holder=>releaseCasPinsV1(root,holder),
   lease:(hashes,ttlMs,action)=>leaseCasTransientV1(root,policy,writer.replace(/[^A-Za-z0-9._-]/gu,"-").slice(0,96),hashes,now(),ttlMs,action),
   releaseLease:(hashes,action)=>releaseCasTransientV1(root,policy,writer.replace(/[^A-Za-z0-9._-]/gu,"-").slice(0,96),hashes,now(),action),

@@ -5,5 +5,5 @@
   "export": "work",
   "argument": 300000,
   "expected": 1855713824,
-  "minimumFuelPerSecond": 1000000
+  "minimumFuelPerSecond": 50000000
 }

@@ -142,19 +142,19 @@ export function species(): Species {
     ...BRANCHES.map((b) => leaf(`sprays-${b.id}`, b.id, b.region, sprayMass(b, 10, 6, 0, 0))),
     leaf("sprays-top", "top-spray", "foliage-sun", topSpray(10, 0.7, 0.04)),
   ], env50);
-  const fine = BRANCHES.map((b) => sprayMass(b, 22, 14, 7, 0.06));
-  const tierSleeve = (ti: number, extra: Mesh[] = []): Mesh => sleeve([...BRANCHES.filter((b) => b.tier === ti).map((b) => fine[BRANCHES.indexOf(b)]!), ...extra], 0, 0, 0.45, 12, 1, 0.3);
+  const fine = BRANCHES.map((b) => sprayMass(b, 10, 6, 0, 0));
+  const tierSleeve = (ti: number, extra: Mesh[] = []): Mesh => sleeve([...BRANCHES.filter((b) => b.tier === ti).map((b) => fine[BRANCHES.indexOf(b)]!), ...extra], 0, 0, 0.45, 24, 1, 0.3);
   const tierBone = (ti: number) => BRANCHES.find((b) => b.tier === ti)!.parent;
   const parts500: Part[] = fitExtent([
     bark("stem-trunk-1", "trunk-1", "bark", stem(0, 0, [0, 0.15, 0.45, 1.2, 4, 7, 13.1], stemR, flutes(0.25, false), 10, false)),
     bark("stem-trunk-3", "trunk-3", "bark", stem(0, 0, [13, 19, 25, 29.4], stemR, () => 1, 8, true)),
-    ...BRANCHES.filter((b) => b.tier === 0).map((b) => bark(`wood-${b.id}`, b.id, "branch-bark", branchWood(b, 6, 2))),
+    ...BRANCHES.filter((b) => b.d >= 0.09).map((b) => bark(`wood-${b.id}`, b.id, "branch-bark", branchWood(b, 6, 2))),
     ...TIERS.map((_, ti) => leaf(`crown-tier-${ti + 1}`, tierBone(ti), ti < 3 ? "foliage-shade" : "foliage-sun", tierSleeve(ti, ti === TIERS.length - 1 ? [topSpray(18, 0.2, 0.1)] : []))),
   ], env50);
 
   const sunEmit = ["branch-4-1", "branch-5-2", "branch-6-3", "branch-7-4", "branch-8-1", "top-spray"];
   const shadeEmit = ["branch-1-1", "branch-1-3", "branch-2-2", "branch-2-4", "branch-3-1", "branch-3-3"];
-  const anchorOf = (bone: string): V3 => (bone === "top-spray" ? [0.3, 27, 0] : (() => { const b = BRANCHES.find((x) => x.id === bone)!; return add(add(b.base, mul(b.dir, b.L * 0.6)), [0, 0.15 * b.L + 0.1, 0]); })());
+  const anchorOf = (bone: string): V3 => (bone === "top-spray" ? [0.3, 27, 0] : (() => { const b = BRANCHES.find((x) => x.id === bone)!; return add(add(b.base, mul(b.dir, b.L * 0.6)), [0, 0.1, 0]); })());
   const emitterSolids = (scale: Scale, all: boolean): ScaleDesign["emitterSolids"] => {
     const pick = (ids: string[]) => (all ? ids : ids.slice(0, 1));
     const r = 0.14 + 2 * FEAT[scale];
@@ -164,8 +164,8 @@ export function species(): Species {
     ];
   };
   const stemBones = ["trunk-1", "trunk-2", "trunk-3", "trunk-4", "leader"];
-  const joints = (r: number) => stemBones.map((b) => ({ bone: b, at: BONES.find((x) => x.id === b)!.o, r }));
-  const masses = (r: number, which: string[]) => which.map((b) => { const bb = BONES.find((x) => x.id === b)!; return { bone: b, member: b, at: add(bb.o, [0, bb.length / 2, 0]) as V3, r, material: "metasequoia-wood" }; });
+  const joints = (r: number) => stemBones.map((b) => { const at = BONES.find((x) => x.id === b)!.o; return { bone: b, at, r: Math.min(r, 0.95 * stemR(at[1])) }; });
+  const masses = (r: number, which: string[]) => which.map((b) => { const bb = BONES.find((x) => x.id === b)!; const at = add(bb.o, [0, bb.length / 2, 0]) as V3; return { bone: b, member: b, at, r: Math.min(r, 0.95 * stemR(at[1])), material: "metasequoia-wood" }; });
 
   const scales: Record<Scale, ScaleDesign> = {
     50: {

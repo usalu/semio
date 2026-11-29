@@ -18,6 +18,9 @@ pub struct HistoryFoldIndex<K, V> { nodes: PagedList<FoldIndexNode<K,V>,{usize::
 impl<K:Ord,V:PartialEq> PartialEq for HistoryFoldIndex<K,V>{fn eq(&self,other:&Self)->bool{self.len()==other.len()&&self.iter().eq(other.iter())}}
 impl<K:Ord,V:Eq> Eq for HistoryFoldIndex<K,V>{}
 impl<K,V> Default for HistoryFoldIndex<K,V> { fn default()->Self { Self { nodes: PagedList::empty(), root: None, free_head:None, displaced_keys: PagedList::empty(), mutation_epoch:0 } } }
+impl<K,V> HistoryFoldIndex<K,V> {
+    pub fn terminal_is_empty(&self)->bool {self.root.is_none()&&self.nodes.terminal_is_empty()&&self.displaced_keys.terminal_is_empty()}
+}
 impl<K:Ord,V> HistoryFoldIndex<K,V> {
     pub fn new()->Self { Self::default() }
     pub fn len(&self)->usize { self.count(self.root) }
@@ -25,7 +28,6 @@ impl<K:Ord,V> HistoryFoldIndex<K,V> {
     /// 🪹️ Clears the logical root while retaining every original slot for explicit retirement.
     pub fn clear(&mut self){self.root=None;self.mark_mutation();}
     /// 🪹️ Physical emptiness includes every retained arena and displaced original key backing.
-    pub fn terminal_is_empty(&self)->bool {self.root.is_none()&&self.nodes.terminal_is_empty()&&self.displaced_keys.terminal_is_empty()}
     /// 🪪️ Original occupied replacement, insertion and removal invalidate borrowed row continuations.
     pub fn mutation_epoch(&self)->u64{self.mutation_epoch}
     fn mark_mutation(&mut self){self.mutation_epoch=self.mutation_epoch.checked_add(1).expect("original index mutation epoch overflow");}
@@ -308,7 +310,9 @@ impl<'de,K:Ord+serde::Deserialize<'de>,V:serde::Deserialize<'de>> serde::Deseria
 }
 
 impl<K:RetireOwned,V:RetireOwned> RetireOwned for FoldIndexNode<K,V>{type RetirementCursor=semio_framework_value::retirement_fields_type!(Option<(K,V)>,Option<(K,V)>,Option<usize>,Option<usize>,usize,usize);fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.entry,self.retired_entry,self.left,self.right,self.height,self.count)}fn controlled_retirement_supported()->bool{K::controlled_retirement_supported()&&V::controlled_retirement_supported()}}
-impl<K:RetireOwned,V:RetireOwned> RetireOwned for HistoryFoldIndex<K,V>{type RetirementCursor=semio_framework_value::retirement_fields_type!(PagedList<FoldIndexNode<K,V>,{usize::MAX}>,Option<usize>,Option<usize>,PagedList<K,{usize::MAX}>,u64);fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.nodes,self.root,self.free_head,self.displaced_keys,self.mutation_epoch)}fn controlled_retirement_supported()->bool{K::controlled_retirement_supported()&&V::controlled_retirement_supported()}}
+impl<K:RetireOwned,V:RetireOwned> RetireOwned for HistoryFoldIndex<K,V>{
+    fn retirement_cold_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(0)}
+    type RetirementCursor=semio_framework_value::retirement_fields_type!(PagedList<FoldIndexNode<K,V>,{usize::MAX}>,Option<usize>,Option<usize>,PagedList<K,{usize::MAX}>,u64);fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.nodes,self.root,self.free_head,self.displaced_keys,self.mutation_epoch)}fn controlled_retirement_supported()->bool{K::controlled_retirement_supported()&&V::controlled_retirement_supported()}}
 
 /// 🧺️ Owns arbitrary original membership keys in the same retained ordered arena.
 #[derive(Clone,Debug,PartialEq,Eq, semio_framework_value::RetainedClone)]

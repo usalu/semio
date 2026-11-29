@@ -321,6 +321,20 @@ fn a_shell_missing_a_face_is_open_and_encloses_no_volume() {
 }
 
 #[test]
+fn two_disjoint_lumps_in_one_shell_record_count_as_two_closed_shells_of_genus_zero() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let first = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
+    let second = make_box(&mut body, 2.0, 2.0, 2.0, &mut rec).unwrap();
+    let mut faces = body.solid_faces(first);
+    faces.extend(body.solid_faces(second));
+    let label = body.new_label();
+    let shell = body.shells.insert(Shell { faces, label });
+    let counts = topology_counts(&body, &ShapeScope::shell(shell)).unwrap();
+    assert_eq!((counts.shells, counts.closed_shells, counts.genus, counts.euler_characteristic), (2, 2, Some(0), 4));
+}
+
+#[test]
 fn one_misoriented_face_is_named_and_does_not_spoil_other_shapes() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
@@ -575,8 +589,8 @@ fn planar_section_keeps_disconnected_material_faces() {
     use semio_framework_3d_brep_construction::{
         euler::make_vertex,
         primitives::{attach_face, finish_solid, line_edge},
-        prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary},
     };
+    use semio_framework_3d_brep_solid_boundaries::prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary};
 
     let fixture: serde_json::Value = serde_json::from_str(
         include_str!("../🧫️fixtures/disconnected-planar-section.json"),

@@ -92,6 +92,30 @@ async fn remove_selection_covers_solids_3d() {
     assert!(app.snapshot().expect("snapshot").solids.is_empty());
 }
 
+/// 🗑️ LAW: the editor keeps removing after a solid left, so Delete on a support, a load or a combination still publishes when the solid and its area load went first.
+#[semio_framework_async_macros::async_test]
+async fn remove_selection_still_removes_after_a_solid_with_an_area_load_left_3d() {
+    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::{add_area_load, add_combination, add_load_case, add_material, add_node, add_solid, add_support};
+    use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::{FEM3D_GRANULARITY_COMBINATION, FEM3D_GRANULARITY_SUPPORT};
+    let mut app = fem3d_empty_app().await;
+    dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0, z: 0.0 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Concrete".into(), e: 3.0e10, g: 1.25e10 })).await;
+    let (node_id, material_id) = { let snapshot = app.snapshot().expect("snapshot"); (snapshot.nodes[0].id.get().clone(), snapshot.materials[0].id.to_string()) };
+    dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id, fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() })).await;
+    dispatch(&mut app, Fem3dCommand::AddSolid(add_solid::AddSolid { x: 0.0, y: 0.0, width: 1.0, depth: 1.0, height: 1.0, material_id, base_z: None, layers: None, mesh_size: None, axis: None })).await;
+    dispatch(&mut app, Fem3dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Dead".into(), self_weight: false })).await;
+    let (solid_id, case_id, support_id) = { let snapshot = app.snapshot().expect("snapshot"); (snapshot.solids[0].id.clone(), snapshot.load_cases[0].id.clone(), snapshot.supports[0].id.clone()) };
+    dispatch(&mut app, Fem3dCommand::AddAreaLoad(add_area_load::AddAreaLoad { solid_id: solid_id.clone(), pressure: 5000.0, case_id: Some(case_id.clone()) })).await;
+    dispatch(&mut app, Fem3dCommand::AddCombination(add_combination::AddCombination { name: "ULS".into(), terms: format!("[[\"{case_id}\",1.35]]") })).await;
+    dispatch(&mut app, Fem3dCommand::RemoveSelection(RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_SOLID, &solid_id).unwrap()] })).await;
+    assert!(app.snapshot().expect("snapshot").solids.is_empty());
+    dispatch(&mut app, Fem3dCommand::RemoveSelection(RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_SUPPORT, &support_id).unwrap()] })).await;
+    assert!(app.snapshot().expect("snapshot").supports.is_empty(), "the support leaves after the solid");
+    let combination_id = app.snapshot().expect("snapshot").combinations[0].id.clone();
+    dispatch(&mut app, Fem3dCommand::RemoveSelection(RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_COMBINATION, &combination_id).unwrap()] })).await;
+    assert!(app.snapshot().expect("snapshot").combinations.is_empty(), "the combination leaves after the solid");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn remove_selection_with_unknown_ids_is_a_no_op() {
     let mut app = fem3d_empty_app().await;

@@ -14,6 +14,12 @@
       "test": true
     },
     {
+      "name": "semio-s-artifact-draw-drawing-editor-io-commands",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-editor-commands-2",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust/Cargo.toml",
       "check": true,

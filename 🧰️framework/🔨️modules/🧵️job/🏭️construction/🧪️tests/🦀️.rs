@@ -61,6 +61,21 @@ fn over_quote_preserves_the_born_candidate_and_actual_original_decoder_receipt()
  let mut failure=None;caller.turn(stock(),|cx|{assert!(admission.take_failure_into_step(&mut failure,cx)?);Ok(())}).unwrap();retire(&mut caller,&mut output);retire(&mut caller,&mut failure);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
 }
 
+#[test]
+fn a_refused_construction_closes_without_its_failure_ever_being_taken(){
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(7543),Generation(2),stock(),clock,u64::MAX,100000);let mut decoder=OriginalJobDecodeOwner::empty();let mut admission=OriginalConstructionAdmission::default();let mut output:Option<Box<u8>>=None;
+ let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};caller.admit_return_table();bind(&mut caller,&mut decoder,&mut admission);
+ for _ in 0..16{if caller.turn_with_decoder(stock(),&mut decoder,|cx|{let status=admit_original_construction(cx,&mut output,&mut admission,demand,1,|_,_|semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvalidValue,"refused construction")),work:1})?;Ok(status==OriginalConstructionStatus::Failed)}).unwrap(){break}}
+ assert!(admission.failure_untaken()&&output.is_none());
+ for _ in 0..16{
+  if admission.terminal_is_empty(){break}
+  let quote=admission.close_demand();let grant=RetainedCloneGrant{maximum_items:admission.close_items(),maximum_copy_bytes:quote.copy_bytes,maximum_capacity_bytes:quote.capacity_bytes,maximum_release_bytes:quote.release_bytes,maximum_depth:quote.depth};
+  caller.turn(stock(),|cx|cx.with_retained_loan(grant,|cx|cx.with_original_retirement(|cx|{admission.close_step(cx)?;Ok(())}))).unwrap();
+ }
+ assert!(admission.terminal_is_empty(),"a refused construction must reach terminal through its own close, whoever never took the failure");
+ finish(&mut caller,&mut decoder);caller.retire(stock());
+}
+
 fn actual_byte_birth(_: &mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,actual:&mut Option<usize>)->semio_framework_value::RetainedWorkOutcome<(Box<u8>,RetainedCloneProgress)>{
  let raw=unsafe{std::alloc::alloc(std::alloc::Layout::new::<u8>())};*actual=Some(usize::from(!raw.is_null()));
  if raw.is_null(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::AllocationFailed,"actual original byte birth refused")),work:1}}

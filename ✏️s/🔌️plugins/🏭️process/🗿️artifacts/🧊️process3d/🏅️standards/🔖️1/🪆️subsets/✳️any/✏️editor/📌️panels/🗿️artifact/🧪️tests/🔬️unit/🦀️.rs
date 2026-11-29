@@ -156,6 +156,7 @@ async fn a_steps_window_request_materialises_exactly_its_slice_with_its_row_acti
     assert_eq!(rows, (100..106).map(|index| format!("step-{index:03}")).collect::<Vec<_>>(), "exactly entries [100, 106): {json}");
     assert!(json.contains("setStepEnabled"), "a materialised step keeps its enable row action: {json}");
     assert!(json.contains("removeStep"), "a materialised step keeps its remove row action: {json}");
+    assert!(json.contains("\"pressed\":true"), "an enabled step's eye toggle announces pressed: {json}");
 }
 
 /// ⚖️ LAW (d): step and stock rows pick through the tree's ONE domain binding — they declare their

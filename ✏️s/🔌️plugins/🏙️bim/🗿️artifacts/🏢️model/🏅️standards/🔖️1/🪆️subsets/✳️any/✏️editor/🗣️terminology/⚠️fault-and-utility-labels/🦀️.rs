@@ -302,6 +302,9 @@ macro_rules! bim_label_rows_faults {
     sv_right: "Right", "Rechts";
     sv_single: "Single leaf", "Einflügelig";
     sv_double: "Double leaf", "Zweiflügelig";
+    sv_floor: "Floor", "Boden";
+    sv_ceiling: "Ceiling", "Decke";
+    sv_wall: "Walls", "Wände";
 
     sp_door: "Door schedule", "Türliste";
     sp_window: "Window schedule", "Fensterliste";

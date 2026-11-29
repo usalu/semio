@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "neutral-host-fixture",
-    "label": "Neutral Host Fixture",
+    "label": {
+      "native": { "en": "Neutral Host Fixture", "de": "Neutraler Host-Prüfling" },
+      "reuse": { "en": "Neutral Host Fixture", "de": "Neutraler Host-Prüfling" }
+    },
     "version": "1.0.0",
     "apps": [
       {

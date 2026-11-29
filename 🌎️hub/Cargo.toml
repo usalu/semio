@@ -190,11 +190,17 @@ members = [
     "🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️base-a-e-h/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🗂️ua-vt-x/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/✏️editors/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️base-a-e-h/📦️packages/🦀️rust",
+    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🗂️ua-vt-x/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/7️⃣1.7/👁️viewers/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/📦️packages/🦀️rust",
     "🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🧩️component/📦️packages/🦀️rust",
@@ -687,6 +693,7 @@ semio-os = { path = "../🧰️framework/🛍️products/💻️os/🖥️host/�
 semio-os-kernel = { path = "../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
 semio-plugin = { path = "../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
 semio-ui-contract = { path = "../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }
+semio-ui-contract-values = { path = "../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust" }
 semio-ui-scene = { path = "../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust" }
 semio-s-artifact-norm-contract = { path = "../✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/📦️packages/🦀️rust" }
 semio-s-artifact-norm-din4108 = { path = "../✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🦀️rust" }

@@ -141,7 +141,7 @@ pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
     } else if payload.kind == "page" {
         add_page::handle(&add_page::AddPage {}, doc, cfg)
     } else {
-        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy) }, doc, cfg)
+        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy), page_id: Some(current(cfg).active_page_id) }, doc, cfg)
     }
 }
 

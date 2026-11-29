@@ -1,7 +1,7 @@
 //! 🔬️ Numerical models of the EN 1996 catalogue: the Johansen yield-line load of laterally loaded panels and the plane-section M-N capacity of reinforced masonry. See [`super`].
 
 /// 🧱️ Condition of one panel edge: unsupported, simply supported or fully fixed (hogging capacity equal to the sagging capacity).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Edge {
     Free,
     Simple,
@@ -15,7 +15,7 @@ impl Edge {
 }
 
 /// 🧱️ Edge conditions of a laterally loaded panel; horizontal edges are top and bottom, vertical edges left and right.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Edges {
     pub top: Edge,
     pub bottom: Edge,
@@ -49,13 +49,16 @@ fn minimise(lo: &[f64], hi: &[f64], f: &dyn Fn(&[f64]) -> f64) -> (f64, Vec<f64>
     let steps = match n { 1 => 400, 2 => 60, _ => 24 };
     let mut best = f64::INFINITY;
     let mut best_x = lo.to_vec();
+    let mut x = lo.to_vec();
     let mut idx = vec![0usize; n];
     loop {
-        let x: Vec<f64> = (0..n).map(|k| lo[k] + (hi[k] - lo[k]) * idx[k] as f64 / steps as f64).collect();
+        for k in 0..n {
+            x[k] = lo[k] + (hi[k] - lo[k]) * idx[k] as f64 / steps as f64;
+        }
         let v = f(&x);
         if v < best {
             best = v;
-            best_x = x;
+            best_x.copy_from_slice(&x);
         }
         let mut k = 0;
         while k < n {
@@ -67,15 +70,17 @@ fn minimise(lo: &[f64], hi: &[f64], f: &dyn Fn(&[f64]) -> f64) -> (f64, Vec<f64>
         if k == n { break; }
     }
     let mut width: Vec<f64> = (0..n).map(|k| (hi[k] - lo[k]) / steps as f64).collect();
+    x.copy_from_slice(&best_x);
     for _ in 0..80 {
         for k in 0..n {
             for dir in [-1.0, 1.0] {
-                let mut x = best_x.clone();
-                x[k] = (x[k] + dir * width[k]).clamp(lo[k], hi[k]);
+                x[k] = (best_x[k] + dir * width[k]).clamp(lo[k], hi[k]);
                 let v = f(&x);
                 if v < best {
                     best = v;
-                    best_x = x;
+                    best_x[k] = x[k];
+                } else {
+                    x[k] = best_x[k];
                 }
             }
             width[k] *= 0.8;
@@ -179,7 +184,8 @@ impl YieldPattern {
             out.push(((x1, self.ridge), (w, 0.0)));
             out.push(((x1, self.ridge), (w, v)));
         }
-        let keep = |(a, b): &((f64, f64), (f64, f64))| (a.0 - b.0).hypot(a.1 - b.1) > 1e-9;
+        let tolerance = f64::EPSILON.sqrt() * w.max(v);
+        let keep = |(a, b): &((f64, f64), (f64, f64))| (a.0 - b.0).hypot(a.1 - b.1) > tolerance;
         let flip = |(x, y): (f64, f64)| if self.transposed { (y, x) } else { (x, y) };
         out.into_iter().filter(keep).map(|(a, b)| (flip(a), flip(b))).collect()
     }

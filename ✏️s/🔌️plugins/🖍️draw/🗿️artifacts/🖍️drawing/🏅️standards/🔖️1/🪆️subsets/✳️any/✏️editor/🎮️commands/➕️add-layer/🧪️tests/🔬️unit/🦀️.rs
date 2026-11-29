@@ -39,3 +39,16 @@ fn creation_keeps_explicit_paint() {
 }
 
 fn admitted_layer(document:&semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot,kind:&str)->Result<semio_s_artifact_draw_drawing_model::DrawingLayerNode,semio_plugin::Fault>{let admission=semio_s_artifact_draw_drawing_editor::identity_test::operation();let mut observer=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1024*1024,&mut observer);semio_s_artifact_draw_drawing_editor_commands::add_layer::build_layer(document,kind,&admission,&mut control)}
+
+#[test]
+fn default_layer_names_follow_the_dispatching_locale() {
+    use semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels;
+    let identity = || semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("named".to_string().into()).expect("nonempty authored identity");
+    for (kind, english, german) in [("shape:rect", "Rectangle", "Rechteck"), ("path", "Path", "Pfad"), ("group", "Group", "Gruppe"), ("trace", "Trace", "Nachzeichnung")] {
+        let mut layer = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity(), "seed");
+        localize_default_name(&mut layer, kind, &DrawingPlayLabels::NATIVE_EN);
+        assert_eq!(semio_s_artifact_draw_drawing_model::layer_base(&layer).name.to_string(), english);
+        localize_default_name(&mut layer, kind, &DrawingPlayLabels::NATIVE_DE);
+        assert_eq!(semio_s_artifact_draw_drawing_model::layer_base(&layer).name.to_string(), german);
+    }
+}

@@ -500,6 +500,19 @@ mod ui_node_wire_format_tests {
         assert_eq!(serde_json::from_str::<ContextMenuItemSpec>(&json).unwrap(), refused);
     }
 
+    /// 🔘️ A toggle row action round-trips its `pressed` state in both values; a plain action omits the key.
+    #[semio_framework_async_macros::async_test]
+    async fn a_toggle_row_action_round_trips_its_pressed_state() {
+        let plain = ui_contract::RowAction { icon: ui_contract::UiText::try_from_str("eye").unwrap(), label: None, verb: ui_contract::UiText::try_from_str("setEnabled").unwrap(), placement: Default::default(), disabled: false, reason: None, pressed: None };
+        assert!(!serde_json::to_string(&plain).unwrap().contains("pressed"), "a plain action carries no pressed key");
+        for state in [true, false] {
+            let toggle = plain.clone().pressed(state);
+            let json = serde_json::to_string(&toggle).unwrap();
+            assert!(json.contains(&format!("\"pressed\":{state}")), "pressed {state} is serialized: {json}");
+            assert_eq!(serde_json::from_str::<ui_contract::RowAction>(&json).unwrap(), toggle);
+        }
+    }
+
     /// 🧾️ Every `UiNode` variant's `menu` ref actually serializes when set, and is omitted by default
     /// — the same exhaustiveness belt-and-braces check as `every_ui_node_variant_serializes_a_non_default_presence`.
     #[semio_framework_async_macros::async_test]

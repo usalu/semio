@@ -84,25 +84,11 @@ impl Compression {
 }
 
 fn compression(annex: AnnexChoice, gamma_m: f64, default_situation: DesignSituation, reliability_class: semio_s_plugin_norm_compliance::ReliabilityClass, wall: &MasonryWall, lc: &WallLoadCase) -> Compression {
-    let t = wall.thickness_m;
     let f_d = f_k_pa(annex, wall) / gamma_m;
     let a = area_m2(wall);
     let effects = design_effects(annex, wall, lc, default_situation, reliability_class);
     let ge = governing_compression(&effects).clone();
-    let e_slab = eccentricity_from_slab_bearing_m(wall);
-    let e_theta = eccentricity_from_slab_rotation_m(annex, wall, lc, ge.n_top.max(ge.n_mid));
-    let phi2 = phi_2_slab_span(annex, lc.slab_span_m);
-    let e_top = (wall.eccentricity_top_m + e_slab + e_theta).abs();
-    let e_bot = wall.eccentricity_bottom_m.abs();
-    let h_ef = h_ef_m(wall);
-    let e_init = h_ef / normative_limit(&["eccentricity", "initial-divisor"]);
-    let e_hm = ge.w_pa * wall.height_m.powi(2) / 8.0 * effective_length_m(wall) / ge.n_mid.max(1.0);
-    let e_m = 0.5 * (e_top + e_bot) + e_init + e_hm;
-    let e_k = creep_eccentricity_m(wall, e_m);
-    let e_mk = (e_m + e_k).abs().max(normative_limit(&["eccentricity", "min-ratio"]) * t);
-    let phi_top = phi_i(e_top + e_init, t) * phi2;
-    let phi_bot = phi_i(e_bot + e_init, t) * phi2;
-    let phi_mid = phi_m(slenderness(wall), e_mk, t, k_e(annex));
+    let CompressionStations { phi: [phi_top, phi_mid, phi_bot], phi2, e_top, e_bottom: e_bot, e_theta, e_hm, e_mk, e_k, e_slab, .. } = compression_stations(annex, wall, lc, &ge);
     let stations = [("top", ge.n_top, phi_top), ("mid", ge.n_mid, phi_mid), ("bottom", ge.n_bot, phi_bot)];
     let (station, n_ed, phi) = stations.iter().copied().max_by(|a, b| (a.1 / a.2.max(1e-9)).total_cmp(&(b.1 / b.2.max(1e-9)))).unwrap_or(stations[0]);
     Compression { n_rd: phi * f_d * a, n_rd_mid: phi_mid * f_d * a, sections: [(ge.n_bot, phi_bot), (ge.n_mid, phi_mid), (ge.n_top, phi_top)], capacity: f_d * a, ge, station, n_ed, phi, phi2, phi_mid, e_top, e_theta, e_bot, e_hm, e_mk, e_k, e_slab }

@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.curve.circle",
   "version": "1.0.0",
-  "label": "Circle",
-  "description": "Typology produced by curve.circle.",
+  "label": {
+    "native": { "en": "Circle", "de": "Kreis" },
+    "reuse": { "en": "Circle", "de": "Kreis" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by curve.circle.", "de": "Typologie, die von curve.circle erzeugt wird." },
+    "reuse": { "en": "Typology produced by curve.circle.", "de": "Typologie, die von curve.circle erzeugt wird." }
+  },
   "actions": ["command.finish"],
   "interactions": ["curve.circle"],
   "primitiveKinds": ["curve"]

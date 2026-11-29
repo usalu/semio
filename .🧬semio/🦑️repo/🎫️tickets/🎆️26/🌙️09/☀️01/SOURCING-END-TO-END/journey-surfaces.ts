@@ -1,4 +1,4 @@
-import { assert, awaitBeacon, dismissIntroduction, join, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { assert, awaitBeacon, commandKit, dismissIntroduction, join, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** 🪟️ Sourcing surface journey (6081): viewer role and table, role switching, breadcrumbs, sorts, module and typology filters, examples, preview and grid, panes, window chrome, resizing, runtime language switch, command palette, accessible names and keyboard; English and German.
  * Usage: `JOURNEY=surfaces bun journey-surfaces.ts [en|de ...]` with the native sourcing host answering on 6081 (override with `SOURCING_URL`).
@@ -114,8 +114,9 @@ async function journey(browser: Browser, language: Language) {
     await chooseOption(typologySelect(), 0);
     await eventually(async () => assert.equal((await names(pool())).length, 12));
   };
-  const openActions = async (windowId: string) => { if (await button("action.undo").count() === 0) await button(`framework.window.${windowId}.engagement.toggle`).click(); await eventually(async () => assert.equal(await button("action.undo").count(), 1)); };
-  const closeActions = async (windowId: string) => { if (await button("action.undo").count() > 0) await button(`framework.window.${windowId}.engagement.toggle`).click(); await settle(300); };
+  const commands = commandKit(page, settle, eventually);
+  const openActions = async (windowId: string) => { if (await button("action.copy").count() === 0) await button(`framework.window.${windowId}.engagement.toggle`).click(); await eventually(async () => assert.equal(await button("action.copy").count(), 1)); };
+  const closeActions = async (windowId: string) => { if (await button("action.copy").count() > 0) await button(`framework.window.${windowId}.engagement.toggle`).click(); await settle(300); };
   const gridCanvas = () => page.locator('[data-window-id="sourcing-grid"] canvas, [id="sourcing-grid"] canvas').first();
   const canvasFingerprint = async () => {
     const png = await gridCanvas().screenshot();
@@ -160,9 +161,11 @@ async function journey(browser: Browser, language: Language) {
     });
     await step("breadcrumb, role chip and role buttons name app, surface and locale", async () => {
       const crumb = await page.locator('[data-slot="app-name"]').innerText();
-      const chip = await page.locator('[data-slot="surface-role-chip"]').innerText();
+      const chip = (await button("playground.navbar.roles.editor").getAttribute("aria-label")) ?? "";
       assert.match(crumb, /semio.*sourcing.*curation/u);
       assert.equal(chip.trim(), l.editor);
+      assert.equal(await button("playground.navbar.roles.editor").getAttribute("aria-pressed"), "true", "the active role is not pressed in the role switcher");
+      assert.equal(await page.locator('[data-slot="surface-role-chip"]').count(), 0, "the role switcher and the role chip both name the role");
       const group = await button("playground.navbar.roles").getAttribute("aria-label");
       assert.ok(group, "role group has no accessible name");
       const buttons = await page.locator('[id^="playground.navbar.roles."]').allInnerTexts();
@@ -367,8 +370,7 @@ async function journey(browser: Browser, language: Language) {
       return { offered };
     });
     await step("empty example through Set Active Example and the registered examples", async () => {
-      await openActions("sourcingCurated");
-      await button("action.setActiveExample").click();
+      await commands.open("setActiveExample");
       const form = page.getByRole("combobox", { name: l.example, exact: true }).last();
       await form.click();
       const offered = (await page.getByRole("option").allInnerTexts()).map(text => text.trim());
@@ -380,7 +382,6 @@ async function journey(browser: Browser, language: Language) {
       await page.getByRole("option", { name: l.demo, exact: true }).click();
       await page.getByRole("button", { name: l.execute, exact: true }).click();
       await eventually(async () => assert.equal((await names(pool())).length, 12), 30_000);
-      await closeActions("sourcingCurated");
       return { offered };
     });
     await step("preview shows the empty state, names its surface, follows a selection and clears on Escape", async () => {
@@ -535,12 +536,56 @@ async function journey(browser: Browser, language: Language) {
       }
       return evidence;
     });
-    await step("window Actions panes list the sourcing commands and Stock From Catalogue restocks", async () => {
+    await step("window Actions panes list the window actions, the Command panel the sourcing commands and the History panel undo and redo", async () => {
       await openActions("sourcingCurated");
       const listed = (await page.evaluate(() => [...document.querySelectorAll('[id^="action."]')].map(element => element.id))).filter(id => !id.startsWith("action.category"));
-      for (const required of ["action.setActiveExample", "action.stockFromCatalogue", "action.curationSetCount", "action.setGridInstanceDisplay", "action.undo", "action.redo", "action.copy", "action.cut", "action.paste", "action.exportArtifactDocument", "action.importArtifactDocument"]) assert.ok(listed.includes(required), `${required} missing in ${listed}`);
+      for (const required of ["action.setGridInstanceDisplay", "action.copy", "action.cut", "action.paste"]) assert.ok(listed.includes(required), `${required} missing in ${listed}`);
       await closeActions("sourcingCurated");
-      return { listed };
+      const commandRows = async (category: string) => {
+        if (!(await button(`command.category.${category}`).first().isVisible().catch(() => false))) await button("framework.category.command").click();
+        await eventually(async () => assert.ok(await button(`command.category.${category}`).first().isVisible()));
+        await button(`command.category.${category}`).click();
+        await settle(700);
+        return page.evaluate(() => [...document.querySelectorAll('[id^="command.app"][role=treeitem], [id^="command-app"][id$="-execute"]')].map(element => element.id.replace(/^command[.-]app\..*#[a-z]+\./u, "").replace(/-execute$/u, "")));
+      };
+      const document_ = await commandRows("document");
+      for (const required of ["setActiveExample", "stockFromCatalogue", "curationSetCount"]) assert.ok(document_.includes(required), `Command panel Document lacks ${required}: ${document_}`);
+      const transfer = await commandRows("transfer");
+      for (const required of ["exportArtifactDocument", "importArtifactDocument"]) assert.ok(transfer.includes(required), `Command panel Transfer lacks ${required}: ${transfer}`);
+      await button("framework.panel.history").click();
+      const historyRows = async () => page.evaluate(() => [...document.querySelectorAll("[id^='panel:framework.panel.history/framework.history.']")].map(element => element.id.replace("panel:framework.panel.history/framework.history.", "")));
+      await eventually(async () => { const ids = await historyRows(); for (const required of ["undo", "redo", "commitCheckpoint", "checkoutCheckpoint", "createAlternative"]) assert.ok(ids.includes(required), `History panel lacks ${required}: ${ids}`); });
+      return { listed, document: document_, transfer };
+    });
+    await step("the moved commands and history actions are reachable by the keyboard and named in the active language", async () => {
+      const named = {
+        en: { curationSetCount: "Curation Set Count…", stockFromCatalogue: "Stock From Catalogue", setActiveExample: "Set Active Example…", exportArtifactDocument: "Export Document", importArtifactDocument: "Import Document…", saveArtifactFile: "Save File", openArtifactFile: "Open File…", undo: "Undo" },
+        de: { curationSetCount: "Kuratierte Anzahl festlegen…", stockFromCatalogue: "Bestand aus Katalog", setActiveExample: "Aktives Beispiel festlegen…", exportArtifactDocument: "Dokument exportieren", importArtifactDocument: "Dokument importieren…", saveArtifactFile: "Datei speichern", openArtifactFile: "Datei öffnen…", undo: "Rückgängig" },
+      }[language];
+      const evidence: Record<string, unknown> = {};
+      for (const id of ["curationSetCount", "stockFromCatalogue", "setActiveExample", "exportArtifactDocument", "importArtifactDocument", "saveArtifactFile", "openArtifactFile"] as const) {
+        const download = id === "exportArtifactDocument" || id === "saveArtifactFile" ? page.waitForEvent("download", { timeout: 20_000 }) : null;
+        const chooser = id === "importArtifactDocument" || id === "openArtifactFile" ? page.waitForEvent("filechooser", { timeout: 20_000 }) : null;
+        const reached = await commands.keyboardOpen(id);
+        assert.ok(reached.name === named[id] || reached.name.startsWith(`${named[id]} `), `${id} accessible name ${reached.name}`);
+        assert.equal(reached.role, "treeitem", `${id} role`);
+        if (id === "curationSetCount" || id === "setActiveExample") await eventually(async () => assert.ok(await commands.execute(id).isVisible(), `Enter on ${id} did not stage its form`));
+        await download;
+        await chooser;
+        evidence[id] = reached.name;
+      }
+      const stock = rowIn(pool(), name(kvh)).locator("input").first();
+      const before = await stock.inputValue();
+      await rowIn(pool(), name(kvh)).getByRole("button", { name: l.increase, exact: true }).click();
+      await eventually(async () => assert.notEqual(await stock.inputValue(), before, "Increase did not change the count"));
+      if (!(await button("panel:framework.panel.history/framework.history.undo").isVisible().catch(() => false))) await button("framework.panel.history").click();
+      const undo = button("panel:framework.panel.history/framework.history.undo");
+      await eventually(async () => assert.ok(await undo.isVisible(), "History undo row not visible"));
+      await undo.focus();
+      assert.equal((await undo.innerText()).trim(), named.undo, "undo accessible name");
+      await page.keyboard.press("Enter");
+      await eventually(async () => assert.equal(await stock.inputValue(), before, "keyboard Undo did not take the increase back"));
+      return evidence;
     });
     await step("command palette finds and runs sourcing commands", async () => {
       await openPalette();
@@ -587,16 +632,17 @@ async function journey(browser: Browser, language: Language) {
         await page.keyboard.press("Escape");
         await eventually(async () => assert.equal(await page.locator('[id$="ui.search.input"]').count(), 0));
       }
-      await openActions("sourcingCurated");
-      try {
-        for (const id of ["stockFromCatalogue", "setActiveExample"] as const) {
-          const label = button(`action.${id}`).locator("[title]").first();
-          assert.equal(await label.getAttribute("title"), descriptions[id][language], `Actions row ${id} tooltip`);
-          assert.equal(await label.getAttribute("aria-description"), descriptions[id][language], `Actions row ${id} accessible description`);
-          evidence[`actions.${id}`] = await label.getAttribute("title");
-        }
-      } finally {
-        await closeActions("sourcingCurated").catch(() => undefined);
+      if (!(await button("command.category.document").first().isVisible().catch(() => false))) await button("framework.category.command").click();
+      await button("command.category.document").click();
+      await settle(700);
+      for (const id of ["stockFromCatalogue", "setActiveExample"] as const) {
+        const row = commands.row(id);
+        if (!(await row.isVisible())) await commands.open(id === "setActiveExample" ? "curationSetCount" : "setActiveExample");
+        await eventually(async () => assert.ok(await row.isVisible(), `Command row ${id} not listed`));
+        const rowText = (await row.innerText()).replace(/\s+/gu, " ").trim(), rowName = id === "stockFromCatalogue" ? l.stock : l.setExample;
+        assert.ok(rowText === rowName || rowText.startsWith(`${rowName} `), `Command row ${id} name ${rowText}`);
+        assert.equal(rowText, `${rowName} ${descriptions[id][language]}`, `Command row ${id} shows its description as the row's secondary text, part of its accessible name`);
+        evidence[`commands.${id}`] = rowText;
       }
       return evidence;
     });
@@ -646,25 +692,17 @@ async function journey(browser: Browser, language: Language) {
       await clearCuration();
       await increase(glulam, 2);
       await switchRole("viewer");
-      const chip = await page.locator('[data-slot="surface-role-chip"]').innerText();
+      const viewerButton = button("playground.navbar.roles.viewer");
+      const chip = (await viewerButton.getAttribute("aria-label")) ?? "";
       assert.equal(chip.trim(), l.viewer);
+      assert.equal(await viewerButton.getAttribute("aria-pressed"), "true", "the viewer role is not pressed in the role switcher");
+      assert.equal(await button("playground.navbar.roles.editor").getAttribute("aria-pressed"), "false");
       assert.equal(await button("playground.navbar.roles.viewer").locator('[data-icon="eye"]').count(), 1, "viewer role button has no eye icon");
-      assert.equal(await page.locator('[data-slot="surface-role-chip"]').getAttribute("data-role"), "viewer");
-      assert.ok(((await page.locator('[data-slot="surface-role-chip"]').getAttribute("title")) ?? "").length > 10, "viewer chip names no read-only notice");
-      const modeChip = page.locator('[data-slot="surface-mode-chip"]');
-      assert.equal(await modeChip.count(), 1, "viewer chrome shows no active mode label");
-      assert.equal((await modeChip.innerText()).trim(), l.viewMode);
-      assert.equal(await modeChip.getAttribute("data-mode"), "view");
-      assert.equal(await modeChip.locator('[data-icon="eye"]').count(), 1, "viewer mode label has no eye icon");
-      assert.equal(await modeChip.getAttribute("aria-label"), `${l.activeMode}: ${l.viewMode}`);
+      assert.ok(((await viewerButton.getAttribute("title")) ?? "").length > 10, "viewer role button names no read-only notice");
+      assert.equal(await page.locator('[data-slot="surface-mode-chip"]').count(), 0, "the role switcher already names the active mode");
       await switchRole("editor");
       await eventually(async () => assert.equal(await rowIn(curated(), name(glulam)).locator("input").first().inputValue(), "2"));
-      assert.equal((await page.locator('[data-slot="surface-role-chip"]').innerText()).trim(), l.editor);
-      const editorChip = page.locator('[data-slot="surface-mode-chip"]');
-      assert.equal((await editorChip.innerText()).trim(), l.curationMode);
-      assert.equal(await editorChip.getAttribute("data-mode"), "curation");
-      assert.equal(await editorChip.locator('[data-icon="folder-open"]').count(), 1, "editor mode label has no folder-open icon");
-      assert.equal(await editorChip.getAttribute("aria-label"), `${l.activeMode}: ${l.curationMode}`);
+      assert.equal(await button("playground.navbar.roles.editor").getAttribute("aria-pressed"), "true", "the editor role is not pressed again");
       return { chip };
     });
     await step("viewer table is read-only, localized and shows the curation", async () => {

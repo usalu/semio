@@ -21,7 +21,7 @@ fn cad_imported_geometry_catalog_birth_matches_original_system_allocations() {
                 let copy=owners.uninstalled_owners_demands(0).unwrap().copy_bytes;
                 let demand=owners.uninstalled_owners_demands(copy).unwrap();
                 let grant=RetainedCloneGrant { maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth };
-                let (step,heap)=measure(|| owners.close_uninstalled_owners_step(grant).unwrap());
+                let (step,heap)=measure(|| owners.close_uninstalled_owners_step_cold(grant).unwrap());
                 let progress=step.progress();
                 assert!(progress.fits(grant));
                 assert_eq!((heap.bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));

@@ -42,8 +42,9 @@ async fn set_result_display_applies_one_named_field() {
     assert!(apply("sourceId", "dead").is_err(), "untyped source names cannot collapse physical namespaces");
     assert_eq!(apply("sourceId", "").expect("cleared source").result_source_id, None);
     assert_eq!(apply("mode", "buckling").expect("mode").result_mode, semio_s_fem_app_surface::ResultMode::Buckling);
-    assert_eq!(apply("modeIndex", "2").expect("index").result_mode_index, 2);
-    assert_eq!(apply("modeIndex", "3.0").expect("a number control's own spelling").result_mode_index, 3);
+    assert_eq!(apply("modeIndex", "2").expect("index").result_mode_index, 1, "the number control enters the 1-based mode number");
+    assert_eq!(apply("modeIndex", "0").expect("below the first mode").result_mode_index, 0, "a number below 1 clamps to the first mode");
+    assert_eq!(apply("modeIndex", "3.0").expect("a number control's own spelling").result_mode_index, 2);
     assert!(apply("harmonic", "1").is_err(), "an unknown field is refused");
     assert!(apply("mode", "harmonic").is_err(), "an unknown mode is refused");
     assert!(apply("modeIndex", "second").is_err(), "an unparseable index is refused");
@@ -64,7 +65,7 @@ async fn set_result_display_from_an_unfocused_panel_is_remembered_and_sparse() {
     assert_eq!(results::config::remembered("results-shadow").expect("remembered").result_mode, semio_s_fem_app_surface::ResultMode::Modal);
     handle_window(&pick("modeIndex", "2"), &cfg, &view).expect("index");
     let remembered = results::config::remembered("results-shadow").expect("remembered");
-    assert_eq!((remembered.result_mode, remembered.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 2), "a later field keeps the earlier one");
+    assert_eq!((remembered.result_mode, remembered.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 1), "a later field keeps the earlier one");
     let sparse = results::config::addressed_fields("results-shadow", &remembered, Some("mode"));
     assert_eq!(sparse.window_id(), "results-shadow");
 }

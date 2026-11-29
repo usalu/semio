@@ -227,6 +227,44 @@ describe("🔗️ one scale and one view for 2D and 3D", () => {
   }
   const checked = (name: string) => within(screen.getByRole("radiogroup", { name })).getAllByRole("radio").filter((radio) => radio.getAttribute("aria-checked") === "true").map((radio) => radio.textContent);
 
+  it("exposes only the analysis controls for the active representation", () => {
+    render(<Stateful patches={[]} />);
+    const panel = within(screen.getByRole("form", { name: ENGLISH["viewer.controls"] }));
+    const select = (view: "thermal" | "forces" | "moments") => fireEvent.click(panel.getByRole("radio", { name: VIEW_NAMES[view].en }));
+    const quantity = (key: "thermalQuantity" | "forceQuantity") => panel.queryByRole("combobox", { name: ENGLISH[`viewer.${key}`] });
+    expect(quantity("thermalQuantity")).toBeNull();
+    expect(quantity("forceQuantity")).toBeNull();
+    expect(panel.queryByRole("radiogroup", { name: ENGLISH["viewer.theme"] })).toBeNull();
+    select("thermal");
+    expect(quantity("thermalQuantity")).toBeTruthy();
+    expect(quantity("forceQuantity")).toBeNull();
+    expect(panel.queryByRole("checkbox", { name: ENGLISH["viewer.diagram.axial"] })).toBeNull();
+    select("forces");
+    expect(quantity("forceQuantity")).toBeTruthy();
+    const axial = panel.getByRole("checkbox", { name: ENGLISH["viewer.diagram.axial"] }) as HTMLInputElement;
+    fireEvent.click(axial);
+    const changed = axial.checked;
+    select("moments");
+    expect(panel.queryByRole("checkbox", { name: ENGLISH["viewer.diagram.axial"] })).toBeNull();
+    expect(panel.getByRole("checkbox", { name: ENGLISH["viewer.diagram.moment"] })).toBeTruthy();
+    select("forces");
+    expect((panel.getByRole("checkbox", { name: ENGLISH["viewer.diagram.axial"] }) as HTMLInputElement).checked).toBe(changed);
+  });
+
+  it("opens the custom denominator and closes it on choosing a preset", () => {
+    const patches: Partial<ViewerState>[] = [];
+    render(<Stateful patches={patches} />);
+    const scales = within(screen.getByRole("radiogroup", { name: ENGLISH["viewer.scale"] }));
+    const editor = () => screen.queryByRole("textbox", { name: ENGLISH["viewer.scaleDenominator"] });
+    expect(editor()).toBeNull();
+    fireEvent.click(scales.getByRole("radio", { name: ENGLISH["viewer.scaleCustom"] }));
+    expect(scales.getByRole("radio", { checked: true }).textContent).toBe(ENGLISH["viewer.scaleCustom"]);
+    fireEvent.change(editor()!, { target: { value: "125" } });
+    expect(patches.at(-1)).toEqual({ scale: 125 });
+    fireEvent.click(scales.getByRole("radio", { name: "1:50" }));
+    expect(editor()).toBeNull();
+  });
+
   it("patches the viewer state from the stage, so the scale and view radio groups of the viewer show the same choice", async () => {
     const patches: Partial<ViewerState>[] = [];
     const { container } = render(<Stateful patches={patches} />);

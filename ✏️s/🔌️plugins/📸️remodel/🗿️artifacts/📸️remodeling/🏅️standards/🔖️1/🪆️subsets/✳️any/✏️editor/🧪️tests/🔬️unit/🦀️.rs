@@ -478,9 +478,10 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
         .iter()
         .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
         .map(|action| (action.id.as_str(), action.semantics.execution.interactive_job))
+        .chain(definition.commands.iter().map(|command| (command.id.as_str(), command.semantics.execution.interactive_job)))
         .collect();
     for id in &retained {
-        assert_eq!(declared.get(id), Some(&InteractiveJobClassification::Migrated), "action '{id}' must be declared and classified Migrated");
+        assert_eq!(declared.get(id), Some(&InteractiveJobClassification::Migrated), "verb '{id}' must be declared as an action or command and classified Migrated");
     }
 }
 
@@ -719,7 +720,7 @@ async fn render_does_not_panic_for_known_body_keys() {
         capture::windows::frames::REMODELING_PLAY_BODY_FRAMES,
         analyze::windows::report::REMODELING_PLAY_BODY_REPORT,
         media::REMODELING_PLAY_BODY_MEDIA,
-        document::REMODELING_PLAY_BODY_PIPELINE,
+        document::REMODELING_PLAY_BODY_ARTIFACT,
         results::REMODELING_PLAY_BODY_RESULTS,
         parameters::REMODELING_PLAY_BODY_PARAMETERS,
         calibration_panel::REMODELING_PLAY_BODY_CALIBRATION,

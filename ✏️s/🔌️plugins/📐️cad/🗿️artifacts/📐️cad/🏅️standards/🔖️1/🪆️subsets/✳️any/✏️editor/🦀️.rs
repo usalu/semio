@@ -9,11 +9,6 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
-//#region 🧩️Modules
-#[path = "🌉️wasm/🦀️.rs"]
-pub mod wasm;
-//#endregion 🧩️Modules
-
 use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
 use semio_s_artifact_cad_cad_commands::contribution::set_contributions;
 use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move};
@@ -33,7 +28,7 @@ use semio_s_artifact_cad_cad_modes::window_transient;
 use semio_s_artifact_cad_cad_transient::CadWorldWindowTransient;
 use semio_s_artifact_cad_cad_modes::{windows::building, windows::config::runtime_of, windows::energy, windows::shape, windows::structure_classic};
 use semio_s_artifact_cad_cad_panels::{catalogue, document, inspection};
-use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::cad_is_de_locale, editor::cad::terminology::cad_labels, make_object_for_typology, CadDispatchCtx, CadInteractionSnapshot, CadPlayRuntime, CadPlayView};
+use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::cad_labels, make_object_for_typology, CadDispatchCtx, CadInteractionSnapshot, CadPlayRuntime, CadPlayView};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::{geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot, geometry::CadObject, geometry::CAD_OBJECT_PSET};
 use semio_s_artifact_cad_cad_io::{export_solids_as, CadSolidExport, CAD_SOLID_EXPORT_DIALECT_STEP};
@@ -181,6 +176,14 @@ use config_store_preparation::*;
 mod artifact_store_preparation;
 use artifact_store_preparation::*;
 
+#[path = "⏳️operation-progress/🦀️.rs"]
+pub mod operation_progress;
+use operation_progress::with_operation_progress;
+
+#[path = "📣️fault-notices/🦀️.rs"]
+mod fault_notices;
+use fault_notices::cad_fault_notices;
+
 #[path = "🪟️editor-and-interaction-scope/🦀️.rs"]
 mod editor_and_interaction_scope;
 
@@ -226,10 +229,10 @@ impl CadPlayApp {
         let active_utility = view_state.active_utility_id.as_deref();
         let options = view.runtime.dislocate_options(window_kind_id);
         match body_key {
-            shape::BODY_KEY => shape::render(&view, active_utility, options, view_state.terminology, view_state.locale).map(semio_plugin::built_to_component_tree),
-            building::BODY_KEY => building::render(&view, active_utility, options, view_state.terminology, view_state.locale).map(semio_plugin::built_to_component_tree),
-            energy::BODY_KEY => energy::render(&view, active_utility, options, view_state.terminology, view_state.locale).map(semio_plugin::built_to_component_tree),
-            structure_classic::BODY_KEY => structure_classic::render(&view, active_utility, options, view_state.terminology, view_state.locale).map(semio_plugin::built_to_component_tree),
+            shape::BODY_KEY => shape::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+            building::BODY_KEY => building::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+            energy::BODY_KEY => energy::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+            structure_classic::BODY_KEY => structure_classic::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
             document::CAD_PLAY_BODY_ARTIFACT => document::build_document_tree(&view, labels, &TreeWindows::for_body(view_state, document::CAD_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
             catalogue::CAD_PLAY_BODY_CATALOGUE => catalogue::build_catalogue_tree(labels, &TreeWindows::for_body(view_state, catalogue::CAD_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
             inspection::CAD_PLAY_BODY_PROPERTIES => {
@@ -285,4 +288,12 @@ pub mod demo_session;
 #[cfg(test)]
 #[path = "📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
 mod example;
+#[cfg(test)]
+#[path = "🧪️tests/📥️import-and-progress/🦀️.rs"]
+mod import_and_progress;
+#[cfg(test)]
+extern crate self as semio_s_artifact_cad_cad_editor;
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod unit;
 //#endregion 🪢️TaxonomyMounts

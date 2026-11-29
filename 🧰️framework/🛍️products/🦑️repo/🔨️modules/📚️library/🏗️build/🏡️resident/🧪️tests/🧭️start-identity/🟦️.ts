@@ -72,3 +72,14 @@ test("startup refusal keeps the live ceiling, unknown PID, and bounded logs for 
   }
  }finally{db.close();}
 },20000);
+
+test("a service that refused to start leaves its typed refusal in both languages and the waiting client fails with it at once, while the service still lives",async()=>{
+ const base=mkdtempSync(join(shortBase,"start-identity-")),environment=privateEnvironment(base),code=basename(base)+"-refused",runtime=hostEndpointsV1(code,environment,startPlatform),{appendStartupRefusalRowV1}=await import("../../🧾️exit-log/🟨️.mjs");
+ const message={en:"Not enough storage to publish the publication of the nx SDK",de:"Zu wenig Speicher, um das Veröffentlichung des nx-SDK zu veröffentlichen"};
+ try{
+  const began=Date.now(),failure:any=await connectHostV1({implementation:code,environment,platform:startPlatform,languages:["en","de"],spawnService:async({runtime:started}:any)=>{appendStartupRefusalRowV1(started.directory,{tag:started.tag,pid:4242,refusal:{code:"disk",retry:"never",message}});return{alive:()=>true};},policy:{startCeilingMilliseconds:60000,startTimeoutMilliseconds:60000,startPollMilliseconds:20,startLivenessMilliseconds:20}}).catch((error:unknown)=>error);
+  expect(failure).toBeInstanceOf(PlanRefusedErrorV1);expect(failure.code).toBe("disk");expect(failure.retry).toBe("never");expect(failure.message_).toEqual(message);
+  expect(Date.now()-began).toBeLessThan(5000);
+  expect(appendStartupRefusalRowV1(runtime.directory,{tag:runtime.tag,pid:4242,refusal:{code:"disk",retry:"never",message}})).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});

@@ -273,6 +273,7 @@ impl ArtifactEditor for DrawingPlayApp {
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.retained-route"), "Drawing gesture commands are reachable only through their exact retained factory owner"));
         }
         let mut session = DrawingSession::new(view_state.map_or(DRAWING_DEFAULT_UTILITY, drawing_active_utility), doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()));
+        if let Some(view) = view_state { session.labels = semio_plugin::resolve_labels::<DrawingPlayLabels>(view); }
         session.interaction.ids = interaction.selection(DRAWING_INTERACTION_DOMAIN).ids.clone();
         session.interaction.points = interaction.selection(DRAWING_POINT_DOMAIN).ids.clone();
         session.window_config = canvas_window::config::current(cfg);

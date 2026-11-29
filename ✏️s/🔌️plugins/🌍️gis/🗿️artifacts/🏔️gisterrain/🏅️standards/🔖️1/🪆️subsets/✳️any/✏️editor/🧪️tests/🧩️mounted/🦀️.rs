@@ -100,7 +100,7 @@ async fn command_from_action_covers_every_declared_action_and_rejects_unknown_on
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Gis3dPlayApp>>(|| {
         let mut app = gis3d_app_manifest_for_tests();
         for (id, fixture) in [("importElevationGridFile", ascii_grid_fixture()), ("importGeoJsonFile", geojson_fixture())] {
-            let callback = app.definition.actions.iter_mut().find(|action| action.id == id).expect("native picker callback");
+            let callback = app.definition.commands.iter_mut().find(|command| command.id == id).expect("native picker callback");
             callback.args.push(semio_plugin::ActionArgDef::text("payload", LocalizedLabel::native("File", "Datei")).default_value(&fixture));
         }
         app
@@ -158,6 +158,14 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
     let mut app = app().await;
     assert!(render(&mut app, "gis3d.play.nope").await.contains("Unknown body"));
     close(&mut app);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    let mut app = app().await;
+    let json = render(&mut app, "gis3d.terrain.artifact").await;
+    close(&mut app);
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -487,7 +495,7 @@ async fn scene_out_refuses_maps_without_local_elevation_coverage() {
 #[semio_framework_async_macros::async_test]
 async fn set_exaggeration_stages_a_bounded_default_that_actually_edits() {
     let definition = create_gis3d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "setExaggeration").expect("setExaggeration is declared");
+    let action = definition.commands.iter().find(|action| action.id == "setExaggeration").expect("setExaggeration is declared");
     assert_eq!(action.kind, semio_plugin::ActionKind::Mutation);
     assert!(action.in_palette, "the rail can stage it");
     let arg = action.args.iter().find(|arg| arg.id == "value").expect("a staged value");
@@ -509,8 +517,7 @@ async fn set_exaggeration_stages_a_bounded_default_that_actually_edits() {
 #[semio_framework_async_macros::async_test]
 async fn clear_elevation_action_publishes_a_diff_and_undo_restores_the_grid() {
     let definition = create_gis3d_app();
-    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window))
-        .find(|action| action.id == "clearElevationSource").expect("elevation action");
+    let action = definition.commands.iter().find(|action| action.id == "clearElevationSource").expect("elevation action");
     assert!(action.in_palette);
     let mut app = context::app().await;
     let original = app.snapshot().expect("terrain example").elevation_source;

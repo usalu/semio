@@ -122,6 +122,15 @@
         "language": {"enum": ["en", "de"]},
         "budgetSeconds": {"type": "integer", "minimum": 1},
         "stretchBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 640000},
+        "needs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "managed": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}},
+            "system": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}},
+            "conditions": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}}
+          }
+        },
         "environment": {"type": "object", "additionalProperties": false, "properties": {"SEMIO_TEST_SERVICE_ORIGIN": {"$ref": "#/definitions/ServiceOrigin"}}},
         "overlay": {"$ref": "#/definitions/Overlay"}
       }
@@ -155,6 +164,46 @@
         "origin": {"type": "string", "minLength": 1},
         "cut": {"$ref": "#/definitions/Cut"},
         "result": {"type": "object"}
+      }
+    },
+    "Unmet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "origin", "cut", "unmet", "message"],
+      "properties": {
+        "version": {"const": 1},
+        "origin": {"type": "string", "minLength": 1},
+        "cut": {"$ref": "#/definitions/Cut"},
+        "unmet": {"type": "array", "minItems": 1, "maxItems": 48, "items": {"type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": {"kind": {"enum": ["managed", "system", "condition"]}, "id": {"type": "string", "minLength": 1, "maxLength": 80}}}},
+        "message": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "maxLength": 2000}, "de": {"type": "string", "maxLength": 2000}}}
+      }
+    },
+    "Fault": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "origin", "cut", "fault"],
+      "properties": {
+        "version": {"const": 1},
+        "origin": {"type": "string", "minLength": 1},
+        "cut": {"$ref": "#/definitions/Cut"},
+        "fault": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "exitCode", "signal", "stdoutTail", "stderrTail", "message"],
+          "properties": {
+            "reason": {"enum": ["no-verdict", "invalid-verdict"]},
+            "exitCode": {"type": "integer"},
+            "signal": {"type": ["string", "null"], "maxLength": 16},
+            "stdoutTail": {"type": "string", "maxLength": 24000},
+            "stderrTail": {"type": "string", "maxLength": 24000},
+            "message": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["en", "de"],
+              "properties": {"en": {"type": "string", "maxLength": 600}, "de": {"type": "string", "maxLength": 600}}
+            }
+          }
+        }
       }
     },
     "Chunk": {
@@ -222,6 +271,11 @@
       "detail.upload": "the upload of the request took too long",
       "detail.too-large": "the result is larger than {maximum} bytes",
       "detail.not-json": "the result is not JSON",
+      "detail.unmet": "no machine of the fleet that was asked has what the file declares it needs ({needs}); last asked: {origin}",
+      "unmet.message": "this machine lacks what the test file declares it needs: {needs}",
+      "detail.fault": "the test run failed on {origin} before it gave a verdict ({reason}, status {code}, signal {signal}): {tail}",
+      "fault.no-verdict": "the test run ended with status {code} (signal {signal}) without a verdict",
+      "fault.invalid-verdict": "the test run ended with status {code} (signal {signal}) and its verdict file is not JSON",
       "detail.invalid": "the result violates its schema: {detail}",
       "detail.exit": "the test run ended with status {code}: {tail}",
       "detail.no-row": "the result does not name the test file",
@@ -246,6 +300,11 @@
       "detail.upload": "das Hochladen der Anfrage dauerte zu lange",
       "detail.too-large": "das Ergebnis ist größer als {maximum} Bytes",
       "detail.not-json": "das Ergebnis ist kein JSON",
+      "detail.unmet": "keine der befragten Maschinen der Flotte hat, was die Datei als Bedarf deklariert ({needs}); zuletzt gefragt: {origin}",
+      "unmet.message": "dieser Rechner hat nicht, was die Testdatei als Bedarf deklariert: {needs}",
+      "detail.fault": "der Testlauf scheiterte auf {origin}, bevor er ein Urteil gab ({reason}, Status {code}, Signal {signal}): {tail}",
+      "fault.no-verdict": "der Testlauf endete mit Status {code} (Signal {signal}) ohne Urteil",
+      "fault.invalid-verdict": "der Testlauf endete mit Status {code} (Signal {signal}) und seine Urteilsdatei ist kein JSON",
       "detail.invalid": "das Ergebnis verletzt sein Schema: {detail}",
       "detail.exit": "der Testlauf endete mit Status {code}: {tail}",
       "detail.no-row": "das Ergebnis nennt die Testdatei nicht",

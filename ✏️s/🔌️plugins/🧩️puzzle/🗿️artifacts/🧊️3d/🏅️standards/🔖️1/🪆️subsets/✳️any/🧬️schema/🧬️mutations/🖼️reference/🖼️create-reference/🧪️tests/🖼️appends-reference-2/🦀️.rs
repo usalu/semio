@@ -99,7 +99,7 @@ fn produces_committed_diff() {
     let produced = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(outcome.diff())).expect("produced diff encodes");
     let committed: serde_json::Value = serde_json::from_str(DIFF.as_str()).expect("committed diff decodes");
     assert_eq!(produced, committed, "create-reference/appends-reference-2: produced diff differs from the committed 🔺️diff/🔣️.json");
-    assert_eq!(committed["references"]["added"][0]["source"]["url"].as_str(), Some("asset://elevation.png"), "create-reference/appends-reference-2: the diff must carry the reference source");
+    assert_eq!(committed["references"]["inserted"][0]["row"]["source"]["url"].as_str(), Some("asset://elevation.png"), "create-reference/appends-reference-2: the diff must carry the reference source");
     assert!(committed["references"]["moved"].as_array().is_some_and(Vec::is_empty), "create-reference/appends-reference-2: this diff moves no row");
 }
 

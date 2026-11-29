@@ -1,0 +1,5 @@
+try:surveyor-with-total-station 50 elevation 0.359 1.220 0.004
+try:standing-phone-user 50 front -0.030 0.027 0.015
+try:schoolchild-with-backpack 100 elevation -0.125 0.680 0.03
+try:sunbather-on-towel 100 elevation 0.797 0.058 0.03
+try:sunbather-on-towel 50 front 0.063 0.017 0.006

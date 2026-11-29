@@ -98,6 +98,36 @@ impl CommandDefinition {
         Self::new_catalog(id, label, category, kind)
     }
 
+    /// 🧵️ Declares a framework-owned command whose shell route is explicitly resumable — the command twin of `ActionDefinition::resumable_framework`.
+    pub fn resumable_framework(id: impl Into<String>, label: impl Into<LocalizedLabel>, category: impl Into<String>, icon_id: impl Into<IconName>, kind: ActionKind) -> Self {
+        let mut definition = Self::new(id, label, category, icon_id, kind);
+        definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+        definition
+    }
+
+    /// 🔔️ Sets the neutral-or-explicit icon of this command.
+    pub fn with_icon(mut self, icon_id: impl Into<IconName>) -> Self {
+        self.icon_id = icon_id.into();
+        self
+    }
+
+    /// 🎨️ Sets palette visibility for this command.
+    pub fn with_in_palette(mut self, in_palette: bool) -> Self {
+        self.in_palette = in_palette;
+        self
+    }
+
+    /// 🗂️ Moves this command to another footer category tab.
+    pub fn with_category(mut self, category: impl Into<String>) -> Self {
+        self.category = category.into();
+        self
+    }
+
+    /// ⌨️ Attaches one platform-independent chord — the command twin of `ActionDefinition.keys`.
+    pub fn with_keys(self, chord: impl Into<String>) -> Self {
+        self.with_keybinding(PlatformKeybinding::new(chord))
+    }
+
     /// 📎️ Attaches typed argument declarations to this command.
     pub fn with_args(mut self, args: impl IntoIterator<Item = ActionArgDef>) -> Self {
         self.args = args.into_iter().collect();
@@ -126,7 +156,7 @@ impl CommandDefinition {
     }
 
     /// 🎬️ Sets `ActionSemantics.use_when` — see `ActionDefinition::use_when`.
-    pub async fn use_when(mut self, phrases: impl IntoIterator<Item = impl Into<String>>) -> Self {
+    pub fn use_when(mut self, phrases: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.semantics.use_when = phrases.into_iter().map(Into::into).collect();
         self
     }

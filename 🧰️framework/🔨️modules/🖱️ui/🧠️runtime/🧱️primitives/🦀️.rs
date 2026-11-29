@@ -20,7 +20,7 @@ pub use containers::{SURFACE_RECONCILE_FIXED_OPS, assert_unique_child_keys, iden
 pub use limits::{SURFACE_COMPONENT_COPY_WORK_BYTES, SURFACE_RECONCILE_FLOOR_BYTES, SURFACE_RECONCILE_FLOOR_ITEMS, release_surface_reconcile, release_surface_reconcile_one, reserve_surface_reconcile_floor, surface_reconcile_limits_admissible, SURFACE_RECONCILE_MAX_ITEMS, SURFACE_RECONCILE_PAGE_BYTES, SURFACE_RECONCILE_SEMANTIC_COPIES, SURFACE_RECONCILE_SURFACE_BYTES, SURFACE_RECONCILE_VALUE_DEPTH, SurfaceReconcileFault, SurfaceReconcileLimits, SurfaceReconcileUsage};
 #[cfg(any(test, feature = "testkit"))]
 pub use limits::admit_vec_backing;
-pub use census::{SURFACE_RECONCILE_ALLOCATION_ITEMS_PER_CENSUS_ITEM, SurfaceSemanticCensusCursor, SurfaceSemanticCensusStep, SurfaceSemanticMapPage, SurfaceSemanticUsage, SurfaceSemanticValueFrame, surface_subtree_items};
+pub use census::{SURFACE_RECONCILE_ALLOCATION_ITEMS_PER_CENSUS_ITEM, SurfaceSemanticCensusCursor, SurfaceSemanticCensusStep, SurfaceSemanticMapPage, SurfaceSemanticUsage, SurfaceSemanticValueFrame, surface_subtree_cost, surface_subtree_items};
 pub use records::{ExistingComponentComparison, FlatPresentedNode, FreshRecordClone, PresentationFrame, RecordDiffCursor, RecordOwnedCopy, RecordSource, RemovalFrame, build_record_owned, diff_record_field, retire_fresh_record_one, retire_record_one};
 #[cfg(any(test, feature = "testkit"))]
 pub use records::build_record;

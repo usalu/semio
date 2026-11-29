@@ -36,11 +36,13 @@ import { type Vec3 } from "@semio-tech/cad-engine-ts/registry";
 import { type ModelEntityKind } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { type InteractionSpec, type ResolvedInteractionEngagementControl } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
 import { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { type LocalizedLabel, localizedLabelAssetName } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { type TransformationSpec } from "@semio-tech/s-spatial-kernel-ts/geometry/transformation-spec";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { type SpatialInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { type InteractionEvent, type SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { type ModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
+import { type CadReplEngagementText, useCadReplEngagementText } from "../🗣️labels/🟦️.ts";
 import { type CadGumballConfig } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import { listKeyedInteractionTransitions, parseNumericCommandLine, type InteractionKeybindRow } from "../../🎬️actions/🎰️interaction-state/🟦️.ts";
 import { DocumentHistory, type InteractionSnapshot, type ModelDocument } from "../../🗿️artifact/📨️interaction-model/🟦️.ts";
@@ -421,22 +423,23 @@ export function useDocumentHistory(): DocumentHistory {
 }
 
 /** 🪩️ Labels + capability mirror for undo/redo chrome (uses `InteractionSnapshot.capabilities`). */
-export function getReplHistoryPresentation(spec: InteractionSpec, snap: InteractionSnapshot, history: DocumentHistory): { readonly canUndo: boolean; readonly canRedo: boolean; readonly undoLabel: string; readonly redoLabel: string } {
+export function getReplHistoryPresentation(spec: InteractionSpec, snap: InteractionSnapshot, history: DocumentHistory, text: CadReplEngagementText): { readonly canUndo: boolean; readonly canRedo: boolean; readonly undoLabel: string; readonly redoLabel: string } {
   const active = isInteractionSessionActive(spec, snap.state);
-  const u = history.peekUndo()?.label ?? "";
-  const r = history.peekRedo()?.label ?? "";
+  const undo = history.peekUndo()?.label;
+  const redo = history.peekRedo()?.label;
   return {
     canUndo: snap.capabilities.canUndo,
     canRedo: snap.capabilities.canRedo,
-    undoLabel: active ? "Interaction input" : u,
-    redoLabel: active ? "Interaction input" : r,
+    undoLabel: active ? text.interactionInput : undo ? text.resolve(undo) : "",
+    redoLabel: active ? text.interactionInput : redo ? text.resolve(redo) : "",
   };
 }
 
 /** 🪩️ Subscribes to runtime revisions and derives REPL undo/redo labels. */
 export function useReplHistoryState(rt: InteractionRuntime, spec: InteractionSpec, history: DocumentHistory) {
   const snap = useInteractionSnapshot(rt);
-  return reactHostPort.useMemo(() => getReplHistoryPresentation(spec, snap, history), [spec, snap, history]);
+  const text = useCadReplEngagementText();
+  return reactHostPort.useMemo(() => getReplHistoryPresentation(spec, snap, history, text), [spec, snap, history, text.interactionInput, text.resolve]);
 }
 
 /** 🎛️ Optional controlled chrome state for {@link InteractionRepl}. */
@@ -621,7 +624,7 @@ export interface InteractionReplProps extends InteractionReplHostValues, Interac
 export interface InteractionReplEngagementInteraction {
   readonly id: string;
   readonly key: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
 }
 
 function engagementRingOptionNumericValue(optionId: string): number | null {
@@ -634,6 +637,7 @@ function engagementRingOptionNumericValue(optionId: string): number | null {
 /** 🎛️ Maps {@link ResolvedInteractionEngagementControl} to a live {@link EngagementControl}. */
 export function buildEngagementControlFromResolved(
   resolved: ResolvedInteractionEngagementControl,
+  text: Pick<CadReplEngagementText, "resolve">,
   handlers: {
     readonly onNumericChange: (value: number) => void;
     readonly onNumericCommit?: (value: number) => void;
@@ -642,10 +646,10 @@ export function buildEngagementControlFromResolved(
   if (resolved.kind === "ring") {
     return {
       kind: "ring",
-      id: `engagement-control-${resolved.label.toLowerCase().replace(/\s+/g, "-")}`,
-      label: uiDataLabel(resolved.label),
+      id: `engagement-control-${localizedLabelAssetName(resolved.label).toLowerCase().replace(/\s+/g, "-")}`,
+      label: uiDataLabel(text.resolve(resolved.label)),
       value: resolved.value,
-      options: resolved.options.map((row) => ({ id: row.id, label: row.label })),
+      options: resolved.options.map((row) => ({ id: row.id, label: text.resolve(row.label) })),
       onSelect: (id) => {
         const numeric = engagementRingOptionNumericValue(id);
         if (numeric !== null) handlers.onNumericChange(numeric);
@@ -655,8 +659,8 @@ export function buildEngagementControlFromResolved(
   if (resolved.kind === "slider") {
     return {
       kind: "slider",
-      id: `engagement-control-${resolved.label.toLowerCase().replace(/\s+/g, "-")}`,
-      label: uiDataLabel(resolved.label),
+      id: `engagement-control-${localizedLabelAssetName(resolved.label).toLowerCase().replace(/\s+/g, "-")}`,
+      label: uiDataLabel(text.resolve(resolved.label)),
       value: resolved.value,
       min: resolved.min,
       max: resolved.max!,
@@ -668,8 +672,8 @@ export function buildEngagementControlFromResolved(
   }
   return {
     kind: "stepper",
-    id: `engagement-control-${resolved.label.toLowerCase().replace(/\s+/g, "-")}`,
-    label: uiDataLabel(resolved.label),
+    id: `engagement-control-${localizedLabelAssetName(resolved.label).toLowerCase().replace(/\s+/g, "-")}`,
+    label: uiDataLabel(text.resolve(resolved.label)),
     value: resolved.value,
     min: resolved.min,
     max: resolved.max,
@@ -682,6 +686,7 @@ export function buildEngagementControlFromResolved(
 
 /** 💬️ Inputs for {@link buildInteractionReplEngagement} (interaction state + callbacks for the floating pane). */
 export interface InteractionReplEngagementInputs {
+  readonly text: CadReplEngagementText;
   readonly showEngagement: boolean;
   readonly boundInteractionSession: boolean;
   readonly interactionId: string;
@@ -717,23 +722,23 @@ export function buildInteractionReplEngagement(inputs: InteractionReplEngagement
   const options = inputs.boundInteractionSession
     ? inputs.transitions.map((row) => ({
         id: `engagement-transition-${row.eventKind}-${row.key}`,
-        label: uiDataLabel(normalizeEngagementActionText(`${row.key} ${row.label}`)),
+        label: uiDataLabel(normalizeEngagementActionText(`${row.key} ${inputs.text.resolve(row.label)}`)),
         icon: "arrow-right" as IconName,
         onPress: () => inputs.onTransition(row),
       }))
     : [];
   const status: { id: string; content: ReactNode }[] = [];
-  if (inputs.interactionId) status.push({ id: "engagement-step", content: `Step: ${humanizeEngagementStepId(inputs.state)}` });
+  if (inputs.interactionId) status.push({ id: "engagement-step", content: inputs.text.step(humanizeEngagementStepId(inputs.state)) });
   if (inputs.selectionCount > 0) {
     status.push({
       id: "engagement-selection",
-      content: inputs.selectionCount === 1 ? "1 selected" : `${inputs.selectionCount} selected`,
+      content: inputs.text.selected(inputs.selectionCount),
     });
   }
   if (inputs.lastResponseOk !== null) {
     status.push({
       id: "engagement-response",
-      content: inputs.lastResponseOk ? "OK" : `Error${inputs.lastResponseErrorCount > 0 ? ` (${inputs.lastResponseErrorCount})` : ""}`,
+      content: inputs.lastResponseOk ? inputs.text.responseOk : inputs.lastResponseErrorCount > 0 ? inputs.text.responseErrors(inputs.lastResponseErrorCount) : inputs.text.responseError,
     });
   }
   if (options.length === 0 && !inputs.control && status.length === 0) return null;
@@ -763,12 +768,12 @@ export function buildInteractionReplSearch(inputs: InteractionReplEngagementInpu
   const possibles = inputs.boundInteractionSession
     ? inputs.transitions.map((row) => ({
         id: `engagement-possible-transition-${row.eventKind}-${row.key}`,
-        label: normalizeEngagementActionText(`${row.key} ${row.label}`),
+        label: normalizeEngagementActionText(`${row.key} ${inputs.text.resolve(row.label)}`),
         onSelect: () => inputs.onTransition(row),
       }))
     : inputs.interactions.map((interaction) => ({
         id: interaction.id,
-        label: normalizeEngagementActionText(interaction.label),
+        label: normalizeEngagementActionText(inputs.text.resolve(interaction.label)),
         detail: replUserFacingSuggestionDetail(interaction.key),
         onSelect: () => inputs.onStartInteraction(interaction.id),
       }));

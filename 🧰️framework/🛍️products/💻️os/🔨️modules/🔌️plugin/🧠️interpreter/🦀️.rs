@@ -92,6 +92,14 @@ pub mod machine {
 #[path="🚪️io/📤️checkpoint/🧪️tests/👓️borrowed/🦀️.rs"]
 mod borrowed_actor_checkpoint_tests;
 
+#[cfg(test)]
+#[path="🚪️io/📤️checkpoint/🧪️tests/🦀️.rs"]
+mod checkpoint_tests;
+
+#[cfg(test)]
+#[path="../🚪️io/🛂️authority/📤️result/🧪️tests/🦀️.rs"]
+mod owned_result_tests;
+
 //#endregion 💾️CheckpointCodec
 
 //#region 🧰️Utilities

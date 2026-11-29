@@ -152,6 +152,11 @@ fn extension_guest_close_retires_only_its_existing_session_evaluation_owner() {
     let signature=geometry_test_mesh_signature(geometry_test_mesh_pack(&live,&geometry_test_output(&answer)));let half=law["halfExtents"].as_array().unwrap();let oracle=parry3d::shape::Shape::mass_properties(&parry3d::shape::Cuboid::new(parry3d::math::Vector::new(half[0].as_f64().unwrap()as f32,half[1].as_f64().unwrap()as f32,half[2].as_f64().unwrap()as f32)),1.0).mass();assert!((signature.4.abs()-f64::from(oracle)).abs()<1e-8);close_geometry_test_bundle(&mut live);assert!(live.terminal_is_empty());
 }
 
+fn cancellation_acknowledgement(bytes: Vec<u8>) -> semio_framework_pack_json::Value {
+    let value = semio_os_kernel::os_pack::pack_rt::decode_wire_value(&bytes).expect("cancellation returned exact intrinsic Pack");
+    semio_framework_pack_json::from_dsl_value(&value)
+}
+
 #[test]
 fn extension_guest_cancellation_preserves_the_original_u64_node_identity() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🚪️retirement/🔣️.json")).unwrap();
@@ -164,15 +169,33 @@ fn extension_guest_cancellation_preserves_the_original_u64_node_identity() {
     let request = serde_json::to_string(&request).unwrap();
     let oracle: serde_json::Value = serde_json::from_str(&request).unwrap();
     assert_eq!(oracle["nodeHash"].as_u64(), Some(identity));
-    let mut owner = bundle();
+    let (mut owner, reader) = scoped_bundle();
     let started = geometry_test_envelope(&owner, &request);
-    let cancellation = serde_json::to_string(&serde_json::json!({"operatorId": oracle["operatorId"], "nodeHash": identity})).unwrap();
-    let answer: serde_json::Value = serde_json::from_slice(&owner.invoke("evaluateCancel", cancellation.as_bytes()).unwrap()).unwrap();
+    let mut neighbor_request = oracle.clone();
+    let neighbor = identity + 1;
+    neighbor_request["nodeHash"] = serde_json::Value::from(neighbor);
+    geometry_test_envelope(&owner, &serde_json::to_string(&neighbor_request).unwrap());
+    let operator = oracle["operatorId"].as_str().unwrap();
+    let cancellation = serde_json::to_string(&serde_json::json!({"operatorId": operator, "nodeHash": identity})).unwrap();
+    let answer = cancellation_acknowledgement(owner.invoke("evaluateCancel", cancellation.as_bytes()).unwrap());
+    assert_eq!(started.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(false));
+    assert_eq!(answer.get("retired").and_then(semio_framework_pack_json::Value::as_u64), law["retired"].as_u64());
+    assert_eq!(answer.get("pending").and_then(semio_framework_pack_json::Value::as_bool), law["pending"].as_bool());
+    for _ in 0..100_000 {
+        if !flow_extension_sdk::evaluation_retirement_pending(&reader) { break; }
+        cancellation_acknowledgement(owner.invoke("evaluateCancel", cancellation.as_bytes()).unwrap());
+    }
+    assert!(flow_extension_sdk::evaluation_progress(&reader, operator, identity).is_none());
+    assert!(flow_extension_sdk::evaluation_progress(&reader, operator, neighbor).is_some());
+    let all = cancellation_acknowledgement(owner.invoke("evaluateCancel", br#"{"windowId":"procedural-preview"}"#).unwrap());
+    assert_eq!(all.get("retired").and_then(semio_framework_pack_json::Value::as_u64), Some(1));
+    let mesh = cancellation_acknowledgement(owner.invoke("tessellateCancel", br#"{"windowId":"procedural-preview"}"#).unwrap());
+    assert_eq!(mesh.get("ok").and_then(semio_framework_pack_json::Value::as_bool), Some(true));
+    assert_eq!(mesh.get("retired").and_then(semio_framework_pack_json::Value::as_u64), Some(0));
+    assert!(mesh.get("pending").is_none());
+    drop(reader);
     close_geometry_test_bundle(&mut owner);
     assert!(owner.terminal_is_empty());
-    assert_eq!(started.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(false));
-    assert_eq!(answer["retired"], law["retired"]);
-    assert_eq!(answer["pending"], law["pending"]);
 }
 
 #[test]
@@ -374,9 +397,9 @@ async fn named_geometry_inference_resumes_with_progress_matches_output_and_cance
     assert!(replacement_rounds>1);
     assert_eq!(restarted.get("unitsDone"), Some(&initial_units));
     let cancel = "{\"operatorId\":\"brep.bool.cut\",\"nodeHash\":4276996862}";
-    let cancelled = semio_framework_pack_json::parse_bytes(&bundle.invoke("evaluateCancel", cancel.as_bytes()).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let cancelled = cancellation_acknowledgement(bundle.invoke("evaluateCancel", cancel.as_bytes()).unwrap());
     assert_eq!(cancelled.get("retired").and_then(semio_framework_pack_json::Value::as_f64), Some(1.0));
-    let mut cancellation_rounds=0;while flow_extension_sdk::evaluation_retirement_pending(&scope){cancellation_rounds+=1;assert!(cancellation_rounds<100000);let reply=semio_framework_pack_json::parse_bytes(&bundle.invoke("evaluateCancel",cancel.as_bytes()).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(reply.get("ok").and_then(semio_framework_pack_json::Value::as_bool),Some(true));}
+    let mut cancellation_rounds=0;while flow_extension_sdk::evaluation_retirement_pending(&scope){cancellation_rounds+=1;assert!(cancellation_rounds<100000);let reply=cancellation_acknowledgement(bundle.invoke("evaluateCancel",cancel.as_bytes()).unwrap());assert_eq!(reply.get("ok").and_then(semio_framework_pack_json::Value::as_bool),Some(true));}
     assert!(flow_extension_sdk::evaluation_progress(&scope,"brep.bool.cut", 0xfeedcafe).is_none());
     let metadata = super::geometry_inference::geometry_inference_service().metadata();
     let named = semio_plugin::WireArtifactInferenceRequest {

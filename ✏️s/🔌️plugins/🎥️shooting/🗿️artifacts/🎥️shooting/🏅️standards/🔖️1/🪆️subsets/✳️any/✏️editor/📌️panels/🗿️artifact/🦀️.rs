@@ -1,13 +1,14 @@
 //! 📄️ Shooting play app panel — the document tree: shots and assets of the current snapshot.
 
 use crate::editor::shooting::terminology::ShootingLabels;
-use crate::editor::shooting::ui_helpers_and_io::SHOOTING_INTERACTION_DOMAIN;
+use crate::editor::shooting::ui_helpers_and_io::{ui_label, ui_value_list, ui_value_map, ui_value_text, SHOOTING_INTERACTION_DOMAIN, SHOOTING_PLAY_CONTROLLER_ID};
 use crate::ShootingSnapshot;
-use semio_ui_locale::Label;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
+use semio_plugin::row_target;
+use semio_plugin::{Buildable, HasBase};
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::TreeWindows;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
@@ -30,35 +31,41 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🕹️ Builds an `interactionSelect` dispatch for one `"assets"`-domain target — replaces the deleted
-/// `setSelection` action's asset half. This tree mixes shot AND asset rows under namespaced ids
-/// (`"shooting-shot:…"`/`"shooting-asset:…"`), not the domain's raw ids, so it stays un-bound to
-/// `.interaction_domain(...)?` (matches `cad`'s `document_tree_selected_ids` precedent) — the asset row's
-/// click action is built manually instead, one target per click (`"replace"` merge, matching the old
-/// `setSelection` row-click semantics).
-fn asset_select_action(asset_id: &str) -> semio_plugin::UiAssemblyResult<(semio_plugin::ActionId, Option<semio_plugin::UiValue>)> {
-    let targets = semio_framework_pack_json::to_json_string(&[semio_plugin::InteractionTarget { granularity: "asset".into(), id: asset_id.into() }]);
-    let args = crate::editor::shooting::ui_helpers_and_io::ui_value_map([
-        ("domainId", crate::editor::shooting::ui_helpers_and_io::ui_value_text(SHOOTING_INTERACTION_DOMAIN)?),
-        ("merge", crate::editor::shooting::ui_helpers_and_io::ui_value_text("replace")?),
-        ("targets", crate::editor::shooting::ui_helpers_and_io::ui_value_text(&targets)?),
-    ])?;
-    crate::editor::shooting::ui_helpers_and_io::shooting_action("interactionSelect", Some(args))
+/// 🌳️ One shot row. The `assets` domain does not cover shots, so the row only names its entity and selects it through
+/// the one `setShotSelection` activation — a view-only verb that never mutates the document.
+fn shot_item(shot: &crate::ShootingShot) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "shooting shot row admission failed");
+    let ids = ui_value_list([ui_value_text(&shot.id)?])?;
+    let args = ui_value_map([("shotIds", ids)])?;
+    semio_ui_contract::tree_item(ui_label(&shot.label)?)
+        .try_id(format!("shooting-shot:{}", shot.id))
+        .map_err(|_| admission())?
+        .icon(semio_plugin::UiText::try_from_str("camera").ok_or_else(admission)?)
+        .target(row_target(SHOOTING_PLAY_CONTROLLER_ID, Some(args), Some("setShotSelection"))?)
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🌳️ One asset row, keyed by its RAW id and granularity `asset`: the tree-level `assets` domain binding makes it a pick
+/// target, so the row authors no argument map of its own.
+fn asset_item(asset: &crate::ShootingAsset) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "shooting asset row admission failed");
+    semio_ui_contract::tree_item(ui_label(&asset.name)?)
+        .try_id(&asset.id)
+        .map_err(|_| admission())?
+        .icon(semio_plugin::UiText::try_from_str("box").ok_or_else(admission)?)
+        .granularity(semio_plugin::UiText::try_from_str("asset").ok_or_else(admission)?)
+        .try_build()
+        .map_err(|_| admission())
 }
 
 pub fn render(snapshot: &ShootingSnapshot, labels: &ShootingLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     PanelTreeBuilder::new("shooting-play-document")?
-        .window_section(windows, "shooting-play-document.shots", Some(crate::editor::shooting::ui_helpers_and_io::ui_label(labels.shots.as_str())?), true, &snapshot.shots, |shot| {
-            let ids = crate::editor::shooting::ui_helpers_and_io::ui_value_list([crate::editor::shooting::ui_helpers_and_io::ui_value_text(&shot.id)?])?;
-            let args = crate::editor::shooting::ui_helpers_and_io::ui_value_map([("shotIds", ids)])?;
-            crate::editor::shooting::ui_helpers_and_io::tree_item_with_icon(format!("shooting-shot:{}", shot.id), Label::data(shot.label.clone()), "camera", crate::editor::shooting::ui_helpers_and_io::shooting_action("setShotSelection", Some(args)))
-        })?
-        .window_section(windows, "shooting-play-document.assets", Some(crate::editor::shooting::ui_helpers_and_io::ui_label(labels.assets.as_str())?), true, &snapshot.assets, |asset| {
-            crate::editor::shooting::ui_helpers_and_io::tree_item_with_icon(format!("shooting-asset:{}", asset.id), Label::data(asset.name.clone()), "box", asset_select_action(&asset.id))
-        })?
+        .window_section(windows, "shooting-play-document.shots", Some(ui_label(labels.shots.as_str())?), true, &snapshot.shots, shot_item)?
+        .window_section(windows, "shooting-play-document.assets", Some(ui_label(labels.assets.as_str())?), true, &snapshot.assets, asset_item)?
+        .interaction_domain(SHOOTING_PLAY_CONTROLLER_ID, SHOOTING_INTERACTION_DOMAIN)?
         .build()
 }
-
 //#endregion 🔖️Render
 
 //#region 🧪️Tests

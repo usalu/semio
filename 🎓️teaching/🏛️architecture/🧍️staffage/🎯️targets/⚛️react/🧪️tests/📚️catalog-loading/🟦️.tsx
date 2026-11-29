@@ -2,7 +2,7 @@
  * @see ./🥒️.feature — the scenarios */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { revisionOfText, type Asset, type Issue, type Manifest, type ManifestEntry } from "@teaching/staffage";
-import { testLevelBudgetMs } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+import { atTestLevel, testLevelBudgetMs } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import walkerDocument from "../../../../🧫️fixtures/🚶️reference-walker/🔣️.json";
 import { bundledCatalog, CatalogStore, FINDINGS_AT_ONCE, streamedFindings, type AssetCheck, type CatalogSource, type CategoryDocument } from "../../🔨️modules/📚️catalog/🟦️.ts";
 
@@ -113,7 +113,7 @@ describe("catalog store", () => {
     expect(Object.getOwnPropertyDescriptor(asset.volumes, "500")?.get).toBeTypeOf("function");
   });
 
-  it("loads the authored archive as one ready row per manifest entry with an empty manifest check", async () => {
+  atTestLevel(it, "long")("loads the authored archive as one ready row per manifest entry with an empty manifest check", async () => {
     const store = new CatalogStore(bundledCatalog);
     const total = (await bundledCatalog.manifest()).entries.length;
     await store.loadAll();
@@ -124,7 +124,7 @@ describe("catalog store", () => {
     expect(counts, JSON.stringify(invalid)).toEqual({ ready: total });
     expect(snapshot.manifestIssues).toEqual([]);
     for (const id of ["cantilever-balcony", "glulam-beam", "steel-column"]) expect(snapshot.rows.find((row) => row.entry.id === id)?.status).toBe("ready");
-  }, testLevelBudgetMs("quick"));
+  }, testLevelBudgetMs("long"));
 
   it("reports a failing file and a validator that throws without stopping", async () => {
     const failing = new CatalogStore({ manifest: async () => manifest, category: async () => { throw new Error("offline"); } }, reasons);

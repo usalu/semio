@@ -1,6 +1,7 @@
 //! 🔎️ Pump cross and activation: the editing check, the cross settle pump, the extension invocation, the widget drag values, the focused input commit, the tree drag finish, the panel tab, the search and find activation, the app keybindings and the shortcut dispatch. See [`super`].
 
 use super::*;
+use semio_renderer_wgpu_shell_actions::{route_app_keybinding_v1, AppKeybindingRouteV1};
 
 //#region ShellInput
 /// ⌨️ Whether the USER is typing into app CONTENT — the one gate the hardcoded shell chords and
@@ -306,7 +307,15 @@ impl<'ctx> PointerCtx<'ctx> {
         };
         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
         let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.active_window_kind_id.clone());
-        let (target_kind, target_window_id) = resolve_keybinding_target_window_v1(&session.app, &mounted, focused.as_deref(), &descriptor.action);
+        let (target_kind, target_window_id) = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
+            AppKeybindingRouteV1::Suppressed => return Ok(false),
+            AppKeybindingRouteV1::Command => {
+                self.as_actions().dispatch_action(descriptor).await?;
+                return Ok(true);
+            }
+            AppKeybindingRouteV1::Window(kind, window_id) => (kind, Some(window_id)),
+            AppKeybindingRouteV1::Unowned => (WindowScopeTargetKindV1::Unowned, None),
+        };
         let Some(window_id) = target_window_id else {
             let label = session
                 .app

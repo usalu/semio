@@ -25,24 +25,38 @@ pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_en1991_model::En1991
 /// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 #[cfg(test)]
 pub(crate) fn demo_mutation_cases() -> Vec<En1991Mutation> {
-    use crate::*;
+    use semio_s_artifact_norm_en1991_mut_cranes::CranesMutation;
+    use semio_s_artifact_norm_en1991_mut_design_cases::DesignCasesMutation;
+    use semio_s_artifact_norm_en1991_mut_general::GeneralMutation;
+    use semio_s_artifact_norm_en1991_mut_general_more::GeneralMoreMutation;
+    use semio_s_artifact_norm_en1991_mut_silos::SilosMutation;
+    use semio_s_artifact_norm_en1991_mut_snow::SnowMutation;
+    use semio_s_artifact_norm_en1991_mut_traffic::TrafficMutation;
+    use semio_s_artifact_norm_en1991_mut_traffic_load_models::TrafficLoadModelsMutation;
+    use semio_s_artifact_norm_en1991_mut_snow::change_altitude;
+    use semio_s_artifact_norm_en1991_mut_general::change_annex;
+    use semio_s_artifact_norm_en1991_mut_traffic::change_assumed_bridge_tandem;
+    use semio_s_artifact_norm_en1991_mut_traffic_load_models::change_assumed_bridge_udl;
+    use semio_s_artifact_norm_en1991_mut_cranes::change_assumed_crane_horizontal;
+    use semio_s_artifact_norm_en1991_mut_silos::change_assumed_silo_patch;
+    use semio_s_artifact_norm_en1991_mut_general_more::change_structure_kind;
     let base = demo_mutation_base();
     vec![
-        En1991Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: semio_s_plugin_norm_compliance::AnnexChoice::En }),
-        En1991Mutation::ChangeAltitude(change_altitude::ChangeAltitude { new_altitude: 1.0 }),
-        En1991Mutation::ChangeAssumedBridgeTandem(change_assumed_bridge_tandem::ChangeAssumedBridgeTandem { new_assumed_bridge_tandem: 1.0 }),
-        En1991Mutation::ChangeAssumedBridgeUdl(change_assumed_bridge_udl::ChangeAssumedBridgeUdl { new_assumed_bridge_udl: 1.0 }),
-        En1991Mutation::ChangeAssumedCraneHorizontal(change_assumed_crane_horizontal::ChangeAssumedCraneHorizontal { new_assumed_crane_horizontal: 1.0 }),
-        En1991Mutation::ChangeAssumedSiloPatch(change_assumed_silo_patch::ChangeAssumedSiloPatch { new_assumed_silo_patch: 1.0 }),
-        En1991Mutation::ChangeStructureKind(change_structure_kind::ChangeStructureKind { new_structure_kind: semio_s_artifact_norm_en1991_model::StructureKind::Bridge }),
-        En1991Mutation::InsertCase(semio_s_artifact_norm_en1991_mut_design_cases::insert_case::InsertCase { index: 0, case: semio_s_artifact_norm_en1991_model::CaseRow { id: "case-demo".into(), ..base.cases[0].clone() } }),
-        En1991Mutation::RemoveCase(semio_s_artifact_norm_en1991_mut_design_cases::remove_case::RemoveCase { id: base.cases[0].id.clone() }),
-        En1991Mutation::ChangeCaseNumber(semio_s_artifact_norm_en1991_mut_design_cases::change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "area".into(), value: Some(60.0) }),
-        En1991Mutation::ChangeCaseNumber(semio_s_artifact_norm_en1991_mut_design_cases::change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "area".into(), value: None }),
-        En1991Mutation::ChangeCaseText(semio_s_artifact_norm_en1991_mut_design_cases::change_case_text::ChangeCaseText { case_id: base.cases[0].id.clone(), key: "category".into(), value: Some("B".into()) }),
-        En1991Mutation::ChangeCaseLabelEn(semio_s_artifact_norm_en1991_mut_design_cases::change_case_label_en::ChangeCaseLabelEn { case_id: base.cases[0].id.clone(), new_value: "Reduction".into() }),
-        En1991Mutation::ChangeCaseLabelDe(semio_s_artifact_norm_en1991_mut_design_cases::change_case_label_de::ChangeCaseLabelDe { case_id: base.cases[0].id.clone(), new_value: "Abminderung".into() }),
-        En1991Mutation::ChangeCaseEntryId(semio_s_artifact_norm_en1991_mut_design_cases::change_case_entry_id::ChangeCaseEntryId { case_id: base.cases[0].id.clone(), new_value: "E11.03".into() }),
+        En1991Mutation::General(GeneralMutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: semio_s_plugin_norm_compliance::AnnexChoice::En })),
+        En1991Mutation::Snow(SnowMutation::ChangeAltitude(change_altitude::ChangeAltitude { new_altitude: 1.0 })),
+        En1991Mutation::Traffic(TrafficMutation::ChangeAssumedBridgeTandem(change_assumed_bridge_tandem::ChangeAssumedBridgeTandem { new_assumed_bridge_tandem: 1.0 })),
+        En1991Mutation::TrafficLoadModels(TrafficLoadModelsMutation::ChangeAssumedBridgeUdl(change_assumed_bridge_udl::ChangeAssumedBridgeUdl { new_assumed_bridge_udl: 1.0 })),
+        En1991Mutation::Cranes(CranesMutation::ChangeAssumedCraneHorizontal(change_assumed_crane_horizontal::ChangeAssumedCraneHorizontal { new_assumed_crane_horizontal: 1.0 })),
+        En1991Mutation::Silos(SilosMutation::ChangeAssumedSiloPatch(change_assumed_silo_patch::ChangeAssumedSiloPatch { new_assumed_silo_patch: 1.0 })),
+        En1991Mutation::GeneralMore(GeneralMoreMutation::ChangeStructureKind(change_structure_kind::ChangeStructureKind { new_structure_kind: semio_s_artifact_norm_en1991_model::StructureKind::Bridge })),
+        En1991Mutation::DesignCases(DesignCasesMutation::InsertCase(semio_s_artifact_norm_en1991_mut_design_cases::insert_case::InsertCase { index: 0, case: semio_s_artifact_norm_en1991_model::CaseRow { id: "case-demo".into(), ..base.cases[0].clone() } })),
+        En1991Mutation::DesignCases(DesignCasesMutation::RemoveCase(semio_s_artifact_norm_en1991_mut_design_cases::remove_case::RemoveCase { id: base.cases[0].id.clone() })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseNumber(semio_s_artifact_norm_en1991_mut_design_cases::change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "area".into(), value: Some(60.0) })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseNumber(semio_s_artifact_norm_en1991_mut_design_cases::change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "area".into(), value: None })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseText(semio_s_artifact_norm_en1991_mut_design_cases::change_case_text::ChangeCaseText { case_id: base.cases[0].id.clone(), key: "category".into(), value: Some("B".into()) })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseLabelEn(semio_s_artifact_norm_en1991_mut_design_cases::change_case_label_en::ChangeCaseLabelEn { case_id: base.cases[0].id.clone(), new_value: "Reduction".into() })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseLabelDe(semio_s_artifact_norm_en1991_mut_design_cases::change_case_label_de::ChangeCaseLabelDe { case_id: base.cases[0].id.clone(), new_value: "Abminderung".into() })),
+        En1991Mutation::DesignCases(DesignCasesMutation::ChangeCaseEntryId(semio_s_artifact_norm_en1991_mut_design_cases::change_case_entry_id::ChangeCaseEntryId { case_id: base.cases[0].id.clone(), new_value: "E11.03".into() })),
     ]
 }
 

@@ -1,0 +1,5 @@
+{
+  "mutation": "renameNode",
+  "nodeId": "node-missing",
+  "newLabel": "Assembly Root"
+}

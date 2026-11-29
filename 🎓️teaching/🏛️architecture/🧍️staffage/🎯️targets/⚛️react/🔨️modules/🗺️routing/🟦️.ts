@@ -2,7 +2,7 @@
  *
  * Route: `#/` overview · `#/all` · `#/<category>` · `#/<category>/<asset>` · `#/collections[/<id>]` · `#/compare` · `#/playground` (the section playground) · `#/playground/plan` (the floor plan playground) · `#/playground/3d` (the 3D playground).
  * Parameters carry only what differs from the default, in a stable order, so `format(parse(x))` is canonical and a link reproduces the state: filters (`q cat an h root done sort dir`),
- * the viewer (`view vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `cam` the camera preset of the 3D model), the comparison (`p` per pane) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
+ * the viewer (`view vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air`, the last the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
  * The reader's own preferences — language, theme — are never part of a link.
  *
  * @see ../🔎️search/🟦️.ts — filter parameters
@@ -10,9 +10,9 @@
  */
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { CATEGORIES, FORCE_QUANTITIES, THERMAL_QUANTITIES, PLANAR_VIEWPOINTS, VIEWS } from "@teaching/staffage";
-import type { CategoryId, DisplayRange, FlowLayer, FlowMarkDetail, ForceQuantity, Slug, Text, ThermalQuantity, View, PlanarViewpoint } from "@teaching/staffage";
-import { ENVIRONMENT_QUANTITIES, isPreset, readQuantities, writeQuantities, type EnvironmentOverride } from "../🌤️environments/🟦️.ts";
-import { SHOWN_FLOW_LAYERS, FLOW_DEFAULTS, FLOW_QUANTITIES, MARK_DEFAULTS, MARK_QUANTITIES, flowLayersCode, flowLayersFrom, type FlowSettings } from "../🌊️flow/🟦️.ts";
+import type { CategoryId, DisplayRange, ForceQuantity, Slug, Text, ThermalQuantity, View, PlanarViewpoint } from "@teaching/staffage";
+import type { EnvironmentOverride } from "../🌤️environments/🟦️.ts";
+import { DEFAULT_AIR, airFromParams, airFromToken, airToParams, airToken, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
 import { isViewpointKey, type ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 import { BACKGROUNDS, DEFAULT_DEPTH_M, DEFAULT_LENGTH_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, clampTimeline, clampTrack, type Background, type Placement, type Playground, type SectionViewpoint, type Selection } from "../💾️persistence/🟦️.ts";
@@ -148,17 +148,12 @@ export type ViewerState = {
   readonly range: DisplayRange;
   readonly patterns: boolean;
   readonly diagrams: DiagramToggles;
-  readonly preset: Slug | null;
-  readonly environment: EnvironmentOverride;
-  readonly flow: readonly FlowLayer[];
-  readonly flowSettings: FlowSettings;
-  readonly flowDetail: FlowMarkDetail;
   readonly rate: number;
   readonly loop: boolean;
   readonly sheet: "single" | "all-views";
   readonly fps: number | null;
   readonly durationS: number | null;
-};
+} & AirView;
 
 /** 🌱️ The viewer a reader first sees: dark line drawing at 1:100, the default clip playing, fitted. */
 export const DEFAULT_VIEWER: ViewerState = {
@@ -178,11 +173,7 @@ export const DEFAULT_VIEWER: ViewerState = {
   range: { mode: "auto" },
   patterns: true,
   diagrams: { axial: false, shear: false, moment: true, freeBody: true },
-  preset: null,
-  environment: {},
-  flow: SHOWN_FLOW_LAYERS,
-  flowSettings: {},
-  flowDetail: {},
+  ...DEFAULT_AIR,
   rate: 1,
   loop: true,
   sheet: "single",
@@ -201,7 +192,6 @@ const number = (value: string | null): number | null => {
 };
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
 const round = (value: number, places: number): number => Number(value.toFixed(places));
-const offDefault = <K extends string>(values: Partial<Record<K, number>>, defaults: Readonly<Record<K, number>>): Partial<Record<K, number>> => Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== defaults[key as K])) as Partial<Record<K, number>>;
 
 /** 📥️ The viewer of an address query; unknown or out-of-range values fall back to the default. */
 export function viewerFromParams(params: URLSearchParams): ViewerState {
@@ -222,8 +212,6 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
   const spanK = number(params.get("span"));
   const diagrams = params.get("dg");
   const t =number(params.get("t"));
-  const get = (name: string): string | null => params.get(name);
-  const preset = params.get("env");
   return {
     view: isView(view) ? view : base.view,
     viewpoint: isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
@@ -240,17 +228,13 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
     forceQuantity: (FORCE_QUANTITIES as readonly string[]).includes(fq ?? "") ? (fq as ForceQuantity) : base.forceQuantity,
     range: low !== undefined && low !== null && high !== undefined && high !== null && high > low ? { mode: "fixed", min: low, max: high } : spanK !== null && spanK > 0 ? { mode: "span", spanK } : base.range,
     patterns: params.get("pat") !== "0",
-    flow: flowLayersFrom(params.get("fl")),
     diagrams: diagrams === null ? base.diagrams : { axial: false, shear: false, moment: false, freeBody: false, ...Object.fromEntries(diagrams.split(",").flatMap((code) => (code in DIAGRAM_CODES ? [[DIAGRAM_CODES[code as keyof typeof DIAGRAM_CODES], true]] : []))) },
     rate: number(params.get("rate")) !== null && [0.1, 0.25, 0.5, 1, 2].includes(number(params.get("rate"))!) ? number(params.get("rate"))! : 1,
     loop: params.get("loop") !== "0",
     sheet: params.get("xs") === "all" ? "all-views" : "single",
     fps: number(params.get("xf")) !== null ? clamp(number(params.get("xf"))!, 12, 60) : null,
     durationS: number(params.get("xd")) !== null && number(params.get("xd"))! > 0 ? clamp(number(params.get("xd"))!, 0.1, 600) : null,
-    preset: isPreset(preset) ? preset : null,
-    environment: readQuantities(ENVIRONMENT_QUANTITIES, get, "param"),
-    flowSettings: { ...offDefault(readQuantities(FLOW_QUANTITIES, get, "param"), FLOW_DEFAULTS), ...(params.get("wp") === "log" ? { profile: "logarithmic" as const } : {}) },
-    flowDetail: offDefault(readQuantities(MARK_QUANTITIES, get, "param"), MARK_DEFAULTS),
+    ...airFromParams((name) => params.get(name)),
   };
 }
 
@@ -274,8 +258,6 @@ export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new 
   if (viewer.range.mode === "fixed") into.set("range", `${round(viewer.range.min, 3)}:${round(viewer.range.max, 3)}`);
   if (viewer.range.mode === "span") into.set("span", String(round(viewer.range.spanK, 3)));
   if (!viewer.patterns) into.set("pat", "0");
-  const flow = flowLayersCode(viewer.flow);
-  if (flow !== null) into.set("fl", flow);
   const codes = Object.entries(DIAGRAM_CODES).flatMap(([code, key]) => (viewer.diagrams[key] ? [code] : []));
   if (codes.join() !== "m,fb") into.set("dg", codes.join(","));
   if (viewer.rate !== 1) into.set("rate", String(viewer.rate));
@@ -283,20 +265,14 @@ export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new 
   if (viewer.sheet === "all-views") into.set("xs", "all");
   if (viewer.fps !== null) into.set("xf", String(round(viewer.fps, 0)));
   if (viewer.durationS !== null) into.set("xd", String(round(viewer.durationS, 2)));
-  const set = (name: string, value: string): void => into.set(name, value);
-  if (viewer.preset !== null) into.set("env", viewer.preset);
-  writeQuantities(ENVIRONMENT_QUANTITIES, viewer.environment, set);
-  const { profile, ...settings } = viewer.flowSettings;
-  if (profile === "logarithmic") into.set("wp", "log");
-  writeQuantities(FLOW_QUANTITIES, settings, set);
-  writeQuantities(MARK_QUANTITIES, viewer.flowDetail, set);
+  airToParams(viewer, (name, value) => into.set(name, value));
   return into;
 }
 //#endregion 🎛️Viewer
 
 //#region ⚖️Compare
 /** ⚖️ One pane of the comparison: an asset in a representation and a viewpoint, optionally at its own pose or clip. */
-export type ComparePane = { readonly asset: Slug; readonly view: View; readonly viewpoint: PlanarViewpoint; readonly selection: Selection | null };
+export type ComparePane = { readonly asset: Slug; readonly view: View; readonly viewpoint: PlanarViewpoint; readonly selection: Selection | null; readonly air?: AirView };
 
 /** 🆚️ The comparison: two to four panes on one clock at one scale. */
 export type CompareState = { readonly panes: readonly ComparePane[]; readonly scale: number; readonly timeS: number | null; readonly rate?: number; readonly loop?: boolean };
@@ -315,8 +291,9 @@ export function compareFromParams(params: URLSearchParams): CompareState {
   const panes = params
     .getAll("p")
     .flatMap((token): ComparePane[] => {
-      const [asset, view, selection, viewpoint] = token.split("~");
-      return isSlug(asset) ? [{ asset, view: isView(view ?? null) ? (view as View) : DEFAULT_VIEWER.view, viewpoint: isViewpoint(viewpoint ?? null) ? (viewpoint as PlanarViewpoint) : PLANAR_DEFAULT, selection: selectionFrom(selection) }] : [];
+      const [asset, view, selection, viewpoint, air] = token.split("~");
+      const chosen = airFromToken(air);
+      return isSlug(asset) ? [{ asset, view: isView(view ?? null) ? (view as View) : DEFAULT_VIEWER.view, viewpoint: isViewpoint(viewpoint ?? null) ? (viewpoint as PlanarViewpoint) : PLANAR_DEFAULT, selection: selectionFrom(selection), ...(isDefaultAir(chosen) ? {} : { air: chosen }) }] : [];
     })
     .slice(0, COMPARE_LIMITS.max);
   const scale = number(params.get("scale"));
@@ -327,7 +304,7 @@ export function compareFromParams(params: URLSearchParams): CompareState {
 
 /** 📝️ Writes a comparison into a query. */
 export function compareToParams(compare: CompareState, into: URLSearchParams = new URLSearchParams()): URLSearchParams {
-  for (const pane of compare.panes) into.append("p", [pane.asset, pane.view, selectionToken(pane.selection), pane.viewpoint === PLANAR_DEFAULT ? "" : pane.viewpoint].join("~").replace(/~+$/u, ""));
+  for (const pane of compare.panes) into.append("p", [pane.asset, pane.view, selectionToken(pane.selection), pane.viewpoint === PLANAR_DEFAULT ? "" : pane.viewpoint, pane.air === undefined ? "" : airToken(pane.air)].join("~").replace(/~+$/u, ""));
   if (compare.scale !== DEFAULT_VIEWER.scale) into.set("scale", String(round(compare.scale, 2)));
   if (compare.timeS !== null) into.set("t", String(round(compare.timeS, 3)));
   if (compare.rate !== undefined && compare.rate !== 1) into.set("rate", String(compare.rate));

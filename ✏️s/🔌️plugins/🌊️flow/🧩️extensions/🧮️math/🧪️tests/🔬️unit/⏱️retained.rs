@@ -215,3 +215,32 @@ fn installed_math_evaluate_resumes_until_the_pack_answer_is_done() {
     caller.retire(stock);
     assert!(progress && finished, "the normal Math capability must report progress and then a result");
 }
+
+#[test]
+fn installed_math_cancellation_returns_intrinsic_pack_on_a_single_item_grant() {
+    let mut extension = super::extension_guest::bundle();
+    let mut caller = caller();
+    let reply = caller.refreshed_turn(TURN, |cx| {
+        cx.bind_original_source_epoch(1)?;
+        extension.invoke("evaluateCancel", br#"{"windowId":"procedural-preview"}"#, cx).map_err(Into::into)
+    }).unwrap();
+    assert!(reply.refusal.is_none());
+    let bytes = reply.payload.unwrap();
+    assert_eq!(reply.retained_progress.retained_capacity_bytes, bytes.capacity());
+    let answer = pack::record::decode_value_record_body_exact(&bytes, 1, &pack::PackLimits::default()).unwrap();
+    let answer = json::from_dsl_value(&answer);
+    assert_eq!(answer.get("ok").and_then(Json::as_bool), Some(true));
+    assert_eq!(answer.get("retired").and_then(Json::as_u64), Some(0));
+    assert_eq!(answer.get("pending").and_then(Json::as_bool), Some(false));
+    extension.begin_close();
+    for epoch in 2..LIMIT as u64 {
+        if extension.terminal_is_empty() { break; }
+        caller.refreshed_turn(STOCK, |cx| {
+            cx.bind_original_source_epoch(epoch)?;
+            cx.with_original_retirement(|cx| extension.close_step(cx).map(|_| ()))
+        }).unwrap();
+    }
+    assert!(extension.terminal_is_empty());
+    let stock = caller.stock();
+    caller.retire(stock);
+}

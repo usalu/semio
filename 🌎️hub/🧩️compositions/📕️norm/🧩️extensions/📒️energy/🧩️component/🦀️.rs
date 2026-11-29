@@ -1,5 +1,7 @@
 //! 📒️ The `norm-energy` plugin component: the one cdylib of `semio-hub-norm-energy`, holding only its entry point.
 
+#![recursion_limit = "256"]
+
 /// 🌡️ Funds the retained climate-table constructor within the original caller's maintenance grant.
 const MOUNTED_POLICY: semio_plugin::MountedOwnerPolicyV1 = {
     let mut policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;

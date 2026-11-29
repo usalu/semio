@@ -28,11 +28,14 @@ def xref_offsets(path):
     for table in re.finditer(rb"xref\r?\n((?:\d+ \d+\r?\n(?:\d{10} \d{5} [nf][ \r\n]{2})+)+)trailer", data):
         sections += 1
         for sub in re.finditer(rb"(\d+) (\d+)\r?\n((?:\d{10} \d{5} [nf][ \r\n]{2})+)", table.group(1)):
-            for index, entry in enumerate(re.findall(rb"(\d{10}) \d{5} ([nf])", sub.group(3))):
-                if entry[1] == b"n":
+            entries = re.findall(rb"(\d{10}) (\d{5}) ([nf])", sub.group(3))
+            assert len(entries) == int(sub.group(2)), (path, "xref subsection length", sub.group(1))
+            for index, (offset, generation, state) in enumerate(entries):
+                if state == b"n":
                     number = int(sub.group(1)) + index
-                    position = int(entry[0])
-                    assert re.match(rb"%d\s+\d+\s+obj\b" % number, data[position:position + 64]), (path, number, position)
+                    position = int(offset)
+                    header = rb"%d\s+%d\s+obj\b" % (number, int(generation))
+                    assert re.match(header, data[position:position + 64]), (path, number, position)
     return sections
 
 
@@ -74,7 +77,18 @@ def every(folder):
         print(f"ok {file.name}: {xref_offsets(str(file))} xref sections with exact offsets, {mu.page_count} pages, pdf {py.pdf_header}, title {mu.metadata.get('title')!r}, text {mu[0].get_text().strip()[:60]!r}")
 
 
-if sys.argv[1] == "ops":
+def thumbnail_order(path, marker):
+    mu, py = read(path)
+    assert mu.page_count == len(py.pages) == 2
+    for texts in ([page.get_text() for page in mu], [page.extract_text() for page in py.pages]):
+        assert [marker in text for text in texts] == [True, False], (path, texts)
+    xref_offsets(path)
+    print(f"both readers found {marker!r} only on the first page")
+
+
+if sys.argv[1] == "thumbnail":
+    thumbnail_order(*sys.argv[2:4])
+elif sys.argv[1] == "ops":
     ops(*sys.argv[2:5])
 else:
     every(sys.argv[2])

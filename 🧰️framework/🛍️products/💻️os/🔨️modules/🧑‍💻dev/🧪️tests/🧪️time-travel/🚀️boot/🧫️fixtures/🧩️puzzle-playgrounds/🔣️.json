@@ -1,0 +1,47 @@
+{
+  "playgrounds": [
+    {
+      "variant": "puzzle2d",
+      "react": 6012,
+      "wgpu": 6112,
+      "targets": [
+        "puzzle-2d-rs:test-browser-time-travel"
+      ]
+    },
+    {
+      "variant": "puzzle3d",
+      "react": 6013,
+      "wgpu": 6113,
+      "targets": [
+        "puzzle-3d-rs:test-browser-lifecycle",
+        "puzzle-3d-rs:test-browser-wgpu-clipboard"
+      ]
+    },
+    {
+      "variant": "puzzle5d",
+      "react": 6014,
+      "wgpu": 6114,
+      "targets": []
+    }
+  ],
+  "browserTargets": [
+    {
+      "project": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/📦️packages/🦀️rust/📋️project.json",
+      "target": "test-browser-time-travel",
+      "variant": "puzzle2d",
+      "renderer": "react"
+    },
+    {
+      "project": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/📦️packages/🦀️rust/📋️project.json",
+      "target": "test-browser-lifecycle",
+      "variant": "puzzle3d",
+      "renderer": "react"
+    },
+    {
+      "project": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/📦️packages/🦀️rust/📋️project.json",
+      "target": "test-browser-wgpu-clipboard",
+      "variant": "puzzle3d",
+      "renderer": "wgpu"
+    }
+  ]
+}

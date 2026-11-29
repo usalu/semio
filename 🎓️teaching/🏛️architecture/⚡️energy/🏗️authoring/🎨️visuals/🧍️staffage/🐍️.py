@@ -36,7 +36,7 @@ import numpy as np
 from manim import ORIGIN, VectorizedPoint, VGroup, VMobject
 
 _WORKSPACE = next(path for path in Path(__file__).resolve().parents if (path / "🧰️framework").is_dir())
-_SOURCES = _WORKSPACE / "🎓️teaching/🏛️architecture/🧍️staffage"
+_SOURCES = Path(os.environ["SEMIO_STAFFAGE_SOURCES"]).resolve(strict=True) if os.environ.get("SEMIO_STAFFAGE_SOURCES") else _WORKSPACE / "🎓️teaching/🏛️architecture/🧍️staffage"
 _EXPORTER = _SOURCES / "🔨️modules/📤️export/🎭️cast/🟦️.ts"
 _LEVELS_FILE = _EXPORTER.with_name("🧊️lod") / "🔣️.json"
 _PROFILE = "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.🎚️profile.🐍️"
@@ -130,7 +130,7 @@ def _imports(root: Path) -> set[Path]:
             continue
         seen.add(file)
         if file.suffix == ".ts":
-            stack.extend(Path(os.path.normpath(file.parent / name)) for name in _IMPORT.findall(file.read_text(encoding="utf-8")))
+            stack.extend(Path(os.path.realpath(file.parent / name)) for name in _IMPORT.findall(file.read_text(encoding="utf-8")))
     return seen
 
 
@@ -1115,6 +1115,46 @@ def staffage_parts(cast: str, prefix: str = "") -> dict[str, np.ndarray]:
     """
     parts = _index(ensure_casts([cast])[cast])["logical"]["partsM"]
     return {name: np.array(points, dtype=float) for name, points in parts.items() if name.startswith(prefix)}
+
+
+def staffage_strokes(cast: str, region: str) -> dict[str, np.ndarray]:
+    """🪡 Return the open stroke shapes of one thermal region of a cast as (n, 2) arrays in world metres (y up, origin on the feet), keyed by shape id: posed through the rig bones of the cast's pose, mirrored like the drawn cast, and read from the catalog representation at the cast's scale.
+
+    The exporter's `logical.partsM` holds filled polygons only; the lamellae of a blind are strokes, so clips derive their sun-facing faces from here (`lamella_faces`) and never hard-code a slat pitch or tilt.
+
+    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — shapes with `region` and the rig they hang on
+    """
+    entry = _entry(cast)
+    if "pose" not in entry:
+        raise ValueError(f"cast {cast!r} plays a clip; strokes are read from a pose")
+    asset = json.loads(_catalog_bytes(entry["asset"]))["asset"]
+    viewpoint = "elevation" if entry.get("viewpoint", "elevation") == "axonometric" else entry.get("viewpoint", "elevation")
+    shapes = [shape for shape in asset["representations"][str(entry["scale"])]["geometry"][viewpoint]
+              if shape.get("region") == region and shape.get("kind") == "poly" and not shape.get("closed", True)]
+    if not shapes:
+        raise KeyError(f"cast {cast!r}: no stroke shape of region {region!r} at scale {entry['scale']} in the {viewpoint}")
+    bones = {bone["id"]: bone for bone in asset["rig"]["bones"]}
+    posed = next(pose for pose in asset["poses"] if pose["id"] == entry["pose"])["bones"]
+    frames: dict[str, tuple[np.ndarray, float]] = {}
+
+    def frame(name: str) -> tuple[np.ndarray, float]:
+        if name not in frames:
+            bone = bones[name]
+            angle = np.radians(posed.get(name, {}).get("angleDeg", bone["angleDeg"]))
+            origin, parent = np.array([float(bone["x"]), float(bone["y"])]), 0.0
+            if bone["parent"] is not None:
+                base, parent = frame(bone["parent"])
+                origin = base + np.array([[np.cos(parent), -np.sin(parent)], [np.sin(parent), np.cos(parent)]]) @ origin
+            frames[name] = (origin, parent + angle)
+        return frames[name]
+
+    strokes = {}
+    for shape in shapes:
+        origin, angle = frame(shape["bone"])
+        turn = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+        world = np.array(shape["points"], dtype=float) @ turn.T + origin
+        strokes[shape["id"]] = world * np.array([-1.0 if entry.get("mirror") else 1.0, 1.0])
+    return strokes
 
 
 def staffage(cast: str, *, unit: float, anchor=ORIGIN, color: str | None = None, opacity: float = 1.0,

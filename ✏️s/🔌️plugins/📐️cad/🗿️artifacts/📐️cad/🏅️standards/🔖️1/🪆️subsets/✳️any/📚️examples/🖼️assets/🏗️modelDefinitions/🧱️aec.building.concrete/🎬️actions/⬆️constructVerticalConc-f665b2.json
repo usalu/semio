@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.wall.constructVerticalConcreteWall",
   "version": "1.0.0",
-  "label": "Construct Vertical Concrete Wall",
+  "label": {
+    "native": { "en": "Construct Vertical Concrete Wall", "de": "Vertikale Betonwand konstruieren" },
+    "reuse": { "en": "Construct Vertical Concrete Wall", "de": "Vertikale Betonwand konstruieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

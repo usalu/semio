@@ -3,7 +3,6 @@
 use semio_s_artifact_cad_cad_model::{geometry::centroid_from_host_snapshot_primitives, geometry::import_geometry_handles, geometry::resolve_primitive_handle, geometry::tessellate_geometry_handle, geometry::tessellate_object_mesh, geometry::tessellate_object_mesh_from_host_snapshot, geometry::CadGeometry, geometry::CadObject, geometry::CadPrimitiveSlot};
 #[cfg(test)] use semio_s_artifact_cad_cad_model::geometry::{objects_from_host_snapshot_model, parse_geometry};
 use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadNode, snapshot::CadPaneId, snapshot::CadProjectionDsl, snapshot::CadReference, snapshot::CadSnapshot, snapshot::CAD_PLAY_DOCUMENT_SCHEMA};
-#[cfg(test)] use crate::{CadWorkingScene};
 use semio_framework::parse_contributions;
 use semio_plugin::{mesh_from_kind, MeshData, WorldProjectionConfig};
 use semio_framework_3d_brep_engine::mesh_data_from_mesh_transfer;
@@ -169,7 +168,7 @@ fn mesh_centroid(mesh: &MeshData) -> Option<[f32; 3]> {
 }
 
 /// 📐️ Shifts a tessellated mesh onto the authored fixture primitive centroid when kernel output drifts.
-pub(crate) fn align_mesh_to_host_snapshot_centroid(mesh: &mut MeshData, geometry: &CadGeometry, primitives: &[CadPrimitiveSlot]) {
+pub fn align_mesh_to_host_snapshot_centroid(mesh: &mut MeshData, geometry: &CadGeometry, primitives: &[CadPrimitiveSlot]) {
     let Some(target) = centroid_from_host_snapshot_primitives(geometry, primitives) else {
         return;
     };
@@ -232,7 +231,7 @@ fn forest_references_for_model_definitions(reference_z: f64) -> semio_s_artifact
 pub fn typology_mesh_kind(typology: &str) -> &'static str {
     match typology {
         "building.building.column" | "structure.structure.reinforcedconcretecolumn" | "aec.building.column" | "spatial.shape.solid.cylinder" => "cylinder",
-        "spatial.shape.solid.sphere" => "sphere",
+        "spatial.shape.solid.sphere" | "spatial.shape.entity.anchor" => "sphere",
         _ => "box",
     }
 }

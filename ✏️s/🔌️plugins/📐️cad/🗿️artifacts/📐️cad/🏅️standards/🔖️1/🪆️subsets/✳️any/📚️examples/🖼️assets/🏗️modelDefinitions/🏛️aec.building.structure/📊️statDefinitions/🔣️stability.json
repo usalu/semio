@@ -2,8 +2,14 @@
   "schema": "spatial.stat",
   "id": "structure.stability",
   "version": "1.0.0",
-  "label": "Structural Stability",
-  "description": "Live structural stability indicators from structural elements.",
+  "label": {
+    "native": { "en": "Structural Stability", "de": "Tragwerksstabilität" },
+    "reuse": { "en": "Structural Stability", "de": "Tragwerksstabilität" }
+  },
+  "description": {
+    "native": { "en": "Live structural stability indicators from structural elements.", "de": "Live-Indikatoren zur Tragwerksstabilität aus den Tragwerkselementen." },
+    "reuse": { "en": "Live structural stability indicators from structural elements.", "de": "Live-Indikatoren zur Tragwerksstabilität aus den Tragwerkselementen." }
+  },
   "scopes": ["model", "selection"],
   "sources": {
     "typologies": ["structure.structure.reinforcedconcretecolumn", "structure.structure.reinforcedconcreteexternalwall", "structure.structure.reinforcedconcreteinternalwall", "structure.structure.onewayreinforcedconcreteslab"]
@@ -11,24 +17,36 @@
   "outputs": [
     {
       "key": "elementCount",
-      "label": "Elements",
+      "label": {
+        "native": { "en": "Elements", "de": "Elemente" },
+        "reuse": { "en": "Elements", "de": "Elemente" }
+      },
       "format": "integer"
     },
     {
       "key": "structuralVolume",
-      "label": "Structural volume",
+      "label": {
+        "native": { "en": "Structural volume", "de": "Tragwerksvolumen" },
+        "reuse": { "en": "Structural volume", "de": "Tragwerksvolumen" }
+      },
       "unit": "m³",
       "format": "decimal"
     },
     {
       "key": "estimatedMass",
-      "label": "Estimated mass",
+      "label": {
+        "native": { "en": "Estimated mass", "de": "Geschätzte Masse" },
+        "reuse": { "en": "Estimated mass", "de": "Geschätzte Masse" }
+      },
       "unit": "t",
       "format": "decimal"
     },
     {
       "key": "stabilityIndex",
-      "label": "Stability index",
+      "label": {
+        "native": { "en": "Stability index", "de": "Stabilitätsindex" },
+        "reuse": { "en": "Stability index", "de": "Stabilitätsindex" }
+      },
       "format": "percent"
     }
   ]

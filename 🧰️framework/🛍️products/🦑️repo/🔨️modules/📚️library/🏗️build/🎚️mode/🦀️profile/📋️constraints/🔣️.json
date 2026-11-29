@@ -972,6 +972,78 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-s-artifact-bim-model-authored",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-costs",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-curtain-walls",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-diff",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-formula",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-geometry-values",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-inferences",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-mut-any-190",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-plan-linework",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-quantities",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-ramp-runs",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-schema",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-snapshot",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-spaces",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-storey-levels",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-values",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-wall-geometry",
+          "optLevel": "1"
+        },
+        {
+          "package": "semio-s-artifact-bim-model-wall-layout",
+          "optLevel": "1"
+        },
+        {
           "package": "wasmparser",
           "optLevel": "3"
         },

@@ -333,3 +333,81 @@ fn open_glb_remains_displayable_after_reopen_without_admitting_solid_operations(
     assert_eq!(preview.indices, mesh.indices);
     assert!(processed_volume(&process_working_scene_from_snapshot(&reopened), None).is_err());
 }
+
+//#region 🔖️DocumentFileImport
+fn document_data_url(bytes: Vec<u8>) -> String {
+    format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(bytes))
+}
+
+fn document_with_a_cut() -> Process3dSnapshot {
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, ProcessStep, ProcessWorkingScene, StepOrigin};
+
+    let mut scene = ProcessWorkingScene::default();
+    scene.steps.push(ProcessStep {
+        id: "cut-1".into(),
+        label: "Cut".into(),
+        enabled: true,
+        origin: Some(StepOrigin { machine_id: "saw".into(), capability_id: "cut".into() }),
+        measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() },
+    });
+    process_working_scene_to_snapshot(&scene, Default::default())
+}
+
+/// 📂️ LAW: the picker's accept list and the editor's declared import kinds are read from the one format table, and
+/// JSON and TXT are in both.
+#[test]
+fn the_picker_accept_list_and_the_declared_import_kinds_share_one_table() {
+    use semio_s_artifact_process_process3d_io::{process3d_model_import_accept, process3d_model_import_stdio_kinds, PROCESS3D_MODEL_IMPORT_FORMATS};
+
+    let accept = process3d_model_import_accept();
+    for (_, extensions) in PROCESS3D_MODEL_IMPORT_FORMATS {
+        for extension in *extensions {
+            assert!(accept.split(',').any(|entry| entry == format!(".{extension}")), "{extension} missing from {accept}");
+        }
+    }
+    assert!(accept.contains(".json") && accept.contains(".txt"), "{accept}");
+    let kinds = process3d_model_import_stdio_kinds();
+    assert!(kinds.contains(&"stdio.json".to_string()) && kinds.contains(&"stdio.txt".to_string()), "{kinds:?}");
+    assert_eq!(kinds.len(), PROCESS3D_MODEL_IMPORT_FORMATS.len());
+}
+
+/// 📥️ LAW: a document exported as JSON or as DSL text imports through the same Load Model door as the same document, steps included.
+#[semio_framework_async_macros::async_test]
+async fn exported_json_and_txt_documents_import_as_the_same_document() {
+    use semio_framework::kernel::Effect;
+    use semio_s_artifact_process_process3d_io::{export::serializers::artifacts::{json::v_rfc8259::any as json_out, txt::v_utf_8::any as txt_out}, import_process3d_model};
+
+    let document = document_with_a_cut();
+    for (name, bytes) in [
+        ("document.json", json_out::serialize_bytes(&document).expect("json export")),
+        ("DOCUMENT.TXT", txt_out::serialize_bytes(&document).expect("txt export")),
+    ] {
+        let url = document_data_url(bytes);
+        let imported = import_process3d_model(&name.to_ascii_lowercase(), &url).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(imported.step_payloads, document.step_payloads, "{name}");
+        assert_eq!(imported.stock_payload, document.stock_payload, "{name}");
+        let mut app = app();
+        let args = DslValue::object([("name".into(), DslValue::String(name.into())), ("payload".into(), DslValue::String(url))]);
+        let result = settled_action(&mut app, "importModelFile", Some(&args)).0;
+        let pack = result.requested_effects.iter().find_map(|effect| match effect {
+            Effect::LoadDocument { pack, .. } => Some(pack),
+            _ => None,
+        }).unwrap_or_else(|| panic!("{name} imports through the retained editor"));
+        assert_eq!(Process3dSnapshot::decode_pack(pack).expect("binary reopen").step_payloads, document.step_payloads, "{name}");
+    }
+}
+
+/// 🚫️ LAW: a JSON or TXT file that is not a process document is refused with its cause, never a silent no-op.
+#[test]
+fn invalid_json_and_txt_documents_are_refused_not_ignored() {
+    use semio_s_artifact_process_process3d_io::{import_process3d_model, Process3dImportError};
+
+    for (name, content) in [("a.json", "{\"stock\":"), ("a.json", "[]"), ("a.txt", "not a process document"), ("a.txt", ""), ("a.json", "")] {
+        let error = import_process3d_model(name, &document_data_url(content.as_bytes().to_vec())).expect_err("an invalid document is refused");
+        assert!(matches!(error, Process3dImportError::InvalidData(_)), "{name} {content:?}: {error:?}");
+        assert!(!error.to_string().is_empty());
+    }
+    let error = import_process3d_model("a.pdf", &document_data_url(b"x".to_vec())).expect_err("an unknown extension is refused");
+    assert_eq!(error, Process3dImportError::UnsupportedFormat);
+}
+//#endregion 🔖️DocumentFileImport

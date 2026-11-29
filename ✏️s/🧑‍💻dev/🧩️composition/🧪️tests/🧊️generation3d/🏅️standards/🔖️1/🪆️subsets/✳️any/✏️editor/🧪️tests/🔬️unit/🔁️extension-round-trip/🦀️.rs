@@ -2,6 +2,20 @@
 
 //#region 🔁️ExtensionRoundTripTests
 
+/// 📏️ A reactor publication poll carries the caller, while each branch keeps its work on the instance.
+#[semio_framework_async_macros::async_test]
+async fn typed_publication_future_fits_the_bounded_reactor_dispatch() {
+    let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("publication fixture");
+    let maximum = law["typedPublication"]["maximumFutureBytes"].as_u64().expect("publication future byte bound");
+    let mut app = app_with_registry().await;
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let future = app.0.advance_typed_operation_publication(&mut identity, app.1.cx());
+    let bytes = std::mem::size_of_val(&future) as u64;
+    semio_framework_async::poll::resolve_ready(future).expect("typed publication is one immediate poll");
+    assert!(bytes <= maximum, "typed publication future holds {bytes} bytes, maximum {maximum}");
+}
+
 /// ⚖️ LAW: the served boot fixture `hexagonal-mushroom-column` evaluates END TO END across the
 /// extension actor boundary. Every `brep`/`math` operator reaches this app as a CONTRIBUTED stub
 /// (`🔬️flow-operators`, the browser's own wiring), so the only way the graph can finish is by
@@ -446,11 +460,12 @@ async fn re_pushing_an_unchanged_closure_owes_the_settled_run_nothing() {
 }
 
 
-/// ⚖️ LAW: the REQUESTER cost of a resumable extension answer. The browser extensions answer a long evaluation as phase steps (`done:false`, `resume:true` re-requests); everything the requester does between two answers is counted in logical clock reads (one read = one µs of the guest-visible clock import, `semio_framework_job::logical_now_us`), because each read is a component-model host call in the guest and 20 M of them filled 100 s of a 2026-11-28 browser profile. A step answered 6 times per node must cost the requester at most [`REQUESTER_CLOCK_READS_PER_STEP`] reads, however long the graph is.
+/// ⚖️ LAW: the REQUESTER cost of a resumable extension answer. The browser extensions answer a long evaluation as phase steps (`done:false`, `resume:true` re-requests); everything the requester does between two answers is counted in logical clock reads (one read = one µs of the guest-visible clock import, `semio_framework_job::logical_now_us`), because each read is a component-model host call in the guest and 20 M of them filled 100 s of a 2026-11-28 browser profile. A step answered 6 times per node must cost the requester at most [`clock_reads_per_step`] reads, however long the graph is.
 #[semio_framework_async_macros::async_test]
 async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads() {
-    const REQUESTER_CLOCK_READS_PER_STEP: u64 = 2_000;
-    const STALLS_PER_NODE: u32 = 6;
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("requester delivery fixture");
+    let bound = |key: &str| law["requesterDelivery"][key].as_u64().unwrap_or_else(|| panic!("requesterDelivery.{key} is a number"));
+    let (clock_reads_per_step, stalls_per_node, work_per_delivery, turns_per_delivery) = (bound("maximumClockReadsPerStep"), bound("stallsPerNode") as u32, bound("maximumWorkUnitsPerDelivery"), bound("maximumTurnsPerDelivery"));
     let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
     let mut app = app_with_registry().await;
     let (view, _) = preview_views("procedural-phase-test", "procedural-phase-test-other");
@@ -458,7 +473,7 @@ async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_
     let mut stalls: std::collections::HashMap<u64, u32> = Default::default();
     let mut reads: Vec<(u64, std::time::Duration)> = Vec::new();
     let mut last = (semio_framework_job::logical_now_us().unwrap_or(0), std::time::Instant::now());
-    context::drive_preview_run_serving(&mut app, &view, &[], &mut |pending| {
+    let receipt = context::drive_preview_run_serving(&mut app, &view, &[], &mut |pending| {
         let now = (semio_framework_job::logical_now_us().unwrap_or(0), std::time::Instant::now());
         reads.push((now.0 - last.0, now.1 - last.1));
         let outcome = (|| {
@@ -467,9 +482,9 @@ async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_
             let hash = request["nodeHash"].as_u64().expect("node hash");
             if request["resume"] == false { first_requests.entry(hash).or_insert_with(|| pending.request_json.clone()); }
             let stalled = stalls.entry(hash).or_default();
-            if *stalled < STALLS_PER_NODE {
+            if *stalled < stalls_per_node {
                 *stalled += 1;
-                let reply = crate::preview_reply::dto(serde_json::json!({"cancellable":true,"done":false,"output":null,"phase":"dependency-parse","unitsDone":*stalled,"unitsTotal":STALLS_PER_NODE + 1}));
+                let reply = crate::preview_reply::dto(serde_json::json!({"cancellable":true,"done":false,"output":null,"phase":"dependency-parse","unitsDone":*stalled,"unitsTotal":stalls_per_node + 1}));
                 return Ok(semio_os_flow::os_pack::pack_rt::encode_wire_value(&reply));
             }
             let full = semio_plugin::artifact_app_laws::PendingExtensionInvocation { extension_id: pending.extension_id.clone(), capability: pending.capability.clone(), request_json: first_requests.get(&hash).cloned().unwrap_or_else(|| pending.request_json.clone()) };
@@ -480,10 +495,14 @@ async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_
     })
     .await;
     let worst = reads.iter().map(|(count, _)| *count).max().unwrap_or(0);
+    let (worst_work, worst_turns) = receipt.deliveries.iter().fold((0u128, 0usize), |(work, turns), delivery| (work.max(delivery.work_units), turns.max(delivery.turns)));
+    println!("[STATS] requester deliveries={} worst work units/delivery={worst_work} worst turns/delivery={worst_turns} per delivery={:?}", receipt.deliveries.len(), receipt.deliveries.iter().map(|delivery| (delivery.work_units, delivery.turns, delivery.census.to_string())).collect::<Vec<_>>());
     let total_time: std::time::Duration = reads.iter().map(|(_, time)| *time).sum();
     println!("[STATS] requester steps={} worst clock reads/step={worst} total={total_time:?} per step={:?}", reads.len(), reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
-    assert!(reads.len() as u32 > STALLS_PER_NODE, "the run must have crossed the extension boundary through several phase steps: {}", reads.len());
-    assert!(worst <= REQUESTER_CLOCK_READS_PER_STEP, "a requester step read the clock {worst} times (limit {REQUESTER_CLOCK_READS_PER_STEP}); per step {:?}", reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
+    assert!(reads.len() as u32 > stalls_per_node, "the run must have crossed the extension boundary through several phase steps: {}", reads.len());
+    assert!(worst_work <= u128::from(work_per_delivery), "folding one extension answer cost the requester {worst_work} work units (limit {work_per_delivery}): a silent turn must be a parked job, not a spin; per delivery {:?}", receipt.deliveries);
+    assert!(worst_turns as u64 <= turns_per_delivery, "folding one extension answer took {worst_turns} host turns (limit {turns_per_delivery}); per delivery {:?}", receipt.deliveries);
+    assert!(worst <= clock_reads_per_step, "a requester step read the clock {worst} times (limit {clock_reads_per_step}); per step {:?}", reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
 }
 
 /// 📈 The preview window's published tessellation phase.

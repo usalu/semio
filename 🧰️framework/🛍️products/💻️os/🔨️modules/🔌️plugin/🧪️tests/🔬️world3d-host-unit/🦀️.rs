@@ -76,7 +76,7 @@ mod tests {
     #[semio_framework_async_macros::async_test]
     async fn projection_measures_tree_matches_the_requested_taxonomy() {
         let p = WorldProjectionConfig::default();
-        let tree = world3d_projection_measures("t", &p, |action, args| ActionDescriptor { controller_id: "t".into(), action: action.into(), args });
+        let tree = world3d_projection_measures("t", &p, semio_framework::Locale::En, |action, args| ActionDescriptor { controller_id: "t".into(), action: action.into(), args });
         let WindowMeasure::Group { children: families, .. } = &tree else { panic!("expected root group") };
         assert_eq!(families.len(), 2);
         let WindowMeasure::Group { label: parallel_label, children: parallel_children, .. } = &families[0] else { panic!("expected parallel group") };
@@ -84,6 +84,59 @@ mod tests {
         assert_eq!(parallel_children.len(), 3);
         let WindowMeasure::Group { label: perspective_label, .. } = &families[1] else { panic!("expected perspective group") };
         assert_eq!(perspective_label, "Perspective");
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn projection_labels_are_localised_in_english_and_german() {
+        let action = |action: &str, args: Option<semio_framework::DslValue>| ActionDescriptor { controller_id: "t".into(), action: action.into(), args };
+        let labels = |locale: semio_framework::Locale| {
+            let WindowMeasure::Group { label: root, children, .. } = world3d_projection_measures("t", &WorldProjectionConfig::default(), locale, action) else { panic!("expected root group") };
+            let WindowMeasure::Group { label: parallel, children: parallel_children, .. } = &children[0] else { panic!("expected parallel group") };
+            let WindowMeasure::Group { label: orthographic, .. } = &parallel_children[0] else { panic!("expected orthographic group") };
+            let WindowMeasure::Group { label: perspective, .. } = &children[1] else { panic!("expected perspective group") };
+            [root, parallel.clone(), orthographic.clone(), perspective.clone()]
+        };
+        assert_eq!(labels(semio_framework::Locale::En), ["Projection", "Parallel", "Orthographic", "Perspective"]);
+        assert_eq!(labels(semio_framework::Locale::De), ["Projektion", "Parallel", "Orthografisch", "Perspektive"]);
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn every_projection_option_and_slider_label_is_localised_for_each_kind() {
+        use semio_framework::Locale;
+        let action = |action: &str, args: Option<semio_framework::DslValue>| ActionDescriptor { controller_id: "t".into(), action: action.into(), args };
+        fn collect(measure: &WindowMeasure, into: &mut Vec<String>) {
+            match measure {
+                WindowMeasure::Group { label, children, .. } => {
+                    into.push(label.clone());
+                    children.iter().for_each(|child| collect(child, into));
+                }
+                WindowMeasure::Select { items, .. } => into.extend(items.iter().map(|item| item.label.clone())),
+                WindowMeasure::Slider { label, .. } => into.extend(label.clone()),
+                WindowMeasure::Toggle { .. } | WindowMeasure::Number { .. } => {}
+            }
+        }
+        let all = |locale: Locale| -> Vec<String> {
+            let mut into = Vec::new();
+            for kind in ["orthographic", "axonometric", "oblique", "onePoint", "twoPoint", "threePoint", "curvilinear"] {
+                let mut config = WorldProjectionConfig::default();
+                config.kind = kind.into();
+                config.axonometric_variant = "trimetric".into();
+                config.oblique_variant = "cabinet".into();
+                collect(&world3d_projection_measures("t", &config, locale, action), &mut into);
+            }
+            into.sort();
+            into.dedup();
+            into
+        };
+        let (en, de) = (all(Locale::En), all(Locale::De));
+        let shared = ["Parallel", "Panini", "NW", "SW"];
+        assert!(en.iter().all(|label| !label.is_empty()) && de.iter().all(|label| !label.is_empty()));
+        for english in &en {
+            assert!(shared.contains(&english.as_str()) || !de.contains(english), "{english:?} stays English in German: {de:?}");
+        }
+        for german in ["Grundriss", "Draufsicht", "Isometrie", "Winkel", "Winkel B", "Sichtfeld", "Tiefenmaßstab", "Kabinett", "Fischauge", "NO", "SO", "Vorne (Y)", "Schrägprojektion", "Axonometrie"] {
+            assert!(de.iter().any(|label| label == german), "{german:?} missing from {de:?}");
+        }
     }
 
     /// 🧪️ Every `world-3d` window-options family is addressable as `<prefix>-measure-<family>…` and mounts its
@@ -118,7 +171,7 @@ mod tests {
             assert!(sun_ids.contains(&format!("puzzle3d-measure-sun-{axis}")), "{axis} slider missing from {sun_ids:?}");
         }
 
-        let projection_ids = ids_of(&world3d_projection_measures("puzzle3d", &WorldProjectionConfig::default(), action));
+        let projection_ids = ids_of(&world3d_projection_measures("puzzle3d", &WorldProjectionConfig::default(), semio_framework::Locale::En, action));
         assert!(projection_ids.iter().all(|id| id.starts_with("puzzle3d-measure-projection")), "every projection id shares the measure family prefix: {projection_ids:?}");
         assert!(projection_ids.contains(&"puzzle3d-measure-projection-parallel".to_string()), "{projection_ids:?}");
         assert!(projection_ids.contains(&"puzzle3d-measure-projection-orthographic-view".to_string()), "the orthographic view select must mount without a second disclosure click: {projection_ids:?}");

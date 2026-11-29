@@ -128,6 +128,11 @@ pub fn resting_step<T: FemPlaybackTransport>(window_id: &str, animation: FemResu
 }
 //#endregion 🔖️Transport
 
+/// 🎯️ The transient target a playback command addresses: its tagged window, but ONLY when the trusted roster holds that id as a window of `kind`. A tag naming any other window is no capture target — the handler then refuses it by name (`fem.window.stale`), never as a runtime invariant fault.
+pub fn playback_transient_target<'a>(window_id: &'a str, view: Option<&ViewModel>, kind: &'static str) -> Option<(&'a str, &'static str)> {
+    view.filter(|view| view.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == kind)).map(|_| (window_id, kind))
+}
+
 //#region 🔖️SetResultAnimation
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "result-animation")]

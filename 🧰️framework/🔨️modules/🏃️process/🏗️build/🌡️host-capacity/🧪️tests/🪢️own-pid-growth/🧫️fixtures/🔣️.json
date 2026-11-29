@@ -1,0 +1,10 @@
+{
+ "cases": [
+  {"name":"growth of a running plan before the new request of its own process","waiters":[{"id":"new","pid":7,"priority":"interactive","arrived":2000},{"id":"grow","pid":7,"priority":"interactive","grow":true,"retain":true,"arrived":3000,"queuedSince":1000}]},
+  {"name":"growth keeps the rank of the better new request of its own process","waiters":[{"id":"newi","pid":7,"priority":"interactive","arrived":2000},{"id":"grow","pid":7,"priority":"batch","grow":true,"retain":true,"arrived":3000,"queuedSince":3000}]},
+  {"name":"growth does not pass the requests of another process that arrived before it queued","waiters":[{"id":"other","pid":9,"priority":"batch","arrived":500},{"id":"grow","pid":7,"priority":"batch","grow":true,"retain":true,"arrived":3000,"queuedSince":1000},{"id":"new","pid":7,"priority":"batch","arrived":2000}]},
+  {"name":"growth passes the requests of another process that arrived after it first queued","waiters":[{"id":"other","pid":9,"priority":"batch","arrived":1500},{"id":"grow","pid":7,"priority":"batch","grow":true,"retain":true,"arrived":3000,"queuedSince":1000}]},
+  {"name":"a growth that does not retain its reservation stays behind every new request","waiters":[{"id":"grow","pid":7,"priority":"batch","grow":true,"arrived":100},{"id":"new","pid":7,"priority":"batch","arrived":2000}]},
+  {"name":"two growths of different plans order by their first queue time","waiters":[{"id":"late","pid":8,"priority":"batch","grow":true,"retain":true,"arrived":4000,"queuedSince":3500},{"id":"early","pid":7,"priority":"batch","grow":true,"retain":true,"arrived":5000,"queuedSince":900}]}
+ ]
+}

@@ -149,6 +149,7 @@ export const configurationDe = {
     waitingForHost: { label: { normal: "Warte auf Host-Programm…", beginner: "Warte auf Host-Programm…" } },
     unavailable: { label: { normal: "Plugins nicht verfügbar", beginner: "Plugins nicht verfügbar" } },
     source: { label: { normal: "Quelle", beginner: "Quelle" } },
+    extensions: { label: { normal: "Erweiterungen", beginner: "Erweiterungen" } },
     marketplace: { label: { normal: "Marktplatz", beginner: "Marktplatz" } },
     marketplaceUnavailable: { label: { normal: "Marktplatz nicht verfügbar", beginner: "Marktplatz nicht verfügbar" } },
     extension: {
@@ -413,6 +414,7 @@ export const configurationEn = {
     waitingForHost: { label: { normal: "Waiting for host program…", beginner: "Waiting for host program…" } },
     unavailable: { label: { normal: "Plugins unavailable", beginner: "Plugins unavailable" } },
     source: { label: { normal: "Source", beginner: "Source" } },
+    extensions: { label: { normal: "Extensions", beginner: "Extensions" } },
     marketplace: { label: { normal: "Marketplace", beginner: "Marketplace" } },
     marketplaceUnavailable: { label: { normal: "Marketplace unavailable", beginner: "Marketplace unavailable" } },
     extension: {

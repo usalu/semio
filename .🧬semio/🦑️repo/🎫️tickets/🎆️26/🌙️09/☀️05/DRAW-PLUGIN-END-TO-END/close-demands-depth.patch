@@ -1,0 +1,7 @@
+(already applied in the tree before the freeze; recorded here as the production patch)
+--- a/🚪️io/📤️export/📦️owned/🦀️.rs  ExportProducer::close_demands
+-  if let Some(close)=&self.vector_close{return Ok(RetirementDemand{...,depth:close.next_depth_demand()?});}
++  if let Some(close)=&self.vector_close{return Ok(RetirementDemand{...,depth:close.next_depth_demand()?.max(1)});}
+-  if let Some(close)=&self.raster_close{return Ok(RetirementDemand{...,depth:close.next_depth_demand()?});}
++  if let Some(close)=&self.raster_close{return Ok(RetirementDemand{...,depth:close.next_depth_demand()?.max(1)});}
+Evidence: before the change `drawing_owned_*` laws failed at `job.terminal_is_empty()` (the close never finished); after it they pass that assertion and fail one step later at the returned-read drain.

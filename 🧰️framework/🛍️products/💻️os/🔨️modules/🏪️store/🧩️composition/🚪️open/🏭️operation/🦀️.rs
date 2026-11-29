@@ -27,6 +27,11 @@ use semio_os_pack::{OpBinary, OpText};
 use semio_framework_job::{StepContext, OriginalTurnFailure, OriginalCallerSourceParent, OriginalCallerSourceLoan};
 use std::{marker::PhantomData, mem::ManuallyDrop};
 
+/// 🪙️ Runs one close closure in an effect that carries the resident Source's own turn when the context has one, which an in-flight schema matcher inside a cancelled open requires to close.
+fn with_close_effect<R>(cx:&mut StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>,&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{
+    if cx.original_source_turn_identity().is_some(){cx.with_original_source_effect(grant,run)}else{cx.with_original_effect(grant,run)}
+}
+
 
 use semio_framework_os_store_member_open::receiving::MemberHistoryReceiving;
 pub use semio_os_store_engine_owners::lifted_operation::{MemberSnapshotOpenOperation, MemberSnapshotOpenProgress, MemberSnapshotOpenStep};
@@ -357,7 +362,7 @@ where
         if self.active.is_none() { return Ok(false); }
         if cx.should_yield() { return Ok(true); }
         let child = RetainedCloneGrant { maximum_items: grant.maximum_items.min(1), ..grant };
-        let Some((step, performed)) = cx.with_original_effect(child, |_, effect| semio_os_store_read::settle_close_poll(semio_os_store_read::artifact_retirement_box_close_step(&mut self.active,effect.grant().maximum_copy_bytes,effect))).map_err(|_| MemberOpenDiagnostic::Initialization)? else { return Ok(true) };
+        let Some((step, performed)) = with_close_effect(cx, child, |_, effect| semio_os_store_read::settle_close_poll(semio_os_store_read::artifact_retirement_box_close_step(&mut self.active,effect.grant().maximum_copy_bytes,effect))).map_err(|_| MemberOpenDiagnostic::Initialization)? else { return Ok(true) };
         let step = step.map_err(|_| MemberOpenDiagnostic::Initialization)?;
         let progress = match step { RetainedCloneStep::Progress(progress) | RetainedCloneStep::Complete(progress) => progress };
         semio_framework_os_store_member_open::record_member_step_performed(cx, progress, performed)?;
@@ -643,7 +648,7 @@ where
             if receiving.terminal_is_empty(){self.history_receiving.take();}
             return Ok(RetainedCloneStep::Progress(step.progress()))
         }
-        let Some((result,performed))=cx.with_original_effect(grant,|_,effect|self.close_owned_field(effect).map(|step|match step{RetainedCloneStep::Complete(progress)if !self.ownership_is_empty()||self.source_loan.is_some()=>RetainedCloneStep::Progress(progress),step=>step}))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};
+        let Some((result,performed))=with_close_effect(cx,grant,|_,effect|self.close_owned_field(effect).map(|step|match step{RetainedCloneStep::Complete(progress)if !self.ownership_is_empty()||self.source_loan.is_some()=>RetainedCloneStep::Progress(progress),step=>step}))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};
         semio_framework_os_store_member_open::receive_member_close_performed(cx,result,performed)
     }
     fn terminal_is_empty(&self) -> bool { self.ownership_is_empty()&&!self.history_page_due()&&self.source_loan.is_none() }

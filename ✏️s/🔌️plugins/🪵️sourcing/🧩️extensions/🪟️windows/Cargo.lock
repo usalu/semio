@@ -7939,6 +7939,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-kit",
  "semio-s-artifact-stdio-zip",
+ "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
 ]
@@ -8158,6 +8159,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-kit",
  "semio-s-artifact-stdio-zip",
+ "semio-ui-contract",
  "semio-ui-locale",
  "semio-ui-scene",
 ]

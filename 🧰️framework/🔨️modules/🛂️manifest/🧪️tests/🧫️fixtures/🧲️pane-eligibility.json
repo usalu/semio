@@ -1,0 +1,20 @@
+{
+  "why": "Which framework-injected verbs a window's Actions pane may list. A History-kind verb (undo, redo, checkpoints, alternatives, history edits, tool runs) stays on the framework History rail, and the utility and tool switches are rails of their own; everything else that is in the palette is window-local and listed. Rust `resolve_window_actions` and TypeScript `resolveWindowPaneActionsV1` both answer these rows; the claim about the real describe output belongs to the plugin host tests.",
+  "rows": [
+    { "id": "undo", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "redo", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "commitCheckpoint", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "createAlternative", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "switchAlternative", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "checkoutCheckpoint", "kind": "history", "inPalette": true, "eligible": false },
+    { "id": "revertToCommand", "kind": "history", "inPalette": false, "eligible": false },
+    { "id": "historyEditBegin", "kind": "history", "inPalette": false, "eligible": false },
+    { "id": "toolRunStart", "kind": "history", "inPalette": false, "eligible": false },
+    { "id": "setActiveUtility", "kind": "view", "inPalette": true, "eligible": false },
+    { "id": "setActiveTool", "kind": "view", "inPalette": true, "eligible": false },
+    { "id": "copy", "kind": "clipboard", "inPalette": true, "eligible": true },
+    { "id": "selectAll", "kind": "interaction", "inPalette": true, "eligible": true },
+    { "id": "fitGraph", "kind": "view", "inPalette": true, "eligible": true },
+    { "id": "recordTutorial", "kind": "view", "inPalette": false, "eligible": true }
+  ]
+}

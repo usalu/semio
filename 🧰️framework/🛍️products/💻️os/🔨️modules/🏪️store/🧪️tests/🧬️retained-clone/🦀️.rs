@@ -605,6 +605,35 @@ fn recursive_depth_envelope_accepts_boundary_and_rejects_the_next_box() {
     }
 }
 
+/// ⏱️ LAW: quoting the next turn of a recursive copy visits each nesting level once, so its cost grows linearly with depth (a doubling per level made a 31-box record take seconds per turn).
+#[test]
+fn recursive_copy_quotes_cost_a_constant_amount_per_nesting_level() {
+    fn quote_cost(boxes: usize) -> std::time::Duration {
+        let source = recursive_record(boxes);
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: COMPOSITE_COPY_BYTES, maximum_capacity_bytes: 65_536, maximum_depth: 4 * boxes + 8, maximum_release_bytes: 65_536 };
+        let mut retained = retained_source(source);
+        let mut cursor = RecursiveRecord::retained_clone_cursor();
+        let mut deepest = std::time::Duration::ZERO;
+        for turn in 0..4 * boxes + 8 {
+            if matches!(cursor.advance_funded(retained.borrow(), COMPOSITE_COPY_BYTES, grant).result.expect("recursive copy turn"), RetainedCloneStep::Complete(_)) {
+                cursor.taken(physical_grant()).result.expect("recursive take");
+                break;
+            }
+            if turn > 2 * boxes {
+                let started = std::time::Instant::now();
+                cursor.advance_demands(retained.borrow(), COMPOSITE_COPY_BYTES, WORK).expect("recursive quote");
+                deepest = deepest.max(started.elapsed());
+            }
+        }
+        close_cursor::<RecursiveRecord>(&mut cursor);
+        close_source(&mut retained);
+        deepest
+    }
+    let shallow = (0..5).map(|_| quote_cost(6)).min().unwrap().max(std::time::Duration::from_micros(1));
+    let deep = (0..5).map(|_| quote_cost(24)).min().unwrap();
+    assert!(deep < shallow * 64, "quote cost grew from {shallow:?} at 6 boxes to {deep:?} at 24 boxes; a linear walk allows about 4x");
+}
+
 #[test]
 fn recursive_partial_copy_cancels_within_the_declared_depth_envelope() {
     let maximum_depth = 64usize;
@@ -618,7 +647,6 @@ fn recursive_partial_copy_cancels_within_the_declared_depth_envelope() {
         let step = probe.advance_funded(probe_source.borrow(), COMPOSITE_COPY_BYTES, grant).result.expect("recursive probe copy");
         if matches!(step, RetainedCloneStep::Complete(_)) { break; }
         complete_turns += 1;
-        if complete_turns % 100 == 0 { eprintln!("[DEBUG] recursive probe turn {complete_turns} after {:?}: {step:?} next {:?}", started.elapsed(), probe.advance_demands(probe_source.borrow(), COMPOSITE_COPY_BYTES, WORK)); }
         assert!(complete_turns < 3_000, "recursive probe copy stalled under {grant:?}; last turn {step:?}");
     }
     probe.taken(physical_grant()).result.expect("recursive probe take");

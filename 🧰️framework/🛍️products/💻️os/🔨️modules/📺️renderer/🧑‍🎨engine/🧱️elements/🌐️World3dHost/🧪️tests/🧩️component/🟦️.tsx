@@ -630,7 +630,7 @@ describe("exact analytic component interaction targets", () => {
 describe("world compute explicit locale", () => {
   afterEach(cleanup);
   it("mounts localized progress and dispatches the current cancellation button", async () => {
-    const validate = new Ajv2020().compile({type:"object", required:["status","locales","progress"], properties:{status:{type:"object",required:["phaseLabel","cancelAction","cancelArgs","progress"]},locales:{type:"array",minItems:2,items:{type:"object",required:["locale","phase","cancel"]}},progress:{type:"string"}}});
+    const validate = new Ajv2020().compile({type:"object", required:["status","locales","progress"], properties:{status:{type:"object",required:["phaseLabel","cancelAction","cancelArgs","progress"]},locales:{type:"array",minItems:2,items:{type:"object",required:["locale","phase","cancel","viewport"]}},progress:{type:"string"}}});
     expect(validate(computeLocaleFixture)).toBe(true);
     for (const row of computeLocaleFixture.locales) {
       const cancel = vi.fn(() => Promise.resolve());
@@ -639,6 +639,9 @@ describe("world compute explicit locale", () => {
       const status = mounted.container.querySelector('[data-slot="world-compute-status"]');
       expect(status?.getAttribute("role")).toBe("status");
       expect(status?.getAttribute("aria-busy")).toBe("true");
+      const viewport = mounted.getByRole("group", {name: row.viewport});
+      expect(viewport.tabIndex).toBe(0);
+      expect(viewport.contains(status ?? null)).toBe(true);
       expect(mounted.getByText(row.phase)).toBeTruthy();
       expect(mounted.getByText(computeLocaleFixture.progress)).toBeTruthy();
       const button = mounted.getByRole("button", {name:row.cancel});
@@ -666,6 +669,7 @@ describe("world compute explicit locale", () => {
       const status = mounted.container.querySelector('[data-slot="world-compute-status"]');
       expect(mounted.container.querySelector('[data-slot="world-compute-cancel"]')).toBeNull();
       expect(status?.hasAttribute("data-language-required")).toBe(true);
+      expect(status?.closest(".semio-world-3d-host")?.hasAttribute("aria-label")).toBe(false);
       expect(status?.textContent).toBe("");
       mounted.unmount();
     }

@@ -12,6 +12,7 @@ fn load_case_situation_text(a:LoadCaseSituation)->&'static str{match a{LoadCaseS
 fn read_load_case_situation(a:&str)->Result<LoadCaseSituation, ValueError>{match a{"persistent"=>Ok(LoadCaseSituation::Persistent),"transient"=>Ok(LoadCaseSituation::Transient),"accidental"=>Ok(LoadCaseSituation::Accidental),"seismic"=>Ok(LoadCaseSituation::Seismic),_=>Err(invalid("EN1996 load case situation differs"))}}
 fn invalid(message: impl Into<String>) -> ValueError { ValueError::new(ValueRefusalKind::InvalidValue, message) }
 
+const MAX_TABLE_COLUMNS: usize = 108;
 const WALL_FLOATS: &[FloatColumn] = &[FloatColumn::Binary64(7),FloatColumn::Binary64(8),FloatColumn::Binary64(9),FloatColumn::Binary64(11),FloatColumn::Binary64(12),FloatColumn::Binary64(13),FloatColumn::Binary64(16),FloatColumn::Binary64(17),FloatColumn::Binary64(18),FloatColumn::Binary64(19),FloatColumn::Binary64(22),FloatColumn::Binary64(23),FloatColumn::Binary64(25),FloatColumn::Binary64(26),FloatColumn::Binary64(27),FloatColumn::Binary64(30),FloatColumn::Binary64(31),FloatColumn::Binary64(32),FloatColumn::Binary64(35),FloatColumn::Binary64(36),FloatColumn::Binary64(37),FloatColumn::Binary64(38),FloatColumn::Binary64(39),FloatColumn::Binary64(40),FloatColumn::Binary64(41),FloatColumn::Binary64(42),FloatColumn::Binary64(43),FloatColumn::Binary64(44),FloatColumn::Binary64(46),FloatColumn::Binary64(47)];
 const CASE_NUMBER_FLOATS: &[FloatColumn] = &[FloatColumn::Binary64(4)];
 const PLACEMENT_FLOATS: &[FloatColumn] = &[FloatColumn::Binary64(4),FloatColumn::Binary64(5),FloatColumn::Binary64(6),FloatColumn::Binary64(7)];
@@ -98,7 +99,7 @@ impl En1996Snapshot {
         }
         Ok(())
     }
-    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1996Snapshot::SQLITE_SCHEMA,18,105,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
+    fn admit_sqlite_values(&self, control: &mut SqliteSnapshotControl<'_>, phase: SqliteSnapshotPhase) -> Result<(), ValueError> {semio_s_artifact_norm_contract::sqlite_native::schema(En1996Snapshot::SQLITE_SCHEMA,18,MAX_TABLE_COLUMNS,control)?; let mut out = RowWriter::borrowed(control, phase)?; self.write_sqlite_rows(&mut out)?; out.finish_borrowed() }
 }
 impl ArtifactSqliteSnapshotHost for En1996Snapshot {
  fn decode_sqlite_snapshot_native(payload:&store::io::IoPayload,control:&mut SqliteSnapshotControl<'_>,native_control: &mut semio_os_kernel::NativeSnapshotDecodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<Self>>)->store::os_store::serialization::SnapshotReceivingOutcome {let limits=control.limits();store::decode_sqlite_snapshot_record_native(payload,<Self as pack::snapshot::ArtifactDsl>::envelope_id(),Self::__dsl_spec_producer(), &mut |record,snapshot_output,native| { let constructed: Result<_, ValueError> = (|| {admission::admit(record,native,limits)?;Self::__dsl_from_record_controlled(record,native)})(); *snapshot_output = Some(constructed?); Ok(()) },control,native_control,output)}

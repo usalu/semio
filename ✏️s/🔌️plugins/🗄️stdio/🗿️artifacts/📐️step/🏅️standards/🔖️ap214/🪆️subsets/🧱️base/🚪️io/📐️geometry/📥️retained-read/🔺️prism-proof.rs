@@ -1,7 +1,7 @@
 //! 🔺 Exact recognition of an authored triangular shell as a native straight prism.
 
 use super::*;
-use semio_framework_3d_brep_construction::prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary};
+use semio_framework_3d_brep_solid_boundaries::prism_boundary::{MAX_PRISM_CORNERS, PrismBoundary};
 use semio_framework_3d_brep_surface::Surface;
 
 pub(super) fn certify_prism(faces: &[Face]) -> Result<StepSolid, ValueError> {

@@ -75,14 +75,13 @@ async fn the_tree_nests_site_building_storeys_and_the_element_groups() {
 async fn the_labels_follow_the_locale() {
     let (snapshot, inference) = demo();
     let german = text(&snapshot, &inference, Locale::De);
-    assert!(german.contains("Wände") && german.contains("Geschoss hinzufügen"), "{german}");
-    assert!(!german.contains("Add Storey"));
+    assert!(german.contains("Wände") && !german.contains("Walls"), "{german}");
 }
 
 #[semio_framework_async_macros::async_test]
-async fn an_empty_model_offers_its_add_rows_and_says_it_is_empty() {
+async fn an_empty_model_says_it_is_empty_and_offers_no_add_row() {
     let rendered = text(&ModelSnapshot::default(), &ModelInference::default(), Locale::En);
-    assert!(rendered.contains("The model is empty") && rendered.contains("Add Site"), "{rendered}");
+    assert!(rendered.contains("The model is empty") && !rendered.contains("Add Site"), "{rendered}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -126,18 +125,14 @@ async fn only_kinds_with_a_writable_storey_field_are_movable() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn every_kind_of_view_can_be_added_from_the_outliner_in_both_languages() {
+async fn the_panel_holds_only_the_entity_tree_without_add_rows_or_conditions_rows() {
     let (snapshot, inference) = demo();
-    let english = text(&snapshot, &inference, Locale::En);
-    for expected in ["Add Ceiling plan", "Add Section", "Add Elevation", "Add All four elevations", "Add 3D view"] {
-        assert!(english.contains(expected), "the outliner offers '{expected}': {english}");
+    for locale in [Locale::En, Locale::De] {
+        let rendered = text(&snapshot, &inference, locale);
+        for forbidden in ["bim-outliner.add", "Add ", "hinzufügen", "::conditions"] {
+            assert!(!rendered.contains(forbidden), "'{forbidden}' is no entity: {rendered}");
+        }
     }
-    let german = text(&snapshot, &inference, Locale::De);
-    for expected in ["Deckenspiegel hinzufügen", "Schnitt hinzufügen", "Fassade hinzufügen", "Alle vier Fassaden hinzufügen", "3D-Ansicht hinzufügen"] {
-        assert!(german.contains(expected), "the outliner offers '{expected}': {german}");
-    }
-    let (empty, none) = (ModelSnapshot::default(), ModelInference::default());
-    assert!(!text(&empty, &none, Locale::En).contains("Add Section"), "a model without a building has nothing to look at");
 }
 
 #[semio_framework_async_macros::async_test]

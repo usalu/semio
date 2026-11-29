@@ -163,7 +163,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for $conf
                 semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
             }
             fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
-                store::os_store::ArtifactOperationWire::canonical().with_original_encoded_binary_receiving()
+                store::os_store::ArtifactOperationWire::canonical().with_original_encoded_binary_receiving().with_original_target(store::os_store::whole_document_target::<Self::Mutation>)
             }
             fn build_retained_edit() -> std::sync::Arc<Self::Edit> {
                 std::sync::Arc::new(semio_plugin::app::WindowConfigApplyEdit::new())

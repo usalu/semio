@@ -1,0 +1,12 @@
+{
+  "_comment": "Inputs hand-authored from the live gate of g1-m08 (16 GB Mac) at 12:50 on 2026-11-29 (repo capacity status): the host graph service held a graph-plan grant of 7536 MB (6553 MB measured peak x 1.15) while its worker held 3560 MB after a 4939 MB peak (deviation 1183 MB over its whole ramp), beside a quiet run-many grant; thirteen commands of 2600 MB waited more than 20 minutes behind it. Expected charges, headroom and verdicts are computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation.",
+  "totalMegabytes": 16384,
+  "cores": 10,
+  "plan": {"reservedMegabytes": 7536, "peakMegabytes": 4939, "deviationMegabytes": 1183, "observations": 39},
+  "cases": [
+    {"name": "settled below its peak on the live host: the plan is charged 80 % of its peak plus the class margin and the 2600 MB command fits", "availableMegabytes": 6060, "foreignMegabytes": 3000, "observedMegabytes": 3560, "ageSeconds": 195, "probe": 2600},
+    {"name": "the same plan still warming up is charged in full", "availableMegabytes": 6060, "foreignMegabytes": 3000, "observedMegabytes": 3560, "ageSeconds": 30, "probe": 2600},
+    {"name": "still climbing: observed is the peak, the charge follows it", "availableMegabytes": 6060, "foreignMegabytes": 3000, "observedMegabytes": 4939, "ageSeconds": 195, "probe": 2600},
+    {"name": "settled but the host is crowded by foreign processes: the budget still refuses", "availableMegabytes": 6060, "foreignMegabytes": 9682, "observedMegabytes": 3560, "ageSeconds": 195, "probe": 2600}
+  ]
+}

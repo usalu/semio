@@ -10901,6 +10901,548 @@
      }
     }
    }
+  },
+  {
+   "id": "replica-backlog-and-tool-output-en",
+   "language": "en",
+   "facts": {
+    "version": 1,
+    "atMs": 1793000000000,
+    "workspace": "/w",
+    "sources": [
+     {
+      "id": "leases",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "capacity",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "bazel",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "storage",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "sealed",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "generation",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "backlog",
+      "ok": true,
+      "milliseconds": 10
+     }
+    ],
+    "host": {
+     "platform": "darwin",
+     "cores": 10,
+     "totalMegabytes": 16384,
+     "availableMegabytes": 6000,
+     "pressure": "normal",
+     "swapUsedMegabytes": 0,
+     "load": 2.5,
+     "ageSeconds": 0
+    },
+    "generation": {
+     "number": 566,
+     "built": {
+      "kind": "delta",
+      "dirty": 4
+     },
+     "owners": 4019,
+     "implementation": "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+     "publishedAtMs": 1792999160000,
+     "verified": {
+      "atMs": 1792999100000,
+      "covered": 66,
+      "count": 4019
+     }
+    },
+    "backlog": {
+     "over": [
+      {
+       "origin": "g1-m14",
+       "events": 23503,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      {
+       "origin": "g1-m03",
+       "events": 2100,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      }
+     ],
+     "toolOutput": [
+      {
+       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+       "bytes": 12000000,
+       "rewrites": 339,
+       "hours": 24
+      }
+     ]
+    }
+   },
+   "report": {
+    "version": 1,
+    "atMs": 1793000000000,
+    "workspace": "/w",
+    "summary": {
+     "running": 0,
+     "blocked": 0,
+     "waiting": 0,
+     "alerts": 0,
+     "warnings": 2
+    },
+    "memory": {
+     "totalMegabytes": 16384,
+     "availableMegabytes": 6000,
+     "floorMegabytes": 0,
+     "spareMegabytes": 0,
+     "pressure": "normal",
+     "swapUsedMegabytes": 0,
+     "load": 2.5,
+     "sampleAgeSeconds": 0,
+     "cores": 10,
+     "admittedMegabytes": 0,
+     "observedMegabytes": 0,
+     "unobservedGrants": 0,
+     "overReservedMegabytes": 0,
+     "underReservedMegabytes": 0,
+     "grants": 0,
+     "waiters": 0
+    },
+    "runs": [],
+    "queues": {
+     "graph": {
+      "builder": null,
+      "computers": 0,
+      "slots": 0,
+      "waiting": 0,
+      "longestWaitSeconds": 0,
+      "estimatedWaitSeconds": null
+     },
+     "capacity": {
+      "floorMegabytes": 0,
+      "spareMegabytes": 0,
+      "grants": 0,
+      "waiters": []
+     },
+     "leases": [],
+     "leasesOmitted": 0
+    },
+    "bazel": {
+     "slots": 0,
+     "live": 0,
+     "held": 0,
+     "rssMegabytes": 0,
+     "servers": []
+    },
+    "storage": {
+     "hostFreeBytes": null,
+     "hostFreeFloorBytes": 0,
+     "machine": {
+      "totalBytes": 0,
+      "effectiveTotalBytes": 0,
+      "usedBytes": 0,
+      "footprintBytes": 0,
+      "overBytes": 0,
+      "evictBytes": 0,
+      "blockedBytes": 0,
+      "source": "default"
+     },
+     "overAreas": [],
+     "images": []
+    },
+    "sealed": {
+     "mode": "live",
+     "drifted": 0,
+     "blocked": 0,
+     "entries": []
+    },
+    "generation": {
+     "number": 566,
+     "built": {
+      "kind": "delta",
+      "dirty": 4
+     },
+     "owners": 4019,
+     "implementation": "1f1f1f1f1f1f",
+     "publishedAtMs": 1792999160000,
+     "ageSeconds": 840,
+     "verified": {
+      "atMs": 1792999100000,
+      "ageSeconds": 900,
+      "covered": 66,
+      "count": 4019,
+      "basisPoints": 164
+     }
+    },
+    "findings": [
+     {
+      "id": "replica-backlog",
+      "severity": "warn",
+      "subject": "g1-m03",
+      "values": {
+       "origin": "g1-m03",
+       "events": 2100,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      "text": "replica g1-m03 is 2100 events behind (bound 2000); the busiest source of the events it still has to read is ticket-proof-overlay with 61 percent"
+     },
+     {
+      "id": "replica-backlog",
+      "severity": "warn",
+      "subject": "g1-m14",
+      "values": {
+       "origin": "g1-m14",
+       "events": 23503,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      "text": "replica g1-m14 is 23503 events behind (bound 2000); the busiest source of the events it still has to read is ticket-proof-overlay with 61 percent"
+     },
+     {
+      "id": "ticket-tool-output",
+      "severity": "info",
+      "subject": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+      "values": {
+       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+       "megabytes": "11.4",
+       "rewrites": 339,
+       "hours": 24,
+       "folder": "🗑️generated"
+      },
+      "text": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt looks like tool output (11.4 MB, rewritten 339 times in 24 h); move it to a folder named 🗑️generated, which is never replicated"
+     }
+    ],
+    "sources": [
+     {
+      "id": "leases",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "capacity",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "bazel",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "storage",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "sealed",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "generation",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "backlog",
+      "ok": true,
+      "milliseconds": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "replica-backlog-and-tool-output-de",
+   "language": "de",
+   "facts": {
+    "version": 1,
+    "atMs": 1793000000000,
+    "workspace": "/w",
+    "sources": [
+     {
+      "id": "leases",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "capacity",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "bazel",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "storage",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "sealed",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "generation",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "backlog",
+      "ok": true,
+      "milliseconds": 10
+     }
+    ],
+    "host": {
+     "platform": "darwin",
+     "cores": 10,
+     "totalMegabytes": 16384,
+     "availableMegabytes": 6000,
+     "pressure": "normal",
+     "swapUsedMegabytes": 0,
+     "load": 2.5,
+     "ageSeconds": 0
+    },
+    "generation": {
+     "number": 566,
+     "built": {
+      "kind": "delta",
+      "dirty": 4
+     },
+     "owners": 4019,
+     "implementation": "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+     "publishedAtMs": 1792999160000,
+     "verified": {
+      "atMs": 1792999100000,
+      "covered": 66,
+      "count": 4019
+     }
+    },
+    "backlog": {
+     "over": [
+      {
+       "origin": "g1-m14",
+       "events": 23503,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      {
+       "origin": "g1-m03",
+       "events": 2100,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      }
+     ],
+     "toolOutput": [
+      {
+       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+       "bytes": 12000000,
+       "rewrites": 339,
+       "hours": 24
+      }
+     ]
+    }
+   },
+   "report": {
+    "version": 1,
+    "atMs": 1793000000000,
+    "workspace": "/w",
+    "summary": {
+     "running": 0,
+     "blocked": 0,
+     "waiting": 0,
+     "alerts": 0,
+     "warnings": 2
+    },
+    "memory": {
+     "totalMegabytes": 16384,
+     "availableMegabytes": 6000,
+     "floorMegabytes": 0,
+     "spareMegabytes": 0,
+     "pressure": "normal",
+     "swapUsedMegabytes": 0,
+     "load": 2.5,
+     "sampleAgeSeconds": 0,
+     "cores": 10,
+     "admittedMegabytes": 0,
+     "observedMegabytes": 0,
+     "unobservedGrants": 0,
+     "overReservedMegabytes": 0,
+     "underReservedMegabytes": 0,
+     "grants": 0,
+     "waiters": 0
+    },
+    "runs": [],
+    "queues": {
+     "graph": {
+      "builder": null,
+      "computers": 0,
+      "slots": 0,
+      "waiting": 0,
+      "longestWaitSeconds": 0,
+      "estimatedWaitSeconds": null
+     },
+     "capacity": {
+      "floorMegabytes": 0,
+      "spareMegabytes": 0,
+      "grants": 0,
+      "waiters": []
+     },
+     "leases": [],
+     "leasesOmitted": 0
+    },
+    "bazel": {
+     "slots": 0,
+     "live": 0,
+     "held": 0,
+     "rssMegabytes": 0,
+     "servers": []
+    },
+    "storage": {
+     "hostFreeBytes": null,
+     "hostFreeFloorBytes": 0,
+     "machine": {
+      "totalBytes": 0,
+      "effectiveTotalBytes": 0,
+      "usedBytes": 0,
+      "footprintBytes": 0,
+      "overBytes": 0,
+      "evictBytes": 0,
+      "blockedBytes": 0,
+      "source": "default"
+     },
+     "overAreas": [],
+     "images": []
+    },
+    "sealed": {
+     "mode": "live",
+     "drifted": 0,
+     "blocked": 0,
+     "entries": []
+    },
+    "generation": {
+     "number": 566,
+     "built": {
+      "kind": "delta",
+      "dirty": 4
+     },
+     "owners": 4019,
+     "implementation": "1f1f1f1f1f1f",
+     "publishedAtMs": 1792999160000,
+     "ageSeconds": 840,
+     "verified": {
+      "atMs": 1792999100000,
+      "ageSeconds": 900,
+      "covered": 66,
+      "count": 4019,
+      "basisPoints": 164
+     }
+    },
+    "findings": [
+     {
+      "id": "replica-backlog",
+      "severity": "warn",
+      "subject": "g1-m03",
+      "values": {
+       "origin": "g1-m03",
+       "events": 2100,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      "text": "Replikat g1-m03 liegt 2100 Ereignisse zurück (Grenze 2000); die aktivste Quelle der Ereignisse, die es noch lesen muss, ist ticket-proof-overlay mit 61 Prozent"
+     },
+     {
+      "id": "replica-backlog",
+      "severity": "warn",
+      "subject": "g1-m14",
+      "values": {
+       "origin": "g1-m14",
+       "events": 23503,
+       "bound": 2000,
+       "source": "ticket-proof-overlay",
+       "share": 61
+      },
+      "text": "Replikat g1-m14 liegt 23503 Ereignisse zurück (Grenze 2000); die aktivste Quelle der Ereignisse, die es noch lesen muss, ist ticket-proof-overlay mit 61 Prozent"
+     },
+     {
+      "id": "ticket-tool-output",
+      "severity": "info",
+      "subject": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+      "values": {
+       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt",
+       "megabytes": "11.4",
+       "rewrites": 339,
+       "hours": 24,
+       "folder": "🗑️generated"
+      },
+      "text": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/l3dfill-run1.txt sieht nach Werkzeugausgabe aus (11.4 MB, 339 Mal in 24 h neu geschrieben); verschiebe es in einen Ordner namens 🗑️generated, der nie repliziert wird"
+     }
+    ],
+    "sources": [
+     {
+      "id": "leases",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "capacity",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "bazel",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "storage",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "sealed",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "generation",
+      "ok": true,
+      "milliseconds": 10
+     },
+     {
+      "id": "backlog",
+      "ok": true,
+      "milliseconds": 10
+     }
+    ]
+   }
   }
  ]
 }

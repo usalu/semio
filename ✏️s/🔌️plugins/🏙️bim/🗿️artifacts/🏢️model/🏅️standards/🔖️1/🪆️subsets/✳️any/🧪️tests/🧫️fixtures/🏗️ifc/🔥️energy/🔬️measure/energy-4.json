@@ -97,7 +97,7 @@
       "Pset_SlabCommon": {
         "ThermalTransmittance": [
           "IFCTHERMALTRANSMITTANCEMEASURE",
-          0.169031793
+          0.169068596
         ]
       }
     },
@@ -113,7 +113,7 @@
       "Pset_SlabCommon": {
         "ThermalTransmittance": [
           "IFCTHERMALTRANSMITTANCEMEASURE",
-          0.795110836
+          0.795014289
         ]
       }
     },
@@ -121,7 +121,7 @@
       "Pset_SlabCommon": {
         "ThermalTransmittance": [
           "IFCTHERMALTRANSMITTANCEMEASURE",
-          0.794767648
+          0.794493012
         ]
       }
     },

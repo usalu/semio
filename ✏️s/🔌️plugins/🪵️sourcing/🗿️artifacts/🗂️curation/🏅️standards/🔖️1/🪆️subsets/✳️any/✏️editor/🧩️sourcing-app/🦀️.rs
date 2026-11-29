@@ -82,30 +82,18 @@ impl ArtifactEditor for SourcingCurationApp {
 })())
 }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<SourcingCurationApp>,
-        owner_file: "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.sourcing.curation@1/*#editor",
-        artifact_schema: "sourcing.curation/v1",
-        factory: "SourcingCurationBoundedCommandJobFactory",
-        factory_type: SourcingCurationBoundedCommandJobFactory,
-        tools: {
-            "setActiveExample" => sourcing_curation_bounded_contract(),
-            "loadDocumentJson" => sourcing_curation_bounded_contract(),
-            "stockFromCatalogue" => sourcing_curation_bounded_contract(),
-            "curationAdd" => sourcing_curation_bounded_contract(),
-            "curationSetCount" => sourcing_curation_bounded_contract(),
-            "curationRemove" => sourcing_curation_bounded_contract(),
-            "dropOnPool" => sourcing_curation_bounded_contract(),
-            "dropOnCurated" => sourcing_curation_bounded_contract(),
-            "setFilterQuery" => sourcing_curation_bounded_contract(),
-            "setFilterModule" => sourcing_curation_bounded_contract(),
-            "setFilterTypology" => sourcing_curation_bounded_contract(),
-            "setFilterMinAvailability" => sourcing_curation_bounded_contract(),
-            "sortTable" => sourcing_curation_bounded_contract(),
-            "setContributions" => sourcing_curation_bounded_contract(),
-            "setGridInstanceDisplay" => sourcing_curation_bounded_contract(),
-        }
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        const OWNER_FILE: &str = "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs";
+        const CONTROLLER: &str = "s.sourcing.curation@1/*#editor";
+        let bounded = SOURCING_CURATION_BOUNDED_TOOL_IDS.iter().map(|tool| {
+            semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(OWNER_FILE, CONTROLLER, "SourcingCurationBoundedCommandJobFactory", tool, SOURCING_CURATION_SCHEMA, sourcing_curation_bounded_contract())
+                .with_factory_type::<EditorApp<Self>, SourcingCurationBoundedCommandJobFactory>()
+        });
+        let resumable = SOURCING_CURATION_STOCK_TOOL_IDS.iter().map(|tool| {
+            semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(OWNER_FILE, CONTROLLER, "SourcingCurationStockJobFactory", tool, SOURCING_CURATION_SCHEMA, SOURCING_CURATION_STOCK_CONTRACT)
+                .with_factory_type::<EditorApp<Self>, SourcingCurationStockJobFactory>()
+        });
+        bounded.chain(resumable).collect()
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -114,11 +102,15 @@ impl ArtifactEditor for SourcingCurationApp {
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(SourcingCurationBoundedCommandJobFactory::new(&controller))
+        registry.register(SourcingCurationBoundedCommandJobFactory::new(&controller))?;
+        registry.register(SourcingCurationStockJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        if SOURCING_CURATION_STOCK_TOOL_IDS.contains(&original.tool_id.as_str()) {
+            return sourcing_curation_stock_build_job(request, output, cx);
+        }
         let bounded = SOURCING_CURATION_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str());
         if !bounded {
             return Ok(false);
@@ -301,6 +293,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, CurationSnapshot>, cfg: &C
     let labels = sourcing_curation_labels(view_state);
     let grid_window = grid_config::current(cfg);
     let node = match body_key {
+        artifact_panel::SOURCING_CURATION_BODY_ARTIFACT => artifact_panel::render(snapshot, labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::SOURCING_CURATION_BODY_ARTIFACT)),
         pool::SOURCING_CURATION_BODY_POOL => pool::render(snapshot, config, labels, selected_ids, view_state.locale),
         curated::SOURCING_CURATION_BODY_CURATED => curated::render(snapshot, config, labels, selected_ids, view_state.locale),
         preview::SOURCING_CURATION_BODY_PREVIEW => preview::render(snapshot, selected_ids, labels, view_state.locale),

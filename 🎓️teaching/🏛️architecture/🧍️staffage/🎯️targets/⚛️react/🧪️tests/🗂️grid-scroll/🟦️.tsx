@@ -87,6 +87,22 @@ describe("the mounted archive", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps collection actions above the scrollable cards", async () => {
+    installViewport(1280, 400);
+    const collection = { id: "people", title: text("People"), description: text("Figures"), assets: manifest.entries.map(entry => entry.id) };
+    const archive = { ...manifest, collections: [collection] };
+    const root = mount({ manifest: async () => archive, category: async () => null }, "#/collections/people");
+    const results = await within(root).findByRole("region", { name: "People" });
+    expect(results.tabIndex).toBe(0);
+    expect(within(results).getAllByRole("listitem")).toHaveLength(collection.assets.length);
+    const actions = within(root).getByRole("group", { name: "Actions for People" });
+    expect(results.contains(actions)).toBe(false);
+    results.scrollTop = 400;
+    window.location.hash = "#/collections";
+    const index = await within(root).findByRole("region", { name: "Collections" });
+    expect(index.scrollTop).toBe(0);
+  });
+
   it("lets each featured category finish its first load when another finishes", async () => {
     installViewport(1280, 400);
     const archive = {
@@ -131,6 +147,10 @@ describe("the mounted archive", () => {
     await waitFor(() => expect(cells().filter(cell => cell.querySelector("[data-overview-card]"))).toHaveLength(2));
     window.location.hash = "#/all";
     await waitFor(() => expect(cells().filter(cell => cell.querySelector("[data-overview-card]"))).toHaveLength(24));
+    const results = cells()[0]!.closest<HTMLElement>('[role="region"]')!;
+    expect(results.tabIndex).toBe(0);
+    expect(results.getAttribute("aria-label")).toBeTruthy();
+    expect(results.contains(within(results.closest<HTMLElement>("[data-page]")!).getByRole("searchbox"))).toBe(false);
   });
 
   it.each([[1280, 400], [1280, 640], [900, 400]] as const)("keeps the root and 24 human cards on the strip at %sx%s", async (width, height) => {
@@ -169,21 +189,25 @@ describe("the mounted archive", () => {
     });
     expect(within(grid).getAllByRole("link")).toHaveLength(24);
     expect(root.querySelector("[data-layered-overview]")).toBeNull();
-    expect(within(root).getByRole("searchbox")).toBeDefined();
+    const search = within(root).getByRole("searchbox");
+    expect(search.closest('[data-shared-border-wrap][data-orientation="horizontal"]')).not.toBeNull();
     expect(within(root).getByRole("button", { name: "Filters" }).getAttribute("aria-expanded")).toBe("false");
     expect(within(root).queryByRole("combobox", { name: "Sort by" })).toBeNull();
     expect(category).not.toHaveBeenCalled();
 
-    const categoryPage = grid.closest<HTMLElement>("[data-page]")!;
-    categoryPage.scrollTop = 720;
-    fireEvent.scroll(categoryPage);
+    const results = within(root).getByRole("region", { name: "humans" });
+    expect(results.contains(grid)).toBe(true);
+    expect(results.tabIndex).toBe(0);
+    expect(results.contains(within(results.closest<HTMLElement>("[data-page]")!).getByRole("searchbox"))).toBe(false);
+    results.scrollTop = 720;
+    fireEvent.scroll(results);
     fireEvent.click(within(grid).getByRole("link", { name: "human-24" }));
     await waitFor(() => expect(asset).toHaveBeenCalledWith(manifest.categories[0], "human-24", expect.any(AbortSignal)));
     expect(within(root).getByRole("heading", { name: "human-24" })).toBeDefined();
     expect(category).not.toHaveBeenCalled();
     expect(root.querySelector("[data-staffage-asset-list]")).toBeNull();
     fireEvent.click(within(root).getByRole("button", { name: "Up" }));
-    await waitFor(() => expect(root.querySelector('[data-page="category:humans"]')?.scrollTop).toBe(720));
+    await waitFor(() => expect(within(root).getByRole("region", { name: "humans" }).scrollTop).toBe(720));
   });
 
   it("uses phone navigation in short landscape touch windows", async () => {

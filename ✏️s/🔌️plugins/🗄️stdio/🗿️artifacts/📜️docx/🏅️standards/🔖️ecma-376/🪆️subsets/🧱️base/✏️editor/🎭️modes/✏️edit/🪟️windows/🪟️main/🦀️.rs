@@ -11,7 +11,7 @@ use semio_plugin::app::{DocumentWindowKit, EditableDocumentPage, EditableDocumen
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::{Trigger};
 use semio_plugin::{Buildable, HasBase, HasChildren};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionId, ActionKind, BuiltNode, PluginAssemblyError, TreeWindows, UiListBuilder, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
+use semio_plugin::{ActionArgDef, CommandDefinition, ActionId, ActionKind, BuiltNode, PluginAssemblyError, TreeWindows, UiListBuilder, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};
 
 pub const WINDOW_KIND_ID: &str = DocumentWindowKit::KIND_ID;
@@ -33,12 +33,17 @@ fn address_argument_definition() -> ActionArgDef {
     .required()
 }
 
-/// 🧱️ Declares canonical text and direct run-formatting actions from their schema fields.
+/// 🧱️ Declares the canonical text actions of the document window from their schema fields.
 pub fn definition() -> WindowKindDefinition {
     let mut definition = DocumentWindowKit::editable_window_kind_with_args(vec![address_argument_definition()]);
     definition.label = LocalizedLabel::native("Document", "Dokument");
     definition.icon_id = "file-text".into();
-    let mut formatting = ActionDefinition::bounded_catalog(SET_RUN_FORMATTING_ACTION, LocalizedLabel::native("Set run formatting", "Textlaufformatierung setzen"), ActionKind::Mutation)
+    definition
+}
+
+/// 🎨️ Declares the direct run-formatting command: a whole-artifact mutation addressed by the run's node path and revision.
+pub fn set_run_formatting_command() -> CommandDefinition {
+    let mut formatting = CommandDefinition::bounded_catalog(SET_RUN_FORMATTING_ACTION, LocalizedLabel::native("Set run formatting", "Textlaufformatierung setzen"), "document", ActionKind::Mutation)
         .with_args(vec![
             address_argument_definition(),
             ActionArgDef::toggle("bold", LocalizedLabel::native("Bold", "Fett")).required(),
@@ -46,10 +51,9 @@ pub fn definition() -> WindowKindDefinition {
             ActionArgDef::toggle("underline", LocalizedLabel::native("Underline", "Unterstrichen")).required(),
         ])
         .describe(LocalizedLabel::native("Sets direct bold, italic, and underline formatting when the run revision still matches.", "Setzt direkte Fett-, Kursiv- und Unterstreichungsformatierung, wenn die Textlaufrevision noch übereinstimmt."))
-        .in_palette(false);
+        .with_in_palette(false);
     formatting.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
-    definition.actions.push(formatting);
-    definition
+    formatting
 }
 
 fn address_value(address: &DocxXmlAddress) -> semio_plugin::UiAssemblyResult<UiValue> {

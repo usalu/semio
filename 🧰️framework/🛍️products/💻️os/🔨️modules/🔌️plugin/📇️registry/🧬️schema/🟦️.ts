@@ -20,6 +20,16 @@ export class StaleChannelDescriptorError extends Error {
   }
 }
 
+/** 🚫️ A descriptor that violates the current descriptor contract: release gates refuse it, dev generation withholds its plugin and reports `detail`. */
+export class InvalidDescriptorError extends Error {
+  readonly detail: string;
+  constructor(detail: string, source?: string) {
+    super(`Invalid registry descriptor${source === undefined ? "" : ` ${source}`}: ${detail}`);
+    this.detail = detail;
+    this.name = "InvalidDescriptorError";
+  }
+}
+
 /** 🧾️ Decodes the current catalog descriptor protocol without losing byte or member identity; `source` names the offending descriptor in every refusal. */
 export function decodeRegistryDescriptorV1(bytes: Uint8Array, source?: string): Record<string, unknown> {
   const at = source === undefined ? "" : ` ${source}`;
@@ -30,7 +40,7 @@ export function decodeRegistryDescriptorV1(bytes: Uint8Array, source?: string): 
   const channel = protocol !== null && typeof protocol === "object" && !Array.isArray(protocol) ? (protocol as { appChannelVersion?: unknown }).appChannelVersion : undefined;
   if (channel !== undefined && channel !== REGISTRY_HOST_APP_CHANNEL_VERSION) throw new StaleChannelDescriptorError(channel);
   const errors = validateJsonSchemaSubset(contract.$defs.PackageDescriptorV1, value, contract);
-  if (errors.length) throw new Error(`Invalid registry descriptor${at}: ${errors.slice(0, 8).join("; ")}`);
+  if (errors.length) throw new InvalidDescriptorError(errors.slice(0, 8).join("; "), source);
   return value as Record<string, unknown>;
 }
 

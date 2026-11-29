@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "measure.faceArea",
   "version": "1.0.0",
-  "label": "FaceArea",
+  "label": {
+    "native": { "en": "Face Area", "de": "Flächeninhalt" },
+    "reuse": { "en": "Face Area", "de": "Flächeninhalt" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

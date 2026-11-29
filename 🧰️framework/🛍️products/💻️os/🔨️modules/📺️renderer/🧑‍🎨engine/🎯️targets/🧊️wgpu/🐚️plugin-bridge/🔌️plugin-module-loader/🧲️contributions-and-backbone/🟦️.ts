@@ -1,7 +1,7 @@
 /** 🧲️ The scoped contributions push and the document backbone control and payload turns.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
-import { appCommandIdsV1, type Effect, hostEffectInvocationV1, type InvocationResponse } from "@semio-tech/framework";
+import { commandResolutionTargetV1, resolveProgramCommandAddressV1, type Effect, hostEffectInvocationV1, type InvocationResponse } from "@semio-tech/framework";
 import { decodeAppFrame, faultDisplayMessage } from "@semio-tech/framework/app-channel";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { performInvocation, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
@@ -42,7 +42,7 @@ export function createContributionsAndBackbone({ pluginId, consumedTopicsFor, em
       if (!effect || typeof effect !== "object" || !("dispatchAction" in effect)) continue;
       const dispatch = effect.dispatchAction as { readonly action: string; readonly args?: unknown };
       try {
-        const addressed = hostEffectInvocationV1(wgpuEffectDispatchScope(pluginId, appId, slimView), appCommandIdsV1(manifest, appId), dispatch.action, (dispatch.args ?? {}) as Record<string, unknown>, wgpuEffectWindowInstances(slimView));
+        const addressed = hostEffectInvocationV1(wgpuEffectDispatchScope(pluginId, appId, slimView), (() => { const target = commandResolutionTargetV1(manifest, appId, wgpuEffectDispatchScope(pluginId, appId, slimView).modeId); return target ? resolveProgramCommandAddressV1(target, dispatch.action) : null; })(), dispatch.action, (dispatch.args ?? {}) as Record<string, unknown>, wgpuEffectWindowInstances(slimView));
         const tick = await performInvocation(requireChannel(instanceId), instanceId, addressed.invocation, slimView);
         ticks.push(tick);
       } catch (error) {

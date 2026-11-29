@@ -1,0 +1,16 @@
+[
+  {"op": "loft", "scale": "50", "solid": "shoe-l"},
+  {"op": "loft", "scale": "50", "solid": "sole-l", "id": "sole-l-body", "like": "shoe-l", "z": {"elevation": 1.1995, "front": 1.1995, "plan": 1.3995}},
+  {"op": "loft", "scale": "50", "solid": "shoe-r"},
+  {"op": "loft", "scale": "50", "solid": "sole-r", "id": "sole-r-body", "like": "shoe-r", "z": {"elevation": 6.1995, "front": 1.1995, "plan": 1.3995}},
+  {"op": "loft", "scale": "50", "solid": "shirt-hem", "z": {"plan": 3.9495}},
+  {"op": "loft", "scale": "50", "solid": "hand-r", "z": {"elevation": 6.5995, "plan": 4.7995}},
+  {"op": "loft", "scale": "50", "solid": "upper-arm-l"},
+  {"op": "loft", "scale": "100", "solid": "thigh-l"},
+  {"op": "loft", "scale": "100", "solid": "shirt-hem", "z": {"plan": 3.9495}},
+  {"op": "loft", "scale": "100", "solid": "shirt"},
+  {"op": "loft", "scale": "100", "solid": "nose", "like": "head", "z": {"elevation": 4.9995, "front": 5.8995, "plan": 5.9995}},
+  {"op": "loft", "scale": "100", "solid": "head"},
+  {"op": "note", "scale": "50", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: shoe-l, sole-l-body, shoe-r, sole-r-body, shirt-hem, hand-r, upper-arm-l.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: shoe-l, sole-l-body, shoe-r, sole-r-body, shirt-hem, hand-r, upper-arm-l."},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Drawn as the lofts of their body solids, one definition for the three views: thigh-l, shirt-hem, shirt, nose, head.", "de": "Als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: thigh-l, shirt-hem, shirt, nose, head."}
+]

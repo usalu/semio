@@ -28,7 +28,7 @@ use semio_s_fem_sparse_ldlt::ldlt_factor;
 pub use semio_s_fem_sparse_ldlt::LdltJob;
 use semio_s_fem_sparse::rcm_order;
 use semio_s_fem_sparse_subspace::subspace_iteration;
-pub use semio_s_fem_sparse_subspace::{SubspaceIterationJob, SubspaceSpectrum};
+pub use semio_s_fem_sparse_subspace::{EigenCaptionTerms, EigenOutcome, SubspaceIterationJob, SubspaceSpectrum};
 use semio_s_fem_sparse::Coo;
 use semio_s_fem_sparse::Csr;
 use semio_s_fem_sparse_subspace::EigenPairs;

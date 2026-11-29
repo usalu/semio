@@ -34,12 +34,16 @@ fn every_declared_action_is_migrated_so_it_can_actually_be_dispatched() {
             assert_eq!(action.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated, "action {} would be dead in the interactive app", action.id);
         }
     }
+    for command in &definition.commands {
+        assert_eq!(command.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated, "command {} would be dead in the interactive app", command.id);
+    }
 }
 
 #[test]
-fn the_grid_window_declares_one_action_per_document_verb() {
-    let definition = grid::definition();
-    let ids: Vec<&str> = definition.actions.iter().map(|action| action.id.as_str()).collect();
+fn the_grid_declares_one_whole_artifact_command_per_document_verb() {
+    assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || action.id == "pickCell" || action.id == grid::ACTION_WORLD_SELECT));
+    let commands = grid::commands();
+    let ids: Vec<&str> = commands.iter().map(|command| command.id.as_str()).collect();
     for verb in ["changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
         assert!(ids.contains(&verb), "the grid window must declare {verb}");
     }
@@ -85,7 +89,7 @@ fn every_command_maps_onto_a_real_mutation_builder() {
 #[test]
 fn every_declared_action_bridges_to_the_command_it_names() {
     let definition = create_grid3d_editor();
-    let staged = |action: &semio_plugin::ActionDefinition| semio_framework::effective_action_args(&action.args, &semio_framework_value::DslValue::Object(Vec::new()), None);
+    let staged = |args: &[semio_plugin::ActionArgDef]| semio_framework::effective_action_args(args, &semio_framework_value::DslValue::Object(Vec::new()), None);
     let arguments: std::collections::BTreeMap<&str, semio_framework_value::DslValue> = [
         ("changeSeed", semio_framework_pack_json::parse(r#"{"seed":7}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("resizeGrid", semio_framework_pack_json::parse(r#"{"width":2,"height":2,"depth":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
@@ -138,18 +142,17 @@ fn every_declared_action_bridges_to_the_command_it_names() {
         "setInteractionGranularity",
     ];
     let mut bridged = 0usize;
-    for window in &definition.window_kinds {
-        for action in &window.actions {
-            if RESERVED.contains(&action.id.as_str()) || semio_plugin::is_tool_run_action_id(&action.id) {
-                continue;
-            }
-            let args = arguments.get(action.id.as_str()).cloned().unwrap_or_else(|| staged(action));
-            let command = command_from_action(&action.id, Some(&args)).unwrap_or_else(|fault| panic!("action {} failed to bridge: {}", action.id, fault.message));
-            assert_eq!(Grid3dEditor::command_id(&command), action.id.as_str(), "command_id mismatch for action {}", action.id);
-            bridged += 1;
+    let declared: Vec<(String, Vec<semio_plugin::ActionArgDef>)> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| (action.id.clone(), action.args.clone()))).chain(definition.commands.iter().map(|command| (command.id.clone(), command.args.clone()))).collect();
+    for (id, declared_args) in &declared {
+        if RESERVED.contains(&id.as_str()) || semio_plugin::is_tool_run_action_id(id) {
+            continue;
         }
+        let args = arguments.get(id.as_str()).cloned().unwrap_or_else(|| staged(declared_args));
+        let command = command_from_action(id, Some(&args)).unwrap_or_else(|fault| panic!("verb {id} failed to bridge: {}", fault.message));
+        assert_eq!(Grid3dEditor::command_id(&command), id.as_str(), "command_id mismatch for verb {id}");
+        bridged += 1;
     }
-    assert_eq!(bridged, GRID3D_RETAINED_TOOL_IDS.len(), "every grid-window action must be exercised");
+    assert_eq!(bridged, GRID3D_RETAINED_TOOL_IDS.len(), "every declared grid verb must be exercised");
 }
 
 /// 🖱️ The host's plugin-private world pick wraps the cell key in a one-entry `ids` array while the
@@ -172,24 +175,16 @@ fn both_pick_lanes_carry_the_same_cell_key() {
 #[test]
 fn every_declared_verb_carries_a_retained_proof_and_a_publication_lane() {
     let definition = create_grid3d_editor();
-    for window in &definition.window_kinds {
-        for action in &window.actions {
-            if !GRID3D_RETAINED_TOOL_IDS.contains(&action.id.as_str()) {
-                continue;
-            }
-            assert!(
-                GRID3D_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == action.id),
-                "declared verb {} rides the retained route with no publication lane",
-                action.id
-            );
+    let declared_ids: Vec<&str> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.as_str())).chain(definition.commands.iter().map(|command| command.id.as_str())).collect();
+    for id in &declared_ids {
+        if !GRID3D_RETAINED_TOOL_IDS.contains(id) {
+            continue;
         }
+        assert!(GRID3D_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *id), "declared verb {id} rides the retained route with no publication lane");
     }
     for tool_id in GRID3D_RETAINED_TOOL_IDS {
         assert!(GRID3D_PUBLICATION_CONTRACTS.iter().any(|contract| &contract.tool_id == tool_id), "retained tool {tool_id} declares no publication lane");
-        assert!(
-            definition.window_kinds.iter().any(|window| window.actions.iter().any(|action| &action.id.as_str() == tool_id)),
-            "retained tool {tool_id} is declared by no window kind, so no pane can ever dispatch it"
-        );
+        assert!(declared_ids.contains(tool_id), "retained tool {tool_id} is declared by no window kind and no app command, so no pane can ever dispatch it");
     }
 }
 
@@ -262,10 +257,10 @@ fn every_authored_action_argument_is_exposed_by_its_form() {
     let oracle: serde_json::Value = serde_json::from_str(source).expect("third-party fixture decoder");
     let native = semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("native fixture decoder");
     assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_string(&native)).expect("native output"), oracle);
-    let definition = grid::definition();
+    let commands = grid::commands();
     for case in oracle["cases"].as_array().expect("cases") {
         let action = case["action"].as_str().expect("action");
-        let declared = definition.actions.iter().find(|row| row.id == action).expect("declared action");
+        let declared = commands.iter().find(|row| row.id == action).expect("declared command");
         let keys: std::collections::BTreeSet<&str> = declared.args.iter().map(|arg| arg.id.as_str()).collect();
         let expected: std::collections::BTreeSet<&str> = case["args"].as_object().expect("arguments").keys().map(String::as_str).collect();
         assert_eq!(keys, expected, "{action} must expose every authored field");
@@ -301,4 +296,17 @@ fn example_selection_follows_the_shared_language_neutral_contract() {
             other => panic!("unknown selection {other}"),
         }
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_artifact_panel_is_only_the_artifact_tree() {
+    use semio_plugin::PluginApp as _;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry::<semio_plugin::EditorApp<crate::editor::grid3d::Grid3dEditor>>(|| semio_plugin::App { definition: crate::editor::grid3d::create_grid3d_editor(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(semio_plugin::artifact_app_laws::meta("local").instance_id).await;
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, "wfc.grid3d.artifact", &view, scope.cx()).await.expect("the artifact body renders");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the app closes");
+    assert!(json.contains("\"type\":\"tree\""), "{json}");
 }

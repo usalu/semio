@@ -327,3 +327,102 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     assert_eq!(effects, select_effect);
     assert_eq!(application.snapshot().unwrap().step_payloads, placed.step_payloads);
 }
+
+/// 🧪 Pasting an exact duplicate of a Cut or Drill step is a no-op: the preview of both identical steps succeeds, reads the volume of the single step, and its engagement status never reports a failed preview.
+#[semio_framework_async_macros::async_test]
+async fn two_identical_cut_or_drill_steps_preview_like_one() {
+    use semio_s_artifact_process_process3d_config::Process3dConfig;
+    use semio_s_artifact_process_process3d_inferences::processed_volume;
+    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, Stock, WorkingSolid, Workshop};
+
+    let step = |id: &str, measure| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure };
+    let at = |position: [f64; 3]| Pose { position, ..Default::default() };
+    let measures = [
+        ("saw-through", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.2, depth: 2.0, height: 2.0 }, pose: at([0.0, 0.0, 0.0]) }),
+        ("saw-notch", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.2, depth: 2.0, height: 0.5 }, pose: at([0.0, 0.0, 0.5]) }),
+        ("drill-through", ProcessMeasure::Drill { radius: 0.2, depth: 2.0, pose: at([0.0, 0.0, 0.0]) }),
+        ("drill-blind", ProcessMeasure::Drill { radius: 0.2, depth: 0.5, pose: at([0.0, 0.0, 0.5]) }),
+    ];
+    let stock = Stock { id: "stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, ..Default::default() };
+    for (name, measure) in measures {
+        let scene = |count: usize| ProcessWorkingScene { stock: stock.clone(), steps: (0..count).map(|i| step(&format!("{name}-{i}"), measure.clone())).collect() };
+        let single = processed_volume(&scene(1), Some(1)).unwrap_or_else(|e| panic!("{name}: single step {e:?}"));
+        let twice = processed_volume(&scene(2), Some(2)).unwrap_or_else(|e| panic!("{name}: duplicated step {e:?}"));
+        assert!(single < 1.0 - 1e-3, "{name}: the step removes material");
+        assert!((twice - single).abs() <= 1e-6 * single, "{name}: duplicated volume {twice} vs single {single}");
+        let snapshot = process_working_scene_to_snapshot(&scene(2), Workshop::default());
+        let config = Process3dConfig { resolved_up_to: Some(2), ..Default::default() };
+        let status = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_EN).status.unwrap();
+        assert!(!status[0].text.contains("Preview failed"), "{name}: {status:?}");
+    }
+}
+
+/// 🧪 Editing the width of the Timber Beam's Cut Lap Joint, a tool flush with the beam's top and both sides, previews to the analytic volume for thin and wide tools alike, with and without a duplicated step.
+#[semio_framework_async_macros::async_test]
+async fn timber_beam_lap_joint_width_edit_previews_the_analytic_volume() {
+    use semio_s_artifact_process_process3d_inferences::processed_volume;
+    use semio_s_artifact_process_process3d_model::snapshot::{Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, Stock, WorkingSolid};
+
+    let at = |position: [f64; 3]| Pose { position, ..Default::default() };
+    let cut = |id: &str, width: f64, x: f64, height: f64, z: f64, depth: f64| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width, depth, height }, pose: at([x, 0.0, z]) } };
+    let stock = Stock { id: "beam".into(), solid: WorkingSolid::Box { width: 3.0, depth: 0.2, height: 0.3 }, pose: at([0.0, 0.0, 0.15]), ..Default::default() };
+    for width in [0.05, 0.1, 0.3, 0.6] {
+        for duplicated in [false, true] {
+            let mut steps = vec![cut("crosscut", 0.02, 1.35, 0.4, 0.15, 0.3), cut("lap", width, 0.6, 0.08, 0.26, 0.2)];
+            if duplicated {
+                steps.push(cut("lap-again", width, 0.6, 0.08, 0.26, 0.2));
+            }
+            let count = steps.len();
+            let scene = ProcessWorkingScene { stock: stock.clone(), steps };
+            let volume = processed_volume(&scene, Some(count)).unwrap_or_else(|e| panic!("width {width} duplicated {duplicated}: {e:?}"));
+            let expected = 0.18 - 0.02 * 0.2 * 0.3 - width * 0.2 * 0.08;
+            assert!((volume - expected).abs() <= 1e-6, "width {width} duplicated {duplicated}: {volume} vs {expected}");
+        }
+    }
+}
+
+/// 🧪 A box imported from an OBJ file (twelve unmerged coplanar triangles) previews every Cut step like the STEP-imported box does, and a preview that cannot be built names its reason in the engagement status instead of only saying it failed.
+#[semio_framework_async_macros::async_test]
+async fn obj_imported_stock_previews_cuts_and_failed_previews_name_their_reason() {
+    use semio_s_artifact_process_process3d_config::Process3dConfig;
+    use semio_s_artifact_process_process3d_inferences::processed_volume;
+    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, Workshop, WorkingSolid};
+
+    let corners = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 1.0], [0.0, 1.0, 1.0]];
+    let triangles = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]];
+    let obj: String = corners.iter().map(|[x, y, z]| format!("v {x} {y} {z}\n")).chain(triangles.iter().map(|[a, b, c]| format!("f {a} {b} {c}\n"))).collect();
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut payload = String::new();
+    for chunk in obj.as_bytes().chunks(3) {
+        let word = chunk.iter().enumerate().fold(0u32, |word, (i, byte)| word | (u32::from(*byte) << (16 - 8 * i)));
+        for i in 0..4 {
+            payload.push(if i <= chunk.len() { alphabet[(word >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model("box.obj", &format!("data:text/plain;base64,{payload}")).expect("OBJ box imports");
+    let mut scene = process_working_scene_from_snapshot(&snapshot);
+    assert!(matches!(scene.stock.solid, WorkingSolid::ImportedSolid { .. }));
+    let whole = processed_volume(&scene, Some(0)).expect("imported stock previews");
+    assert!((whole - 1.0).abs() < 1e-6, "{whole}");
+    let step = |id: &str, measure| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure };
+    let at = |position: [f64; 3]| Pose { position, ..Default::default() };
+    scene.steps.push(step("slot", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.2, depth: 2.0, height: 2.0 }, pose: at([0.5, 0.5, 0.5]) }));
+    scene.steps.push(step("notch", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.3, depth: 0.3, height: 0.3 }, pose: at([1.0, 1.0, 1.0]) }));
+    scene.steps.push(step("bore", ProcessMeasure::Drill { radius: 0.05, depth: 0.5, pose: at([0.2, 0.5, 1.0]) }));
+    let slotted = processed_volume(&scene, Some(1)).expect("slot previews");
+    assert!((slotted - 0.8).abs() < 1e-6, "{slotted}");
+    let notched = processed_volume(&scene, Some(2)).expect("notch previews");
+    assert!((notched - (0.8 - 0.15_f64.powi(3))).abs() < 1e-6, "{notched}");
+    processed_volume(&scene, Some(3)).expect("bore previews");
+
+    let mut broken = scene.clone();
+    broken.steps.push(step("mesh", ProcessMeasure::Attach { component: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: at([0.0, 0.0, 0.0]) }));
+    let snapshot = process_working_scene_to_snapshot(&broken, Workshop::default());
+    let config = Process3dConfig { resolved_up_to: Some(broken.steps.len()), ..Default::default() };
+    let english = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_EN).status.unwrap();
+    assert!(english[0].text.contains("Preview failed: "), "{english:?}");
+    let german = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_DE).status.unwrap();
+    assert!(german[0].text.contains("Vorschau fehlgeschlagen: "), "{german:?}");
+}

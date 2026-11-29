@@ -1,5 +1,7 @@
 //! 🧱️ One runtime shard of `stdio-pdf`: its declared apps close in their own crate, so this crate alone instantiates their app-generic runtime.
 
+#![recursion_limit = "256"]
+
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
 use semio_plugin::plugin_app_close_prelude::*;
@@ -8,13 +10,50 @@ use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The owner-authored runtime apps of this shard.
     pub enum StdioPdf17EditorApps: PluginApp {
-        Pdf17AEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17a::Pdf17AEditor>>),
-        Pdf17Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>>),
-        Pdf17EEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17e::Pdf17EEditor>>),
-        Pdf17HEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17h::Pdf17HEditor>>),
-        Pdf17UaEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17ua::Pdf17UaEditor>>),
-        Pdf17VtEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17vt::Pdf17VtEditor>>),
-        Pdf17XEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17x::Pdf17XEditor>>),
+        StdioPdf17BaseEditorApps(semio_hub_stdio_pdf17_base_editor_apps::StdioPdf17BaseEditorApps),
+        StdioPdf17ProfileEditorApps(semio_hub_stdio_pdf17_profile_editor_apps::StdioPdf17ProfileEditorApps),
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17a::Pdf17AEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17a::Pdf17AEditor>>) -> Self {
+        Self::StdioPdf17BaseEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>>) -> Self {
+        Self::StdioPdf17BaseEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17e::Pdf17EEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17e::Pdf17EEditor>>) -> Self {
+        Self::StdioPdf17BaseEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17h::Pdf17HEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17h::Pdf17HEditor>>) -> Self {
+        Self::StdioPdf17BaseEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17ua::Pdf17UaEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17ua::Pdf17UaEditor>>) -> Self {
+        Self::StdioPdf17ProfileEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17vt::Pdf17VtEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17vt::Pdf17VtEditor>>) -> Self {
+        Self::StdioPdf17ProfileEditorApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17x::Pdf17XEditor>>> for StdioPdf17EditorApps {
+    fn from(app: VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17x::Pdf17XEditor>>) -> Self {
+        Self::StdioPdf17ProfileEditorApps(app.into())
     }
 }
 

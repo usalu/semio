@@ -1,4 +1,5 @@
 {
+  "release": { "fuelPerTurn": 1, "itemsPerTurn": 1, "turnLimit": 10000 },
   "tolerance": 0.05,
   "requests": [
     {

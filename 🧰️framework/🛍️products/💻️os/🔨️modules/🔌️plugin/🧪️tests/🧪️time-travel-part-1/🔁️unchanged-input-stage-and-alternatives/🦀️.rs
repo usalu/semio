@@ -76,6 +76,7 @@ async fn a_stage_change_ships_its_generation_in_the_same_turn_and_a_verb_stamped
     let progress = app.take_typed_operation_ui_progress().expect("the stage change owes this turn a UI progress frame");
     assert_eq!(progress.history_patch.as_ref().and_then(status), editing, "the progress frame publishes it before any driver turn");
     assert!(progress.history_patch.as_ref().is_some_and(|patch| !patch.upserts.is_empty()), "it carries the rows the session overlay moved");
+    let editing_cursor = progress.history_patch.as_ref().unwrap().cursor;
     assert!(app.time_travel.has_pending_work(), "the review's snapshots still retire behind it");
     let generation_arg = |value: u32| vec![(semio_framework::history_edit::HISTORY_EDIT_ARG_GENERATION.to_string(), DslValue::uint(u64::from(value)))];
     let stale = verb(&mut app, &fixture, "historyEditDiscard", generation_arg(reviewed), mounted_policy, &mut identity, cx).await;
@@ -87,7 +88,14 @@ async fn a_stage_change_ships_its_generation_in_the_same_turn_and_a_verb_stamped
     while std::time::Instant::now()<deadline {
         app.advance_typed_operation_publication(&mut identity,cx).await.expect("original Discard bounded publication");
         collect_original_history_command_receipt(&mut app);
-        while let Some(progress)=app.take_typed_operation_ui_progress(){reviewing_progress|=progress.history_patch.as_ref().and_then(status)==Some((semio_framework::kernel::HistoryTimeTravelStage::Reviewing,app.time_travel.session().generation));}
+        while let Some(progress) = app.take_typed_operation_ui_progress() {
+            if let Some(patch) = progress.history_patch.as_ref() {
+                if status(patch) == Some((semio_framework::kernel::HistoryTimeTravelStage::Reviewing, app.time_travel.session().generation)) {
+                    assert!(patch.cursor > editing_cursor, "a Discard must advance the renderer history cursor even if it carries no rows");
+                    reviewing_progress = true;
+                }
+            }
+        }
         if !app.time_travel.has_pending_work(){break}
     }
     assert!(!app.time_travel.has_pending_work(),"original Discard effects reach terminal custody");

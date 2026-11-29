@@ -11,6 +11,7 @@ use crate::BitmapSnapshot;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
@@ -52,35 +53,45 @@ pub fn definition() -> WindowKindDefinition {
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("pin-preview", LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation) },
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Berechnen"), ActionKind::Mutation),
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("commit-fill-solve", LocalizedLabel::native("Commit Fill Solve", "Füllen übernehmen"), ActionKind::Mutation) },
-        ActionDefinition {
-            args: vec![
-                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&24.0),
-                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&24.0),
-                ActionArgDef::toggle("periodic", LocalizedLabel::native("Periodic", "Periodisch")).default_value(&true),
-            ],
-            ..ActionDefinition::bounded_catalog("resize-output", LocalizedLabel::native("Resize Output", "Ausgabe skalieren"), ActionKind::Mutation)
-        },
-        ActionDefinition {
-            args: vec![
-                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
-                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
-                ActionArgDef::number("color", LocalizedLabel::native("Colour", "Farbe")).required().default_value(&0.0),
-            ],
-            ..ActionDefinition::bounded_catalog("pin-pixel", LocalizedLabel::native("Pin Pixel", "Pixel anheften"), ActionKind::Mutation)
-        },
-        ActionDefinition {
-            args: vec![
-                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
-                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
-            ],
-            ..ActionDefinition::bounded_catalog("unpin-pixel", LocalizedLabel::native("Unpin Pixel", "Pixel lösen"), ActionKind::Mutation)
-        },
     ]);
     definition.actions.extend(crate::editor::bitmap::modes::edit::windows::input::canvas_actions());
     for action in &mut definition.actions {
         action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
     }
     definition
+}
+
+/// 🧱️ The whole-artifact verbs of this window: commands every window of the artifact resolves, every one `Migrated`.
+pub fn commands() -> Vec<CommandDefinition> {
+    let mut commands = vec![
+        CommandDefinition {
+            args: vec![
+                ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&24.0),
+                ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&24.0),
+                ActionArgDef::toggle("periodic", LocalizedLabel::native("Periodic", "Periodisch")).default_value(&true),
+            ],
+            ..CommandDefinition::bounded_catalog("resize-output", LocalizedLabel::native("Resize Output", "Ausgabe skalieren"), "document", ActionKind::Mutation)
+        },
+        CommandDefinition {
+            args: vec![
+                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
+                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
+                ActionArgDef::number("color", LocalizedLabel::native("Colour", "Farbe")).required().default_value(&0.0),
+            ],
+            ..CommandDefinition::bounded_catalog("pin-pixel", LocalizedLabel::native("Pin Pixel", "Pixel anheften"), "document", ActionKind::Mutation)
+        },
+        CommandDefinition {
+            args: vec![
+                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
+                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
+            ],
+            ..CommandDefinition::bounded_catalog("unpin-pixel", LocalizedLabel::native("Unpin Pixel", "Pixel lösen"), "document", ActionKind::Mutation)
+        }
+    ];
+    for command in &mut commands {
+        command.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+    }
+    commands
 }
 //#endregion 🔖️Definition
 

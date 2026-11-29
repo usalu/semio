@@ -204,99 +204,101 @@ export function FlowSpotlight({
   }, [onClose]);
 
   return (
-    <Surface
-      overlay level="menu" fill="glass" ref={rootRef}
-      className={cn("pointer-events-auto absolute z-60 flex min-h-0 w-layout-floating-menu-sm flex-col overflow-hidden", floatingMenuSurfaceClass)}
-      style={{ left: state.screen.x, top: state.screen.y }}
-      onPointerDown={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onWheel={(event) => event.stopPropagation()}
-    >
-      <div className={cn("flex shrink-0 items-center gap-single px-single py-half", borderNormalBottomClass)}>
-        <Input
-          id={`flow-spotlight-${inputId}`}
-          aria-label={typeToAddLabel}
-          autoFocus
-          value={query}
-          placeholder={typeToAddLabel}
-          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              onClose();
-              return;
-            }
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              if (suggestions.length === 0) return;
-              setPreviewArmed(true);
-              setActiveIndex((index) => Math.min(index + 1, suggestions.length - 1));
-              if (!expanded && hasMore) setExpanded(true);
-              return;
-            }
-            if (event.key === "ArrowUp") {
-              event.preventDefault();
-              if (suggestions.length === 0) return;
-              setPreviewArmed(true);
-              setActiveIndex((index) => Math.max(index - 1, 0));
-              return;
-            }
-            if (event.key === "Enter") {
-              event.preventDefault();
-              if (activeItem) onCommit(activeItem);
-            }
-          }}
-        />
-        {hasMore ? (
-          <button {...sharedBorderlessBoxProps}
-            type="button"
-            aria-label={expanded ? collapseSuggestionsLabel : showAllSuggestionsLabel}
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground shrink-0 px-half text-2xs"
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "▴️" : "▾️"}
-          </button>
-        ) : null}
-      </div>
-      <div
-        className={flowSpotlightSuggestionListScrollClass(expanded && hasMore)}
-        role="listbox"
+    <div className="pointer-events-none absolute inset-0 z-60" style={{ containerType: "size" }}>
+      <Surface
+        overlay level="menu" fill="glass" ref={rootRef}
+        className={cn("pointer-events-auto absolute left-0 top-0 flex max-h-full min-h-0 w-layout-floating-menu-sm max-w-full flex-col overflow-hidden", floatingMenuSurfaceClass)}
+        style={{ translate: `clamp(0px, ${state.screen.x}px, 100cqw - 100%) clamp(0px, ${state.screen.y}px, 100cqh - 100%)` }}
+        onPointerDown={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
         onWheel={(event) => event.stopPropagation()}
       >
-        {visible.length === 0 ? (
-          <div className="text-muted-foreground px-single py-half text-2xs">{noMatchesLabel}</div>
-        ) : (
-          visible.map((item, index) => {
-            const globalIndex = expanded ? index : 0;
-            const active = globalIndex === activeIndex && shouldPreview;
-            const key = `${item.kind}:${item.neuronKind ?? item.action ?? item.format ?? item.name}`;
-            return (
-              <button {...sharedBorderlessBoxProps}
-                key={key}
-                ref={active ? activeItemRef : undefined}
-                type="button"
-                role="option"
-                aria-selected={active}
-                className={cn(floatingMenuItemClass, active && "bg-active-base text-emphasized")}
-                onPointerEnter={() => {
-                  setPreviewArmed(true);
-                  setActiveIndex(globalIndex);
-                }}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onCommit(item);
-                }}
-              >
-                <span className="truncate">{item.name}</span>
-                {item.neuronKind ? <span className="text-muted-foreground truncate text-2xs">{item.neuronKind}</span> : null}
-              </button>
-            );
-          })
-        )}
-      </div>
-    </Surface>
+        <div className={cn("flex shrink-0 items-center gap-single px-single py-half", borderNormalBottomClass)}>
+          <Input
+            id={`flow-spotlight-${inputId}`}
+            aria-label={typeToAddLabel}
+            autoFocus
+            value={query}
+            placeholder={typeToAddLabel}
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                onClose();
+                return;
+              }
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                if (suggestions.length === 0) return;
+                setPreviewArmed(true);
+                setActiveIndex((index) => Math.min(index + 1, suggestions.length - 1));
+                if (!expanded && hasMore) setExpanded(true);
+                return;
+              }
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                if (suggestions.length === 0) return;
+                setPreviewArmed(true);
+                setActiveIndex((index) => Math.max(index - 1, 0));
+                return;
+              }
+              if (event.key === "Enter") {
+                event.preventDefault();
+                if (activeItem) onCommit(activeItem);
+              }
+            }}
+          />
+          {hasMore ? (
+            <button {...sharedBorderlessBoxProps}
+              type="button"
+              aria-label={expanded ? collapseSuggestionsLabel : showAllSuggestionsLabel}
+              className="text-muted-foreground hover:bg-muted/40 hover:text-foreground shrink-0 px-half text-2xs"
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "▴️" : "▾️"}
+            </button>
+          ) : null}
+        </div>
+        <div
+          className={flowSpotlightSuggestionListScrollClass(expanded && hasMore)}
+          role="listbox"
+          onWheel={(event) => event.stopPropagation()}
+        >
+          {visible.length === 0 ? (
+            <div className="text-muted-foreground px-single py-half text-2xs">{noMatchesLabel}</div>
+          ) : (
+            visible.map((item, index) => {
+              const globalIndex = expanded ? index : 0;
+              const active = globalIndex === activeIndex && shouldPreview;
+              const key = `${item.kind}:${item.neuronKind ?? item.action ?? item.format ?? item.name}`;
+              return (
+                <button {...sharedBorderlessBoxProps}
+                  key={key}
+                  ref={active ? activeItemRef : undefined}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={cn(floatingMenuItemClass, active && "bg-active-base text-emphasized")}
+                  onPointerEnter={() => {
+                    setPreviewArmed(true);
+                    setActiveIndex(globalIndex);
+                  }}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onCommit(item);
+                  }}
+                >
+                  <span className="truncate">{item.name}</span>
+                  {item.neuronKind ? <span className="text-muted-foreground truncate text-2xs">{item.neuronKind}</span> : null}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </Surface>
+    </div>
   );
 }
 //#endregion FlowCatalogueSpotlight

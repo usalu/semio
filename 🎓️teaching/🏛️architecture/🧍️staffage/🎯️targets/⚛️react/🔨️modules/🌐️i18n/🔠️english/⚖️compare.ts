@@ -18,6 +18,7 @@ export const COMPARE_EN = {
   "compare.view": "Representation",
   "compare.pick": "Pose or clip",
   "compare.pickDefault": "Default clip, on the shared clock",
+  "compare.air": "Air and flow of pane {index}",
   "compare.pose": "Pose",
   "compare.clip": "Clip",
   "compare.width": "Nominal width",

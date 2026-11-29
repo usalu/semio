@@ -162,6 +162,66 @@ fn unsupported_list_controls_preserve_rows_without_offering_mutating_actions() {
     }
 }
 
+#[test]
+fn the_artifact_tree_holds_only_bare_entity_rows_with_row_actions_and_the_interaction_selection() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let tree = DslValue::object([
+        ("sections".into(), DslValue::Array(vec![entity("s1", Some("HEB 240"))])),
+        ("members".into(), DslValue::Array(vec![entity("b1", Some("Main beam")), entity("c2", None)])),
+        ("empty".into(), DslValue::Array(Vec::new())),
+        ("annex".into(), DslValue::String("en".into())),
+    ]);
+    let entities = [OutlinedCollection { path: "members", label_en: "Members", label_de: "Stäbe" }, OutlinedCollection { path: "empty", label_en: "Nothing", label_de: "Nichts" }];
+    let report = CheckReport::default();
+    let render = |locale| {
+        let windows = TreeWindows::unhosted();
+        let state = OutlinerState { selected: vec!["c2".into()], interaction_domain: Some("norm.mock.domain"), reorderable: vec!["members"], ..Default::default() };
+        let context = OutlinerContext { report: &report, locale, controller_id: "norm.mock", windows: &windows, state: &state };
+        project(render_artifact_tree(&tree, &entities, Some(admitted_list_meta), &context).expect("artifact tree"))
+    };
+    let json = render(Locale::En);
+    assert!(json.contains("norm-artifact-tree") && json.contains("Members (2)") && json.contains("sections (1)"), "{json}");
+    assert!(json.find("Members (2)") < json.find("sections (1)"), "entity kinds come first: {json}");
+    assert!(!json.contains("Nothing") && !json.contains("annex") && !json.contains("No entities") && !json.contains("Empty list"), "empty collections and scalars are not rows or hints: {json}");
+    assert!(!json.contains("Select") && !json.contains("setSelectedCheckIndex"), "rows carry no body: {json}");
+    assert!(json.contains("b1 — Main beam") && json.contains("members/b1") && json.contains("members/c2") && json.contains("interactionSelect"), "rows are stable per-entity interaction addresses: {json}");
+    assert!(json.contains("removeItem") && json.contains("moveEntity") && json.contains("norm-outliner.members[id=b1].remove"), "per-entity row actions: {json}");
+    assert!(!json.contains("checks") && !json.contains("failing") && !json.contains("worst u"), "no status summary: {json}");
+    let german = render(Locale::De);
+    assert!(german.contains("Stäbe (2)") && german.contains("Entfernen") && german.contains("Nach oben") && !german.contains("Remove"), "{german}");
+}
+
+#[test]
+fn an_empty_artifact_tree_shows_exactly_one_localized_hint() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let tree = DslValue::object([("members".into(), DslValue::Array(Vec::new()))]);
+    let entities = [OutlinedCollection { path: "members", label_en: "Members", label_de: "Stäbe" }];
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    for (locale, hint) in [(Locale::En, "No entities"), (Locale::De, "Keine Entitäten")] {
+        let windows = TreeWindows::unhosted();
+        let context = OutlinerContext { report: &report, locale, controller_id: "norm.mock", windows: &windows, state: &state };
+        let json = project(render_artifact_tree(&tree, &entities, None, &context).expect("empty artifact tree"));
+        assert_eq!(json.matches(hint).count(), 1, "{json}");
+        assert!(!json.contains("Members") && !json.contains("Stäbe") && !json.contains("Empty list"), "{json}");
+    }
+}
+
+#[test]
+fn the_artifact_tree_windows_an_oversized_collection_and_stamps_its_total() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let items: Vec<DslValue> = (0..400).map(|index| entity(&format!("e{index:03}"), None)).collect();
+    let tree = DslValue::object([("members".into(), DslValue::Array(items))]);
+    let entities = [OutlinedCollection { path: "members", label_en: "Members", label_de: "Stäbe" }];
+    let report = CheckReport::default();
+    let state = OutlinerState::default();
+    let windows = TreeWindows::unhosted();
+    let context = OutlinerContext { report: &report, locale: Locale::En, controller_id: "norm.mock", windows: &windows, state: &state };
+    let json = project(render_artifact_tree(&tree, &entities, None, &context).expect("oversized artifact tree"));
+    assert!(json.contains("Members (400)") && json.contains("e000"), "{json}");
+    assert!(!json.contains("e399"), "only a window of rows is materialised: {json}");
+}
+
 fn admitted_list_meta(_: &str) -> Option<FieldSpec> {
     Some(FieldSpec { can_insert: true, can_remove: true, ..FieldSpec::EMPTY })
 }

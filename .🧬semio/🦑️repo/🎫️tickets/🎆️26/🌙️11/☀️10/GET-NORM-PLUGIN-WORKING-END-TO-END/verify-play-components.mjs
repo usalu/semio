@@ -73,7 +73,8 @@ async function verifyDelivery(selected) {
     const files = await readdir(module.path);
     const cores = files.filter(name => name.endsWith(".core.wasm"));
     if (cores.length !== 1) throw Error(`${component}: expected one browser core`);
-    const names = ["🧾️receipt.json", "🌉️bridge.js", cores[0].replace(/\.core\.wasm$/u, ".js"), cores[0]];
+    const names = ["🧾️receipt.json", "🌉️bridge.js", "🟨️.js", "🔣️.json", "🛂️.descriptor.semio",
+      cores[0].replace(/\.core\.wasm$/u, ".js"), ...files.filter(name => name.endsWith(".wasm")).sort()];
     const served = {};
     for (const name of names) {
       const url = new URL(["", "🔌️plugin-modules", module.dir, name].map(encodeURIComponent).join("/"),env.PLAYWRIGHT_BASE_URL);
@@ -81,6 +82,9 @@ async function verifyDelivery(selected) {
       if (!response.ok || !response.body) throw Error(`${component}: ${name} returned HTTP ${response.status}`);
       const sha256 = await digest(response.body);
       if (sha256 !== await digest(createReadStream(join(module.path,name)))) throw Error(`${component}: live ${name} differs from publication`);
+      if (name === "🛂️.descriptor.semio" && sha256 !== JSON.parse(module.receipt).semanticDescriptorSha256) {
+        throw Error(`${component}: semantic descriptor does not match its receipt`);
+      }
       served[name] = sha256;
     }
     if (!module.receipt.equals(await readFile(join(module.path,"🧾️receipt.json")))) throw Error(`${component}: serving receipt moved during verification`);

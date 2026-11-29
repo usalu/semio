@@ -25,6 +25,7 @@ use semio_framework::manifest::ActionKind;
 use semio_framework::manifest::AppDefinition;
 use semio_framework::manifest::AppRole;
 use semio_framework::manifest::ArgSchema;
+use semio_framework::manifest::CommandDefinition;
 use semio_framework::manifest::ContributionSet;
 use semio_framework::manifest::ExecutionMode;
 use semio_framework::manifest::ModeDefinition;
@@ -60,6 +61,36 @@ pub fn catalog_contract_descriptor() -> (PackageDescriptor, Vec<u8>) {
 
 fn action(id: &str, en: &str, de: &str, kind: ActionKind) -> ActionDefinition {
     ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), kind)
+}
+
+/// 🎛️ The whole-artifact verbs of the real cad editor, declared there as app commands.
+const CAD_COMMAND_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "addNode", "renameNode", "translateSelection", "rotateSelection", "scaleSelection", "applyTransformation", "patchCadPlayReference", "setActiveExample", "saveInPlay", "loadRawRequest"];
+
+/// 🎛️ The whole-artifact verbs of the real note editor, declared there as app commands.
+/// 🎛️ The whole-artifact verbs of the real draw editor this fixture transcribes, declared there as app commands.
+const DRAW_COMMAND_IDS: &[&str] = &["addLayer", "patchLayer", "exportDocument", "deleteLayer"];
+
+const NOTE_COMMAND_IDS: &[&str] = &["deleteSelection", "duplicateSelection", "addBlock", "setActiveExample", "moveBlock", "deleteBlock", "duplicateBlock", "patchBlocks", "loadDocumentJson", "saveDownload", "setGridVisible", "setGridSpacing", "setGridSubdivisions", "setGridOpacity", "setSnapEnabled", "setSnapGridSpacing", "setPencilWidth", "setEraserRadius"];
+
+/// 🪞️ Splits the transcribed audit rows into the window actions and the app commands the real editor declares: a command keeps the row's label, kind, arguments, palette flag and semantics.
+fn split_commands(all: Vec<ActionDefinition>, command_ids: &[&str]) -> (Vec<ActionDefinition>, Vec<CommandDefinition>) {
+    let (commands, actions): (Vec<_>, Vec<_>) = all.into_iter().partition(|action| command_ids.contains(&action.id.as_str()));
+    let commands = commands
+        .into_iter()
+        .map(|action| {
+            let category = match action.id.as_str() {
+                "saveInPlay" | "loadRawRequest" | "saveDownload" | "loadDocumentJson" | "exportDocument" => "transfer",
+                id if id.starts_with("setGrid") || id.starts_with("setSnap") || matches!(id, "setPencilWidth" | "setEraserRadius") => "settings",
+                _ => "document",
+            };
+            let mut command = CommandDefinition::new_catalog(action.id.clone(), action.label.clone(), category, action.kind);
+            command.args = action.args;
+            command.in_palette = action.in_palette;
+            command.semantics = action.semantics;
+            command
+        })
+        .collect();
+    (actions, commands)
 }
 
 fn string_array_arg(id: &str, en: &str, de: &str) -> ActionArgDef {
@@ -181,6 +212,7 @@ pub(crate) fn cad_actions() -> Vec<ActionDefinition> {
 }
 
 pub fn cad_app() -> AppDefinition {
+    let (actions, commands) = split_commands(cad_actions(), CAD_COMMAND_IDS);
     let dialect = ArtifactDialect { artifact_kind: "s.cad".to_string(), standard: "1".to_string(), subset: "any".to_string() };
     AppDefinition {
         id: "editor".to_string(),
@@ -200,7 +232,7 @@ pub fn cad_app() -> AppDefinition {
             surface_kind: SurfaceKind::World3d,
             icon_id: IconName::from("box"),
             options: Default::default(),
-            actions: cad_actions(),
+            actions,
             utilities: Vec::new(),
             interactions: Vec::new(),
             params_schema: None,
@@ -214,7 +246,7 @@ pub fn cad_app() -> AppDefinition {
         keybindings: Vec::new(),
         utilities: vec![UtilityDefinition::new("select", LocalizedLabel::native("Select", "Auswählen"), IconName::from("mouse-pointer"))],
         tools: Vec::new(),
-        commands: Vec::new(),
+        commands,
         interactions: Vec::new(),
         named_layouts: Vec::new(),
         default_layout: None,
@@ -298,6 +330,7 @@ pub(crate) fn note_actions() -> Vec<ActionDefinition> {
 }
 
 pub fn note_app() -> AppDefinition {
+    let (actions, commands) = split_commands(note_actions(), NOTE_COMMAND_IDS);
     let dialect = ArtifactDialect { artifact_kind: "s.note".to_string(), standard: "1".to_string(), subset: "any".to_string() };
     AppDefinition {
         id: "editor".to_string(),
@@ -317,7 +350,7 @@ pub fn note_app() -> AppDefinition {
             surface_kind: SurfaceKind::Canvas2d,
             icon_id: IconName::from("file"),
             options: Default::default(),
-            actions: note_actions(),
+            actions,
             utilities: Vec::new(),
             interactions: Vec::new(),
             params_schema: None,
@@ -331,7 +364,7 @@ pub fn note_app() -> AppDefinition {
         keybindings: Vec::new(),
         utilities: vec![UtilityDefinition::new("pencil", LocalizedLabel::native("Pencil", "Stift"), IconName::from("pencil"))],
         tools: Vec::new(),
-        commands: Vec::new(),
+        commands,
         interactions: Vec::new(),
         named_layouts: Vec::new(),
         default_layout: None,
@@ -524,6 +557,7 @@ fn draw_actions() -> Vec<ActionDefinition> {
 }
 
 pub fn draw_app() -> AppDefinition {
+    let (actions, commands) = split_commands(draw_actions(), DRAW_COMMAND_IDS);
     let dialect = ArtifactDialect { artifact_kind: "s.draw.drawing".to_string(), standard: "1".to_string(), subset: "*".to_string() };
     AppDefinition {
         id: "s.draw.drawing@1/*#editor".to_string(),
@@ -543,7 +577,7 @@ pub fn draw_app() -> AppDefinition {
             surface_kind: SurfaceKind::Canvas2d,
             icon_id: IconName::from("pen-tool"),
             options: Default::default(),
-            actions: draw_actions(),
+            actions,
             utilities: Vec::new(),
             interactions: Vec::new(),
             params_schema: None,
@@ -557,7 +591,7 @@ pub fn draw_app() -> AppDefinition {
         keybindings: Vec::new(),
         utilities: Vec::new(),
         tools: Vec::new(),
-        commands: Vec::new(),
+        commands,
         interactions: Vec::new(),
         named_layouts: Vec::new(),
         default_layout: None,

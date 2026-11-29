@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "norm-energy",
-    "label": "Norm Energy",
+    "label": {
+      "native": { "en": "Norm Energy", "de": "Norm Energie" },
+      "reuse": { "en": "Norm Energy", "de": "Norm Energie" }
+    },
     "version": "0.1.0",
     "apps": [
       {

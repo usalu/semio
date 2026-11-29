@@ -8,7 +8,37 @@ import pymupdf
 import pypdf
 
 
-def verify(path, password, require_encryption, required_text):
+AUTHORED_ENVELOPES = {"aes128": (4, 4), "aes256": (5, 6), "rc4-128": (2, 3), "rc4-40": (1, 2)}
+AUTHORED_PAGES = ("Doc Fixture Page One", "Doc Fixture Page Two", "Doc Fixture Page Three")
+
+
+def authored_envelope(path):
+    """🔐 Identify the expected document envelope for an authored browser download."""
+    result = re.fullmatch(r"(?:en|de)-encrypt-(aes128|aes256|rc4-128|rc4-40|before-removal|removed)(-undone|-redone)?\.pdf", path.name)
+    assert result, f"unrecognized authored encryption comparison {path.name}"
+    if result[1] == "removed" or result[2] == "-undone":
+        return None
+    return AUTHORED_ENVELOPES["aes128" if result[1] == "before-removal" else result[1]]
+
+
+def verify_authored_document(path, reference, rendered):
+    """📎 Cross-check attachment bytes, revision, owner credential and page text."""
+    envelope = authored_envelope(path)
+    assert reference.is_encrypted == (envelope is not None), "unexpected PDF encryption state"
+    if envelope is not None:
+        encryption = reference.trailer["/Encrypt"]
+        assert (encryption["/V"], encryption["/R"]) == envelope, encryption
+        assert pypdf.PdfReader(path, strict=True).decrypt("owner") == pypdf.PasswordType.OWNER_PASSWORD
+        with pymupdf.open(path) as owner:
+            assert owner.authenticate("owner") & 4
+    assert len(reference.pages) == rendered.page_count == len(AUTHORED_PAGES)
+    assert list(reference.attachments) == rendered.embfile_names() == ["attached.txt"]
+    assert reference.attachments["attached.txt"] == [rendered.embfile_get("attached.txt")] == [b"embedded file body"]
+    for index, text in enumerate(AUTHORED_PAGES):
+        assert text in reference.pages[index].extract_text() and text in rendered[index].get_text(), (index, text)
+
+
+def verify(path, password, require_encryption, required_text, authored=False):
     """🔍 Confirm the final cross-reference pointer, page tree, and visible page output."""
     data = path.read_bytes()
     assert data.startswith(b"%PDF-"), "missing PDF header"
@@ -25,6 +55,8 @@ def verify(path, password, require_encryption, required_text):
             assert password is not None, "encrypted output requires a password"
             assert rendered.authenticate("wrong") == 0 and not reference.decrypt("wrong")
             assert rendered.authenticate(password) > 0 and reference.decrypt(password)
+        if authored:
+            verify_authored_document(path, reference, rendered)
         assert len(reference.pages) == rendered.page_count > 0, "readers disagree about the page count"
         found_text = required_text is None
         for index, pdf_page in enumerate(reference.pages):
@@ -45,6 +77,7 @@ def main():
     parser.add_argument("--password")
     parser.add_argument("--require-encryption", action="store_true")
     parser.add_argument("--required-text")
+    parser.add_argument("--authored-encryption", action="store_true")
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
     files = sorted({file for path in args.paths for file in (path.rglob("*.pdf") if path.is_dir() else [path])})
@@ -52,7 +85,8 @@ def main():
     failed = 0
     for file in files:
         try:
-            pages = verify(file, args.password, args.require_encryption, args.required_text)
+            password = "user" if args.authored_encryption else args.password
+            pages = verify(file, password, args.require_encryption, args.required_text, args.authored_encryption)
         except Exception as error:
             print(f"FAIL {file.parent.name}/{file.name}: {error}")
             failed += 1

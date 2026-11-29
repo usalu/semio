@@ -6,6 +6,7 @@
 //! own `Grid2dWindowConfig` instead, never the document.
 
 use crate::editor::grid2d::modes::edit;
+use crate::editor::grid2d::panels::artifact as artifact_panel;
 use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
@@ -741,6 +742,11 @@ impl ArtifactEditor for Grid2dEditor {
         grid2d_command_id(command)
     }
 
+    /// 🕹️ The `artifact` domain's addressable ids — the very row ids the artifact panel renders.
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(artifact_panel::interaction_topology(doc.snapshot))
+    }
+
     /// 🎥️ The canvas host syncs its own camera as one nested `camera` object; the palette's
     /// `set-camera` form states the three scalars flat. Both reach the same command.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
@@ -807,6 +813,7 @@ impl ArtifactEditor for Grid2dEditor {
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let config = window::config_from_view(cfg);
         match body_key {
+            artifact_panel::WFC_GRID2D_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
             grid::BODY_KEY => grid::render(doc.snapshot, &config, grid2d_active_utility(view_state), view_state.locale).map(semio_plugin::built_to_component_tree),
             preview::BODY_KEY => preview::render(doc.snapshot, &config, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
@@ -839,7 +846,10 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
     for utility in edit::utilities() {
         builder = builder.utility(utility);
     }
+    builder = grid::commands().into_iter().fold(builder, |builder, command| builder.command(command));
     builder
+        .panel_tab_def(artifact_panel::definition())
+        .interaction(artifact_panel::interaction())
         .window_kind_utilities(grid::WINDOW_KIND_ID, vec![grid::UTILITY_SELECT.into(), grid::UTILITY_PIN.into(), grid::UTILITY_MASK.into()])
         .action_destructive("delete-tile")
         .action_destructive("delete-rule")

@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "stdio-office",
-    "label": "Stdio Office",
+    "label": {
+      "native": { "en": "Stdio Office", "de": "Stdio Office" },
+      "reuse": { "en": "Stdio Office", "de": "Stdio Office" }
+    },
     "version": "0.1.0",
     "apps": [
       {

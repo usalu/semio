@@ -201,6 +201,7 @@ pub async fn ui_history_panel(
         Some(action_item("framework.history.undo", IconName::Undo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Undo), "undo", mutable, Some(HISTORY_UNDO_SHORTCUT))?),
         Some(action_item("framework.history.redo", IconName::Redo, text_of(semio_plugin_command::lifted_command::HistoryPanelText::Redo), "redo", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT))?),
         Some(action_item("framework.history.commitCheckpoint", IconName::GitCommit, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CommitCheckpoint), "commitCheckpoint", mutable, None)?),
+        Some(action_item("framework.history.checkoutCheckpoint", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CheckoutCheckpoint), "checkoutCheckpoint", mutable && history.current_checkpoint_id.is_some(), None)?),
         checkin_item,
         Some(action_item("framework.history.createAlternative", IconName::GitBranch, text_of(semio_plugin_command::lifted_command::HistoryPanelText::CreateAlternative), "createAlternative", mutable, None)?),
         Some(filter_item),

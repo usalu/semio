@@ -145,11 +145,18 @@ pub async fn plugin_render_with_document<PA:PluginApp>(runtime:&PluginRuntime<PA
         let view_state:ViewModel=serde_json::from_str(view_state_json).map_err(|error|plugin_internal_fault(error.to_string()))?;
         (body_key.to_string(),view_state,snapshot_override_json.map(str::to_string))
     };
-    with_instances_turn_mut(runtime,|list|{
+    let rendered=with_instances_turn_mut(runtime,|list|{
         let mut instance=find_instance(list,instance_id)?;
         instance.surface_contexts.update_view(&view_state);instance.surface_contexts.retire_displaced_step(cx)?;
         ::semio_framework_async::poll::resolve_ready(instance.app.render(&resolved_body_key,override_snapshot.as_deref(),&view_state,cx))
-    }).await
+    }).await;
+    retire_decoded_view_state(view_state);
+    rendered
+}
+/// ♻️ Retires the ordered host-owned maps a JSON-decoded view state carries; this cold wire owns its decoded view and never drops an ordered root live.
+fn retire_decoded_view_state(mut view:ViewModel){
+    std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+    std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
 }
 /// 🐢️ The raw fnv1a-64 core — a tiny non-cryptographic hash for cheap "did this section's content
 /// change" checks, not a security boundary, just change detection, so speed over collision-resistance

@@ -34,7 +34,17 @@ async fn document_lists_the_ast_section_for_jack_documents() {
 #[semio_framework_async_macros::async_test]
 async fn document_falls_back_to_a_plain_section_for_non_jack_documents() {
     let mut app = new_app().await;
-    assert!(render_body(&mut app, WRITER_PLAY_BODY_ARTIFACT).await.contains("writer-document"));
+    let json = render_body(&mut app, WRITER_PLAY_BODY_ARTIFACT).await;
+    assert!(json.contains("writer-document.empty") && json.contains("No outline for this language"), "the one empty hint: {json}");
+    assert!(!json.contains("writer-document.id") && !json.contains("writer-document.language"), "metadata belongs to the inspector: {json}");
+}
+
+#[test]
+fn the_artifact_panel_source_holds_no_metadata_or_control_constructors() {
+    let source = include_str!("../../🦀️.rs");
+    for forbidden in ["tree_item_with_action", "activation_target(", "button(", "toggle(", "checkbox(", "writer-document.meta", "writer-document.id"] {
+        assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
+    }
 }
 
 //#region 🪟️WindowLaws

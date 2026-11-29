@@ -15,6 +15,7 @@ use semio_plugin::ViewModel;
 use semio_plugin::WindowConfigMutation;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::apply_field;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::merge;
+pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::playback_transient_target;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::rearm_effect;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::result_animation_arguments;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::set_result_animation_step;

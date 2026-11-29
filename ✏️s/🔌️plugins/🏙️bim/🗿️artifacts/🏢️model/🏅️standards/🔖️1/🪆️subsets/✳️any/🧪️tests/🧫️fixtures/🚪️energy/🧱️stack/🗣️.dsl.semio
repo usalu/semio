@@ -82,10 +82,10 @@ schema=energy.model model={
     sun_exposed=false wind_exposed=false multiplier=1
   }
   ] fenestrations=[ {
-    id=32 name="window sp-0/o1" surface_id=11 u_value_w_m2k=1.1 shgc=0.375 vlt=0.375 area_m2=1.44 height_m=1.2000000000000002 sill_height_m=0.9 frame_conductance_w_k=0.0 divider_conductance_w_k=0.0 overhang_depth_m=0.0 overhang_offset_m=0.0 fin_depth_m=0.0 fin_offset_m=0.0 glazing_construction_id=null vertices_m=[ [ 5.85 1.4 0.9 ] [ 5.85 2.6 0.9 ] [ 5.85 2.6 2.1 ] [ 5.85 1.4 2.1 ] ]
+    id=32 name="window sp-0/o1" surface_id=11 u_value_w_m2k=1.1 shgc=0.375 vlt=0.375 area_m2=1.4400000000000004 height_m=1.2000000000000002 sill_height_m=0.9 frame_conductance_w_k=0.0 divider_conductance_w_k=0.0 overhang_depth_m=0.0 overhang_offset_m=0.0 fin_depth_m=0.0 fin_offset_m=0.0 glazing_construction_id=null vertices_m=[ [ 5.85 1.4 0.9 ] [ 5.85 2.6 0.9 ] [ 5.85 2.6 2.1 ] [ 5.85 1.4 2.1 ] ]
   }
  {
-    id=33 name="window sp-1/o1" surface_id=20 u_value_w_m2k=1.1 shgc=0.375 vlt=0.375 area_m2=1.44 height_m=1.1999999999999997 sill_height_m=0.8999999999999999 frame_conductance_w_k=0.0 divider_conductance_w_k=0.0 overhang_depth_m=0.0 overhang_offset_m=0.0 fin_depth_m=0.0 fin_offset_m=0.0 glazing_construction_id=null vertices_m=[ [ 3.6 3.8500000000000005 3.9 ] [ 2.4 3.8500000000000005 3.9 ] [ 2.4 3.8500000000000005 5.1 ] [ 3.6 3.8500000000000005 5.1 ] ]
+    id=33 name="window sp-1/o1" surface_id=20 u_value_w_m2k=1.1 shgc=0.375 vlt=0.375 area_m2=1.44 height_m=1.1999999999999997 sill_height_m=0.8999999999999999 frame_conductance_w_k=0.0 divider_conductance_w_k=0.0 overhang_depth_m=0.0 overhang_offset_m=0.0 fin_depth_m=0.0 fin_offset_m=0.0 glazing_construction_id=null vertices_m=[ [ 3.6 3.85 3.9 ] [ 2.4 3.8500000000000005 3.9 ] [ 2.4 3.8500000000000005 5.1 ] [ 3.6 3.85 5.1 ] ]
   }
   ] materials=[ {
     id=7 name="Insulation 100 mm" roughness="MediumRough" thickness_m=0.1 conductivity_w_m_k=0.04 density_kg_m3=1800.0 specific_heat_j_kg_k=900.0 thermal_absorptance=0.9 solar_absorptance=0.7 visible_absorptance=0.7

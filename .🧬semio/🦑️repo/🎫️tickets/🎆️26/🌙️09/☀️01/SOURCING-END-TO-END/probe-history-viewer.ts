@@ -11,13 +11,9 @@ for (const k of ["KVH C24 100×200","Steel IPE 200"]) { await s.rowIn(s.pool(), 
 
 await s.settle(5000);
 console.log(await page.evaluate(() => [...document.querySelectorAll("[id]")].map(e=>e.id).filter(i=>/engagement|filter|action\.|history\.actions|roles/.test(i)).slice(0,60)));
-await s.context.grantPermissions(["clipboard-read","clipboard-write"]);
-await s.rowIn(s.pool(), "KVH C24 100×200").locator("td").nth(1).click();
-await page.locator("[id='framework.window.sourcingPool.engagement.toggle']").click();
+console.log("BAR", JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("[id*='utilityBar']")].map(e=>e.id+"|"+(e as HTMLElement).innerText.replace(/\s+/g," ").slice(0,60)))));
+await page.locator("[id='framework.window.sourcingPool.utilityBar.unfold']").click();
 await s.settle(1000);
-console.log(await page.evaluate(() => [...document.querySelectorAll("[id^='action.']")].map(e=>e.id+" | "+(e as HTMLElement).innerText.replace(/\s+/g," ").slice(0,40))));
-await page.locator("[id='action.copy']").click();
-await s.settle(1000);
-console.log("CLIP", JSON.stringify(await page.evaluate(() => navigator.clipboard.readText().catch(e => "ERR "+e))));
-console.log((await page.evaluate(() => document.body.innerText)).match(/.*(opied|kopiert).*/g));
+console.log("BAR2", JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("[id*='utilityBar']")].map(e=>e.id+"|"+(e as HTMLElement).innerText.replace(/\s+/g," ").slice(0,60)))));
+console.log("ACT", JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("[id^='action.']")].map(e=>e.id))));
 await browser.close();

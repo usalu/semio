@@ -58,7 +58,7 @@ const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_fram
 /// 📦️ `emit` with every owned-child preparation driven to its ready wire group, as the runtime's bounded driver does.
 fn prepared(mut emit: Emit<CadMutation, CadConfigMutation>) -> Emit<CadMutation, CadConfigMutation> {
     for _ in 0..4096 {
-        match emit.prepare_child_one(UNBOUNDED_STEP_GRANT).expect("bounded child preparation") {
+        match semio_plugin::artifact_app_laws::run_fixture_effect(UNBOUNDED_STEP_GRANT, |effect| emit.prepare_child_one(effect)).expect("funded fixture effect").expect("bounded child preparation") {
             ChildEmitPreparationStep::Ready(_) => return emit,
             ChildEmitPreparationStep::Pending(_) => {}
             ChildEmitPreparationStep::Refused(fault, _) => panic!("child preparation refused: {}", fault.message),
@@ -195,7 +195,7 @@ fn a_move_interaction_commits_a_relative_drag() {
     assert!(apply_event(session, "pointer.down", Some(&point(0.0, 0.0))));
     assert!(apply_event(session, "pointer.down", Some(&point(3.0, 4.0))));
     let snapshot = session.clone();
-    let entries = try_commit_session_entries(&models, &mut runtime, CadPaneId::Shape, &snapshot);
+    let entries = try_commit_session_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape, &snapshot);
     assert_eq!(entries, vec![CadToolEntry::Transform(CadTransformRecord::drag(ids(&["object-a"]), [3.0, 4.0, 0.0]))]);
     let (transaction, leaves) = cad_transform_tool_commit("transform.move", "seed-e", &models, entries).expect("the interaction commits");
     assert_eq!(transaction.tool, "s.cad.cad@1/*#editor#transform.move");

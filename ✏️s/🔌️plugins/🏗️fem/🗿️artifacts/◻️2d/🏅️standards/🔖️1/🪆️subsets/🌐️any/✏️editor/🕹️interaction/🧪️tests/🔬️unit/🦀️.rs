@@ -266,7 +266,8 @@ fn select_all_topology_lists_every_selectable_entity_2d() {
     assert_eq!(count(FEM2D_GRANULARITY_LOAD), doc.load_cases.iter().map(|case| case.loads.len()).sum::<usize>());
     assert_eq!(count(FEM2D_GRANULARITY_LOAD_CASE), doc.load_cases.len());
     assert_eq!(count(FEM2D_GRANULARITY_COMBINATION), doc.combinations.len());
-    assert_eq!(count(FEM2D_GRANULARITY_ANALYSIS), 1);
+    assert!(ordered.iter().all(|node| node.granularity != "analysis"), "analysis settings are no selectable entity");
+    assert_eq!(fem2d_entity_kind(&doc, &fem2d_entity_target_id("analysis", "settings").expect("identity")), None);
     assert!(!ordered.is_empty() && ordered[0].granularity == FEM2D_GRANULARITY_ELEMENT, "elements lead the topology");
     assert!(ordered.iter().all(|node| fem2d_entity_kind(&doc, &node.id) == Some(node.granularity.as_str())), "every listed id resolves to its own granularity");
     let unique: std::collections::BTreeSet<&str> = ordered.iter().map(|node| node.id.as_str()).collect();

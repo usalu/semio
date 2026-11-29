@@ -24,7 +24,7 @@ use semio_s_artifact_cad_cad_io::{CadSolidExport, export_solids_as};
 use semio_s_artifact_cad_cad_inferences::{CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC, cad_brep_kernel, cad_camera_projection_config, ensure_object_solid_handle, next_cad_id};
 use semio_s_artifact_stdio_semio_model::{schema::mutations::SemioModelMutation, schema::mutations::remove_element::RemoveElement, schema::mutations::set_element::SetElement, schema::snapshot::SemioModelElement};
 use semio_framework::kernel::Effect;
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionDescriptor, ActionKind, ChildContentView, ConfigView, Fault, MediaClass, MediaForm, MediaType, PluginAssemblyError, UiText, UiValue, ViewModel, WorldSunConfig, tree_item as framework_tree_item, tree_item_with_action, world3d_camera_projection_json};
+use semio_plugin::{ActionArgDef, CommandDefinition, ActionDescriptor, ActionKind, ChildContentView, ConfigView, Fault, MediaClass, MediaForm, MediaType, PluginAssemblyError, UiText, UiValue, ViewModel, WorldSunConfig, tree_item as framework_tree_item, tree_item_with_action, world3d_camera_projection_json};
 use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
 use semio_framework_3d_brep_engine::{Brep, GeometryHandle};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -38,19 +38,18 @@ pub const CAD_DISLOCATE_UTILITY_ID: &str = "dislocate";
 pub const CAD_FALLBACK_MESH_KIND: &str = "box";
 pub struct CadTypologyEntry {
     pub typology: &'static str,
-    pub label: &'static str,
     pub icon: &'static str,
     pub model_definition_id: &'static str,
 }
 pub const TYPOLOGY_CATALOG: &[CadTypologyEntry] = &[
-    CadTypologyEntry { typology: "spatial.shape.primitive.box", label: "Box", icon: "box", model_definition_id: CAD_MODEL_DEFINITION_SHAPE },
-    CadTypologyEntry { typology: "building.building.slab", label: "Slab", icon: "square", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
-    CadTypologyEntry { typology: "building.building.column", label: "Column", icon: "columns", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
-    CadTypologyEntry { typology: "building.building.beam", label: "Beam", icon: "minus", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
-    CadTypologyEntry { typology: "building.building.wall", label: "Wall", icon: "panel-top", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
-    CadTypologyEntry { typology: "energy.energy.externalwall", label: "External Wall", icon: "panel-top", model_definition_id: CAD_MODEL_DEFINITION_ENERGY },
-    CadTypologyEntry { typology: "structure.structure.onewayreinforcedconcreteslab", label: "Slab", icon: "square", model_definition_id: CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC },
-    CadTypologyEntry { typology: "structure.structure.reinforcedconcretecolumn", label: "Column", icon: "columns", model_definition_id: CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC },
+    CadTypologyEntry { typology: "spatial.shape.primitive.box", icon: "box", model_definition_id: CAD_MODEL_DEFINITION_SHAPE },
+    CadTypologyEntry { typology: "building.building.slab", icon: "square", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
+    CadTypologyEntry { typology: "building.building.column", icon: "columns", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
+    CadTypologyEntry { typology: "building.building.beam", icon: "minus", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
+    CadTypologyEntry { typology: "building.building.wall", icon: "panel-top", model_definition_id: CAD_MODEL_DEFINITION_BUILDING },
+    CadTypologyEntry { typology: "energy.energy.externalwall", icon: "panel-top", model_definition_id: CAD_MODEL_DEFINITION_ENERGY },
+    CadTypologyEntry { typology: "structure.structure.onewayreinforcedconcreteslab", icon: "square", model_definition_id: CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC },
+    CadTypologyEntry { typology: "structure.structure.reinforcedconcretecolumn", icon: "columns", model_definition_id: CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC },
 ];
 pub struct CadTransformationSpec {
     pub id: &'static str,
@@ -342,14 +341,14 @@ pub fn cad_pane_suffix(pane: CadPaneId) -> &'static str {
 /// the full `UiTreeItemNode` struct literal.
 /// 🙈️ A reference set-verb's definition: the `{modelDefinitionId, referenceId}` a row names and the REQUIRED boolean `flag`
 /// it sets — a missing value is refused, never defaulted.
-pub fn cad_reference_flag_action(id: &str, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> ActionDefinition {
-    ActionDefinition::bounded_catalog(id, label, ActionKind::Mutation)
+pub fn cad_reference_flag_command(id: &str, flag: &str, label: LocalizedLabel, value: LocalizedLabel) -> CommandDefinition {
+    CommandDefinition::bounded_catalog(id, label, "document", ActionKind::Mutation)
         .with_args([
             ActionArgDef::text("modelDefinitionId", LocalizedLabel::native("Model Definition", "Modelldefinition")).required(),
             ActionArgDef::text("referenceId", LocalizedLabel::native("Reference", "Referenz")).required(),
             ActionArgDef::toggle(flag, value).required(),
         ])
-        .in_palette(false)
+        .with_in_palette(false)
 }
 pub fn cad_tree_item(id: impl Into<String>, label: impl AsRef<str>, icon_id: Option<&str>, action: (semio_plugin::ActionId, Option<UiValue>)) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let mut item = tree_item_with_action(id.into(), ui_label(label)?, None, action)?;
@@ -615,58 +614,105 @@ pub fn make_object_for_typology(typology: &str, label_count: usize, pane: CadPan
     let _ = pane;
     object
 }
+/// 🧭️ The pane's objects and the owned topology their breps name, as the commit runner reads them.
+pub fn cad_commit_scene(snapshot: &CadSnapshot, children: &ChildContentView, pane: CadPaneId) -> interaction::CommitScene {
+    let composed = CadComposedPanes::compose(snapshot, children);
+    let state = composed.pane(pane);
+    interaction::CommitScene::new(state.objects.clone(), state.geometry(pane).cloned())
+}
+/// 🧱️ The tool entries a replacement lands as: its consumed objects removed, then its created ones inserted (a derived
+/// solid or sheet with the exact topology it was computed as).
+fn replacement_entries(pane: CadPaneId, replacement: &interaction::Replacement) -> Vec<CadToolEntry> {
+    let removals = replacement.consumed.iter().map(|id| CadToolEntry::Remove { id: id.clone() });
+    let creations = replacement.created.iter().map(|created| match &created.geometry {
+        Some(geometry) => CadToolEntry::CreateDerived { pane, element: model_element_from_cad_object(&created.object), geometry: geometry.clone() },
+        None => create_object_entry(pane, &created.object),
+    });
+    removals.chain(creations).collect()
+}
+/// 🏷️ The HUD line a commit run leaves: what landed, what was measured or why nothing did.
+fn commit_step(outcomes: &[interaction::CommitOutcome], entries: &[CadToolEntry]) -> String {
+    use interaction::CommitOutcome;
+    if let Some(reason) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Rejected(reason) = outcome { Some(reason) } else { None }) {
+        return format!("Rejected: {reason}");
+    }
+    if let Some(measure) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Measured(measure) = outcome { Some(measure) } else { None }) {
+        return format!("{}: {:.4}", if measure.quantity == interaction::Quantity::Area { "Area" } else { "Distance" }, measure.value);
+    }
+    let created: usize = outcomes.iter().map(|outcome| match outcome {
+        CommitOutcome::Objects(objects) => objects.len(),
+        CommitOutcome::Replace(replacement) => replacement.created.len(),
+        _ => 0,
+    }).sum();
+    let verb = outcomes.iter().rev().find_map(|outcome| match outcome {
+        CommitOutcome::Move { .. } => Some("Moved"),
+        CommitOutcome::Copy { .. } => Some("Copied"),
+        CommitOutcome::Rotate { .. } => Some("Rotated"),
+        CommitOutcome::Scale { .. } => Some("Scaled"),
+        _ => None,
+    });
+    match (created, verb, entries.is_empty()) {
+        (0, Some(verb), false) => verb.to_string(),
+        (count, _, false) if count > 0 => format!("Committed {count} object(s)"),
+        (0, None, false) => "Committed".to_string(),
+        _ => "Nothing to commit".to_string(),
+    }
+}
 /// 🧭️ Commits `session` if it satisfies `can_commit`: clears the session runtime state and answers what the
-/// transform tool yields for it on the panes' composed `models` — a construction's created elements, a copy's duplicated
-/// objects, or the relative transform of `transform.move`/`rotate`/`scale*` — as ONE tool request (empty when no commit
-/// happened). Used by both the direct-event and keyed-transition REPL paths in `engagement_submit_entries` (a state
-/// reached via either path can be commit-ready, e.g. box's explicit `confirm` step reachable via a keyed transition).
-pub fn try_commit_session_entries(models: &CadPaneModels, runtime: &mut CadPlayRuntime, pane: CadPaneId, session: &CadEngagementScratch) -> Vec<CadToolEntry> {
+/// transform tool yields for it on the panes' composed `models` — a construction's created elements, an edit's created and
+/// removed ones, a copy's duplicated objects, or the relative transform of `transform.move`/`rotate`/`scale*` — as ONE tool
+/// request (empty when no commit happened). A caller whose callee committed commits right after it, in the same request;
+/// a caller left waiting in a state of its own stays the engagement's session. Used by both the direct-event and
+/// keyed-transition REPL paths in `engagement_submit_entries` (a state reached via either path can be commit-ready,
+/// e.g. box's explicit `confirm` step reachable via a keyed transition). `scene` reads the pane once, at the commit.
+pub fn try_commit_session_entries(models: &CadPaneModels, scene: &dyn Fn() -> interaction::CommitScene, runtime: &mut CadPlayRuntime, pane: CadPaneId, session: &CadEngagementScratch) -> Vec<CadToolEntry> {
+    use semio_s_artifact_cad_cad_interaction::CommitOutcome;
     if !can_commit(session) {
         return Vec::new();
     }
     let mut kernel = cad_brep_kernel();
     let label_count = models.model(session.pane).map_or(0, |model| model.elements.len());
-    let outcome = semio_s_artifact_cad_cad_interaction::commit_session(&mut kernel, session, label_count, next_cad_id);
+    let run = interaction::commit_run(&mut kernel, session, &scene(), label_count, next_cad_id);
     let interaction_id = session.interaction_id.clone();
     let pane = if session.pane == pane { pane } else { session.pane };
     runtime.engagement_input.clear();
-    runtime.last_finalized_interaction_id = Some(interaction_id.clone());
-    runtime.engagement_session = None;
-    let (entries, step): (Vec<CadToolEntry>, String) = match outcome {
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Objects(objects)) => {
-            let count = objects.len();
-            (objects.iter().map(|object| create_object_entry(pane, object)).collect(), format!("Committed {count} object(s)"))
+    runtime.last_finalized_interaction_id = Some(interaction_id);
+    runtime.engagement_session = run.resumed.clone();
+    let mut entries: Vec<CadToolEntry> = Vec::new();
+    for outcome in &run.outcomes {
+        match outcome {
+            CommitOutcome::Objects(objects) => entries.extend(objects.iter().map(|object| create_object_entry(pane, object))),
+            CommitOutcome::Replace(replacement) => entries.extend(replacement_entries(pane, replacement)),
+            CommitOutcome::Move { targets, delta } => entries.push(CadToolEntry::Transform(CadTransformRecord::drag(targets.clone(), *delta))),
+            CommitOutcome::Copy { targets, delta } => entries.extend(targets.iter().filter_map(|target| {
+                let source_pane = models.pane_of(target)?;
+                let source = cad_model_objects(models, source_pane).into_iter().find(|object| &object.id == target)?;
+                Some(create_object_entry(source_pane, &cad_object_copy(&source, *delta)))
+            })),
+            CommitOutcome::Rotate { targets, axis, angle } => entries.push(CadToolEntry::Transform(CadTransformRecord::rotate(targets.clone(), *axis, *angle))),
+            CommitOutcome::Scale { targets, factors } => entries.push(CadToolEntry::Transform(CadTransformRecord::scale(targets.clone(), *factors))),
+            CommitOutcome::Measured(_) | CommitOutcome::Delegated | CommitOutcome::Rejected(_) => {}
         }
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Move { targets, delta }) => (vec![CadToolEntry::Transform(CadTransformRecord::drag(targets, delta))], "Moved".to_string()),
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Copy { targets, delta }) => {
-            let entries = targets
-                .iter()
-                .filter_map(|target| {
-                    let source_pane = models.pane_of(target)?;
-                    let source = cad_model_objects(models, source_pane).into_iter().find(|object| &object.id == target)?;
-                    Some(create_object_entry(source_pane, &cad_object_copy(&source, delta)))
-                })
-                .collect();
-            (entries, "Copied".to_string())
-        }
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Rotate { targets, axis, angle }) => (vec![CadToolEntry::Transform(CadTransformRecord::rotate(targets, axis, angle))], "Rotated".to_string()),
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Scale { targets, factors }) => (vec![CadToolEntry::Transform(CadTransformRecord::scale(targets, factors))], "Scaled".to_string()),
-        Some(semio_s_artifact_cad_cad_interaction::CommitOutcome::Unsupported(action)) => (Vec::new(), format!("Unsupported: {action}")),
-        None => (Vec::new(), "Nothing to commit".to_string()),
+    }
+    if run.outcomes.iter().any(|outcome| matches!(outcome, CommitOutcome::Rejected(_))) {
+        entries.clear();
+    }
+    runtime.engagement_step = match &run.resumed {
+        Some(resumed) if entries.is_empty() => resumed.state.clone(),
+        _ => commit_step(&run.outcomes, &entries),
     };
-    runtime.engagement_step = if entries.is_empty() && step.starts_with("Committed") { "Nothing to commit".into() } else { step };
     entries
 }
 /// ⌨️ Advances the engagement REPL for the current `engagement_input`, mutating runtime
 /// session state and returning the transform-tool entries its commit yields on `models` (empty without one).
-pub fn engagement_submit_entries(models: &CadPaneModels, runtime: &mut CadPlayRuntime, pane: CadPaneId) -> Vec<CadToolEntry> {
+pub fn engagement_submit_entries(models: &CadPaneModels, scene: &dyn Fn() -> interaction::CommitScene, runtime: &mut CadPlayRuntime, pane: CadPaneId) -> Vec<CadToolEntry> {
     let input = runtime.engagement_input.trim().to_string();
     if input.is_empty() {
         if let Some(session) = runtime.engagement_session.as_mut() {
             if apply_event(session, "confirm", None) {
                 runtime.engagement_step = session.state.clone();
                 let session_snapshot = session.clone();
-                return try_commit_session_entries(models, runtime, pane, &session_snapshot);
+                return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
             }
             runtime.engagement_step = session.state.clone();
             return Vec::new();
@@ -681,14 +727,14 @@ pub fn engagement_submit_entries(models: &CadPaneModels, runtime: &mut CadPlayRu
                 runtime.engagement_step = session.state.clone();
                 runtime.engagement_input.clear();
                 let session_snapshot = session.clone();
-                return try_commit_session_entries(models, runtime, pane, &session_snapshot);
+                return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
             }
             for transition in keyed_transitions(session) {
                 if (transition.key.eq_ignore_ascii_case(&input) || transition.event_kind.eq_ignore_ascii_case(&input)) && apply_event(session, &transition.event_kind, None) {
                     runtime.engagement_step = session.state.clone();
                     runtime.engagement_input.clear();
                     let session_snapshot = session.clone();
-                    return try_commit_session_entries(models, runtime, pane, &session_snapshot);
+                    return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
                 }
             }
         } else if let Some(entry) = resolve_interaction_key(&event_kind, model_definition_id) {

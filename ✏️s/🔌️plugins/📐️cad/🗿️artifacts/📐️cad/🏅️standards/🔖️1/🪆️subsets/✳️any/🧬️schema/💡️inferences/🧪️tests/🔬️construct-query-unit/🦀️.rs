@@ -72,4 +72,28 @@ use semio_s_artifact_cad_cad_model::geometry::CadWire;
         let error = run_construct_query(&geometry, "NOT A QUERY (((").unwrap_err();
         let _ = error;
     }
+
+    #[semio_framework_async_macros::async_test]
+    async fn construct_query_returning_a_graph_projects_the_matched_subgraph() {
+        let geometry = box_geometry();
+        let graph = CadTopologyGraph::new(&geometry);
+        let node_ids: BTreeSet<String> = ["sol0", "s0", "nonexistent"].iter().map(|id| id.to_string()).collect();
+        let edge_ids: BTreeSet<String> = graph.edges().into_iter().filter(|edge| node_ids.contains(&edge.source_node_id) && node_ids.contains(&edge.target_node_id)).map(|edge| edge.id).collect();
+        let json = graph.subgraph_snapshot_json(&node_ids, &edge_ids).expect("a cad topology subgraph is always projectable");
+        let value = semio_framework_pack_json::parse(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("valid JSON subgraph");
+        let nodes = value.get("nodes").and_then(semio_framework_pack_json::Value::as_array).expect("nodes array");
+        let edges = value.get("edges").and_then(semio_framework_pack_json::Value::as_array).expect("edges array");
+        assert_eq!(nodes.len(), 2, "unknown node ids must be dropped: {json}");
+        let kinds: Vec<&str> = nodes.iter().filter_map(|node| node.get("kind").and_then(semio_framework_pack_json::Value::as_str)).collect();
+        assert!(kinds.contains(&KIND_SOLID) && kinds.contains(&KIND_SHELL), "{json}");
+        assert_eq!(edges.len(), 1, "only the solid-to-shell BOUNDED_BY edge lies inside the node set: {json}");
+        assert_eq!(edges[0].get("target").and_then(semio_framework_pack_json::Value::as_str), Some("s0"));
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn construct_query_entry_point_is_public_production_api() {
+        let geometry = box_geometry();
+        let json = crate::run_construct_query(&geometry, "MATCH (s:Solid)--[:BOUNDED_BY]->(h:Shell) RETURN s.name, h.name").expect("public entry point");
+        assert!(json.contains("sol0"), "{json}");
+    }
 }

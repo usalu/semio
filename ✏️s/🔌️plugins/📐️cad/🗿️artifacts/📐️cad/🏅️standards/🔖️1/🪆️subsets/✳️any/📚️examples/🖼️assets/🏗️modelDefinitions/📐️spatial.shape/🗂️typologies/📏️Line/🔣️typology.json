@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "spatial.shape.curve.line",
   "version": "1.0.0",
-  "label": "Line",
-  "description": "Typology produced by curve.line.",
+  "label": {
+    "native": { "en": "Line", "de": "Linie" },
+    "reuse": { "en": "Line", "de": "Linie" }
+  },
+  "description": {
+    "native": { "en": "Typology produced by curve.line.", "de": "Typologie, die von curve.line erzeugt wird." },
+    "reuse": { "en": "Typology produced by curve.line.", "de": "Typologie, die von curve.line erzeugt wird." }
+  },
   "actions": ["curve.line"],
   "interactions": ["curve.line"],
   "primitiveKinds": ["curve"]

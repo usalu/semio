@@ -25,7 +25,7 @@
     "test": {
       "executor": "repo:script",
       "outputs": [],
-      "dependsOn": [],
+      "dependsOn": ["@semio-tech/s-spatial-kernel-semio-session-rs:wasm"],
       "options": {
         "cwd": "✏️s/🧑‍💻dev/📐️cad/📦️packages/🟦️typescript",
         "command": "repo ./📜️script.ts test",

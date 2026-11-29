@@ -1,0 +1,294 @@
+{
+ "version": 1,
+ "maximumMegabytes": 1,
+ "rowBytes": 160,
+ "cases": [
+  {
+   "name": "first in first out",
+   "steps": [
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "b",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "c",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "d",
+     "textBytes": 300000,
+     "rows": 1000
+    }
+   ],
+   "expected": [
+    {
+     "retainedBytes": 460000,
+     "owners": [
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "a",
+      "b"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "b",
+      "c"
+     ],
+     "evictedBudget": 1
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "c",
+      "d"
+     ],
+     "evictedBudget": 2
+    }
+   ]
+  },
+  {
+   "name": "remembering again moves the owner to the end",
+   "steps": [
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "b",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "c",
+     "textBytes": 300000,
+     "rows": 1000
+    }
+   ],
+   "expected": [
+    {
+     "retainedBytes": 460000,
+     "owners": [
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "a",
+      "b"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "b",
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 920000,
+     "owners": [
+      "a",
+      "c"
+     ],
+     "evictedBudget": 1
+    }
+   ]
+  },
+  {
+   "name": "an owner above the budget is not kept and drops its older answer",
+   "steps": [
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 300000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 2000000,
+     "rows": 10
+    },
+    {
+     "op": "remember",
+     "owner": "b",
+     "textBytes": 100,
+     "rows": 1
+    }
+   ],
+   "expected": [
+    {
+     "retainedBytes": 460000,
+     "owners": [
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 0,
+     "owners": [],
+     "evictedBudget": 1
+    },
+    {
+     "retainedBytes": 260,
+     "owners": [
+      "b"
+     ],
+     "evictedBudget": 1
+    }
+   ]
+  },
+  {
+   "name": "forget frees its bytes",
+   "steps": [
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 400000,
+     "rows": 1000
+    },
+    {
+     "op": "remember",
+     "owner": "b",
+     "textBytes": 400000,
+     "rows": 1000
+    },
+    {
+     "op": "forget",
+     "owner": "a"
+    },
+    {
+     "op": "remember",
+     "owner": "c",
+     "textBytes": 400000,
+     "rows": 1000
+    }
+   ],
+   "expected": [
+    {
+     "retainedBytes": 560000,
+     "owners": [
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 560000,
+     "owners": [
+      "b"
+     ],
+     "evictedBudget": 1
+    },
+    {
+     "retainedBytes": 560000,
+     "owners": [
+      "b"
+     ],
+     "evictedBudget": 1
+    },
+    {
+     "retainedBytes": 560000,
+     "owners": [
+      "c"
+     ],
+     "evictedBudget": 2
+    }
+   ]
+  },
+  {
+   "name": "a small owner after big ones evicts only as many as needed",
+   "steps": [
+    {
+     "op": "remember",
+     "owner": "a",
+     "textBytes": 500000,
+     "rows": 1
+    },
+    {
+     "op": "remember",
+     "owner": "b",
+     "textBytes": 500000,
+     "rows": 1
+    },
+    {
+     "op": "remember",
+     "owner": "c",
+     "textBytes": 50000,
+     "rows": 1
+    },
+    {
+     "op": "remember",
+     "owner": "d",
+     "textBytes": 600000,
+     "rows": 1
+    }
+   ],
+   "expected": [
+    {
+     "retainedBytes": 500160,
+     "owners": [
+      "a"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 1000320,
+     "owners": [
+      "a",
+      "b"
+     ],
+     "evictedBudget": 0
+    },
+    {
+     "retainedBytes": 550320,
+     "owners": [
+      "b",
+      "c"
+     ],
+     "evictedBudget": 1
+    },
+    {
+     "retainedBytes": 650320,
+     "owners": [
+      "c",
+      "d"
+     ],
+     "evictedBudget": 2
+    }
+   ]
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { FaceRecord, ModelEntityKind, VertexRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { type LocalizedLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { PRIMITIVE_MODEL_ENTITY_KINDS, listModelObjectsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import { modelDefinitionSelectionEntityKinds } from "@semio-tech/s-spatial-kernel-ts/geometry/selection-operations";
@@ -130,13 +131,13 @@ export interface CadGumballConfig {
 export type CadGumballGroupKey = keyof Pick<CadGumballConfig, "moveAxes" | "movePlanes" | "rotate" | "scaleAxes" | "scalePlanes" | "scaleUniform">;
 
 /** 🎛️ Ordered gumball group toggles for CAD play window measures. */
-export const CAD_GUMBALL_GROUPS: readonly { readonly key: CadGumballGroupKey; readonly label: string }[] = [
-  { key: "moveAxes", label: "Move Axes" },
-  { key: "movePlanes", label: "Move Planes" },
-  { key: "rotate", label: "Rotate" },
-  { key: "scaleAxes", label: "Scale Axes" },
-  { key: "scalePlanes", label: "Scale Planes" },
-  { key: "scaleUniform", label: "Scale Uniform" },
+export const CAD_GUMBALL_GROUPS: readonly { readonly key: CadGumballGroupKey; readonly label: LocalizedLabel }[] = [
+  { key: "moveAxes", label: localizedLabel("Move Axes", "Achsen verschieben") },
+  { key: "movePlanes", label: localizedLabel("Move Planes", "Ebenen verschieben") },
+  { key: "rotate", label: localizedLabel("Rotate", "Drehen") },
+  { key: "scaleAxes", label: localizedLabel("Scale Axes", "Achsen skalieren") },
+  { key: "scalePlanes", label: localizedLabel("Scale Planes", "Ebenen skalieren") },
+  { key: "scaleUniform", label: localizedLabel("Scale Uniform", "Gleichmäßig skalieren") },
 ];
 
 /** 🎛️ Default CAD play gumball state (hidden until a group is enabled). */
@@ -337,7 +338,7 @@ export interface SelectionApplyParams {
 /** 🪪️ model-definition selection command interaction row (`selection.*` registry). */
 export type SelectionOperationInteractionDef = {
   readonly id: string;
-  readonly label: string;
+  readonly label: LocalizedLabel;
   readonly key: string;
   readonly operation: SelectionApplyOperation;
   readonly kinds?: readonly ModelEntityKind[];

@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "shooting",
-    "label": "Shooting",
+    "label": {
+      "native": { "en": "Shooting", "de": "Aufnahmen" },
+      "reuse": { "en": "Shooting", "de": "Aufnahmen" }
+    },
     "version": "0.1.0",
     "apps": [
       {

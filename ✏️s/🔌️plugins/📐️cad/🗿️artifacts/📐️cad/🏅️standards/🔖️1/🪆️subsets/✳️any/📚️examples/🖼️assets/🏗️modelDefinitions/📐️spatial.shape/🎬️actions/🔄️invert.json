@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "selection.invert",
   "version": "1.0.0",
-  "label": "InvertSelection",
+  "label": {
+    "native": { "en": "Invert Selection", "de": "Auswahl umkehren" },
+    "reuse": { "en": "Invert Selection", "de": "Auswahl umkehren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

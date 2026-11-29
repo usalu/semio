@@ -165,6 +165,28 @@
         for cold in ["A::host_configuration_mutation(","admit_host_configuration_json(","OpBinary::encode_op(&config_mutation)","dispatch_emit(command_id, Emit::config"]{assert!(!source.contains(cold),"cold host producer route returned: {cold}");}
     }
 
+    /// 📣️ LAW: an addressed command passes the same admission gates and delivers the queued window facts exactly like the action driver. A command that skips the delivery leaves `host_events.delivering` stranded and drives the delivery's shared typed source without the Source turn it bound to ("shared close resumed without a Source turn after binding to one").
+    #[test]
+    fn an_addressed_command_delivers_window_facts_and_passes_the_action_gates() {
+        let source=instance_source();
+        let action=source.find("async fn dispatch_action_received").expect("action driver");
+        let command=source.find("pub async fn dispatch_command(").expect("manifest command driver");
+        let command_end=source[command..].find("async fn fill_agent_revisions(").map(|offset|command+offset).expect("manifest command driver end");
+        let action_body=&source[action..command];
+        let addressed=&source[command..command_end];
+        for gate in ["admit_document_revision(","self.host_events.delivering","viewer_rejects_action(","dismiss_refused_reprojection(","document_loading_refusal(","history_unavailable()"]{
+            assert!(action_body.contains(gate),"the action driver lost its gate {gate}");
+            assert!(addressed.contains(gate),"the addressed command driver skips the action gate {gate}");
+        }
+        assert_eq!(addressed.matches("self.drive_host_events(command_id,").count(),2,"one delivery before the host configuration route and one before the typed production");
+        let guard=addressed.find("self.host_events.delivering").expect("delivery guard");
+        let host=addressed.find("self.original_emission.host_active()").expect("host configuration route");
+        assert!(guard<host,"a delivery in flight is driven before any other route takes the shared source");
+        let deliver=addressed.rfind("self.drive_host_events(command_id,").expect("delivery before production");
+        let produce=addressed.rfind("self.prepare_original_action_source(command_id").expect("typed production");
+        assert!(deliver<produce,"the pending window facts reach the app before the command's own production");
+    }
+
     /// 🧩️ LAW: the retained command job retires its completion alias before the boxed original context, in both the close step and its demand quote. The sealed context retirement waits for every live alias, so retiring it first strands the job in zero-progress close forever.
 #[test]
     fn retained_command_job_retires_completion_before_the_boxed_context() {
@@ -262,6 +284,24 @@
 
     /// ✂️ The source between a settlement's signature and its end marker.
     fn slice<'s>(source:&'s str,start:&str,end:&str)->&'s str{let begin=source.find(start).expect("the settlement exists");let stop=source[begin..].find(end).map(|offset|begin+offset).expect("the settlement ends");&source[begin..stop]}
+
+    /// 🧯️ A typed command whose mount fails (the roots capture refused, a window-kind mismatch) must not wedge the instance: the failed start frees the gesture slot it admitted and closes its pending command with a typed fault, instead of re-queueing it unclosed with the slot held, which re-ran the same refusal every turn and starved every later command (ticket 26/11/22, the Space chord fault).
+    #[test]
+    fn a_failed_typed_start_closes_its_pending_command_and_frees_its_gesture_slot() {
+        let source = instance_source();
+        let advance = slice(&source, "pub async fn advance_latest_wins_command_one", "
+    }
+");
+        let started = advance.find("let started=self.as_dispatch().start_typed_command_operation(").expect("the latest-wins step starts the typed mount");
+        let failure = &advance[started..];
+        let arm = failure.find("Err(fault)=>{").expect("the failed start has its own arm");
+        let arm = &failure[arm..failure[arm..].find("}
+").map_or(failure.len(), |end| arm + end)];
+        for required in ["request_gesture_cancellation(operation_id)", "*pending.fault=Some(fault.into())", "pending.closing=true", "lease.cancel()", "insert_admitted(operation_id,pending)"] {
+            assert!(arm.contains(required), "the failed start must {required}: {arm}");
+        }
+        assert!(!arm.contains("return Err(fault.into())"), "a failed start is a typed refusal of its command, never a turn failure that re-queues it unclosed");
+    }
 
     /// 💳️ The shared follow step quotes and funds itself before it runs.
     fn follow_step_is_funded(source:&str){

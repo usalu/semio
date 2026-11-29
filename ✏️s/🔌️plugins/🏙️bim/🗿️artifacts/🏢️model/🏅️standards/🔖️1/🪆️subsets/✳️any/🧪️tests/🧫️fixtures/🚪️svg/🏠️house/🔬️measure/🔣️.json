@@ -103,11 +103,11 @@
       "kind": "section",
       "scale": 100,
       "regions": 38,
-      "lines": 1630,
+      "lines": 764,
       "texts": 5,
       "styles": {
         "cut": 21,
-        "projection": 1642,
+        "projection": 776,
         "hidden": 0,
         "annotation": 5
       },
@@ -115,7 +115,7 @@
       "pocheArea": 11.957455999999993,
       "lineLength": {
         "cut": 0.0,
-        "projection": 329.71731622776576,
+        "projection": 144.69151622776624,
         "hidden": 0.0,
         "annotation": 71.5
       },
@@ -127,11 +127,11 @@
       "kind": "section",
       "scale": 100,
       "regions": 41,
-      "lines": 365,
+      "lines": 241,
       "texts": 5,
       "styles": {
         "cut": 20,
-        "projection": 381,
+        "projection": 257,
         "hidden": 0,
         "annotation": 5
       },
@@ -139,7 +139,7 @@
       "pocheArea": 7.70778806,
       "lineLength": {
         "cut": 0.0,
-        "projection": 286.7524465221087,
+        "projection": 120.42052326117218,
         "hidden": 0.0,
         "annotation": 51.5
       },
@@ -151,11 +151,11 @@
       "kind": "elevation",
       "scale": 100,
       "regions": 31,
-      "lines": 2395,
+      "lines": 1181,
       "texts": 5,
       "styles": {
         "cut": 0,
-        "projection": 2421,
+        "projection": 1207,
         "hidden": 0,
         "annotation": 5
       },
@@ -163,7 +163,7 @@
       "pocheArea": 0.0,
       "lineLength": {
         "cut": 0.0,
-        "projection": 241.79348489140506,
+        "projection": 129.91438489140498,
         "hidden": 0.0,
         "annotation": 51.5
       },
@@ -175,11 +175,11 @@
       "kind": "elevation",
       "scale": 100,
       "regions": 46,
-      "lines": 1300,
+      "lines": 668,
       "texts": 5,
       "styles": {
         "cut": 0,
-        "projection": 1341,
+        "projection": 709,
         "hidden": 0,
         "annotation": 5
       },
@@ -187,7 +187,7 @@
       "pocheArea": 0.0,
       "lineLength": {
         "cut": 0.0,
-        "projection": 336.4677515488369,
+        "projection": 181.27592528685815,
         "hidden": 0.0,
         "annotation": 71.5
       },
@@ -199,11 +199,11 @@
       "kind": "elevation",
       "scale": 100,
       "regions": 46,
-      "lines": 1098,
+      "lines": 494,
       "texts": 5,
       "styles": {
         "cut": 0,
-        "projection": 1139,
+        "projection": 535,
         "hidden": 0,
         "annotation": 5
       },
@@ -211,7 +211,7 @@
       "pocheArea": 0.0,
       "lineLength": {
         "cut": 0.0,
-        "projection": 321.0212530911858,
+        "projection": 145.91542653487332,
         "hidden": 0.0,
         "annotation": 71.5
       },
@@ -223,11 +223,11 @@
       "kind": "elevation",
       "scale": 100,
       "regions": 31,
-      "lines": 1862,
+      "lines": 148,
       "texts": 5,
       "styles": {
         "cut": 0,
-        "projection": 1888,
+        "projection": 174,
         "hidden": 0,
         "annotation": 5
       },
@@ -235,7 +235,7 @@
       "pocheArea": 0.0,
       "lineLength": {
         "cut": 0.0,
-        "projection": 199.35638489140487,
+        "projection": 103.37698489140521,
         "hidden": 0.0,
         "annotation": 51.5
       },

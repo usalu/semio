@@ -282,7 +282,7 @@ impl CommandIngressTurn {
         let(active,pages)=assembly;self.loan.put_state(Some(CommandIngressOwner::GenericAssembly{cursor:active,pages}));
         let Some((cursor,_))=incoming.as_ref()else{return Ok(())};let cursor=cursor.clone();
         let Some(CommandIngressOwner::GenericAssembly{pages,..})=self.loan.state_mut()else{unreachable!()};
-        if cursor.page_index as usize!=pages.len(){self.status=CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-order".to_vec()};return Ok(())}
+        if cursor.page_index as usize!=pages.len(){self.status=CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-order".to_vec()};if let Some(slot)=self.loan.state_slot(){retire_command_ingress(slot,cx)?;}return Ok(())}
         if cx.should_yield()||cx.fuel_remaining()==0{self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
         let turn=pages.capture_source_step(incoming,cx.retained_grant());let progress=match &turn.result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));cx.consume_retained(progress)?;turn.result?;
         if incoming.is_some(){self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}

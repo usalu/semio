@@ -331,6 +331,7 @@ export const ModeDockStack: React.FC<ModeDockStackProps> = ({ stackPath, node, w
       role="tabpanel"
       aria-labelledby={activeId ? modeDockTabDomId(stackPath, activeId) : undefined}
       tabIndex={0}
+      data-dock-window-host=""
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
       {activeDescriptor

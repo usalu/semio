@@ -3,7 +3,7 @@ import { type ArtifactDialect } from "@semio-tech/schema-ts/artifact-reference";
 import type { AppRole, AppRef } from "../🧬️schema/🟦️.ts";
 import { SHELL_LOCALES, SHELL_TERMINOLOGIES, type ShellLocale, type ShellTerminology, type LocalizedLabel } from "../🤖️generated/🎚️ui-axes/🟦️.ts";
 import type { ActionInvocation } from "../🎬️action-types-and-semantics/🟦️.ts";
-import type { CommandInvocation } from "../🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
+import type { CommandAddress, CommandInvocation } from "../🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
 import type { PluginManifest } from "../🗣️contributions-and-examples/🟦️.ts";
 
 // #region 🛂️Manifest
@@ -20,10 +20,43 @@ export type HostEffectDispatchScope = {
   readonly windowInstanceId: string;
 };
 
+type DeclaredVerbV1 = { readonly id?: unknown };
+
+/** 🎯️ The declarations of one program a surface dispatch is resolved against: its app and the active mode. */
+export type CommandResolutionTargetV1 = {
+  readonly pluginId: string;
+  readonly app: {
+    readonly id: string;
+    readonly actions?: readonly DeclaredVerbV1[];
+    readonly commands?: readonly DeclaredVerbV1[];
+    readonly modes?: readonly { readonly id: string; readonly commands?: readonly DeclaredVerbV1[] }[];
+    readonly windowKinds?: readonly { readonly actions?: readonly DeclaredVerbV1[] }[];
+  };
+  readonly activeModeId?: string | null;
+};
+
+/** 🪪️ The ONE rule that turns a surface dispatch id into the command it addresses: an id that is a window or app action stays an action (`null`); otherwise the first declaration wins in the order active mode, app. Plugin-scope commands are never resolved: the guest has no plugin command registry to execute them. A panel row, inspector, canvas, context menu, drop, MCP agent route, keybinding and a guest `dispatchAction` effect all resolve here, so a verb moved from an action to a command needs no other change.
+ *
+ * Fixture, shared with Rust `resolve_declared_command_address`: `🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧭️command-resolution/🔣️.json`. */
+export function resolveProgramCommandAddressV1(target: CommandResolutionTargetV1, id: string): CommandAddress | null {
+  const declares = (verbs: readonly DeclaredVerbV1[] | undefined): boolean => (verbs ?? []).some((verb) => verb.id === id);
+  if (declares(target.app.actions) || (target.app.windowKinds ?? []).some((kind) => declares(kind.actions))) return null;
+  const mode = target.activeModeId ? (target.app.modes ?? []).find((entry) => entry.id === target.activeModeId) : undefined;
+  if (mode && declares(mode.commands)) return { owner: { mode: { pluginId: target.pluginId, appId: target.app.id, modeId: mode.id } }, commandId: id };
+  if (declares(target.app.commands)) return { owner: { app: { pluginId: target.pluginId, appId: target.app.id } }, commandId: id };
+  return null;
+}
+
+/** 🔑️ The resolution target of one app of `manifest` in `activeModeId` — what a host that holds the manifest feeds {@link resolveProgramCommandAddressV1}. */
+export function commandResolutionTargetV1(manifest: PluginManifest, appId: string, activeModeId?: string | null): CommandResolutionTargetV1 | null {
+  const app = manifest.apps.find((entry) => (entry as { readonly id?: unknown }).id === appId) as CommandResolutionTargetV1["app"] | undefined;
+  return app ? { pluginId: manifest.pluginId, app, activeModeId } : null;
+}
+
 /** ☁️ The ONE rule that decides which channel a guest's `dispatchAction` host effect re-enters, and
  * the invocation it re-enters with.
  *
- * ⚖️ An id the app DECLARES as a command re-enters the typed command channel; everything else — every
+ * ⚖️ An id the program DECLARES as a command (`command` is its address from {@link resolveProgramCommandAddressV1}: active mode, then app) re-enters the typed command channel; everything else — every
  * framework-reserved verb, every window action — re-enters the scoped ACTION channel. Addressing a
  * reserved verb as an app-owned command is refused by the guest's own ownership gate
  * (`dispatch_command`, `💻️os/🔨️modules/🔌️plugin/🦀️.rs`: `command '<id>' is not owned by app <app>`), and
@@ -40,13 +73,13 @@ export type HostEffectDispatchScope = {
  * Fixture: `🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🔁️host-effect-invocation/🔣️.json`. */
 export function hostEffectInvocationV1(
   scope: HostEffectDispatchScope,
-  appCommandIds: readonly string[],
+  command: CommandAddress | null,
   action: string,
   args?: Record<string, unknown>,
   windowInstances?: readonly { readonly id: string; readonly windowKindId: string }[],
 ): { readonly kind: "command"; readonly invocation: CommandInvocation } | { readonly kind: "action"; readonly invocation: ActionInvocation } {
-  if (appCommandIds.includes(action)) {
-    return { kind: "command", invocation: { address: { owner: { app: { pluginId: scope.pluginId, appId: scope.appId } }, commandId: action }, arguments: { ...args } } as CommandInvocation };
+  if (command !== null) {
+    return { kind: "command", invocation: { address: command, arguments: { ...args } } as CommandInvocation };
   }
   const explicitWindowId = typeof args?.windowId === "string" ? args.windowId : "";
   const declaredKindId = explicitWindowId && typeof args?.windowKindId === "string" ? args.windowKindId : "";
@@ -57,13 +90,6 @@ export function hostEffectInvocationV1(
     arguments: { ...args, windowId: windowInstanceId },
   } as ActionInvocation;
   return { kind: "action", invocation };
-}
-
-/** 🔑️ Every command id one app of `manifest` declares — the left-hand side of
- * {@link hostEffectInvocationV1}'s rule, read off the manifest a host already holds. */
-export function appCommandIdsV1(manifest: PluginManifest, appId: string): readonly string[] {
-  const app = manifest.apps.find((entry) => (entry as { readonly id?: unknown }).id === appId) as { readonly commands?: readonly { readonly id?: unknown }[] } | undefined;
-  return (app?.commands ?? []).map((command) => String(command.id ?? "")).filter((id) => id.length > 0);
 }
 
 //#endregion 🔁️HostEffectInvocation

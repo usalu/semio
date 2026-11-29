@@ -1,0 +1,7 @@
+{"cases":[
+ {"name":"nothing over any bound","nowMs":1000000,"maximumKeys":10,"maximumAgeMilliseconds":500000,"rows":[{"key":"a","accessed":900000},{"key":"b","accessed":950000}]},
+ {"name":"age first, then count over the rest","nowMs":1000000,"maximumKeys":2,"maximumAgeMilliseconds":500000,"rows":[{"key":"a","accessed":100000},{"key":"b","accessed":600000},{"key":"c","accessed":700000},{"key":"d","accessed":800000},{"key":"e","accessed":900000}]},
+ {"name":"equal use times fall back to the key","nowMs":1000000,"maximumKeys":1,"maximumAgeMilliseconds":500000,"rows":[{"key":"z","accessed":900000},{"key":"m","accessed":900000},{"key":"q","accessed":900000}]},
+ {"name":"exactly at the age bound stays","nowMs":1000000,"maximumKeys":5,"maximumAgeMilliseconds":500000,"rows":[{"key":"a","accessed":500000},{"key":"b","accessed":499999}]},
+ {"name":"empty","nowMs":5,"maximumKeys":0,"maximumAgeMilliseconds":0,"rows":[]}
+]}

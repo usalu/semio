@@ -2,7 +2,7 @@
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import{spawn,spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+import{closeSync,existsSync,ftruncateSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{compileIgnoreV1}from"../../../../../../../../🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts";
@@ -53,6 +53,33 @@ test("the sweep removes exactly the folders that an independent walk finds idle,
   expect(existsSync(join(root,".🧬semio",ticket,"KEEP/notes.md"))).toBe(true);
   expect(existsSync(join(root,".🧬semio",ticket,"BUSY/🗑️generated/deep/er/live.log"))).toBe(true);
   expect(existsSync(join(root,".🧬semio",ticket,"MID/🗑️generated/x"))).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an open ticket loses a big, long idle folder only while the volume is short, never a small or recent one or one a process holds",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"ticket-generated-open-")),base=join(root,".🧬semio",ticket);
+ try{
+  const make=(name:string,hoursAgo:number,size:number)=>{
+   const folder=join(base,name,"🗑️generated"),file=join(folder,"image.bin");mkdirSync(folder,{recursive:true});
+   const handle=openSync(file,"w");ftruncateSync(handle,size);closeSync(handle);
+   const when=(NOW-hoursAgo*HOUR)/1000;utimesSync(file,when,when);utimesSync(folder,when,when);
+   writeFileSync(join(base,name,"🎫️ticket.json"),JSON.stringify({status:"open"}));
+   utimesSync(join(base,name),when,when);
+  };
+  make("BIG",48,2*2**30);make("SMALL",48,2**20);make("RECENT",2,2*2**30);
+  const short={freeBytes:16*2**30,totalBytes:475*2**30},calm={freeBytes:200*2**30,totalBytes:475*2**30};
+  const by=(rows:readonly{path:string;state:string;reason?:string}[])=>Object.fromEntries(rows.map(row=>[row.path.split("/")[6],[row.state,row.reason]]));
+  const dry=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>calm});
+  expect(by(dry)).toEqual({BIG:["kept","open-ticket"],SMALL:["kept","open-ticket"],RECENT:["kept","open-ticket"]});
+  const held=await sweepTicketGeneratedV1(root,{audit:()=>{},now:()=>NOW,volume:()=>short,holders:async()=>[4242]});
+  expect(by(held)).toEqual({BIG:["kept","held"],SMALL:["kept","open-ticket"],RECENT:["kept","recent"]});
+  const lines:string[]=[],real=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short,report:line=>lines.push(line)});
+  expect(by(real)).toEqual({BIG:["removed","open-pressure"],SMALL:["kept","open-ticket"],RECENT:["kept","recent"]});
+  expect(existsSync(join(base,"BIG/🗑️generated"))).toBe(false);
+  expect(existsSync(join(base,"BIG/🎫️ticket.json"))).toBe(true);
+  expect(existsSync(join(base,"SMALL/🗑️generated/image.bin"))).toBe(true);
+  expect(existsSync(join(base,"RECENT/🗑️generated/image.bin"))).toBe(true);
+  expect(lines.length).toBe(1);expect(lines[0]).toContain(" / ");expect(lines[0]).toContain("16 GiB");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

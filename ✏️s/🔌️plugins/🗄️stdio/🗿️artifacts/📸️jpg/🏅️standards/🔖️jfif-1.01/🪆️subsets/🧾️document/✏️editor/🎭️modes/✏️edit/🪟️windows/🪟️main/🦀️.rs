@@ -6,7 +6,7 @@ use semio_plugin::app::{ImageView, ImageWindowKit};
 use semio_plugin::{Buildable, BuiltNode, HasBase, WindowKindDefinition, WindowKit};
 use semio_plugin::plugin_app_close_prelude::{self as ui, Label};
 use semio_ui_locale::{Locale, LocalizedLabel};
-use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, ArgSchema};
+use semio_plugin::{ActionArgDef, ActionKind, ArgSchema, CommandDefinition};
 
 pub const MAXIMUM_INTERACTIVE_ROWS: u32 = 65_536;
 
@@ -15,9 +15,7 @@ pub const BODY_KEY: &str = ImageWindowKit::KIND_ID;
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn definition() -> WindowKindDefinition {
-    let mut definition = ImageWindowKit::editable_window_kind();
-    definition.actions.push(paint_region_action());
-    definition
+    ImageWindowKit::editable_window_kind()
 }
 
 /// ⚠️ Saving re-encodes the lossy scan; the notice states this limitation and what is preserved.
@@ -59,9 +57,9 @@ fn integer_arg(id: &'static str, en: &'static str, de: &'static str, minimum: f6
     argument
 }
 
-/// 🎨 Publishes the JPEG raster region action shared by the window and editor.
-pub fn paint_region_action() -> ActionDefinition {
-    ActionDefinition::bounded_catalog("paint-region", LocalizedLabel::native("Paint Region", "Bereich malen"), ActionKind::Mutation).with_args(vec![
+/// 🎨 Publishes the JPEG raster region command of the editor.
+pub fn paint_region_command() -> CommandDefinition {
+    CommandDefinition::bounded_catalog("paint-region", LocalizedLabel::native("Paint Region", "Bereich malen"), "document", ActionKind::Mutation).with_args(vec![
         integer_arg("x", "Left (x)", "Links (x)", 0.0, u32::MAX as f64, 0),
         integer_arg("y", "Top (y)", "Oben (y)", 0.0, u32::MAX as f64, 0),
         integer_arg("width", "Width", "Breite", 1.0, u32::MAX as f64, 1),

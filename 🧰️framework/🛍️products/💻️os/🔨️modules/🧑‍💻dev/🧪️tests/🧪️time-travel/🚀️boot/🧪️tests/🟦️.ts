@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import Ajv from "ajv";
 import { playgroundCatalog } from "@semio-tech/framework-plugin/build/plan";
-import { timeTravelServeVariantV1, timeTravelServeRequestV1, type TimeTravelServeSelectionV1, type TimeTravelPlaygroundV1 } from "../🟦️.ts";
+import { loadFrameworkOsPlaygroundCatalog } from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
+import { adoptTimeTravelCatalogV1, timeTravelCatalogRootV1, timeTravelServeVariantV1, timeTravelServeRequestV1, type TimeTravelServeSelectionV1, type TimeTravelPlaygroundV1 } from "../🟦️.ts";
 import { playgroundActivationTargetV1 } from "../../../../♻️activation/🎯️target/🟦️.ts";
 import { ensureDevServe, devServeCommandV1 } from "../../../../🚀️local-hub/🏃️execution/🟦️.ts";
 import schema from "../../../../🧬️schema/🔣️.json";
@@ -105,5 +106,59 @@ describe("owned history journey startup", () => {
     expect(result === null ? "error" : result.reused ? "reused" : "ready").toBe(law.outcome);
     await result?.stop();
     expect(JSON.parse(JSON.stringify(trace))).toEqual(law.trace);
+  });
+});
+
+describe("puzzle playgrounds the browser targets drive", () => {
+  const { playgrounds } = read("../🧫️fixtures/🧩️puzzle-playgrounds/🔣️.json") as { playgrounds: { variant: string; react: number; wgpu: number }[] };
+  const repoRoot = fileURLToPath(new URL("../../../../../../../../../", import.meta.url));
+  const declared = loadFrameworkOsPlaygroundCatalog<TimeTravelPlaygroundV1>(timeTravelCatalogRootV1(repoRoot));
+  for (const row of playgrounds) it(`${row.variant} is declared exactly once with its ports`, () => {
+    expect(declared.filter(entry => entry.variant === row.variant || entry.aliases.includes(row.variant))).toHaveLength(1);
+    expect(timeTravelServeVariantV1({ universal: false, url: `http://127.0.0.1:${row.react}/`, renderer: "react", scenarioVariant: row.variant }, declared)).toBe(row.variant);
+    const entry = declared.find(item => item.variant === row.variant)!;
+    expect([entry.ports.react, entry.ports.wgpu]).toEqual([row.react, row.wgpu]);
+    expect(declared.filter(item => item.ports.react === row.react || item.ports.wgpu === row.wgpu)).toHaveLength(1);
+  });
+  it("an explicit catalog root wins over the publication manifest", () => {
+    expect(timeTravelCatalogRootV1("/repo", { SEMIO_PLUGIN_CATALOG: "out/cat" })).toBe("/repo/out/cat");
+  });
+  it("a run without a launcher catalog hands the published one to everything it starts", () => {
+    const environment: Record<string, string | undefined> = {};
+    const root = adoptTimeTravelCatalogV1(repoRoot, environment);
+    expect(root).toBe(timeTravelCatalogRootV1(repoRoot, {}));
+    expect(environment.SEMIO_PLUGIN_CATALOG).toBe(root);
+    const supplied: Record<string, string | undefined> = { SEMIO_PLUGIN_CATALOG: "out/cat" };
+    expect(adoptTimeTravelCatalogV1("/repo", supplied)).toBe("/repo/out/cat");
+    expect(supplied.SEMIO_PLUGIN_CATALOG).toBe("/repo/out/cat");
+    const absent: Record<string, string | undefined> = {};
+    expect(adoptTimeTravelCatalogV1("/missing-repository", absent)).toBeUndefined();
+    expect("SEMIO_PLUGIN_CATALOG" in absent).toBe(false);
+  });
+});
+
+describe("puzzle browser targets declare their activation instead of nesting a build", () => {
+  const { browserTargets } = read("../🧫️fixtures/🧩️puzzle-playgrounds/🔣️.json") as { browserTargets: { project: string; target: string; variant: string; renderer: string }[] };
+  const repoRoot = fileURLToPath(new URL("../../../../../../../../../", import.meta.url));
+  for (const row of browserTargets) it(`${row.target} depends on the ${row.variant} ${row.renderer} activation and its command carries no nested one`, () => {
+    const target = JSON.parse(readFileSync(`${repoRoot}${row.project}`, "utf8")).targets[row.target];
+    expect(target.dependsOn).toEqual([`@semio-tech/framework-os-dev:activate-${row.variant}-${row.renderer}-prototype`]);
+    expect(target.options.command).toContain(`--renderer ${row.renderer}`);
+    expect(target.options.command).toContain("time-travel --activated ");
+  });
+});
+
+describe("an activated serve starts as its own root run without prerequisites", () => {
+  const base = { port: 6012, variant: "puzzle2d", renderer: "react", profile: "prototype", hubUrl: null, logPath: "x.log" } as const;
+  it("adds --exclude-dependencies only when the activation already ran", () => {
+    expect(devServeCommandV1(base).args).toEqual(["run", "@semio-tech/framework-os-dev:dev-puzzle2d-react-prototype"]);
+    expect(devServeCommandV1({ ...base, activated: true }).args).toEqual(["run", "@semio-tech/framework-os-dev:dev-puzzle2d-react-prototype", "--exclude-dependencies"]);
+    expect(devServeCommandV1({ ...base, renderer: "wgpu", compositionConfigPath: "c.json", activated: true }).args).toEqual(["run", "@semio-tech/framework-os-dev:dev-puzzle2d-wgpu-prototype", "--exclude-dependencies", "--", "--port", "6012", "--composition", "c.json"]);
+  });
+  it("the request validates against the declared schema and carries the flag from the selection", () => {
+    const selection = { activated: true, universal: false, url: "http://127.0.0.1:6012/", renderer: "react", scenarioVariant: "puzzle2d", profile: "prototype", port: 6012, logPath: "x.log" } as const;
+    const request = timeTravelServeRequestV1(selection as never, catalog);
+    expect(request.activated).toBe(true);
+    expect(timeTravelServeRequestV1({ ...selection, activated: undefined } as never, catalog).activated).toBeUndefined();
   });
 });

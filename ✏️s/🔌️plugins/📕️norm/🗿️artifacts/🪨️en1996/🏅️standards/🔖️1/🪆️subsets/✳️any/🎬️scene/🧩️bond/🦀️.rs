@@ -4,9 +4,10 @@
 use super::scene::projection_kit::{loc};
 use super::kit::*;
 use super::layout::{openings, solid_rects, Layout, EPS};
-use super::model::MasonryWall;
+use super::model::{En1996Snapshot, MasonryWall};
 use super::scene::*;
 use super::SceneInput;
+use std::collections::BTreeSet;
 
 const MIN_OVERLAP: f64 = 0.045;
 
@@ -26,10 +27,26 @@ fn course_count(wall: &MasonryWall) -> usize {
 
 fn units_per_course(wall: &MasonryWall) -> usize {
     let (lu, j) = (wall.unit_length_m, wall.bed_joint_thickness_m.max(0.0));
-    if lu <= EPS { 0 } else { (wall.length_m / (lu + j)).ceil() as usize + 1 }
+    if lu <= EPS { 0 } else { ((wall.length_m / (lu + j)).ceil() as usize).saturating_add(1) }
+}
+
+pub(crate) fn detailed_walls(document: &En1996Snapshot) -> BTreeSet<&str> {
+    let mut remaining = super::UNIT_BUDGET;
+    document.walls.iter().filter_map(|wall| {
+        if wall.thickness_m <= EPS {
+            return None;
+        }
+        let units = course_count(wall).saturating_mul(units_per_course(wall));
+        if units == 0 || units > remaining {
+            return None;
+        }
+        remaining -= units;
+        Some(wall.id.as_str())
+    }).collect()
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let detailed = detailed_walls(input.document);
     for wall in &input.document.walls {
         if !out.wants(&wall.id) {
             continue;
@@ -46,7 +63,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         let inset = (0.25 * t).min(0.01);
         let y = (inset, t - inset);
-        let with_units = courses * units_per_course(wall) <= super::UNIT_BUDGET;
+        let with_units = detailed.contains(wall.id.as_str());
         let mut units = MeshBuilder::default();
         let mut mortar = MeshBuilder::default();
         for k in 0..courses {
@@ -78,19 +95,17 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             }
         }
         let valid = 0.5 * lu >= overlap_need(hu) - EPS;
-        if with_units && !units.is_empty() {
-            let points = units.points().to_vec();
+        if let Some(bounds) = Aabb::of_points(units.points()) {
             let mut spec = Spec::new(EntityKind::Solid, format!("{}:units", wall.id), units.solid(), MaterialRole::Masonry, LAYER_BOND, loc("Masonry units in running bond", "Mauersteine im Läuferverband"));
             spec.detail = loc(&format!("Units {:.0} × {:.0} mm, overlap {:.0} mm against the required {:.0} mm", lu * 1000.0, hu * 1000.0, 0.5 * lu * 1000.0, overlap_need(hu) * 1000.0), &format!("Steine {:.0} × {:.0} mm, Überbindung {:.0} mm bei geforderten {:.0} mm", lu * 1000.0, hu * 1000.0, 0.5 * lu * 1000.0, overlap_need(hu) * 1000.0));
             spec.binding = binding_of(input.report, &format!("en1996.8.1.5.unit-fit.{}", wall.id));
             spec.channel = Some(if valid { ColourChannel::Role } else { ColourChannel::Status });
             spec.error = !valid;
-            out.push(spec, &points);
+            out.push(spec, &[bounds.min, bounds.max]);
         }
-        if !mortar.is_empty() {
-            let points = mortar.points().to_vec();
+        if let Some(bounds) = Aabb::of_points(mortar.points()) {
             let spec = Spec::new(EntityKind::Solid, format!("{}:mortar", wall.id), mortar.solid(), MaterialRole::Neutral, LAYER_BOND, loc("Mortar joints", "Mörtelfugen"));
-            out.push(spec, &points);
+            out.push(spec, &[bounds.min, bounds.max]);
         }
     }
 }

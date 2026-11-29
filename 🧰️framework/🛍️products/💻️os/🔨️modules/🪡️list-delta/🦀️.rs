@@ -903,16 +903,16 @@ macro_rules! plain_list_delta {
 }
 
 /// 🩹 Defines the concrete sparse patch `$patch` of the row type `$row`: every `set` field is an `Option` absolute setter, every
-/// `nest` field a positional list delta of a list the row owns.
+/// `nest` field a positional list delta of a list the row owns. A second `set` block after `nest` preserves their order in the schema.
 #[macro_export]
 macro_rules! row_patch {
-    ($(#[$meta:meta])* $vis:vis $patch:ident of $row:ty { set { $($set:ident : $set_ty:ty),* $(,)? } $(nest { $($nest:ident : $nest_delta:ty),* $(,)? })? }) => {
+    ($(#[$meta:meta])* $vis:vis $patch:ident of $row:ty { set { $($set:ident : $set_ty:ty),* $(,)? } $(nest { $($nest:ident : $nest_delta:ty),* $(,)? } $(set { $($tail:ident : $tail_ty:ty),* $(,)? })? )? }) => {
         $(#[$meta])*
         #[derive(Clone, Debug, Default, PartialEq, $crate::__value_derive::ToValue, $crate::__value_derive::FromValue, $crate::__value_derive::RetireOwned, $crate::__dsl_record_derive::DslRecord)]
         #[value(rename_all = "camelCase", default)]
         $vis struct $patch {
             $(pub $set: Option<$set_ty>,)*
-            $($(pub $nest: $nest_delta,)*)?
+            $($(pub $nest: $nest_delta,)* $($(pub $tail: Option<$tail_ty>,)*)?)?
         }
 
         impl $crate::RowPatch<$row> for $patch {
@@ -920,10 +920,13 @@ macro_rules! row_patch {
                 $(if let Some(value) = &self.$set {
                     row.$set = value.clone();
                 })*
-                $($({
-                    let next = self.$nest.commit_onto(&row.$nest, capability).map_err(|error| error.under([stringify!($nest)]))?;
-                    <$nest_delta>::retire_list(std::mem::replace(&mut row.$nest, next));
-                })*)?
+                $(
+                    $($(if let Some(value) = &self.$tail { row.$tail = value.clone(); })*)?
+                    $({
+                        let next = self.$nest.commit_onto(&row.$nest, capability).map_err(|error| error.under([stringify!($nest)]))?;
+                        <$nest_delta>::retire_list(std::mem::replace(&mut row.$nest, next));
+                    })*
+                )?
                 Ok(())
             }
 
@@ -931,18 +934,21 @@ macro_rules! row_patch {
                 $(if later.$set.is_some() {
                     self.$set = later.$set;
                 })*
-                $($(self.$nest.absorb(later.$nest);)*)?
+                $(
+                    $($(if later.$tail.is_some() { self.$tail = later.$tail; })*)?
+                    $(self.$nest.absorb(later.$nest);)*
+                )?
             }
 
             fn inverse(&self, row: &$row) -> Self {
                 Self {
                     $($set: self.$set.as_ref().map(|_| row.$set.clone()),)*
-                    $($($nest: self.$nest.inverse(&row.$nest),)*)?
+                    $($($nest: self.$nest.inverse(&row.$nest),)* $($($tail: self.$tail.as_ref().map(|_| row.$tail.clone()),)*)?)?
                 }
             }
 
             fn is_empty(&self) -> bool {
-                true $(&& self.$set.is_none())* $($(&& self.$nest.is_empty())*)?
+                true $(&& self.$set.is_none())* $($(&& self.$nest.is_empty())* $($(&& self.$tail.is_none())*)?)?
             }
 
             fn retire_cold(self) {

@@ -219,6 +219,24 @@ fn registered_segmented_save_writes_the_large_original_image_and_reopens_exactly
 
 const TWO_PAGES: &[u8] = include_bytes!("../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
 
+#[test]
+fn reconciled_graph_quotes_shared_full_font_programs() {
+    use crate::graph::PinnedPdfGraph;
+    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfFontKind;
+    let mut snapshot = decode_pdf(include_bytes!("../../../../🧪️tests/🧫️fixtures/🔤️fonts/embedded-reference.pdf")).unwrap();
+    let source = snapshot.fonts.iter().find(|font| font.id == "SourceTT").unwrap();
+    let PdfFontKind::TrueType { descriptor: Some(descriptor), program: Some(program), .. } = &source.kind else { panic!("missing source font") };
+    let (mut descriptor, program) = (descriptor.clone(), program.clone());
+    let target = snapshot.fonts.iter_mut().find(|font| font.id == "helv").unwrap();
+    let PdfFontKind::Type1 { base_font, encoding, first_char, widths, .. } = &target.kind else { panic!("missing target font") };
+    descriptor.font_name = base_font.clone();
+    target.kind = PdfFontKind::TrueType { base_font: base_font.clone(), encoding: encoding.clone(), first_char: *first_char, widths: widths.clone(), descriptor: Some(descriptor), program: Some(program) };
+    let quoted = PinnedPdfGraph::reference_extent(&snapshot).unwrap();
+    let graph = PinnedPdfGraph::prepare_reference(&snapshot, [0; 32]).unwrap();
+    let actual = graph.reference_capacity();
+    assert!(actual <= quoted, "retained graph needs {actual} bytes, quoted {quoted}");
+}
+
 fn by_number(snapshot: &PdfSnapshot) -> Vec<crate::standards::v1_7::subsets::base::schema::snapshot::PdfIndirectObject> {
     let mut objects = snapshot.objects.clone();
     objects.sort_by_key(|object| object.id.num);
@@ -457,6 +475,44 @@ fn incremental_two_pages_title_and_text_append_to_the_original() {
     let page = kid_number(&opened, 0);
     let info = opened.trailer.iter().find(|entry| entry.key == "Info").and_then(|entry| entry.value.as_ref()).map_or(0, |reference| reference.num);
     assert_objects_unchanged(&opened, &reopened, &[page, info]);
+}
+
+#[test]
+fn incremental_navigation_keeps_outlines_names_labels_and_links() {
+    use crate::{graph::PinnedPdfGraph, increment::{IncrementPlan, IncrementRoom}};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_navigation;
+    let input = include_bytes!("../../../../🧪️tests/🧫️fixtures/🧭️navigation/navigation.pdf");
+    let opened = decode_pdf(input).unwrap();
+    let mut edited = opened.clone();
+    edited.info.title = Some("Edited navigation".into());
+    let original = std::mem::take(&mut edited.pages[0].content);
+    edited.pages[0].content.push(PdfOp::Save);
+    edited.pages[0].content.extend(original.iter().cloned());
+    edited.pages[0].content.extend([
+        PdfOp::Restore, PdfOp::Save, PdfOp::BeginText,
+        PdfOp::SetFont { name: opened.fonts[0].id.clone(), size: 12.0 },
+        PdfOp::SetFillRgb { r: 0.0, g: 0.0, b: 0.0 },
+        PdfOp::SetTextMatrix { matrix: [1.0, 0.0, 0.0, 1.0, 72.0, 72.0] },
+        PdfOp::ShowText { text: PdfTextString::text("Hello") }, PdfOp::EndText, PdfOp::Restore,
+    ]);
+    let base = base_of(input, &opened);
+    let graph = PinnedPdfGraph::retained_candidate(&edited, [42; 32]).unwrap();
+    let mut plan = IncrementPlan::new(base.clone());
+    assert!((0..32).any(|turn| {
+        let loan = graph.loan(&edited, [42; 32]).unwrap();
+        let room = IncrementRoom { copy: BROWSER_TURN.maximum_copy_bytes, capacity: BROWSER_TURN.maximum_capacity_bytes };
+        plan.step(loan, &edited, room).unwrap_or_else(|error| panic!("incremental navigation planning declined at turn {turn}: {error:?}")).ready
+    }));
+    let output = drive_save(&edited, BROWSER_TURN, None, Some(base)).bytes;
+    assert!(output.starts_with(input));
+    assert_eq!(reference_navigation(&output).unwrap(), reference_navigation(input).unwrap());
+    let reopened = decode_pdf(&output).unwrap();
+    assert_eq!(reopened.pages[0].content, edited.pages[0].content);
+    let page = kid_number(&opened, 0);
+    let retained = reopened.objects.iter().find(|row| row.id.num == page).unwrap();
+    assert!(retained.value.dict_get("Resources").is_none(), "the edited page still inherits its resources");
+    let info = opened.trailer.iter().find(|entry| entry.key == "Info").and_then(|entry| entry.value.as_ref()).unwrap();
+    assert_objects_unchanged(&opened, &reopened, &[page, info.num]);
 }
 
 /// 🎓️ Saves a text edit on the nested thesis page tree with its original navigation intact.
@@ -740,4 +796,21 @@ fn an_encrypted_save_over_the_copy_grant_declines_instead_of_stalling() {
     assert!(close.terminal_is_empty());
     close_construction(&mut source, &mut decoder, &mut birth);
     finish(source, &mut decoder);
+}
+
+/// 🎛️ Appending operators leaves the original content's scoped resource names and aliases intact.
+#[test]
+fn appending_graphics_operators_keeps_original_scoped_resources() {
+    let input = include_bytes!("../../../../🧪️tests/🧫️fixtures/🎨️page-resources/scoped-states.pdf");
+    let opened = decode_pdf(input).unwrap();
+    let mut edited = opened.clone();
+    edited.pages[0].content.extend([PdfOp::Save, PdfOp::Restore]);
+    let saved = drive_save(&edited, BROWSER_TURN, None, Some(base_of(input, &opened))).bytes;
+    assert!(saved.starts_with(input));
+    let mut operators = lopdf_operators(input, 0);
+    operators.extend(["q".to_owned(), "Q".to_owned()]);
+    assert_eq!(lopdf_operators(&saved, 0), operators);
+    let reopened = decode_pdf(&saved).unwrap();
+    assert_eq!(reopened.ext_g_states, opened.ext_g_states);
+    assert_eq!(reopened.pages[0].content, edited.pages[0].content);
 }

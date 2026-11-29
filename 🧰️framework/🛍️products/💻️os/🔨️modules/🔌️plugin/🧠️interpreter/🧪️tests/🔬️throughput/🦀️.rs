@@ -2,7 +2,8 @@ use semio_framework_actor::{OriginalGuestExecutionBudget, RetainedTurnInput};
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_test_fixtures::fixture_text;
 use semio_framework_value::RetainedCloneGrant;
-use semio_plugin_interpreter::*;
+use semio_plugin_interpreter::{CoreModule, Value};
+use semio_plugin_interpreter_instance::{CoreInstanceOpening, CoreOriginalInvocationStatus};
 use semio_plugin_interpreter_instance::*;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -100,4 +101,28 @@ fn the_interpreter_sustains_the_declared_fuel_per_second() {
     }
     eprintln!("interpreter throughput: {best:.0} fuel per second (floor {:.0})", fixture.floor);
     assert!(best >= fixture.floor, "interpreter sustains {best:.0} fuel per second, below the declared floor {:.0}", fixture.floor);
+}
+
+fn control_fixture() -> (Vec<u8>, Vec<(i32, i32)>) {
+    let json: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🧭️burst-control.json")).expect("burst control fixture matches its language-neutral schema");
+    assert_eq!(json["version"], 1);
+    let bytes = json["moduleHex"].as_str().unwrap().as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
+    let cases = json["cases"].as_array().unwrap().iter().map(|case| (case["argument"].as_i64().unwrap() as i32, case["expected"].as_i64().unwrap() as i32)).collect();
+    (bytes, cases)
+}
+
+/// 🧭️ Law: nested typed blocks, br_table, br_if, select, if/else results, looping labels with parameters, returns from inside labels and calls post exactly the fuel of the per-instruction path whatever the call granularity, and agree with Wasmtime and the language-neutral expectations.
+#[test]
+fn structured_control_and_calls_post_the_same_fuel_whatever_the_window() {
+    let (bytes, cases) = control_fixture();
+    for (argument, expected) in cases {
+        assert_eq!(wasmtime_work(&bytes, argument), expected, "Wasmtime agrees with the fixture for {argument}");
+        let (single_values, single_posted, _) = run_export_timed(&bytes, &[Value::I32(argument)], 1);
+        for fuel in [3, 17, 1_000_000] {
+            let (values, posted, _) = run_export_timed(&bytes, &[Value::I32(argument)], fuel);
+            assert_eq!(values, single_values, "result for {argument} with {fuel} per call");
+            assert_eq!(posted, single_posted, "posted fuel for {argument} with {fuel} per call");
+        }
+        assert_eq!(single_values, Some(vec![Value::I32(expected)]));
+    }
 }

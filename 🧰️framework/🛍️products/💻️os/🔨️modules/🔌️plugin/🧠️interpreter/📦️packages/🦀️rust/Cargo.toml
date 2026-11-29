@@ -32,3 +32,4 @@ wasmtime = { version = "47.0.3", features = ["cranelift", "component-model", "co
 semio-framework-trace = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+semio-plugin-abi = { path = "../../../🚪️io/📦️packages/🦀️rust" }

@@ -1,4 +1,4 @@
-use crate::interpreter::{CoreInstance,CoreModule,CoreStepOutcome,StepControl,Value};
+use crate::{CoreInstance,CoreModule,CoreStepOutcome,StepControl,Value};
 use semio_framework_value::{NativeEncodeControl,ValueRefusalKind,native_encoding::NativeEncodeProgress};
 
 #[test]

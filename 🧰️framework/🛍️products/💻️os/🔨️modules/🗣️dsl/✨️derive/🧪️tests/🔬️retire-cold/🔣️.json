@@ -1,0 +1,141 @@
+{
+ "version": 1,
+ "hotValues": [
+  "Dictionary",
+  "OrderedMap",
+  "ColdOwner"
+ ],
+ "keywords": [
+  "struct",
+  "enum",
+  "union",
+  "type"
+ ],
+ "cases": [
+  {
+   "name": "field",
+   "source": "pub struct A { pub rows: Dictionary }",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "tuple struct generic",
+   "source": "struct B(OrderedMap<String, u8>);",
+   "found": [
+    "OrderedMap"
+   ]
+  },
+  {
+   "name": "enum variant",
+   "source": "enum C { X(ColdOwner<T>), Y }",
+   "found": [
+    "ColdOwner"
+   ]
+  },
+  {
+   "name": "type alias",
+   "source": "type D = Vec<Dictionary>;",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "function body only",
+   "source": "fn f() { let d = Dictionary::new(); }",
+   "found": []
+  },
+  {
+   "name": "line comment",
+   "source": "// struct E { d: Dictionary }\nstruct E2;",
+   "found": []
+  },
+  {
+   "name": "block comment",
+   "source": "/* struct E { d: Dictionary } */ struct E3 { n: u8 }",
+   "found": []
+  },
+  {
+   "name": "string literal",
+   "source": "const S: &str = \"struct F { d: Dictionary }\";",
+   "found": []
+  },
+  {
+   "name": "raw string literal",
+   "source": "const S: &str = r#\"struct F { d: Dictionary }\"#;",
+   "found": []
+  },
+  {
+   "name": "nested module with generics",
+   "source": "mod m { pub struct G<T: Clone> { t: T, d: Dictionary } }",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "arrow in generic bound",
+   "source": "struct H<F: Fn() -> Dictionary> { f: F }",
+   "found": []
+  },
+  {
+   "name": "function parameter",
+   "source": "impl X { fn g(d: Dictionary) {} }",
+   "found": []
+  },
+  {
+   "name": "two hot values",
+   "source": "struct K { a: OrderedMap<K2, Dictionary> }",
+   "found": [
+    "Dictionary",
+    "OrderedMap"
+   ]
+  },
+  {
+   "name": "const generic array",
+   "source": "struct L<const N: usize> { d: [Dictionary; N] }",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "unit struct",
+   "source": "struct I;",
+   "found": []
+  },
+  {
+   "name": "lifetime then character",
+   "source": "fn f<'a>(x: &'a str) { let c = 'x'; } struct Q { d: Dictionary }",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "associated type",
+   "source": "impl T for U { type Out = ColdOwner; }",
+   "found": [
+    "ColdOwner"
+   ]
+  },
+  {
+   "name": "struct variant",
+   "source": "enum Z { A { d: OrderedMap<u8, u8> }, B }",
+   "found": [
+    "OrderedMap"
+   ]
+  },
+  {
+   "name": "where clause",
+   "source": "struct W<T> where T: Clone { t: T, d: Dictionary }",
+   "found": [
+    "Dictionary"
+   ]
+  },
+  {
+   "name": "hot name as a field name counts (tokenizer level)",
+   "source": "struct M { Dictionary: u8 }",
+   "found": [
+    "Dictionary"
+   ]
+  }
+ ]
+}

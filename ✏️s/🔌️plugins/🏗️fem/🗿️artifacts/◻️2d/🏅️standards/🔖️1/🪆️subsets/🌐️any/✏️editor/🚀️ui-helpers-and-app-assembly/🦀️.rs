@@ -16,14 +16,11 @@ const FEM2D_CANVAS_UTILITIES: &[&str] = &["selectDirect", "selectMarquee", "sele
 //#region 🔖️Manifest
 /// 🩹️ One inspector patch action — internal (not in the palette; its arguments are authored by the
 /// inspector row that binds it), a document mutation on one entity.
-fn fem2d_patch_action(id: &str, label: LocalizedLabel) -> semio_plugin::ActionDefinition {
-    semio_plugin::ActionDefinition {
-        in_palette: false,
-        args: vec![ActionArgDef::text("id", LocalizedLabel::native("Entity", "Element")).required(), ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()],
-        ..semio_plugin::ActionDefinition::new(id, label, semio_plugin::ActionKind::Mutation, "pencil")
-    }
+fn fem2d_patch_command(id: &str, label: LocalizedLabel) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition::new(id, label, "document", "pencil", semio_plugin::ActionKind::Mutation).with_in_palette(false).with_args(vec![ActionArgDef::text("id", LocalizedLabel::native("Entity", "Element")).required(), ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
 }
 
+/// 🧲️ `translateSelection`, `rotateSelection` and `scaleSelection` are declared as ACTIONS: each carries window data (streamed gumball `phase`, window gesture slot or window transient), unlike the one-shot numeric commands of lowpoly, cad, puzzle3d, puzzle5d and shooting. See `verb-scope-decisions.md`.
 /// 📚️ `AppBuilder` carries no `.example(...)`: an example is declared ONCE as a definition leaf
 /// (`📚️examples/🎬️demo`'s `ExampleSource`) and reaches `PluginManifest.examples` through the subset
 /// root's `SubsetDeclaration.examples` — see `🪆️subsets/🌐️any/🦀️.rs`. The shell's navbar switcher
@@ -45,43 +42,43 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
                 &[model_window::WINDOW_KIND_ID.into(), results_window::WINDOW_KIND_ID.into()], Axis::Horizontal,
                 Some(&[0.5, 0.5]),
                 Some(&["Model".into(), "Results".into()])))
-            .mutation("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"))
-            .action_args("addNode", vec![
+            .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addNode", vec![
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required(),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required(),
             ])
-            .mutation("addBar", LocalizedLabel::native("Add Bar", "Stab hinzufügen"))
-            .action_args("addBar", vec![
+            .app_command("addBar", LocalizedLabel::native("Add Bar", "Stab hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addBar", vec![
                 ActionArgDef::text("start", LocalizedLabel::native("Start Node", "Startknoten")).required(),
                 ActionArgDef::text("end", LocalizedLabel::native("End Node", "Endknoten")).required(),
                 ActionArgDef::text("materialId", LocalizedLabel::native("Material", "Material")).required(),
                 ActionArgDef::text("sectionId", LocalizedLabel::native("Section", "Querschnitt")).required(),
             ])
-            .mutation("addBeam", LocalizedLabel::native("Add Beam", "Balken hinzufügen"))
-            .action_args("addBeam", vec![
+            .app_command("addBeam", LocalizedLabel::native("Add Beam", "Balken hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addBeam", vec![
                 ActionArgDef::text("start", LocalizedLabel::native("Start Node", "Startknoten")).required(),
                 ActionArgDef::text("end", LocalizedLabel::native("End Node", "Endknoten")).required(),
                 ActionArgDef::text("materialId", LocalizedLabel::native("Material", "Material")).required(),
                 ActionArgDef::text("sectionId", LocalizedLabel::native("Section", "Querschnitt")).required(),
             ])
-            .mutation("addMaterial", LocalizedLabel::native("Add Material", "Material hinzufügen"))
-            .action_args("addMaterial", vec![
+            .app_command("addMaterial", LocalizedLabel::native("Add Material", "Material hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addMaterial", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
                 ActionArgDef::number("e", LocalizedLabel::native("Young's Modulus", "Elastizitätsmodul")).default_value(&2.1e11),
             ])
-            .mutation("addSection", LocalizedLabel::native("Add Section", "Querschnitt hinzufügen"))
-            .action_args("addSection", vec![
+            .app_command("addSection", LocalizedLabel::native("Add Section", "Querschnitt hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addSection", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
                 ActionArgDef::number("area", LocalizedLabel::native("Area", "Fläche")).required(),
                 ActionArgDef::number("iy", LocalizedLabel::native("Second Moment of Area", "Flächenträgheitsmoment")).required(),
             ])
-            .mutation("addSupport", LocalizedLabel::native("Add Support", "Lager hinzufügen"))
-            .action_args("addSupport", vec![
+            .app_command("addSupport", LocalizedLabel::native("Add Support", "Lager hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addSupport", vec![
                 ActionArgDef::text("nodeId", LocalizedLabel::native("Node", "Knoten")).required(),
                 ActionArgDef::text("fixed", LocalizedLabel::native("Fixed Degrees of Freedom", "Gesperrte Freiheitsgrade")).default_value(&"tx,ty"),
             ])
-            .mutation("addNodalLoad", LocalizedLabel::native("Add Nodal Load", "Knotenlast hinzufügen"))
-            .action_args("addNodalLoad", vec![
+            .app_command("addNodalLoad", LocalizedLabel::native("Add Nodal Load", "Knotenlast hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addNodalLoad", vec![
                 ActionArgDef::text("nodeId", LocalizedLabel::native("Node", "Knoten")).required(),
                 ActionArgDef::select("dof", LocalizedLabel::native("Degree of Freedom", "Freiheitsgrad"), vec![
                     ActionArgOption::new("tx", LocalizedLabel::native("Tx", "Tx")),
@@ -92,21 +89,21 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required(),
                 ActionArgDef::text("caseId", LocalizedLabel::native("Case", "Lastfall")),
             ])
-            .mutation("addMemberUdl", LocalizedLabel::native("Add Member UDL", "Streckenlast hinzufügen"))
-            .action_args("addMemberUdl", vec![
+            .app_command("addMemberUdl", LocalizedLabel::native("Add Member UDL", "Streckenlast hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addMemberUdl", vec![
                 ActionArgDef::text("elementId", LocalizedLabel::native("Element", "Element")).required(),
                 ActionArgDef::number("wx", LocalizedLabel::native("Wx", "Wx")).default_value(&0.0),
                 ActionArgDef::number("wy", LocalizedLabel::native("Wy", "Wy")).required(),
                 ActionArgDef::text("caseId", LocalizedLabel::native("Case", "Lastfall")),
             ])
-            .mutation("addAreaLoad", LocalizedLabel::native("Add Area Load", "Flächenlast hinzufügen"))
-            .action_args("addAreaLoad", vec![
+            .app_command("addAreaLoad", LocalizedLabel::native("Add Area Load", "Flächenlast hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addAreaLoad", vec![
                 ActionArgDef::text("regionId", LocalizedLabel::native("Region", "Bereich")).required(),
                 ActionArgDef::number("pressure", LocalizedLabel::native("Pressure", "Druck")).required(),
                 ActionArgDef::text("caseId", LocalizedLabel::native("Case", "Lastfall")),
             ])
-            .mutation("addRegion", LocalizedLabel::native("Add Region", "Bereich hinzufügen"))
-            .action_args("addRegion", vec![
+            .app_command("addRegion", LocalizedLabel::native("Add Region", "Bereich hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addRegion", vec![
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required(),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required(),
                 ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required(),
@@ -115,50 +112,50 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("thickness", LocalizedLabel::native("Thickness", "Dicke")).default_value(&0.02),
                 ActionArgDef::number("meshSize", LocalizedLabel::native("Mesh Size", "Netzgröße")).default_value(&0.25),
             ])
-            .mutation("addLoadCase", LocalizedLabel::native("Add Load Case", "Lastfall hinzufügen"))
-            .action_args("addLoadCase", vec![
+            .app_command("addLoadCase", LocalizedLabel::native("Add Load Case", "Lastfall hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addLoadCase", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
                 ActionArgDef::toggle("selfWeight", LocalizedLabel::native("Self Weight", "Eigengewicht")).default_value(&false),
             ])
-            .mutation("addCombination", LocalizedLabel::native("Add Combination", "Kombination hinzufügen"))
-            .action_args("addCombination", vec![
+            .app_command("addCombination", LocalizedLabel::native("Add Combination", "Kombination hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("addCombination", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
                 ActionArgDef::text("terms", LocalizedLabel::native("Terms", "Terme")).describe(LocalizedLabel::native("Load case ids with factors, for example dead:1.35, live:1.5 or 1.35 dead + 1.5 live or JSON [[\"dead\", 1.35], [\"live\", 1.5]]", "Lastfall-Kennungen mit Faktoren, zum Beispiel dead:1.35, live:1.5 oder 1.35 dead + 1.5 live oder JSON [[\"dead\", 1.35], [\"live\", 1.5]]")).required(),
             ])
-            .mutation("setSelfWeight", LocalizedLabel::native("Set Self Weight", "Eigengewicht festlegen"))
-            .action_args("setSelfWeight", vec![
+            .app_command("setSelfWeight", LocalizedLabel::native("Set Self Weight", "Eigengewicht festlegen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("setSelfWeight", vec![
                 ActionArgDef::text("caseId", LocalizedLabel::native("Case", "Lastfall")).required(),
                 ActionArgDef::toggle("enabled", LocalizedLabel::native("Enabled", "Aktiviert")).required(),
             ])
-            .mutation("setAnalysisSettings", LocalizedLabel::native("Set Analysis Settings", "Analyseeinstellungen festlegen"))
-            .action_args("setAnalysisSettings", vec![
+            .app_command("setAnalysisSettings", LocalizedLabel::native("Set Analysis Settings", "Analyseeinstellungen festlegen"), "document", semio_plugin::ActionKind::Mutation)
+            .command_args("setAnalysisSettings", vec![
                 ActionArgDef::number("modalCount", LocalizedLabel::native("Modal Count", "Anzahl Eigenformen")),
                 ActionArgDef::number("bucklingCount", LocalizedLabel::native("Buckling Count", "Anzahl Knickformen")),
                 ActionArgDef::number("deformationScale", LocalizedLabel::native("Deformation Scale", "Verformungsmaßstab")),
             ])
-            .mutation("removeSelection", LocalizedLabel::native("Remove Selection", "Auswahl entfernen"))
+            .app_command("removeSelection", LocalizedLabel::native("Remove Selection", "Auswahl entfernen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("removeSelection")
             .action_with(semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), semio_plugin::ActionKind::View, "camera"))
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), semio_plugin::ActionKind::Mutation, "panel-left"))
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
-            .action_args("setActiveExample", vec![
+            .command_args("setActiveExample", vec![
                 semio_s_fem_app_surface::set_active_example_arg(&semio_s_artifact_fem_2d_io::examples::sources(), semio_s_artifact_fem_2d_io::examples::demo::ID),
             ])
             .view_action("setResultDisplay", LocalizedLabel::native("Set Result Display", "Ergebnisanzeige festlegen"))
             .action_args("setResultDisplay", semio_s_fem_app_surface::result_display_action_args())
-            .window_kind_action_refs(results_window::WINDOW_KIND_ID, vec!["setResultDisplay".into()])
+            .window_kind_action_refs(results_window::WINDOW_KIND_ID, vec!["setResultDisplay".into(), "setResultAnimation".into()])
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), semio_plugin::ActionKind::View, "mouse-pointer") })
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegen"), semio_plugin::ActionKind::View, "mouse-pointer") })
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger losgelassen"), semio_plugin::ActionKind::View, "mouse-pointer") })
-            .action_with(fem2d_patch_action("patchNode", LocalizedLabel::native("Patch Node", "Knoten ändern")))
-            .action_with(fem2d_patch_action("patchElement", LocalizedLabel::native("Patch Element", "Element ändern")))
-            .action_with(fem2d_patch_action("patchMaterial", LocalizedLabel::native("Patch Material", "Material ändern")))
-            .action_with(fem2d_patch_action("patchSection", LocalizedLabel::native("Patch Section", "Querschnitt ändern")))
-            .action_with(fem2d_patch_action("patchSupport", LocalizedLabel::native("Patch Support", "Lager ändern")))
-            .action_with(fem2d_patch_action("patchRegion", LocalizedLabel::native("Patch Region", "Bereich ändern")))
-            .action_with(fem2d_patch_action("patchLoad", LocalizedLabel::native("Patch Load", "Last ändern")))
-            .action_with(fem2d_patch_action("patchLoadCase", LocalizedLabel::native("Patch Load Case", "Lastfall ändern")))
-            .action_with(fem2d_patch_action("patchCombination", LocalizedLabel::native("Patch Combination", "Kombination ändern")))
+            .command(fem2d_patch_command("patchNode", LocalizedLabel::native("Patch Node", "Knoten ändern")))
+            .command(fem2d_patch_command("patchElement", LocalizedLabel::native("Patch Element", "Element ändern")))
+            .command(fem2d_patch_command("patchMaterial", LocalizedLabel::native("Patch Material", "Material ändern")))
+            .command(fem2d_patch_command("patchSection", LocalizedLabel::native("Patch Section", "Querschnitt ändern")))
+            .command(fem2d_patch_command("patchSupport", LocalizedLabel::native("Patch Support", "Lager ändern")))
+            .command(fem2d_patch_command("patchRegion", LocalizedLabel::native("Patch Region", "Bereich ändern")))
+            .command(fem2d_patch_command("patchLoad", LocalizedLabel::native("Patch Load", "Last ändern")))
+            .command(fem2d_patch_command("patchLoadCase", LocalizedLabel::native("Patch Load Case", "Lastfall ändern")))
+            .command(fem2d_patch_command("patchCombination", LocalizedLabel::native("Patch Combination", "Kombination ändern")))
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setResultAnimation", LocalizedLabel::native("Set Result Animation", "Ergebnisanimation festlegen"), semio_plugin::ActionKind::View, "play") })
             .action_args("setResultAnimation", set_result_animation::result_animation_arguments())
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("resultAnimationTick", LocalizedLabel::native("Result Animation Tick", "Ergebnisanimation Takt"), semio_plugin::ActionKind::View, "clock") })

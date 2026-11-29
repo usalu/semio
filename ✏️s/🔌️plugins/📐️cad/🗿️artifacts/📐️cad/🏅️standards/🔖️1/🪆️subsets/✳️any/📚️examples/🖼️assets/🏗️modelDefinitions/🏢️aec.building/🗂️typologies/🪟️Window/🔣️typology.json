@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "building.building.window",
   "version": "1.0.0",
-  "label": "Window",
-  "description": "Glazed opening element.",
+  "label": {
+    "native": { "en": "Window", "de": "Fenster" },
+    "reuse": { "en": "Window", "de": "Fenster" }
+  },
+  "description": {
+    "native": { "en": "Glazed opening element.", "de": "Verglastes Öffnungselement." },
+    "reuse": { "en": "Glazed opening element.", "de": "Verglastes Öffnungselement." }
+  },
   "primitiveKinds": ["surface"],
   "style": {
     "color": "#87CEEB",

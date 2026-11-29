@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "space",
-    "label": "S Studio",
+    "label": {
+      "native": { "en": "S Studio", "de": "S Studio" },
+      "reuse": { "en": "S Studio", "de": "S Studio" }
+    },
     "version": "0.1.0",
     "apps": [
       {

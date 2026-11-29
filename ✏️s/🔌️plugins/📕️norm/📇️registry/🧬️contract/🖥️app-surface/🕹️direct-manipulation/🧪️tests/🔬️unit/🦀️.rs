@@ -317,6 +317,9 @@ fn enter_on_a_focused_numeric_grip_opens_the_inline_field_and_a_second_enter_com
     assert_eq!(tool.step(opened.clone(), enter()).1, DragEffect::Cleared, "an unchanged value commits nothing, so no undo step");
     let (cancelled, cleared) = tool.step(opened, DragEvent::Abort(AbortReason::Escape));
     assert_eq!((cancelled, cleared), (hover, DragEffect::Cleared));
+    let outside = DragState::Hover { handle: "b1/length/end".into(), s: 14.0 };
+    let (opened, _) = tool.step(outside.clone(), enter());
+    assert_eq!(tool.step(opened, enter()), (outside, DragEffect::Cleared));
 }
 
 #[test]

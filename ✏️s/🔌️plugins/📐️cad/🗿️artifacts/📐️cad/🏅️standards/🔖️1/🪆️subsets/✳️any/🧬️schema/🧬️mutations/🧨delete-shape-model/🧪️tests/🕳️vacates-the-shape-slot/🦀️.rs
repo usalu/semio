@@ -93,7 +93,7 @@ async fn declared_outcome_holds() {
     let produced = mutation().diff(&base);
     assert!(produced.messages().is_empty(), "delete-shape-model/vacates-the-shape-slot: declared clean-applied but the diff builder reported {:?}", produced.messages());
     let slot = produced.diff().shape_model.as_ref().expect("delete-shape-model fills the `shape_model` slot diff");
-    assert!(slot.is_none(), "delete-shape-model's diff sets the slot to the vacated arm (outer Some = changed, inner None = now empty)");
+    assert!(slot.child.is_none(), "delete-shape-model's diff sets the slot to the vacated arm (outer Some = changed, inner None = now empty)");
     assert!(produced.diff().drawings.is_none() && produced.diff().nodes.is_none(), "delete-shape-model emits nothing but its own slot field");
 }
 

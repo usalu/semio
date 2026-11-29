@@ -78,6 +78,16 @@ Today we have unit tests that take seconds and wasm journeys that take 30+ min. 
 - **Hidden fault ownership:** two stalls (rapid input, typed-operation settlement) were faults with no owning caller. The framework should guarantee that every operation reaches a terminal outcome, with a debug-build watchdog that names the operation and stage after N turns without progress.
 - **Cancellation semantics:** a job that never checked cancel was invisible until the return path changed. Add a lint or test that every `InteractiveJob::step` calls `cx.cancelled_turn()` first.
 
+## 10. Lessons From Day 3 (2026-11-28/29)
+
+- **"Progress while blocked" is a bug class:** six separate stalls came from one shape, a step that reports non-empty progress while it waits. The framework should make it unrepresentable: a step returns either `Progressed(delta>0)` or `Blocked(reason)`. A debug-build watchdog flags any unit that reports progress twice with no state change.
+- **Shared UI contracts for tests:** a peer's shell redesign moved Actions into the Command and History panels and broke about 60 journey steps overnight. Expose every declared action through a stable accessibility contract (`role` plus declared id) that journeys target, independent of layout. A manifest-vs-UI reachability check would then flag declared actions with no control, such as Checkout Checkpoint after the redesign.
+- **Compile gate on save:** peers left half-finished edits (an undeclared crate import, a closure used for two error types) that broke every hub build for hours. A replica-side `cargo check` of the touched crates before an edit propagates, or immediate notification of the author, would stop one person's half-edit from blocking 50 machines.
+- **Async depth bound:** deep `async` chains hit rustc's query-depth limit, and a peer's first answer was `recursion_limit`. Box at the dispatch boundary by rule, and lint against `recursion_limit` additions.
+- **Warden and memory:** the warden killed legitimate compiles on compressed-memory pressure with GBs still free, and plain cargo ran `-Z threads=0`. Learn per-unit ceilings from measurements, cancel only on real shortage, and keep `-Z threads` bounded by default.
+- **Process hygiene for agents:** `pgrep -f <name>` waiters matched themselves and deadlocked; `pkill -f` killed another agent's shell; runs that executed 0 tests were reported as passes. Provide a repo-MCP `wait(pid|job)` primitive, forbid pattern kills, and treat "0 tests ran" as a failure.
+- **Per-agent target dirs:** cold per-agent target dirs grew to 13–35 GB each and filled the disk twice. Give agents a shared, quota-managed incremental cache, or route native builds through the repo store, with automatic GC.
+
 ## Suggested Order
 
 1. Store self-healing and disk watermarks (§2): small, prevents total stalls.

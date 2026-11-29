@@ -224,5 +224,5 @@ async fn cut_range_plans_one_removal_run_at_a_stable_index_and_refuses_everythin
     for refused in ["5-5", "9-3", "x", "+1-4", "4", &format!("0-{}", samples + 1)] {
         assert_eq!(cut_range_mutations(&snapshot, refused).expect_err("an invalid range is refused").code.0, "stdio.mp4.cut-range", "{refused}");
     }
-    assert_eq!(cut_frames_action().id, CUT_FRAMES_ACTION_ID);
+    assert_eq!(cut_frames_command().id, CUT_FRAMES_ACTION_ID);
 }

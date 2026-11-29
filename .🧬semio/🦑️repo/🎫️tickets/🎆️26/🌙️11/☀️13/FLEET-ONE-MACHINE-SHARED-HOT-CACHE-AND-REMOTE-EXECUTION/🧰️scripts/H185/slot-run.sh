@@ -17,5 +17,5 @@ for round in {1..60}; do
 done
 [ -z "$mine" ] && { echo "no slot" > "$out.done"; exit 1; }
 echo "slot $mine" > "$out.slot"
-zsh "$T/🧰️scripts/H155/run-proof.sh" "$out.jsonl" 1500 "$W/🗑️generated/H185/p3.jsonl.files"
+zsh "$T/🧰️scripts/H155/run-proof.sh" "$out.jsonl" 1500 "$W/🗑️generated/H185/r.files"
 rm -r "$mine"

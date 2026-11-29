@@ -215,9 +215,9 @@ pub fn staged_retained_clock_surfaces() -> Vec<(String, semio_ui_wgpu_engine::Ui
 }
 
 /// 🎬️ The accepted original engine supplies its retained tree loans to the actual paid media continuation.
-pub fn drive_presented_media_slots(source:&semio_renderer_wgpu_media_slots::original_collect::PresentedRosterSource<'_>,cursor:&mut semio_renderer_wgpu_media_slots::original_collect::OriginalPresentedRoster,output:&mut Vec<semio_renderer_wgpu_media_slots::PresentedMediaSlot>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{UI_ENGINE.with(|cell|cursor.advance(source,&mut cell.borrow_mut(),output,cx))}
+pub fn drive_presented_media_slots(source:&semio_renderer_wgpu_media_slots::original_collect::PresentedRosterSource<'_>,cursor:&mut semio_renderer_wgpu_media_slots::original_collect::OriginalPresentedRoster,output:&mut Vec<semio_renderer_wgpu_media_slots::PresentedMediaSlot>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{UI_ENGINE.with(|cell|cursor.advance_batch(source,&mut cell.borrow_mut(),output,cx))}
 /// ♻️ The same original engine receives every retained accepted tree loan before media source retirement completes.
-pub fn close_presented_media_slots(cursor:&mut semio_renderer_wgpu_media_slots::original_collect::OriginalPresentedRoster,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{UI_ENGINE.with(|cell|cursor.close_step(&mut cell.borrow_mut(),cx))}
+pub fn close_presented_media_slots(cursor:&mut semio_renderer_wgpu_media_slots::original_collect::OriginalPresentedRoster,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{UI_ENGINE.with(|cell|cursor.close_batch(&mut cell.borrow_mut(),cx))}
 
 pub fn presented_retained_clock_deadline(surfaces: &[(String, semio_ui_wgpu_engine::UiSurfaceToken)]) -> Option<f64> {
     UI_ENGINE.with(|cell| cell.borrow().surfaces_next_clock_deadline(surfaces))

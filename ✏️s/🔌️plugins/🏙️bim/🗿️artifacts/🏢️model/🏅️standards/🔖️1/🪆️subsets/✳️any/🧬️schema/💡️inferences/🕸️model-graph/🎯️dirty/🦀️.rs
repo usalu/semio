@@ -85,8 +85,8 @@ fn element(regions: &Regions<'_>, snapshot: &ModelSnapshot, id: &str) -> bool {
 
 const HOLDERS: &[&str] = &["sites", "buildings", "storeys", "walls", "curtain_walls", "columns", "beams", "slabs", "ceilings", "roofs", "openings", "stairs", "ramps", "railings", "spaces", "zones", "area_schemes", "views", "wall_types", "slab_types", "ceiling_types", "roof_types", "column_types", "beam_types", "window_types", "door_types"];
 
-fn properties(regions: &Regions<'_>, id: &str) -> bool {
-    regions.row("properties", id) || regions.collection("property_templates") || HOLDERS.iter().any(|collection| regions.row(collection, id))
+fn properties(regions: &Regions<'_>, snapshot: &ModelSnapshot, id: &str) -> bool {
+    regions.row("properties", id) || regions.collection("property_templates") || HOLDERS.iter().any(|collection| regions.row(collection, id)) || type_of(snapshot, id).is_some_and(|(collection, kind)| regions.row(collection, kind))
 }
 
 fn placement(regions: &Regions<'_>, snapshot: &ModelSnapshot, storey: &str) -> bool {
@@ -129,7 +129,7 @@ pub fn touched(snapshot: &ModelSnapshot, key: &ModelNode, touched: &TouchedPaths
         ModelNode::CurtainLayout(id) => element(&regions, snapshot, id) || regions.collection("curtain_panel_overrides"),
         ModelNode::Host(id) => hosting(&regions, snapshot, id),
         ModelNode::StairRun(id) => regions.row("stairs", id),
-        ModelNode::Properties(id) => properties(&regions, id),
+        ModelNode::Properties(id) => properties(&regions, snapshot, id),
         ModelNode::RampRun(id) => regions.row("ramps", id),
         ModelNode::Surface(id) => element(&regions, snapshot, id),
         ModelNode::Solid(solid_key) => solid(&regions, snapshot, solid_key),

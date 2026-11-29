@@ -51,3 +51,38 @@ fn a_loaned_scope_never_clamps_a_quote_below_its_indivisible_floor() {
  assert!(plan.ready&&plan.quantum.maximum_capacity_bytes>=28_672,"the floor survives the quote: {}",plan.quantum.maximum_capacity_bytes);
  assert!(plan.wanted.capacity_bytes>existing.capacity_bytes,"the capacity shortfall is billed as a top-up, not served short");
 }
+fn exact_plan(existing:Amounts,quantum:RetainedCloneGrant,quantum_work:u64)->Option<OriginalReturnScopePlan>{
+ OriginalReturnScopePlan::quote_with::<Origin>(grant(64,1<<20,1<<16,1<<16),quantum,10_000,quantum_work,existing,true,0,false,false,false,RetainedCloneProgress::default(),0,RetainedCloneGrant::default(),true).unwrap()
+}
+#[test]
+fn an_exact_quote_tops_up_a_held_scope_whose_work_cannot_cover_it_instead_of_serving_a_shrunken_grant() {
+ let existing=held(50,100_000,5,4_096,4_096);
+ let clamped=plan(existing,grant(1,100,2_048,2_048),5_000,true).expect("the clamped quote serves the held credit");
+ assert_eq!(clamped.quantum_work,1,"a clamped quote serves the one unit of work on hand, which funds no action that needs more");
+ let exact=exact_plan(existing,grant(1,100,2_048,2_048),5_000).expect("fresh stock tops the held scope up to the whole quote");
+ assert!(exact.ready&&exact.quantum_work==5_000,"the exact quote keeps its whole work: {}",exact.quantum_work);
+ assert!(exact.wanted.work>existing.work&&exact.setup_work>0,"the work shortfall is billed as a top-up");
+}
+#[test]
+fn an_exact_quote_a_held_scope_covers_runs_whole_without_a_top_up() {
+ let existing=held(50,100_000,9_000,4_096,4_096);
+ let exact=exact_plan(existing,grant(1,100,2_048,2_048),5_000).expect("the held scope covers the exact quote");
+ assert_eq!((exact.setup,exact.setup_work,exact.wanted),(RetainedCloneProgress::default(),0,existing));
+ assert_eq!((exact.quantum.maximum_capacity_bytes,exact.quantum.maximum_release_bytes,exact.quantum_work),(2_048,2_048,5_000));
+}
+
+/// 🎯️ LAW: an exact quote is the caller's whole need but never wider than the grant the turn was issued: a quote above it ends in a typed refusal that names the axis and keeps no progress, from a covering held credit as from a top-up, because the semantic receipt of the callback is settled against that original grant; it is never a silent wait and never served above the original.
+#[test]
+fn an_exact_quote_above_the_original_grant_ends_in_a_typed_refusal_instead_of_being_served_or_waited_on() {
+ let original=grant(64,1<<20,1<<16,1<<16);
+ let refuse=|existing:Amounts,quote:RetainedCloneGrant|OriginalReturnScopePlan::quote_with::<Origin>(original,quote,10_000,5_000,existing,true,0,false,false,false,RetainedCloneProgress::default(),0,RetainedCloneGrant::default(),true);
+ for (axis,quote) in [("items",grant(65,100,2_048,2_048)),("copy bytes",grant(1,(1<<20)+1,2_048,2_048)),("capacity bytes",grant(1,100,(1<<16)+1,2_048)),("release bytes",grant(1,100,2_048,(1<<16)+1)),("depth",RetainedCloneGrant{maximum_depth:9,..grant(1,100,2_048,2_048)})] {
+  for existing in [held(500,4<<20,100_000,1<<20,1<<20),held(2,300,1,0,0)] {
+   let Err(refusal)=refuse(existing,quote) else{panic!("an exact quote above the original {axis} is refused: {quote:?}")};
+   assert!(refusal.to_string().contains(axis)&&refusal.to_string().contains("above issued"),"the refusal names the axis: {refusal}");
+   assert_eq!(refusal.retained_progress(),RetainedCloneProgress::default(),"a refused quote keeps no progress");
+  }
+ }
+ let served=refuse(held(500,4<<20,100_000,1<<20,1<<20),original).expect("a quote that fits the original is quoted").expect("a quote exactly the original grant is served");
+ assert_eq!(served.quantum,original.restricted_by(served.quantum),"the served grant stays inside the original");
+}

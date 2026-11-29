@@ -155,7 +155,9 @@ impl ArtifactEditor for Wfc3dEditor {
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
  Ok((||{
         let ordered = doc.snapshot.slots.iter().map(|slot| protocol::TopologyNode { id: slot.id.clone(), granularity: "slot".into(), parent: None }).collect();
-        protocol::InteractionTopology { domains: [(WFC_3D_INTERACTION_GRAPH.to_string(), protocol::DomainTopology { ordered })].into_iter().collect() }
+        let mut topology = protocol::InteractionTopology { domains: [(WFC_3D_INTERACTION_GRAPH.to_string(), protocol::DomainTopology { ordered })].into_iter().collect() };
+        topology.domains.extend(artifact_panel::interaction_topology(doc.snapshot).domains);
+        topology
     
 })())
 }
@@ -275,7 +277,7 @@ impl ArtifactEditor for Wfc3dEditor {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc.snapshot, cfg.snapshot, &Wfc3dTransient::default(), None, None, view_state.locale)
+        render_body(body_key, doc.snapshot, cfg.snapshot, &Wfc3dTransient::default(), None, None, view_state)
     }
 
     fn render_with_request_context(
@@ -289,7 +291,7 @@ impl ArtifactEditor for Wfc3dEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state.locale)
+        render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -377,11 +379,13 @@ pub fn command_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, conf
 /// feeding it here made a pan or a wheel on the graph canvas warp the 3d view (measured live:
 /// one graph pan put the preview inside a tile). `camera_json`'s own framing distance is the
 /// pose authority.
-pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, tool_run: Option<&ToolRunView>, revision: Option<[u8;32]>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, tool_run: Option<&ToolRunView>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let locale = view.locale;
     let empty = Wfc3dTransient::default();
     let transient = if crate::editor::wfc3d::transient::source_matches(&transient.source_revision, revision.as_ref()) { transient } else { &empty };
     let tool_run = tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision));
     match body_key {
+        artifact_panel::WFC_3D_BODY_ARTIFACT => artifact_panel::render(document, view).map(semio_plugin::built_to_component_tree),
         graph::WFC_GRAPH_BODY => {
             let camera = graph::GraphCamera { x: config.camera_x, y: config.camera_y, zoom: config.camera_zoom };
             graph::render(&Wfc3dGraphView(document), camera, &[], locale).map(semio_plugin::built_to_component_tree)
@@ -406,4 +410,4 @@ pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfi
 //#endregion 🔖️Editor
 
 /// 🪟️ Projects only cache and run data bound to the mounted render authority.
-pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, cfg: &ConfigView<'_, Wfc3dConfig>, transient: &semio_plugin::TransientView<'_, Wfc3dTransient>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), locale) }
+pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, cfg: &ConfigView<'_, Wfc3dConfig>, transient: &semio_plugin::TransientView<'_, Wfc3dTransient>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, doc.tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view) }

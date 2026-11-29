@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 const locale = process.env.LOC ?? "en";
-const url = "http://127.0.0.1:6064/?plugin=draw";
+const url = "http://127.0.0.1:61586/?plugin=draw";
 const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-unsafe-webgpu"] });
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale })).newPage();
 const log = [];

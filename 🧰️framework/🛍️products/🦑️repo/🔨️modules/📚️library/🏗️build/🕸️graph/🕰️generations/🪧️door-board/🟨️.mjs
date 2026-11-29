@@ -2,11 +2,13 @@ import {processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃�
 import{readdirSync,readFileSync}from"node:fs";
 import{basename,join}from"node:path";
 import schema from"../🔐️custody/🧬️schema/🔣️.json"with{type:"json"};
-const P=Object.freeze(structuredClone(schema.definitions.Policy.const)),M=schema.definitions.Messages.const,CLAIM=/^[a-f0-9]{24}\.json$/u,SIDE=/^([a-f0-9]{24})\.(progress|ask)\.json$/u,PHASE=/^[a-z]{1,40}$/u;
+const P=Object.freeze(structuredClone(schema.definitions.Policy.const)),LIVENESS=Object.freeze(structuredClone(schema.definitions.Liveness.const)),M=schema.definitions.Messages.const,CLAIM=/^[a-f0-9]{24}\.json$/u,SIDE=/^([a-f0-9]{24})\.(progress|ask)\.json$/u,PHASE=/^[a-z]{1,40}$/u;
 const closed=(value,keys,what)=>{if(value===null||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw Object.assign(Error("Closed "+what+" required"),{});return value;};
 const count=(value,what)=>{if(!Number.isSafeInteger(value)||value<0)throw Error("Non-negative integer required in "+what);return value;};
 const fill=(template,fields)=>template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]??""));
 const alive=(pid,startedMs)=>processRecordAliveV1(pid,startedMs);
+/** 🫀 The declared liveness of a holder: the fraction of its owners from which a stale-code read finishes, the phase that counts them and how often the work counter is sampled. */
+export const DOOR_LIVENESS_V1=LIVENESS;
 let remembered;
 /** 🪧 Remembers the directory of the claim documents this process queues in, so a yield ticket can name it and the front door can read who is ahead without loading the custody. */
 export function rememberDoorV1(directory){remembered=directory;}
@@ -20,9 +22,9 @@ export function readHolderV1(value){
 }
 /** 📈 Admits a closed progress document. */
 export function readProgressV1(value){
- closed(value,["phase","done","total","advancedMs"],"progress");
+ closed(value,["phase","done","total","advancedMs","beats","beatMs","finishDone","finishTotal"],"progress");
  if(typeof value.phase!=="string"||!PHASE.test(value.phase))throw Error("Closed progress phase required");
- return Object.freeze({phase:value.phase,done:count(value.done,"progress"),total:count(value.total,"progress"),advancedMs:count(value.advancedMs,"progress")});
+ return Object.freeze({phase:value.phase,done:count(value.done,"progress"),total:count(value.total,"progress"),advancedMs:count(value.advancedMs,"progress"),beats:count(value.beats,"progress"),beatMs:count(value.beatMs,"progress"),finishDone:count(value.finishDone,"progress"),finishTotal:count(value.finishTotal,"progress")});
 }
 /** 🙏 Admits a closed request to hand over. */
 export function readAskV1(value){
@@ -36,19 +38,22 @@ export function currentHolderV1({digest="",pid=process.pid,argv=process.argv,upt
  const command=argv.slice(1).map((argument,at)=>at===0?basename(argument):argument).join(" ").slice(0,P.commandCharacters);
  return readHolderV1({pid,command,startedMs:Math.max(0,Math.round(now()-uptimeSeconds*1000)),digest});
 }
-/** 📈 The progress after one event: it ADVANCES (moves `advancedMs` to now) when the phase changed or more owners are done; counters that stand still do not. */
+/** 📈 The progress after one event: it ADVANCES (moves `advancedMs` to now) when the phase changed or more owners are done and it BEATS (moves `beatMs`) when the work counter grew; counters that stand still move nothing. The counters of the declared finish phase are kept apart, so the fraction a read has finished survives the other phases reporting between. */
 export function advanceProgressV1(previous,event,now){
  const phase=typeof event.phase==="string"&&PHASE.test(event.phase)?event.phase:previous?.phase??"start",done=Number.isSafeInteger(event.done)&&event.done>=0?event.done:previous?.done??0,total=Number.isSafeInteger(event.total)&&event.total>=0?event.total:previous?.total??0;
- const moved=previous===undefined||phase!==previous.phase||done>previous.done;
- return Object.freeze({phase,done,total,advancedMs:moved?now:previous.advancedMs});
+ const beats=Number.isSafeInteger(event.beats)&&event.beats>=0?Math.max(event.beats,previous?.beats??0):previous?.beats??0,finishing=event.phase===LIVENESS.finishPhase&&Number.isSafeInteger(event.done)&&event.done>=0;
+ const moved=previous===undefined||phase!==previous.phase||done>previous.done,beaten=previous===undefined||beats>previous.beats;
+ return Object.freeze({phase,done,total,advancedMs:moved?now:previous.advancedMs,beats,beatMs:beaten?now:previous.beatMs,finishDone:finishing?Math.max(done,previous?.finishDone??0):previous?.finishDone??0,finishTotal:finishing?total:previous?.finishTotal??0});
 }
-/** ⏱ The milliseconds since the last advance of a claim; undefined when it never reported (a holder of older code cannot be judged). */
-export function idleMillisecondsV1(claim,now){return claim.progress?Math.max(0,now-claim.progress.advancedMs):undefined;}
-/** ⚖ Why a held claim is asked to hand over: `stale-code` when its code digest differs from the current library, `stalled` when it did not advance for the declared time; nothing when it is asked already. */
+/** ⏱ The milliseconds since the last sign of life of a claim (its last advance or beat); undefined when it never reported (a holder of older code cannot be judged). */
+export function idleMillisecondsV1(claim,now){return claim.progress?Math.max(0,now-Math.max(claim.progress.advancedMs,claim.progress.beatMs)):undefined;}
+/** 🏁 Whether a holder finished the declared fraction of its owners: from there a read under older code is not asked to hand over, its generation is valid for the identity it was read with and the next reader refreshes only what that identity does not cover. */
+export function finishedEnoughV1(progress){return progress!==undefined&&progress.finishTotal>0&&progress.finishDone/progress.finishTotal>=LIVENESS.staleFinishFraction;}
+/** ⚖ Why a held claim is asked to hand over: `stale-code` when its code digest differs from the current library and it has not finished the declared fraction, `stalled` when neither an owner finished nor the work counter moved for the declared time; nothing when it is asked already. */
 export function askReasonV1({claim,now,current}){
  if(claim.state!=="held"||claim.ask!==undefined)return undefined;
  const digest=claim.holder?.digest;
- if(current&&digest&&digest!==current)return"stale-code";
+ if(current&&digest&&digest!==current&&!finishedEnoughV1(claim.progress))return"stale-code";
  const idle=idleMillisecondsV1(claim,now);
  return idle!==undefined&&idle>=P.stallMilliseconds?"stalled":undefined;
 }
@@ -58,7 +63,7 @@ export function isDeposedV1(claim,now){return claim.ask!==undefined&&now-claim.a
 export function holderTextV1(claim,now,language){
  if(!claim.holder)return"";
  const idle=idleMillisecondsV1(claim,now),progress=claim.progress;
- return fill((M[language]??M.en).holder,{pid:claim.holder.pid,command:claim.holder.command,started:new Date(claim.holder.startedMs).toISOString().slice(0,19).replace("T"," "),digest:claim.holder.digest?claim.holder.digest.slice(0,12):"?",phase:progress?.phase??"start",done:progress?.done??0,total:progress?.total??0,idle:idle===undefined?"?":Math.round(idle/1000)});
+ return fill((M[language]??M.en).holder,{pid:claim.holder.pid,command:claim.holder.command,started:new Date(claim.holder.startedMs).toISOString().slice(0,19).replace("T"," "),digest:claim.holder.digest?claim.holder.digest.slice(0,12):"?",phase:progress?.phase??"start",done:progress?.done??0,total:progress?.total??0,beats:progress?.beats??0,idle:idle===undefined?"?":Math.round(idle/1000)});
 }
 /** 🧾 The same as a suffix of a waiting line; empty when the holder is not known. */
 export function holderSuffixV1(claim,now,language){const text=holderTextV1(claim,now,language);return text===""?"":fill((M[language]??M.en).holderSuffix,{holder:text});}

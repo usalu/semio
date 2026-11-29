@@ -93,6 +93,10 @@ pub fn is_curved(snapshot: &ModelSnapshot, id: &str) -> bool {
     if let Some(roof) = snapshot.roofs.get(id) {
         return bulged_loop(&roof.footprint);
     }
+    if let Some(railing) = snapshot.railings.get(id) {
+        let stands = railing.height - extents_of(&railing.profile).1 > 1e-9;
+        return bulged_profile(&railing.profile) || stands && (bulged_profile(&railing.post_profile) || railing.baluster.as_ref().is_some_and(|row| bulged_profile(&row.profile)));
+    }
     snapshot.stairs.get(id).is_some_and(|stair| matches!(stair.flight, StairFlight::Spiral { .. }))
 }
 

@@ -500,13 +500,13 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     {const used=process.cpuUsage();marks.push({wall:performance.now(),cpu:(used.user+used.system)/1000});}if(marks.length>policy.tickWindow)marks.shift();
     writeState(host,decision,subjects);
     if(now-lastSubjectAt>=policy.idleMilliseconds){stopReason="idle";break;}
-    if(ports.now()-lastCodeCheck>=policy.codeCheckMilliseconds){
-     lastCodeCheck=ports.now();
-     const current=options.sources===undefined?hostWardenCodeDigestV1():await options.sources();
-     if(current!==code){stopReason="code";try{options.successor?.();}catch{}break;}
-     try{for(const name of readdirSync(cancelled)){const value=readJson(join(cancelled,name));if(!isHostWardenV1("Cancel",value)||ports.now()-(value as HostWardenCancelV1).atMs>policy.cancelRecordMaximumAgeMilliseconds)rmSync(join(cancelled,name),{force:true});}}catch{}
-    }
    }catch(error){ports.write(`[warden] tick failed / Tick fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`);counters.ticks++;}
+   if(ports.now()-lastCodeCheck>=policy.codeCheckMilliseconds){
+    lastCodeCheck=ports.now();
+    let current=code;try{current=options.sources===undefined?hostWardenCodeDigestV1():await options.sources();}catch{}
+    if(current!==code){stopReason="code";try{options.successor?.();}catch{}break;}
+    try{for(const name of readdirSync(cancelled)){const value=readJson(join(cancelled,name));if(!isHostWardenV1("Cancel",value)||ports.now()-(value as HostWardenCancelV1).atMs>policy.cancelRecordMaximumAgeMilliseconds)rmSync(join(cancelled,name),{force:true});}}catch{}
+   }
    await ports.sleep(observeOnly?policy.observeOnlyMilliseconds:level==="calm"&&!nearCeiling?policy.calmMilliseconds:policy.tightMilliseconds,options.signal);
   }
  }finally{

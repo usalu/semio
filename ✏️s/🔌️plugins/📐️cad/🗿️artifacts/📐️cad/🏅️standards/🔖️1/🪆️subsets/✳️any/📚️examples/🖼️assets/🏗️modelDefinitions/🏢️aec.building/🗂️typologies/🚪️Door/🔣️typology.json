@@ -2,8 +2,14 @@
   "schema": "spatial.typology",
   "id": "building.building.door",
   "version": "1.0.0",
-  "label": "Door",
-  "description": "Operable opening panel.",
+  "label": {
+    "native": { "en": "Door", "de": "Tür" },
+    "reuse": { "en": "Door", "de": "Tür" }
+  },
+  "description": {
+    "native": { "en": "Operable opening panel.", "de": "Bewegliches Öffnungselement." },
+    "reuse": { "en": "Operable opening panel.", "de": "Bewegliches Öffnungselement." }
+  },
   "primitiveKinds": ["surface"],
   "style": {
     "color": "#8B5A2B",

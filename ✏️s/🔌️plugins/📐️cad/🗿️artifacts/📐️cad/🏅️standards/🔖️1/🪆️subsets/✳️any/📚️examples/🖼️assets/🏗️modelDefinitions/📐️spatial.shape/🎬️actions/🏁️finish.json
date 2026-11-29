@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "command.finish",
   "version": "1.0.0",
-  "label": "Finish",
+  "label": {
+    "native": { "en": "Finish", "de": "Abschließen" },
+    "reuse": { "en": "Finish", "de": "Abschließen" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

@@ -2,8 +2,14 @@
   "schema": "spatial.attribute",
   "id": "spatial.shape.opening",
   "version": "1.0.0",
-  "label": "Opening",
-  "description": "Marks a surface opening kind used by downstream derived models.",
+  "label": {
+    "native": { "en": "Opening", "de": "Öffnung" },
+    "reuse": { "en": "Opening", "de": "Öffnung" }
+  },
+  "description": {
+    "native": { "en": "Marks a surface opening kind used by downstream derived models.", "de": "Kennzeichnet die Öffnungsart einer Fläche für nachgelagerte abgeleitete Modelle." },
+    "reuse": { "en": "Marks a surface opening kind used by downstream derived models.", "de": "Kennzeichnet die Öffnungsart einer Fläche für nachgelagerte abgeleitete Modelle." }
+  },
   "field": "opening",
   "targets": ["object"],
   "value": {

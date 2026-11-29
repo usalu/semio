@@ -14,5 +14,5 @@ pub struct AddRepresentation {}
 pub fn handle(_payload: &AddRepresentation, doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
     let id = semio_s_artifact_block_3d_schema::next_id(doc.snapshot.representations.iter().map(|representation| representation.id.as_str()), "representation-");
     let representation = BlockRepresentation { id: id.clone(), name: id, mesh_url: None, tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_representations::create_representation(representation)]))
+    Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_representations::create_representation::create_representation(representation)]))
 }

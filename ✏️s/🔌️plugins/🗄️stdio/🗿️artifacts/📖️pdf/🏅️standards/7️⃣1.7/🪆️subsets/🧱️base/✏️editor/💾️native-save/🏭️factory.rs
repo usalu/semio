@@ -1,11 +1,11 @@
 //! 🏭️ PDF 1.7 Editor's exact owned registration for the normal native binary output.
 
 use semio_plugin::{
-    ActionDefinition, AppIo, ArtifactOwnedToolJobFactory, ArtifactPresentation, ArtifactReservedToolJob,
+    CommandDefinition, AppIo, ArtifactOwnedToolJobFactory, ArtifactPresentation, ArtifactReservedToolJob,
     ArtifactToolPublicationContract, ArtifactToolPublicationLane, LocalizedLabel, ArtifactApp,
     InteractiveJobClassification, MediaPortDirection, MediaPortSpec, PortMultiplicity, ToolExecutionContract, ArtifactOutputChunks,
 };
-use semio_plugin::plugin_app_close_prelude::{EXPORT_MEDIA_FILE_ACTION_ID, media_file_export_action_definition};
+use semio_plugin::plugin_app_close_prelude::{EXPORT_MEDIA_FILE_ACTION_ID, media_file_export_command_definition};
 use semio_plugin::retained_command::__action_bus::{ToolFactoryKey, ToolJobFactory};
 use crate::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
 use crate::standards::v1_7::subsets::base::schema::snapshot::STDIO_PDF17_DOCUMENT_SCHEMA;
@@ -40,20 +40,20 @@ pub fn app_io() -> AppIo {
     }
 }
 
-/// 💾️ Declares the native Save on an app definition: its `artifact:native` output port ([`app_io`]) and the `exportMediaFile` action naming that port. The shell resolves Save to the revision-bound segmented export only when the action's port is a declared output port (`declaredMediaFileExportV1`); without the port it falls back to the reference route, which re-encodes the whole document and never appends to an opened file.
+/// 💾️ Declares the native Save on an app definition: its `artifact:native` output port ([`app_io`]) and the `exportMediaFile` command naming that port. The shell resolves Save to the revision-bound segmented export only when the action's port is a declared output port (`declaredMediaFileExportV1`); without the port it falls back to the reference route, which re-encodes the whole document and never appends to an opened file.
 pub fn declare_native_save(definition: &mut semio_plugin::AppDefinition) {
     definition.io = app_io();
-    definition.actions.push(export_action());
+    definition.commands.push(export_command());
 }
 
 /// 🗂️ Keeps the shell's explicit and normal Save routes on the same native representation.
-pub fn export_action() -> ActionDefinition {
-    let mut action = media_file_export_action_definition(
+pub fn export_command() -> CommandDefinition {
+    let mut command = media_file_export_command_definition(
         EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export PDF File", "PDF-Datei exportieren"),
         PORT, "document.pdf", MIME, FORMAT,
     );
-    action.in_palette = false;
-    action
+    command.in_palette = false;
+    command
 }
 
 pub struct PdfNativeExportFactory<A: ArtifactApp<Snapshot = PdfSnapshot>> {

@@ -91,3 +91,43 @@ async fn german_grid_localizes_axes_without_rewriting_column_coordinates() {
         assert_eq!(props.columns[0].0.as_str(), "A");
     });
 }
+
+fn grid_shape_under_requests(rows: u32, requested: &[(&str, u32)]) -> (usize, usize, usize) {
+    use semio_plugin::{TreeWindowRequest, ViewModel};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
+    let cells = (1..=rows).flat_map(|row| (0..3).map(move |col| XlsxCell { row, col, value: XlsxCellValue::InlineString(format!("v{row}-{col}")) })).collect();
+    let document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Big".into(), cells }], ..Default::default() });
+    let sep = semio_plugin::app::TREE_WINDOW_PATH_SEPARATOR;
+    let key = |name: &str| match name {
+        "sheets" => "xlsx-sheets".to_owned(),
+        "item" => format!("xlsx-sheets{sep}xlsx-sheet-0"),
+        "grid" => format!("xlsx-sheets{sep}xlsx-sheet-0{sep}xlsx-sheet-0-grid"),
+        _ => format!("xlsx-sheets{sep}xlsx-sheet-0{sep}xlsx-sheet-0-grid.columns"),
+    };
+    let view = ViewModel {
+        tree_windows: requested.iter().map(|(name, rows)| TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key(name), open: Some(true), offset: 0, rows: *rows }).collect(),
+        ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    let windows = TreeWindows::for_body(&view, BODY_KEY);
+    let node = render(&document, Locale::En, &windows, semio_plugin::UiPublicationRevision(23)).expect("grid render");
+    let mut result = (0, 0, 0);
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
+        let mut nodes = Vec::new();
+        descendants(node, &mut nodes);
+        let table = nodes.iter().find(|node| matches!(node.component, Component::Table(_)));
+        result = (node.children.len(), nodes.len(), table.map_or(0, |table| table.children.len()));
+    });
+    result
+}
+
+#[semio_framework_async_macros::async_test]
+async fn deep_window_requests_never_starve_their_unrequested_ancestors_of_rows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    for rows in [38, 40, 51, 200] {
+        for requested in [vec![], vec![("sheets", 1)], vec![("item", 1), ("grid", 90), ("cols", 8)], vec![("sheets", 1), ("item", 1), ("grid", 120), ("cols", 14)], vec![("grid", 128), ("cols", 16)]] {
+            let (sections, nodes, grid_rows) = grid_shape_under_requests(rows, &requested);
+            assert_eq!(sections, 1, "{rows} rows, {requested:?}: the worksheet item stays mounted");
+            assert!(grid_rows > 0 && nodes > 1 + grid_rows, "{rows} rows, {requested:?}: the grid keeps a bounded non-empty window");
+        }
+    }
+}

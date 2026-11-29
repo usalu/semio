@@ -2,7 +2,10 @@
   "schema": "spatial.action",
   "id": "building.building.placeColumnFrom2PointsAndHeight",
   "version": "1.0.0",
-  "label": "Place Column From 2 Points And Height",
+  "label": {
+    "native": { "en": "Place Column From 2 Points And Height", "de": "Stütze aus 2 Punkten und Höhe platzieren" },
+    "reuse": { "en": "Place Column From 2 Points And Height", "de": "Stütze aus 2 Punkten und Höhe platzieren" }
+  },
   "steps": [
     {
       "operation": "kernel.call",

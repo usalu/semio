@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:graph:read-share:v1",
+  "title": "Shared reads of the graph service",
+  "description": "Plans of one command that ask the graph service for the same read (the slice of one selection of one workspace: capture, owner reads, owner table) share ONE read: the first waiter starts it, every later waiter of the same key joins it, sees its progress and gets its value, and the read stops only when its last waiter has left. A read that failed is never kept. A read that belongs to a `batch` (the plans of one command that were split per target) is kept for `retainMilliseconds` after it ended, so the plans the service queues behind its in-flight limit reuse it instead of reading again; a read without a batch is shared only while it runs (a command that starts later always reads the tree as it is). The key names everything a read depends on; waiters whose key differs never share.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "const": {
+        "retainMilliseconds": 20000,
+        "maximumRetained": 16
+      }
+    },
+    "Key": {
+      "type": "array",
+      "description": "The fields of the read key, in order. A field a plan does not carry is null. `batch` is null for a plan outside a split command.",
+      "const": ["batch", "workspace", "root", "arguments", "tool", "graphPolicy", "grant", "owner", "agent", "parent", "dirty", "cursor"]
+    },
+    "Texts": {
+      "type": "object",
+      "const": {
+        "en": {
+          "abandoned": "The shared read ended because its last waiter left.",
+          "failed": "The shared read failed: {cause}"
+        },
+        "de": {
+          "abandoned": "Das gemeinsame Lesen endete, weil sein letzter Wartender ging.",
+          "failed": "Das gemeinsame Lesen schlug fehl: {cause}"
+        }
+      }
+    }
+  }
+}

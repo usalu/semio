@@ -96,6 +96,10 @@ pub fn raster_composite_media(document: &RasterSnapshot) -> Result<Media, MediaE
 fn raster_internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: ActionKind) -> semio_plugin::ActionDefinition {
     semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog(id, label, kind) }
 }
+/// 🎛️ An internal whole-image command that the palette never lists.
+fn raster_internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog(id, label, category, kind) }
+}
 
 /// 🧰️ One composite-window utility declaration; ids must stay host-compatible (`paint*` prefix paints,
 /// `paintEraser` erases, `paintBucket` fills, `selectMarquee` selects) because the scene's active utility feeds `RasterHost`.
@@ -136,19 +140,20 @@ pub fn create_raster_app() -> AppDefinition {
             .panel_tab_def(crate::panels::catalogue::definition())
             .panel_tab_def(crate::panels::masks::definition())
             .panel_tab_def(crate::panels::inspection::definition())
-            .shell_action("importPng", LocalizedLabel::native("Import PNG", "PNG importieren"))
+            .shell_command("importPng", LocalizedLabel::native("Import PNG", "PNG importieren"), "transfer")
             .action_describe("importPng", LocalizedLabel::native("Adds a PNG file as an editable layer.", "Fügt eine PNG-Datei als bearbeitbare Ebene hinzu."))
             .action_interactive_job("importPng", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("importPngFile", LocalizedLabel::native("Add PNG Layer", "PNG-Ebene hinzufügen"), ActionKind::Mutation))
+            .command(raster_internal_command("importPngFile", LocalizedLabel::native("Add PNG Layer", "PNG-Ebene hinzufügen"), "transfer", ActionKind::Mutation))
             .action_interactive_job("importPngFile", InteractiveJobClassification::Migrated)
-            .shell_action("exportPng", LocalizedLabel::native("Export PNG", "PNG exportieren"))
+            .shell_command("exportPng", LocalizedLabel::native("Export PNG", "PNG exportieren"), "transfer")
             .action_describe("exportPng", LocalizedLabel::native("Downloads the visible image as PNG with transparency. Layers remain editable.", "Lädt das sichtbare Bild als PNG mit Transparenz herunter. Die Ebenen bleiben bearbeitbar."))
             .action_interactive_job("exportPng", InteractiveJobClassification::Migrated)
-            .mutation("addLayer", LocalizedLabel::native("Add Layer", "Ebene hinzufügen"))
-            .action_with(raster_internal_action("flattenLayers", LocalizedLabel::native("Flatten Image", "Bild reduzieren"), ActionKind::Mutation))
+            .mutation_command("addLayer", LocalizedLabel::native("Add Layer", "Ebene hinzufügen"), "document")
+            .mutation_command("flattenLayers", LocalizedLabel::native("Flatten Image", "Bild reduzieren"), "document")
+            .command_args("flattenLayers", vec![ActionArgDef::text("name", LocalizedLabel::native("Layer Name", "Ebenenname"))])
             .action_describe("flattenLayers", LocalizedLabel::native("Replaces all layers with the visible image. Undo restores the original layers.", "Ersetzt alle Ebenen durch das sichtbare Bild. Rückgängig stellt die ursprünglichen Ebenen wieder her."))
             .action_interactive_job("flattenLayers", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("mergeDown", LocalizedLabel::native("Merge Down", "Nach unten vereinen"), ActionKind::Mutation))
+            .command(raster_internal_command("mergeDown", LocalizedLabel::native("Merge Down", "Nach unten vereinen"), "document", ActionKind::Mutation))
             .action_describe("mergeDown", LocalizedLabel::native("Merges the selected visible layer with its lower normal-blend sibling. Undo restores both layers.", "Vereint die ausgewählte sichtbare Ebene mit der darunterliegenden Ebene im normalen Mischmodus. Rückgängig stellt beide Ebenen wieder her."))
             .action_interactive_job("mergeDown", InteractiveJobClassification::Migrated)
             .action_with(raster_internal_action("paintStroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), ActionKind::Mutation))
@@ -157,28 +162,28 @@ pub fn create_raster_app() -> AppDefinition {
             .action_with(raster_internal_action("fillRegion", LocalizedLabel::native("Fill Region", "Region füllen"), ActionKind::Mutation))
             .action_describe("fillRegion", LocalizedLabel::native("Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.", "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."))
             .action_interactive_job("fillRegion", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("applyFilter", LocalizedLabel::native("Apply Filter", "Filter anwenden"), ActionKind::Mutation))
+            .command(raster_internal_command("applyFilter", LocalizedLabel::native("Apply Filter", "Filter anwenden"), "document", ActionKind::Mutation))
             .action_describe("applyFilter", LocalizedLabel::native("Runs one image filter (invert, grayscale, clear, flip, brightness, contrast, saturation, gamma, threshold, posterize, blur or sharpen, with its amount) over the selected layer's pixels, within the pixel selection. The filter is one undoable edit whose filter and amount stay editable in history.", "Wendet einen Bildfilter (Invertieren, Graustufen, Leeren, Spiegeln, Helligkeit, Kontrast, Sättigung, Gamma, Schwellenwert, Tontrennung, Weichzeichnen oder Schärfen, mit seiner Stärke) auf die Pixel der gewählten Ebene innerhalb der Pixelauswahl an. Der Filter ist eine rückgängig machbare Bearbeitung, deren Filter und Stärke im Verlauf bearbeitbar bleiben."))
             .action_interactive_job("applyFilter", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("transformImage", LocalizedLabel::native("Transform Image", "Bild umformen"), ActionKind::Mutation))
+            .command(raster_internal_command("transformImage", LocalizedLabel::native("Transform Image", "Bild umformen"), "document", ActionKind::Mutation))
             .action_describe("transformImage", LocalizedLabel::native("Rotates the selected layer's image a quarter turn, resizes it or crops it to a window. The layer keeps its place and scale on the canvas; the change is one undoable edit whose operation and extent can be edited in history.", "Dreht das Bild der gewählten Ebene um eine Vierteldrehung, skaliert es oder schneidet es auf ein Fenster zu. Die Ebene behält Lage und Maßstab auf der Leinwand; die Änderung ist ein rückgängig machbarer Schritt, dessen Operation und Ausmaß im Verlauf bearbeitet werden können."))
             .action_interactive_job("transformImage", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("fillSelection", LocalizedLabel::native("Fill Selection", "Auswahl füllen"), ActionKind::Mutation))
+            .command(raster_internal_command("fillSelection", LocalizedLabel::native("Fill Selection", "Auswahl füllen"), "document", ActionKind::Mutation))
             .action_describe("fillSelection", LocalizedLabel::native("Fills the pixel selection of the selected layer's pixels or mask with the session colour (the mask value at the brush opacity), or the whole image without a selection. The fill is one undoable edit whose colour and selection can be edited in history.", "Füllt die Pixelauswahl der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe (dem Maskenwert mit der Pinseldeckkraft), ohne Auswahl das ganze Bild. Die Füllung ist ein rückgängig machbarer Schritt, dessen Farbe und Auswahl im Verlauf bearbeitet werden können."))
             .action_interactive_job("fillSelection", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("maskFromSelection", LocalizedLabel::native("Mask From Selection", "Maske aus Auswahl"), ActionKind::Mutation))
+            .command(raster_internal_command("maskFromSelection", LocalizedLabel::native("Mask From Selection", "Maske aus Auswahl"), "document", ActionKind::Mutation))
             .action_describe("maskFromSelection", LocalizedLabel::native("Creates an undoable layer mask from the current pixel selection.", "Erstellt eine rückgängig machbare Ebenenmaske aus der aktuellen Pixelauswahl."))
             .action_interactive_job("maskFromSelection", InteractiveJobClassification::Migrated)
-            .action_with(semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
-            .action_with(raster_internal_action("setLayerVisible", LocalizedLabel::native("Set Layer Visible", "Ebenensichtbarkeit festlegen"), ActionKind::Mutation))
-            .action_with(raster_internal_action("toggleLayerVisible", LocalizedLabel::native("Toggle Layer Visible", "Ebenensichtbarkeit umschalten"), ActionKind::Mutation))
-            .action_with(raster_internal_action("dropLayerKind", LocalizedLabel::native("Drop Layer Kind", "Ebenenart ablegen"), ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
+            .command(raster_internal_command("setLayerVisible", LocalizedLabel::native("Set Layer Visible", "Ebenensichtbarkeit festlegen"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("toggleLayerVisible", LocalizedLabel::native("Toggle Layer Visible", "Ebenensichtbarkeit umschalten"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("dropLayerKind", LocalizedLabel::native("Drop Layer Kind", "Ebenenart ablegen"), "document", ActionKind::Mutation))
             .action_audience("dropLayerKind", semio_plugin::CapabilityAudience::Agent)
-            .action_with(raster_internal_action("deleteLayer", LocalizedLabel::native("Delete Layer", "Ebene löschen"), ActionKind::Mutation))
-            .action_with(raster_internal_action("duplicateLayer", LocalizedLabel::native("Duplicate Layer", "Ebene duplizieren"), ActionKind::Mutation))
-            .action_with(raster_internal_action("patchLayer", LocalizedLabel::native("Patch Layer", "Ebene aktualisieren"), ActionKind::Mutation))
-            .action_with(raster_internal_action("patchLayers", LocalizedLabel::native("Patch Layers", "Ebenen aktualisieren"), ActionKind::Mutation))
-            .action_with(raster_internal_action("moveLayer", LocalizedLabel::native("Move Layer", "Ebene verschieben"), ActionKind::Mutation))
+            .command(raster_internal_command("deleteLayer", LocalizedLabel::native("Delete Layer", "Ebene löschen"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("duplicateLayer", LocalizedLabel::native("Duplicate Layer", "Ebene duplizieren"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("patchLayer", LocalizedLabel::native("Patch Layer", "Ebene aktualisieren"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("patchLayers", LocalizedLabel::native("Patch Layers", "Ebenen aktualisieren"), "document", ActionKind::Mutation))
+            .command(raster_internal_command("moveLayer", LocalizedLabel::native("Move Layer", "Ebene verschieben"), "document", ActionKind::Mutation))
             .interaction(InteractionDefinition {
                 id: RASTER_INTERACTION_DOMAIN.into(),
                 label: LocalizedLabel::native("Layers", "Ebenen"),
@@ -208,7 +213,7 @@ pub fn create_raster_app() -> AppDefinition {
             .action_with(raster_internal_action("setCompositeViewport", LocalizedLabel::native("Set Composite Viewport", "Komposit-Ansichtsfenster festlegen"), ActionKind::View))
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_with(raster_internal_action("setCameraZoom", LocalizedLabel::native("Set Camera Zoom", "Kamerazoom festlegen"), ActionKind::View))
-            .action_args("addLayer", vec![
+            .command_args("addLayer", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Layer Kind", "Ebenenart"), vec![
                     ActionArgOption::new("pixel", LocalizedLabel::native("Pixel", "Pixel")),
                     ActionArgOption::new("group", LocalizedLabel::native("Group", "Gruppe")),

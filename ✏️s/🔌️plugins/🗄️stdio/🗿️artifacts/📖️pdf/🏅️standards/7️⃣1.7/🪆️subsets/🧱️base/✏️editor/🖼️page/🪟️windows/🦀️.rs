@@ -4,14 +4,21 @@ use semio_plugin::{WindowLayoutNode, Axis};
 use super::*;
 
 //#region 🪟️Windows
-/// 🎬️ One document edit verb: a bounded mutation every pane commits through the shared worker job.
+/// 🎬️ One canvas pointer gesture: a window action carrying the pointer position of the page canvas.
 fn edit_action(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> ActionDefinition {
     let mut definition = ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), ActionKind::Mutation).with_args(args);
     definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
     definition
 }
 
-/// 🪟 The page window: a canvas that owns exactly the actions only it dispatches (its pointer gestures, the view tools and the presence lane). The document edits it publishes are [`edit_action_definitions`], declared once on the app roster.
+/// 🎬️ One document edit verb: a bounded whole-artifact mutation every pane commits through the shared worker job.
+fn edit_command(id: &str, en: &str, de: &str, args: Vec<ActionArgDef>) -> CommandDefinition {
+    let mut definition = CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
+    definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
+    definition
+}
+
+/// 🪟 The page window: a canvas that owns exactly the actions only it dispatches (its pointer gestures, the view tools and the presence lane). The document edits it publishes are [`edit_command_definitions`], declared once on the app roster.
 pub fn window_definition() -> WindowKindDefinition {
     let coordinates = || vec![ActionArgDef::number("x", LocalizedLabel::native("X", "X")), ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")), ActionArgDef::number("worldX", LocalizedLabel::native("Scene X", "Szene X")), ActionArgDef::number("worldY", LocalizedLabel::native("Scene Y", "Szene Y"))];
     let mut definition = WindowKindDefinition {
@@ -41,13 +48,13 @@ pub fn window_definition() -> WindowKindDefinition {
 }
 
 /// ✏️ Declares every document edit verb once on the app roster of `builder`, where the page canvas, the Object pane and the thumbnail strip all resolve it (`window_kind_actions`): a verb no window kind claims is dispatchable from every window of the app, so no pane copies another pane's actions into the descriptor.
-pub fn edit_actions_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
-    edit_action_definitions().into_iter().fold(builder, semio_plugin::app::EditorBuilder::action_with)
+pub fn edit_commands_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
+    edit_command_definitions().into_iter().fold(builder, semio_plugin::app::EditorBuilder::command)
 }
 
 /// ✏️ The document edit verbs: one action per edit the page canvas, the Object pane or the thumbnail strip can publish.
-pub fn edit_action_definitions() -> Vec<ActionDefinition> {
-    relax_optional_numbers(edit_action_declarations()).into_iter().map(|action| if action.id == "set-form-field" {
+pub fn edit_command_definitions() -> Vec<CommandDefinition> {
+    relax_optional_numbers(edit_command_declarations()).into_iter().map(|action| if action.id == "set-form-field" {
         action.describe(LocalizedLabel::native(
             "Creates or retypes a form field by name. A created field is a hidden field without a widget on any page, so Fill Form Field sets its value but nothing is drawn; an empty name is refused, kind remove clears the whole form.",
             "Legt ein Formularfeld nach Namen an oder ändert seinen Typ. Ein neues Feld ist ein verstecktes Feld ohne Widget auf einer Seite, Formularfeld ausfüllen setzt also nur den Wert und zeichnet nichts; ein leerer Name wird abgelehnt, die Art remove löscht das ganze Formular.",
@@ -73,7 +80,7 @@ const OPTIONAL_NUMBERS: &[(&str, &[&str])] = &[
     ("set-page-extra", &["x", "y"]),
 ];
 
-fn relax_optional_numbers(mut actions: Vec<ActionDefinition>) -> Vec<ActionDefinition> {
+fn relax_optional_numbers(mut actions: Vec<CommandDefinition>) -> Vec<CommandDefinition> {
     for action in &mut actions {
         if let Some((_, keys)) = OPTIONAL_NUMBERS.iter().find(|(id, _)| *id == action.id) {
             for arg in action.args.iter_mut().filter(|arg| keys.contains(&arg.id.as_str())) {
@@ -85,7 +92,7 @@ fn relax_optional_numbers(mut actions: Vec<ActionDefinition>) -> Vec<ActionDefin
 }
 
 /// 📜 The edit verbs as declared, before the optional numbers are relaxed.
-fn edit_action_declarations() -> Vec<ActionDefinition> {
+fn edit_command_declarations() -> Vec<CommandDefinition> {
     let page = || ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required();
     let page_index = || ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required();
     let object = || ActionArgDef::text("object", LocalizedLabel::native("Object", "Objekt")).min_length(1).required();
@@ -97,7 +104,7 @@ fn edit_action_declarations() -> Vec<ActionDefinition> {
     let red = || ActionArgDef::number("red", LocalizedLabel::native("Red", "Rot")).required();
     let green = || ActionArgDef::number("green", LocalizedLabel::native("Green", "Grün")).required();
     let blue = || ActionArgDef::number("blue", LocalizedLabel::native("Blue", "Blau")).required();
-    let action = edit_action;
+    let action = edit_command;
     vec![
         action(
             "set-page",
@@ -109,7 +116,7 @@ fn edit_action_declarations() -> Vec<ActionDefinition> {
             "Replaces the addressed page text when its revision still matches; the previous text remains available through undo.",
             "Ersetzt den adressierten Seitentext, wenn seine Revision noch übereinstimmt; der bisherige Text bleibt über Rückgängig verfügbar.",
         ))
-        .in_palette(false),
+        .with_in_palette(false),
         action("set-text", "Set Text", "Text setzen", vec![page(), object(), text()]),
         action("move", "Move", "Verschieben", vec![page(), object(), x(), y()]),
         action("resize", "Resize", "Größe ändern", vec![page(), object(), x(), y(), width(), height()]),
@@ -204,7 +211,7 @@ pub fn render_selected(snapshot: &PdfSnapshot, interaction: &semio_plugin::app::
 }
 
 /// 🪟 Fields for the object selected on the page. The canvas window stays a canvas.
-/// The object window owns no action of its own: every field, page button, entry form and authoring control commits a document edit verb from [`edit_action_definitions`], which the app roster declares once for every window, so a commit addressed to the focused Object pane resolves without the pane copying the page window's actions.
+/// The object window owns no action of its own: every field, page button, entry form and authoring control commits a document edit verb from [`edit_command_definitions`], which the app roster declares once for every window, so a commit addressed to the focused Object pane resolves without the pane copying the page window's actions.
 pub fn inspector_window_definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
@@ -248,7 +255,7 @@ pub fn render_inspector(
     publication_revision: semio_plugin::UiPublicationRevision,
     locale: Locale,
 ) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
-    let page_index = selected.and_then(|id| id.strip_prefix('p')?.strip_suffix(":paper")?.parse::<usize>().ok()).filter(|page| *page < snapshot.pages.len());
+    let page_index = selected.and_then(|id| paper_page_index(snapshot, id));
     let object = selected.filter(|_| page_index.is_none()).and_then(|id| find_object(snapshot, id));
     let mut column = ui::column().try_id("pdf-object").map_err(|_| inspector_error("pdf.object.root-id"))?;
     let Some(object) = object else {

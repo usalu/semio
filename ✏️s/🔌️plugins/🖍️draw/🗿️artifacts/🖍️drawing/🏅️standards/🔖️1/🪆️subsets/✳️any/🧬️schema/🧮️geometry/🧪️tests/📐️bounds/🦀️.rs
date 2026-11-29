@@ -28,6 +28,6 @@ fn path_editing_geometry_fixtures() {
     }
     for case in fixture["inverses"].as_array().unwrap() {
         let actual = super::inverse(serde_json::from_value(case["matrix"].clone()).unwrap());
-        if case["expected"].is_null() { assert!(actual.is_none()); } else { for (value, expected) in actual.unwrap().iter().zip(case["expected"].as_array().unwrap()) { assert!((value-expected.as_f64().unwrap()).abs()<1e-12); } }
+        if case["expected"].is_null() { assert!(actual.is_none()); } else { assert_eq!(actual.as_ref().unwrap().len(), case["expected"].as_array().unwrap().len()); for (value, expected) in actual.unwrap().iter().zip(case["expected"].as_array().unwrap()) { assert!((value-expected.as_f64().unwrap()).abs()<1e-12); } }
     }
 }

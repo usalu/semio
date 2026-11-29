@@ -31,8 +31,8 @@ async fn editor_dialect_matches_the_artifact_coordinate() {
 async fn editor_registers_every_natural_audio_action_as_retained_work() {
     let definition = create_wav_editor();
     for action_id in edit_audio::TOOL_IDS {
-        let action = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == *action_id).expect("natural audio action");
-        assert_eq!(action.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+        let job = definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).find(|action| action.id == *action_id).map(|action| action.semantics.execution.interactive_job).or_else(|| definition.commands.iter().find(|command| command.id == *action_id).map(|command| command.semantics.execution.interactive_job)).expect("natural audio verb");
+        assert_eq!(job, InteractiveJobClassification::Migrated);
     }
 }
 

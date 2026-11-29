@@ -19,6 +19,7 @@ use crate::editor::playbook::modes::builder::windows::changes as changes_window;
 use crate::editor::playbook::modes::builder::windows::files as files_window;
 use crate::editor::playbook::modes::builder::windows::source as source_window;
 use crate::editor::playbook::modes::builder::windows::steps as steps_window;
+use crate::editor::playbook::panels::artifact as artifact_panel;
 use crate::op::PlaybookMutation;
 use crate::schema::default_block;
 use crate::{artifact_kind, playbook_add_block_leaves, playbook_add_step_leaves, playbook_composed_spec, playbook_flow_content, playbook_flow_emit, steps_from_flow_content, PlaybookSnapshot, PlaybookSpec, PlaybookStep, PLAYBOOK_DIALECT, PLAYBOOK_DOCUMENT_SCHEMA};
@@ -75,6 +76,10 @@ pub use files_window::{PLAYBOOK_PLAY_BODY_FILES, PLAYBOOK_PLAY_WINDOW_FILES};
 pub use activity_window::{PLAYBOOK_PLAY_BODY_ACTIVITY, PLAYBOOK_PLAY_WINDOW_ACTIVITY};
 pub use source_window::{PLAYBOOK_PLAY_BODY_SOURCE, PLAYBOOK_PLAY_WINDOW_SOURCE};
 pub use steps_window::{PLAYBOOK_PLAY_BODY_STEPS, PLAYBOOK_PLAY_WINDOW_STEPS};
+pub use artifact_panel::PLAYBOOK_PLAY_BODY_ARTIFACT;
+
+/// 🎯️ The editor surface id (`surface_app_id` of `PLAYBOOK_DIALECT` in the editor role) the artifact tree's `interactionSelect` binding addresses.
+pub const PLAYBOOK_PLAY_APP_ID: &str = "s.playbook.playbook@1/*#editor";
 
 /// 📥️ The step `"chapters:in"` imports land in — created on first import, reused on every later one.
 const PLAYBOOK_IMPORTED_STEP_ID: &str = "imported";
@@ -507,6 +512,7 @@ impl ArtifactEditor for PlaybookPlayApp {
     fn render(body_key: &str, doc: &ArtifactView<'_, PlaybookSnapshot>, cfg: &ConfigView<'_, PlaybookConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let spec = || playbook_composed_spec(doc.snapshot, &doc.children).map_err(|fault| semio_plugin::PluginAssemblyError::new(fault.code.0, fault.message));
         match body_key {
+            PLAYBOOK_PLAY_BODY_ARTIFACT => Ok(semio_plugin::built_to_component_tree(artifact_panel::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, PLAYBOOK_PLAY_BODY_ARTIFACT))?)),
             PLAYBOOK_PLAY_BODY_BUILDER => Ok(semio_plugin::built_to_component_tree(builder_window::render(&spec()?, cfg.snapshot, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
             PLAYBOOK_PLAY_BODY_CHANGES => Ok(semio_plugin::built_to_component_tree(changes_window::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
             PLAYBOOK_PLAY_BODY_STEPS => Ok(semio_plugin::built_to_component_tree(steps_window::render(&spec()?, crate::editor::playbook::terminology::playbook_play_labels(view_state))?)),
@@ -537,15 +543,16 @@ pub fn create_playbook_play_app() -> semio_plugin::AppDefinition {
         .window_kind_def(source_window::definition())
         .window_kind_def(files_window::definition())
         .default_layout(builder::layout())
-        .mutation("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"))
-        .mutation("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"))
+        .panel_tab_def(artifact_panel::definition())
+        .app_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation)
+        .app_command("removeStep", LocalizedLabel::native("Remove Step", "Schritt entfernen"), "document", ActionKind::Mutation)
         .action_destructive("removeStep")
-        .mutation("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"))
-        .mutation("addBlock", LocalizedLabel::native("Add Block", "Baustein hinzufügen"))
-        .mutation("removeBlock", LocalizedLabel::native("Remove Block", "Baustein entfernen"))
+        .app_command("moveStep", LocalizedLabel::native("Move Step", "Schritt verschieben"), "document", ActionKind::Mutation)
+        .app_command("addBlock", LocalizedLabel::native("Add Block", "Baustein hinzufügen"), "document", ActionKind::Mutation)
+        .app_command("removeBlock", LocalizedLabel::native("Remove Block", "Baustein entfernen"), "document", ActionKind::Mutation)
         .action_destructive("removeBlock")
-        .mutation("moveBlock", LocalizedLabel::native("Move Block", "Baustein verschieben"))
-        .mutation("updatePlaybook", LocalizedLabel::native("Update Playbook", "Playbook aktualisieren"))
+        .app_command("moveBlock", LocalizedLabel::native("Move Block", "Baustein verschieben"), "document", ActionKind::Mutation)
+        .app_command("updatePlaybook", LocalizedLabel::native("Update Playbook", "Playbook aktualisieren"), "document", ActionKind::Mutation)
         .action_interactive_job("addStep", InteractiveJobClassification::Migrated)
         .action_interactive_job("removeStep", InteractiveJobClassification::Migrated)
         .action_interactive_job("moveStep", InteractiveJobClassification::Migrated)
@@ -554,12 +561,12 @@ pub fn create_playbook_play_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("moveBlock", InteractiveJobClassification::Migrated)
         .action_interactive_job("updatePlaybook", InteractiveJobClassification::Migrated)
         .action_interactive_job("setContributions", InteractiveJobClassification::Migrated)
-        .action_with(
-            semio_plugin::ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), ActionKind::View, "file")
+        .command(
+            semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document", "file", ActionKind::View)
                 .with_args(vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&crate::examples::demo::ID)]),
         )
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
-        .action_args("addBlock", vec![
+        .command_args("addBlock", vec![
             ActionArgDef::select(
                 "kind",
                 LocalizedLabel::native("Kind", "Art"),

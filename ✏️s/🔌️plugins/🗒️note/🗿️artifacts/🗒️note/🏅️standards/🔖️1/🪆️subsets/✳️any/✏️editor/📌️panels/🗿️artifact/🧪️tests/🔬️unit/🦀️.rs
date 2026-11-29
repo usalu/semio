@@ -34,11 +34,9 @@ async fn renders_document_tree() {
 async fn note_labels_resolve_native_by_default() {
     let mut app = note_app().await;
     let document_json = render_body(&mut app, BODY_ARTIFACT).await;
-    assert!(document_json.contains("Add Text"));
-    assert!(document_json.contains("Add Table"));
-    assert!(document_json.contains("Add Math"));
-    assert!(document_json.contains("Add Image"));
-    assert!(document_json.contains("Add Group"));
+    for absent in ["Add Text", "Add Table", "Add Math", "Add Image", "Add Group", "addBlock", "note-play-blocks.add"] {
+        assert!(!document_json.contains(absent), "{absent} is not an artifact row: {document_json}");
+    }
     assert!(document_json.contains("Drop blocks here"));
 }
 
@@ -55,7 +53,6 @@ use crate::NoteBlockNode;
 use semio_plugin::{BuiltNode, Component, TreeWindowRequest, TreeWindows, ViewModel, INTERACTION_SELECT_ACTION_ID};
 
 const BLOCKS_SECTION: &str = "note-play-blocks.blocks";
-const ADD_SECTION: &str = "note-play-blocks.add";
 const OVERSIZED: usize = 200;
 
 fn note_group(id: String, children: Vec<NoteBlockNode>) -> NoteBlockNode {
@@ -123,14 +120,25 @@ async fn an_oversized_document_stamps_the_full_total_at_every_level() {
     window_law_no_continuation(&tree);
 }
 
-/// 🧰️ The five quick-add rows are panel chrome in their own fixed section — they never enter the
-/// windowed content section and so never cost it a slot.
+/// 🧰️ The artifact panel holds only the block section: no quick-add section, no row of any kind
+/// that carries an activation verb — selection is the one tree-level `interactionSelect` binding.
 #[semio_framework_async_macros::async_test]
-async fn the_quick_add_rows_live_in_their_own_fixed_section() {
+async fn the_artifact_panel_holds_only_block_rows_and_no_activation_verbs() {
     let document = oversized_note_document(4);
     let tree = render(&document, note_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the document tree builds");
-    assert_eq!(window_law_node(&tree, ADD_SECTION).children.len(), 5);
+    assert_eq!(tree.children.len(), 1, "the blocks section is the only section");
     assert!(window_law_keys(window_law_node(&tree, BLOCKS_SECTION)).iter().all(|key| key.starts_with("note-play-block")), "content rows only");
+    fn all_rows_inert(node: &BuiltNode) {
+        if matches!(node.component, Component::TreeItem(_)) {
+            assert!(node.bindings.is_empty(), "{} carries an activation verb", node.key.as_str());
+        }
+        for child in node.children.iter() {
+            all_rows_inert(child);
+        }
+    }
+    all_rows_inert(&tree);
+    let empty = render(&semio_s_artifact_note_note_schema::NoteSnapshot::default(), note_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the empty document tree builds");
+    all_rows_inert(&empty);
 }
 
 #[semio_framework_async_macros::async_test]

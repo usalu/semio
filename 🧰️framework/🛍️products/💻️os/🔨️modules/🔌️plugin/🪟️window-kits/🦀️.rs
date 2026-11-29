@@ -7,6 +7,7 @@ use semio_framework::InteractionDefinition;
 use semio_framework::InteractionVerb;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::retained_clone::RetainedCloneProgress;
@@ -495,7 +496,7 @@ pub struct AppActionRegistry {
     native:Option<original_registry::NativeRegistry>,
     #[doc(hidden)]
     pub actions: BTreeMap<String, ActionDefinition>,
-    window_actions: BTreeMap<String, BTreeMap<String, ActionDefinition>>,
+    window_actions: BTreeMap<String, BTreeMap<String, Arc<ActionDefinition>>>,
     app_commands: BTreeMap<String, CommandDefinition>,
     mode_commands: BTreeMap<String, (usize, BTreeMap<String, CommandDefinition>)>,
     /// 📇️ The app's `controller_id` — addresses `ActionDescriptor.controller_id` for the
@@ -571,13 +572,17 @@ impl AppActionRegistry {
             (mode.id.clone(), (ordinal, commands))
         }).collect();
         let mut actions: BTreeMap<String, ActionDefinition> = semio_framework::interaction_action_definitions(definition).into_iter().map(|action| (action.id.clone(), action)).collect();
+        let mut shared = std::collections::HashMap::new();
+        let mut app_actions = BTreeMap::new();
         let window_actions = definition.window_kinds.iter().map(|window| {
             let declared = semio_framework::window_kind_actions(definition, window).into_iter().map(|action| {
-                actions.insert(action.id.clone(), action.clone());
-                (action.id.clone(), action.clone())
+                app_actions.insert(action.id.as_str(), action);
+                let declaration = shared.entry(std::ptr::from_ref(action)).or_insert_with(|| Arc::new(action.clone()));
+                (action.id.clone(), Arc::clone(declaration))
             }).collect();
             (window.id.clone(), declared)
         }).collect();
+        actions.extend(app_actions.into_values().map(|action| (action.id.clone(), action.clone())));
         let tool_runs = definition
             .tools
             .iter()
@@ -722,6 +727,12 @@ impl AppActionRegistry {
         self.tool_runs.get(id).map(|(label,run)|(label,run))
     }
 
+    /// 📜️ The declared app definition this registry mirrors; `None` for a registry built without one.
+    #[doc(hidden)]
+    pub fn definition(&self) -> Option<&AppDefinition> {
+        self.native.as_ref().map(|native| native.definition())
+    }
+
     #[doc(hidden)]
     pub fn get(&self, id: &str) -> Option<&ActionDefinition> {
         if let Some(native)=self.native.as_ref(){return native.action(id)}
@@ -730,14 +741,14 @@ impl AppActionRegistry {
 
     /// 📝️ Bind an auxiliary body to the exact app or actual window action declaration.
     pub fn staged_action_matches(&self,window_kind_id:&str,action_id:&str,body:&str)->bool {
-        let action=self.get(action_id).or_else(||self.native.as_ref().and_then(|native|native.window_action(window_kind_id,action_id))).or_else(||self.window_actions.get(window_kind_id).and_then(|actions|actions.get(action_id)));
+        let action=self.get(action_id).or_else(||self.native.as_ref().and_then(|native|native.window_action(window_kind_id,action_id))).or_else(||self.window_actions.get(window_kind_id).and_then(|actions|actions.get(action_id)).map(Arc::as_ref));
         action.and_then(|action|action.staging.as_ref()).is_some_and(|staging|staging.body_key==body)
     }
 
     #[doc(hidden)]
     pub async fn window_action(&self, window_kind_id: &str, action_id: &str) -> Option<&ActionDefinition> {
         if let Some(native)=self.native.as_ref(){return native.window_action(window_kind_id,action_id)}
-        self.window_actions.get(window_kind_id)?.get(action_id)
+        self.window_actions.get(window_kind_id)?.get(action_id).map(Arc::as_ref)
     }
 
     #[doc(hidden)]

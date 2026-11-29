@@ -15,7 +15,7 @@ export type CheckoutTestModeV1="auto"|"never"|"always";
 export type CheckoutTestCutV1=Readonly<Record<string,Readonly<{segment:number;bytes:number}>>>;
 
 /** 📨️ What the requester ships: a nonce that makes every request its own action (a test result is never taken from a cache), the test file with its content digest, the replica cut it has applied, its language, the seconds the file may run and the allowlisted test-service variables (`policy.environment.forward`) of its environment. */
-export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1}>;
+export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;needs?:Readonly<{managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1}>;
 
 /** 🧱️ One staged path of a changeset: `base` is the digest the replica must hold (absent: the path must not exist), `after` the digest of the new bytes (absent: the path is deleted). */
 export type CheckoutTestOverlayEntryV1=Readonly<{path:string;op:"write"|"delete";base?:string;after?:string}>;
@@ -30,7 +30,18 @@ export const checkoutTestOverlayInputV1=(after:string):string=>`checkout-test/ov
 /** 📬️ What the worker returns on its standard output: the origin that ran the file, the cut it held, and the structured result of `repo test-file --json`. */
 export type CheckoutTestResultV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;result:unknown}>;
 
-type Definition="Policy"|"Request"|"Result"|"Cut"|"Chunk"|"Measures";
+/** 🚨️ Why a worker could give no verdict: the test run wrote no verdict file (it died, was killed or crashed first) or wrote one that is not JSON. */
+export type CheckoutTestFaultReasonV1="no-verdict"|"invalid-verdict";
+
+/** 🚨️ What a worker returns instead of a result when `repo test-file` gave no verdict: the origin and cut like a result, and the typed fault with exit code, signal, bounded tails of both streams and the message in both languages.
+ * @see ../🧬️schema/🔣️.json */
+export type CheckoutTestFaultV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;fault:Readonly<{reason:CheckoutTestFaultReasonV1;exitCode:number;signal:string|null;stdoutTail:string;stderrTail:string;message:Readonly<{en:string;de:string}>}>}>;
+
+/** 🚫️ What a worker returns instead of a result when it lacks something the file declared it needs (a managed tool it could not provision, a system tool, a condition of the machine): the origin and cut like a result, the needs it could not meet and the message in both languages. The requester then asks the next machine and never mistakes this for a verdict.
+ * @see ../🧬️schema/🔣️.json */
+export type CheckoutTestUnmetV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;unmet:readonly Readonly<{kind:"managed"|"system"|"condition";id:string}>[];message:Readonly<{en:string;de:string}>}>;
+
+type Definition="Policy"|"Request"|"Result"|"Fault"|"Unmet"|"Cut"|"Chunk"|"Measures";
 
 /** 🛂️ Validates one value against a named definition of the schema and names the first problem; nothing is thrown. */
 export function checkoutTestProblemV1(definition:Definition,value:unknown):string|undefined{

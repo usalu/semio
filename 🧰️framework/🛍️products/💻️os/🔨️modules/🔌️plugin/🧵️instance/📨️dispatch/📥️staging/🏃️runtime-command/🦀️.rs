@@ -32,6 +32,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !source.command_ready()&&!source.produce_runtime(make,cx)?{return Ok(false)}
         let command=source.command.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"runtime command admission requires its produced command"))?;
         let verb=A::command_id(command).await;
+        self.tools.require_ui_safe_declaration(verb)?;
         let catalog=self.tools.declared_tools.as_ref().and_then(DeclaredToolCatalogAlias::source).ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"runtime command requires its original committed tool catalog"))?;
         if !source.admit_wire(catalog,verb,cx)?{return Ok(false)}
         self.media.require_complete_tool_operation_pipeline(source.admission.as_ref().expect("admitted wire leaves its receipt in the source"))?;

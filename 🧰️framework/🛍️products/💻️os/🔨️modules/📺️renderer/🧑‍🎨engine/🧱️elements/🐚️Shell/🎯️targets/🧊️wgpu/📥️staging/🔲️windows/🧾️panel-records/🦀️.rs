@@ -539,7 +539,7 @@ impl PanelProjection<'_> {
                 semio_ui_declaration::ui::UiTreeActionPlacement::Row => ui_contract::RowActionPlacement::Row,
                 semio_ui_declaration::ui::UiTreeActionPlacement::Menu => ui_contract::RowActionPlacement::Menu,
             };
-            let row_action = ui_contract::RowAction { icon: UiText::clipped(action.icon_id.as_str()), label: action.label.as_ref().map(|label| measure_label(label.as_str())), verb, placement, disabled: action.disabled, reason: action.reason.as_ref().filter(|_| action.disabled).map(|reason| measure_label(reason.as_str())) };
+            let row_action = ui_contract::RowAction { icon: UiText::clipped(action.icon_id.as_str()), label: action.label.as_ref().map(|label| measure_label(label.as_str())), verb, placement, disabled: action.disabled, reason: action.reason.as_ref().filter(|_| action.disabled).map(|reason| measure_label(reason.as_str())), pressed: None };
             row_actions.try_push(row_action).map_err(|_| format!("panel '{}' row '{}' packs more row actions than one record admits", self.surface_id, row_id))?;
         }
         Ok((row_actions, Some(target)))

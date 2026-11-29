@@ -1,17 +1,20 @@
-/** 📈️ Contract: a wave that infers nothing (every project is a hit of its stored record) costs a fixed time of the whole graph, so the next wave grows toward a time budget, bounded by a growth factor and a maximum; a wave that infers returns to the base wave, whose publication is the progress the fleet waits on. The cases are language-agnostic data in `./🔣️.json`. */
+/** 📈️ Contract: every wave costs a fixed time of the whole graph whatever its size, so the next wave is as many owners as the budget left after that fixed time holds at the measured time per owner, bounded by a growth factor, the maximum and the base (a wave that re-infers most of its owners follows its measured time instead of collapsing to the base); a later wave of one build keeps the tagged test and policy owners the first wave discovered. The cases are language-agnostic data in `./🔣️.json`, evaluated by the independent Python model `./🐍️.py`. */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {createHash} from "node:crypto";
 import {mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import fixtureSchema from "./🧬️schema/🔣️.json";
 import repairFixture from "./🩹️repair.json";
 import repairSchema from "./🧬️schema/🩹️repair.json";
-import {GENERATION_POLICY_V1,createFrontierV1,createGenerationStoreV1,nextOwnerWaveV1,type GenerationComputeSpecV1} from "../../🟨️.mjs";
+import {GENERATION_POLICY_V1,createFrontierV1,createGenerationStoreV1,type GenerationComputeSpecV1} from "../../🟨️.mjs";
+import {absorbedWaveChangesV1,nextOwnerWaveV1} from "../../📈️owner-wave/🟨️.mjs";
 import {shapeComputeResultV1} from "../../🔌️load/🟨️.mjs";
 import {IDENTITY,IMPLEMENTATION,createMemoryFilePort,createWorld,ringFiles,seed} from "../🏃️world/🟦️.ts";
 
@@ -53,19 +56,36 @@ for(const condition of repairFixture.cases)test("targeted repair archive index "
  else expect((await store.read())!.pointer).toEqual(tombstone);
 });
 
-test("the policy declares the budget, the maximum and the growth",()=>{
- expect(GENERATION_POLICY_V1.ownerWaveBudgetMilliseconds).toBe(900000);expect(GENERATION_POLICY_V1.ownerWaveMaximum).toBe(960);expect(GENERATION_POLICY_V1.ownerWaveGrowth).toBe(4);expect(BASE).toBe(48);
+const here=dirname(fileURLToPath(import.meta.url)),python=testPythonV1();
+const model=()=>JSON.parse(Bun.spawnSync([python!,"-I",join(here,"🐍️.py"),join(here,"🔣️.json")]).stdout.toString()) as {waves:number[];absorbed:string[][]};
+
+test("the policy declares the budget, the maximum and both growths, and the fixture states the same numbers",()=>{
+ const {ownerWave,ownerWaveMaximum,ownerWaveGrowth,ownerWaveGrowthInferring,ownerWaveBudgetMilliseconds}=GENERATION_POLICY_V1;
+ expect(fixture.policy).toEqual({ownerWave,ownerWaveMaximum,ownerWaveGrowth,ownerWaveGrowthInferring,ownerWaveBudgetMilliseconds});
+ expect(BASE).toBe(48);expect(ownerWaveGrowthInferring).toBe(2);
+});
+
+test("the base wave holds a round of every farm the plan can grant",()=>{expect(BASE).toBeGreaterThanOrEqual(9);});
+
+test("the independent model agrees with the fixture, row by row",()=>{
+ expect(python,"python3 is required for the independent model").toBeTruthy();
+ const expected=model();
+ expect(expected.waves).toEqual(fixture.cases.map(row=>row.expected));
+ expect(expected.absorbed).toEqual(fixture.absorbed.map(row=>row.expected));
 });
 
 for(const row of fixture.cases)test(row.name,()=>{
- expect(nextOwnerWaveV1({size:row.size,elapsedMilliseconds:row.elapsedMilliseconds,inferred:(row as {inferred?:number}).inferred,basisPoints:(row as {basisPoints?:number}).basisPoints})).toBe(row.expected);
+ const given=row as {inferred?:number;basisPoints?:number;variableMilliseconds?:number};
+ expect(nextOwnerWaveV1({size:row.size,elapsedMilliseconds:row.elapsedMilliseconds,inferred:given.inferred,basisPoints:given.basisPoints,variableMilliseconds:given.variableMilliseconds})).toBe(row.expected);
 });
 
-test("an independent computation of the rule agrees on a grid",()=>{
- const base=BASE,maximum=960,growth=4,budget=900000;
- for(const size of [48,96,192,500,960])for(const elapsed of [0,1000,60000,300000,900000,5000000])for(const inferred of [undefined,0,1,size/4,size/4+1]){
-  const hit=inferred!==undefined&&inferred*4<=size,scaled=Math.floor(size*budget/Math.max(1,elapsed)),expected=hit?Math.max(base,Math.min(maximum,inferred===0?size*growth:size,scaled)):base;
-  expect(nextOwnerWaveV1({size,elapsedMilliseconds:elapsed,inferred})).toBe(expected);
+for(const row of fixture.absorbed)test(row.name,()=>{expect(absorbedWaveChangesV1(row.paths,row.waves)).toEqual(row.expected);});
+
+test("no wave collapses below the base and none exceeds the maximum on a grid, whatever it inferred",()=>{
+ for(const size of [9,48,63,96,500,960])for(const elapsed of [0,1000,300000,900000,5000000])for(const variable of [undefined,0,elapsed/2,elapsed*3])for(const inferred of [undefined,0,size/4,size/4+1,size])for(const basisPoints of [undefined,2500,5000]){
+  const next=nextOwnerWaveV1({size,elapsedMilliseconds:elapsed,inferred,variableMilliseconds:variable,basisPoints});
+  expect(next).toBeGreaterThanOrEqual(Math.max(1,Math.floor(BASE*(basisPoints??10000)/10000)));
+  expect(next).toBeLessThanOrEqual(Math.max(Math.floor(BASE*(basisPoints??10000)/10000),Math.floor(GENERATION_POLICY_V1.ownerWaveMaximum*(basisPoints??10000)/10000)));
  }
 });
 
@@ -100,7 +120,7 @@ test("waves that report no information keep the base wave",async()=>{
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test("a wave that inferred most of its projects returns to the base wave",async()=>{
+test("a wave that inferred most of its projects does not collapse to the base wave: the next wave takes everything that is left",async()=>{
  const dir=scratch();
  try{
   await seed(dir,ringFiles(COUNT+3));
@@ -110,7 +130,7 @@ test("a wave that inferred most of its projects returns to the base wave",async(
   await edit(dir,COUNT);
   world.log.length=0;
   await world.refresh();
-  expect(world.log.map(entry=>entry.full.length)).toEqual([BASE,BASE*4,BASE,COUNT-BASE*6]);
+  expect(world.log.map(entry=>entry.full.length)).toEqual([BASE,BASE*4,COUNT-BASE*5]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 

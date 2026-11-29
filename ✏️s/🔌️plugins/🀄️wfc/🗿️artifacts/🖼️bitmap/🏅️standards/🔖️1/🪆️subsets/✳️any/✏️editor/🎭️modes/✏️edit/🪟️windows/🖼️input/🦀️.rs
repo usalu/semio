@@ -13,6 +13,7 @@ use crate::BitmapSnapshot;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionDefinition;
+use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::ArgSchema;
 use semio_plugin::BuiltNode;
@@ -99,6 +100,22 @@ pub fn definition() -> WindowKindDefinition {
     };
     definition.actions.extend([
         ActionDefinition {
+            args: vec![ActionArgDef::number("index", LocalizedLabel::native("Colour", "Farbe")).required().default_value(&0.0)],
+            ..ActionDefinition::bounded_catalog("set-active-color", LocalizedLabel::native("Set Active Colour", "Aktive Farbe setzen"), ActionKind::Mutation)
+        },
+        ActionDefinition { args: stroke_args(), ..ActionDefinition::bounded_catalog("paint-stroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), ActionKind::Mutation) },
+    ]);
+    definition.actions.extend(canvas_actions());
+    for action in &mut definition.actions {
+        action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+    }
+    definition
+}
+
+/// 🧱️ The whole-artifact verbs of this window: commands every window of the artifact resolves, every one `Migrated`.
+pub fn commands() -> Vec<CommandDefinition> {
+    let mut commands = vec![
+        CommandDefinition {
             args: vec![
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
@@ -106,45 +123,39 @@ pub fn definition() -> WindowKindDefinition {
                 ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&1.0),
                 ActionArgDef::text("pixels", LocalizedLabel::native("Pixels (base64)", "Pixel (Base64)")).required(),
             ],
-            ..ActionDefinition::bounded_catalog("set-input-pixels", LocalizedLabel::native("Paint Pixels", "Pixel malen"), ActionKind::Mutation)
+            ..CommandDefinition::bounded_catalog("set-input-pixels", LocalizedLabel::native("Paint Pixels", "Pixel malen"), "document", ActionKind::Mutation)
         },
-        ActionDefinition {
+        CommandDefinition {
             args: vec![
                 ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&16.0),
                 ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&16.0),
             ],
-            ..ActionDefinition::bounded_catalog("resize-input", LocalizedLabel::native("Resize Input", "Eingabe skalieren"), ActionKind::Mutation)
+            ..CommandDefinition::bounded_catalog("resize-input", LocalizedLabel::native("Resize Input", "Eingabe skalieren"), "document", ActionKind::Mutation)
         },
-        ActionDefinition { args: palette_color_args(), ..ActionDefinition::bounded_catalog("add-palette-color", LocalizedLabel::native("Add Palette Colour", "Palettenfarbe hinzufügen"), ActionKind::Mutation) },
-        ActionDefinition { args: palette_color_args(), ..ActionDefinition::bounded_catalog("change-palette-color", LocalizedLabel::native("Change Palette Colour", "Palettenfarbe ändern"), ActionKind::Mutation) },
-        ActionDefinition {
+        CommandDefinition { args: palette_color_args(), ..CommandDefinition::bounded_catalog("add-palette-color", LocalizedLabel::native("Add Palette Colour", "Palettenfarbe hinzufügen"), "document", ActionKind::Mutation) },
+        CommandDefinition { args: palette_color_args(), ..CommandDefinition::bounded_catalog("change-palette-color", LocalizedLabel::native("Change Palette Colour", "Palettenfarbe ändern"), "document", ActionKind::Mutation) },
+        CommandDefinition {
             args: vec![ActionArgDef::number("index", LocalizedLabel::native("Index", "Index")).required().default_value(&0.0)],
-            ..ActionDefinition::bounded_catalog("remove-palette-color", LocalizedLabel::native("Remove Palette Colour", "Palettenfarbe entfernen"), ActionKind::Mutation)
+            ..CommandDefinition::bounded_catalog("remove-palette-color", LocalizedLabel::native("Remove Palette Colour", "Palettenfarbe entfernen"), "document", ActionKind::Mutation)
         },
-        ActionDefinition {
-            args: vec![ActionArgDef::number("index", LocalizedLabel::native("Colour", "Farbe")).required().default_value(&0.0)],
-            ..ActionDefinition::bounded_catalog("set-active-color", LocalizedLabel::native("Set Active Colour", "Aktive Farbe setzen"), ActionKind::Mutation)
-        },
-        ActionDefinition { args: stroke_args(), ..ActionDefinition::bounded_catalog("paint-stroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), ActionKind::Mutation) },
-        ActionDefinition {
+        CommandDefinition {
             args: vec![
                 ActionArgDef::number("patternSize", LocalizedLabel::native("Pattern Size", "Mustergröße")).required().default_value(&3.0),
                 ActionArgDef::number("symmetry", LocalizedLabel::native("Symmetry", "Symmetrie")).required().default_value(&8.0),
                 ActionArgDef::toggle("periodicInput", LocalizedLabel::native("Periodic Input", "Periodische Eingabe")).default_value(&true),
                 ActionArgDef::number("ground", LocalizedLabel::native("Ground", "Boden")),
             ],
-            ..ActionDefinition::bounded_catalog("change-model", LocalizedLabel::native("Change Model", "Modell ändern"), ActionKind::Mutation)
+            ..CommandDefinition::bounded_catalog("change-model", LocalizedLabel::native("Change Model", "Modell ändern"), "document", ActionKind::Mutation)
         },
-        ActionDefinition {
+        CommandDefinition {
             args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&1.0)],
-            ..ActionDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), ActionKind::Mutation)
-        },
-    ]);
-    definition.actions.extend(canvas_actions());
-    for action in &mut definition.actions {
-        action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+            ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation)
+        }
+    ];
+    for command in &mut commands {
+        command.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
     }
-    definition
+    commands
 }
 //#endregion 🔖️Definition
 

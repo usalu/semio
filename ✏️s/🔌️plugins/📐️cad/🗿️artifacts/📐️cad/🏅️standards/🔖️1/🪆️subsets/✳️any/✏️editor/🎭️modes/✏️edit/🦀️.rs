@@ -70,11 +70,11 @@ pub fn definition() -> ModeDefinition {
     ModeDefinition { id: CAD_PLAY_MODE_EDIT.into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
 }
 
-/// 🪟️ One quadrant of the quad layout: a stack holding a single window kind.
-fn cad_window_stack(window_kind_id: &str, title: &str, size: Option<f64>) -> WindowLayoutNode {
+/// 🪟️ One quadrant of the quad layout: a stack holding a single window kind, titled by the kind's own localized label.
+fn cad_window_stack(window_kind_id: &str, size: Option<f64>) -> WindowLayoutNode {
     WindowLayoutNode::Stack { size,
         active_window_id: None,
-        children: vec![WindowLayoutNode::Window { window_kind_id: window_kind_id.into(), title: Some(title.into()), instance_id: None, template_id: None, corner: None }],
+        children: vec![WindowLayoutNode::Window { window_kind_id: window_kind_id.into(), title: None, instance_id: None, template_id: None, corner: None }],
     }
 }
 
@@ -83,9 +83,9 @@ pub fn layout() -> WindowLayout {
     WindowLayout {
         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None,
             children: vec![
-                WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.5), children: vec![cad_window_stack(shape::WINDOW_KIND_ID, "Shape", Some(0.5)), cad_window_stack(building::WINDOW_KIND_ID, "Building", Some(0.5))] },
+                WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.5), children: vec![cad_window_stack(shape::WINDOW_KIND_ID, Some(0.5)), cad_window_stack(building::WINDOW_KIND_ID, Some(0.5))] },
                 WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.5),
-                    children: vec![cad_window_stack(energy::WINDOW_KIND_ID, "Energy", Some(0.5)), cad_window_stack(structure_classic::WINDOW_KIND_ID, "Structure Classic", Some(0.5))],
+                    children: vec![cad_window_stack(energy::WINDOW_KIND_ID, Some(0.5)), cad_window_stack(structure_classic::WINDOW_KIND_ID, Some(0.5))],
                 },
             ],
         },

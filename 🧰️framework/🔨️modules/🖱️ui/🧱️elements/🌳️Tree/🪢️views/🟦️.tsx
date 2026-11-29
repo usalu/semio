@@ -42,6 +42,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
   const hasExpandableChildren = childItems.length > 0 || hasDynamicChildren || Boolean(item.content || item.emptyState) || branchCount > 0 || windowTotal > 0;
   const isExpandable = item.collapsibleState === TreeItemCollapsibleState.None ? false : hasExpandableChildren;
   const hasControl = Boolean(item.control);
+  const leafDescribed = !hasControl && Boolean(item.description) && !isExpandable;
   const propertyLayout = hasControl;
   const hasNestedTreeItems = hasExpandableChildren;
   const defaultOpen = hasControl ? !hasNestedTreeItems || getTreeItemDefaultOpen(item) : getTreeItemDefaultOpen(item);
@@ -67,8 +68,8 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
     <TreeItem
       id={item.id}
       focusPath={path}
-      label={hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : getTreeItemLabel(item)}
-      description={hasControl ? item.description : undefined}
+      label={hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
+      description={hasControl || leafDescribed ? item.description : undefined}
       icon={item.icon}
       className={cn(item.className, palettePointerClassName)}
       isSelected={isRowSelected}

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { assert, awaitBeacon, dismissIntroduction, noticesSeen, out, recordNotices, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { assert, awaitBeacon, commandKit, gridArea, dismissIntroduction, isCommand, noticesSeen, out, recordNotices, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** ✏️ Sourcing curation editing journey (6081): selection (click, Escape, Select All, selection modes, granularity, shift/ctrl/alt merges, grid marquee, hover), clipboard (Copy, Cut, Paste with every anchor), typed and stepped counts, the Curate row action, the row More menu, Restock, Curation Set Count, Set Active Example, Grid Instance Display and the contributions lane; English and German.
  * Usage: `JOURNEY=editing bun journey-editing.ts [en|de ...]` with the native sourcing host on 6081.
@@ -52,13 +52,16 @@ async function journey(browser: Browser, language: "en" | "de") {
   const closeActions = async (_win: Win) => closeAllActions();
   const only = process.env.STEPS ? new RegExp(process.env.STEPS, "u") : undefined;
   const step = (name: string, body: () => Promise<Record<string, unknown>>) => only && !only.test(name) ? Promise.resolve() : s.step(name, async () => { await closeAllActions(); return body(); });
+  const commands = commandKit(page, settle, eventually);
   const act = async (win: Win, id: string) => {
+    if (isCommand(id)) return commands.open(id);
     await openActions(win);
     await page.locator(`[id="action.${id}"]`).click();
     await settle(900);
   };
-  const run = async (win: Win, id: string) => { await act(win, id); await closeActions(win); await settle(600); };
+  const run = async (win: Win, id: string) => { await act(win, id); if (!isCommand(id)) await closeActions(win); await settle(600); };
   const form = async (win: Win, id: string, args: Record<string, string | number>) => {
+    if (isCommand(id)) return commands.commandForm(id, args);
     const prefix = `framework.window.${win}.action.${id}`;
     await act(win, id);
     for (let attempt = 0; attempt < 3 && (await page.locator(`[id="${prefix}.execute"]`).count()) === 0; attempt++) { await page.locator(`[id="action.${id}"]`).click(); await settle(900); }
@@ -108,8 +111,15 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("selection: Set Selection Mode… Single and Multiple, Select All, Clear Selection", async () => {
       await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 0 });
       await run(WINDOWS.pool, "selectAll");
-      await eventually(async () => sameSet(await active(pool()), [GLULAM]));
+      const every = await total();
+      await eventually(async () => assert.equal((await active(pool())).length, every, "Select All selects every row of a domain that declares Multiple and switches it to Multiple"));
       const single = (await active(pool())).length;
+      await run(WINDOWS.pool, "clearSelection");
+      await clickRow(KVH);
+      await clickRow(HEA, ["ControlOrMeta"]);
+      await eventually(async () => sameSet(await active(pool()), [KVH, HEA]), 10_000).catch(error => { throw new Error(`the domain does not read Multiple after Select All: ${error}`); });
+      await run(WINDOWS.pool, "clearSelection");
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 0 });
       await clickRow(KVH);
       await clickRow(IPE, ["Shift"]);
       await eventually(async () => sameSet(await active(pool()), [IPE]));
@@ -222,11 +232,11 @@ async function journey(browser: Browser, language: "en" | "de") {
     };
     type Mod = "Shift" | "ControlOrMeta";
     const marquee = async (modifiers: Mod[] = [], span: readonly [number, number] = [0, 1], between?: () => Promise<void>) => {
-      const box = (await grid().boundingBox())!;
+      const box = await gridArea(grid());
       for (const modifier of modifiers) await page.keyboard.down(modifier);
       await page.mouse.move(box.x + 30 + (box.width - 60) * span[0], box.y + 60);
       await page.mouse.down();
-      await page.mouse.move(box.x + 30 + (box.width - 60) * span[1], box.y + box.height - 120, { steps: 14 });
+      await page.mouse.move(box.x + 30 + (box.width - 60) * span[1], box.y + box.height - 20, { steps: 14 });
       await between?.();
       await page.mouse.up();
       for (const modifier of modifiers) await page.keyboard.up(modifier);
@@ -282,7 +292,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => assert.equal(await poolCount(HEA), "0", "undo of the count edit"));
       await page.keyboard.press("ControlOrMeta+Shift+z");
       await eventually(async () => assert.equal(await poolCount(HEA), "3", "redo of the count edit"));
-      const box = (await grid().boundingBox())!;
+      const box = await gridArea(grid());
       const focusGrid = () => page.mouse.click(box.x + box.width / 2, box.y + 8);
       await focusGrid();
       await page.mouse.move(box.x + 30, box.y + 60);
@@ -320,11 +330,11 @@ async function journey(browser: Browser, language: "en" | "de") {
       await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
       await setPool(HEA, 3);
       await marqueeTool();
-      const box = (await grid().boundingBox())!;
+      const box = await gridArea(grid());
       const drag = async (interrupt: () => Promise<void>) => {
         await page.mouse.move(box.x + 30, box.y + 60);
         await page.mouse.down();
-        await page.mouse.move(box.x + box.width - 30, box.y + box.height - 120, { steps: 14 });
+        await page.mouse.move(box.x + box.width - 30, box.y + box.height - 20, { steps: 14 });
         await interrupt();
         await settle(500);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });

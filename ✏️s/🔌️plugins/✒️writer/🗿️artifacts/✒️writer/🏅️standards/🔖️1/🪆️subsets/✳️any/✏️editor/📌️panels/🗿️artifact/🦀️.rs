@@ -75,8 +75,8 @@ pub fn jack_ast_to_tree_item(node: &JackAstNode, windows: &TreeWindows<'_>) -> s
 
 pub fn render(document: &WriterSnapshot, labels: &WriterPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     if document.language_id != "jack" {
-        let items = crate::editor::writer::editor_vocabulary::ui_node_list([tree_item("writer-document.id", crate::editor::writer::editor_vocabulary::ui_label(document.id.clone())?), tree_item("writer-document.language", crate::editor::writer::editor_vocabulary::ui_label(document.language_id.clone())?)])?;
-        return PanelTreeBuilder::new("writer-document")?.section("writer-document.meta", Some(crate::editor::writer::editor_vocabulary::ui_label(labels.artifact.as_str())?), true, items)?.build();
+        let hint = crate::editor::writer::editor_vocabulary::ui_node_list([tree_item("writer-document.empty", crate::editor::writer::editor_vocabulary::ui_label(labels.no_outline.as_str())?)])?;
+        return PanelTreeBuilder::new("writer-document")?.section("writer-document.outline", Some(crate::editor::writer::editor_vocabulary::ui_label(labels.artifact.as_str())?), true, hint)?.build();
     }
     let root = parse_jack_ast(&writer_text(document));
     PanelTreeBuilder::new("writer-play-document")?

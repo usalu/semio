@@ -2,6 +2,11 @@ import { assetAbort, bootAbort, closed, closeOwner, closing, frameTurns, frameTu
 import { ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { cancelPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
 
+function reportFault(failure: NonNullable<typeof pendingFault>, closeFailed?: true): void {
+  const { code, detail, originalFailure } = failure;
+  post({ kind: "fault", lifecycle, code, detail, originalFailure, closeFailed }, originalFailure ? [originalFailure.bytes.buffer as ArrayBuffer] : []);
+}
+
 async function closeRuntime(): Promise<void> {
   await mediaRetirement;
   await originalFrameSource?.close();
@@ -20,7 +25,7 @@ async function closeRuntime(): Promise<void> {
     if (runtimeCloseComplete && jobsCloseComplete && (frameTurns?.terminalIsEmpty() ?? true)) break;
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
-  if (pendingFault) post({ kind: "fault", lifecycle, code: pendingFault.code, detail: pendingFault.detail,originalFailure:pendingFault.originalFailure },pendingFault.originalFailure?[pendingFault.originalFailure.bytes.buffer as ArrayBuffer]:[]);
+  if (pendingFault) reportFault(pendingFault);
   post({ kind: "closed", lifecycle });
   frameTurnTasks?.close();
   setFrameTurnTasks(undefined);
@@ -48,7 +53,9 @@ export function beginClose(): void {
     }
   }
   interactiveJobs?.close();
-  void closeRuntime();
+  void closeRuntime().catch(error => {
+    reportFault(pendingFault ?? { code: "worker-close-failed", detail: error instanceof Error ? error.message : String(error) }, true);
+  });
 }
 
 export function fault(code: string, detail: string): void {

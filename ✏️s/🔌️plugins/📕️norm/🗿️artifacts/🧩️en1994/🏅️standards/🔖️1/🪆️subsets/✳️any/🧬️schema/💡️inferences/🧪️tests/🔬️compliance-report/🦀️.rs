@@ -198,7 +198,7 @@ fn failing_example_dsl_does_not_comply_with_named_ids() {
 #[test]
 fn bridge_example_runs_fatigue_checks() {
     let doc = semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_dsl(&example_dsl("composite-bridge-girder")).expect("decode");
-    assert_eq!(doc.structure_kind, "bridge");
+    assert_eq!(doc.structure_kind, semio_s_artifact_norm_en1994_model::StructureKind::Bridge);
     assert!(doc.beams[0].steel.a_m2 > 0.01);
     let report = evaluate(&doc);
     assert!(report.checks.iter().any(|c| c.id.contains("delta-sigma")));

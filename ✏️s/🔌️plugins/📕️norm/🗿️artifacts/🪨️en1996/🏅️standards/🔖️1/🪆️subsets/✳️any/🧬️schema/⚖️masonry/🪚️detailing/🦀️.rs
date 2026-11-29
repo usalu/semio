@@ -403,7 +403,9 @@ mod tests {
     fn the_extent_of_a_chase_follows_its_kind() {
         assert_eq!(chase_extent(&chase("c", "w", ChaseKind::Horizontal, 1.0, 0.0, 0.05, 1.5, 0.03)), (1.0, 2.5, 0.0, 0.05));
         assert_eq!(chase_extent(&chase("c", "w", ChaseKind::Vertical, 1.0, 0.2, 0.05, 1.5, 0.03)), (1.0, 1.05, 0.2, 1.7));
-        assert_eq!(chase_extent(&chase("c", "w", ChaseKind::Recess, 1.0, 0.2, 0.3, 0.4, 0.1)), (1.0, 1.3, 0.2, 0.6));
+        let (x0, x1, y0, y1) = chase_extent(&chase("c", "w", ChaseKind::Recess, 1.0, 0.2, 0.3, 0.4, 0.1));
+        assert_eq!((x0, x1, y0), (1.0, 1.3, 0.2));
+        assert!((y1 - 0.6).abs() < 1e-12);
     }
 
     #[test]
@@ -427,11 +429,11 @@ mod tests {
         let w = wall(5.0, 0.365);
         let rows = [chase("c1", &w.id, ChaseKind::Vertical, 0.0, 0.0, 0.05, 1.0, 0.06)];
         let depth = find(&detailing_checks(AnnexChoice::De, std::slice::from_ref(&w), &rows, &[]), "en1996.8.6.chase-depth.c1").clone();
-        assert!((depth.utilization - 2.0).abs() < 1e-9 && depth.status == CheckStatus::Warning && depth.remedies.len() == 1);
+        assert!((depth.utilization - 2.0).abs() < 1e-9 && depth.status == CheckStatus::UnverifiedBasis && depth.remedies.len() == 1);
         let thin = wall(5.0, 0.06);
         let rows = [chase("c1", &thin.id, ChaseKind::Vertical, 0.0, 0.0, 0.05, 1.0, 0.03)];
         let depth = find(&detailing_checks(AnnexChoice::De, std::slice::from_ref(&thin), &rows, &[]), "en1996.8.6.chase-depth.c1").clone();
-        assert!(depth.status == CheckStatus::Warning && depth.remedies.len() == 1);
+        assert!(depth.status == CheckStatus::UnverifiedBasis && depth.remedies.len() == 1);
         assert_eq!(chase_limits(ChaseKind::Vertical, 0.06, 1.0, 1.0, 2.75, AnnexChoice::De), None);
     }
 
@@ -458,9 +460,9 @@ mod tests {
         let report = detailing_checks(AnnexChoice::De, std::slice::from_ref(&w), &rows, &[]);
         assert!(find(&report, "en1996.8.6.chase-width.c1").utilization > 1.0 && find(&report, "en1996.8.6.chase-width.c2").utilization <= 0.5 + 1e-9);
         let distance = find(&report, "en1996.8.6.chase-distance.c2");
-        assert!((distance.utilization - 0.225 / 0.05).abs() < 1e-6 && distance.status == CheckStatus::Warning && distance.remedies.len() == 1);
+        assert!((distance.utilization - 0.225 / 0.05).abs() < 1e-6 && distance.status == CheckStatus::UnverifiedBasis && distance.remedies.len() == 1);
         let total = find(&report, &format!("en1996.8.6.chase-cumulative.{}", w.id));
-        assert!((total.utilization - 0.20 / (0.13 * 5.0)).abs() < 1e-9 && total.status == CheckStatus::Pass);
+        assert!((total.utilization - 0.20 / (0.13 * 5.0)).abs() < 1e-9 && total.status == CheckStatus::UnverifiedBasis);
     }
 
     #[test]

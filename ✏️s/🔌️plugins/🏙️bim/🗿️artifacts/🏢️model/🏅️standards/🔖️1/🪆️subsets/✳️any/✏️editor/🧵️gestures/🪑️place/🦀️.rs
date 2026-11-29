@@ -85,10 +85,10 @@ fn clean(value: f64) -> f64 {
     (value * 1e9).round() / 1e9 + 0.0
 }
 
-/// 🧭️ An angle in radians turned into [0, 2π), without the noise of the additions.
+/// 🧭️ An angle in radians turned into [0, 2π): the dust of the additions at either end of the circle is the full turn's zero, every other angle stays exactly as turned, so repeated turns never drift.
 pub fn normalized(angle: f64) -> f64 {
-    let turned = clean(angle.rem_euclid(TAU));
-    if (turned - TAU).abs() < 1e-9 { 0.0 } else { turned }
+    let turned = angle.rem_euclid(TAU);
+    if turned < 1e-9 || TAU - turned < 1e-9 { 0.0 } else { turned }
 }
 
 /// 📏️ A length a text names, in metres: a plain number is metres, `mm`, `cm` and `m` name their unit.

@@ -9,12 +9,12 @@ import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {collectGarbageSingleFlightV1,reclaimUnitStorageV1} from "../../🟦️.ts";
 import {collectRustImageV1} from "../../♻️auto-reclaim/🟦️.ts";
-import {lanePathsV1,listLanesV1} from "../../../🧵️lane/🟦️.ts";
+import {compilerTemporaryEnvironmentV1,lanePathsV1,listLanesV1} from "../../../🧵️lane/🟦️.ts";
 import {collectTemporariesV1,measureTemporariesV1,planTemporariesV1,temporariesHoldersV1,TEMPORARIES_POLICY_V1,type TemporariesInputV1} from "../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),schemaPath=join(here,"..","🧬️schema","🔣️.json"),hour=3_600_000,grace=TEMPORARIES_POLICY_V1.graceMilliseconds,idle=TEMPORARIES_POLICY_V1.idleMilliseconds;
 const oracle=(states:readonly TemporariesInputV1[]):unknown=>{const run=spawnSync("python3",["-I",join(here,"🐍️.py"),schemaPath],{input:JSON.stringify(states),encoding:"utf8",maxBuffer:1<<28});if(run.status!==0)throw Error("Python temporaries oracle failed: "+run.stderr);return JSON.parse(run.stdout);};
-const dead=()=>false;
+const dead=()=>false,stale=TEMPORARIES_POLICY_V1.staleMilliseconds;
 
 test("every vector validates against the schema and matches the planner and the independent Python oracle",()=>{
  for(const row of fixture.vectors)expect(validateJsonSchemaSubset({definitions:schema.definitions,$ref:"#/definitions/Vector"},row),row.name).toEqual([]);
@@ -24,7 +24,7 @@ test("every vector validates against the schema and matches the planner and the 
 
 test("300 seeded random states give the same plan from the planner and the independent oracle",()=>{
  let seed=20261125;const next=(limit:number)=>{seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>>8)%limit;},states:TemporariesInputV1[]=[];
- for(let round=0;round<300;round++)states.push({nowMs:next(4_000_000),lanes:Array.from({length:next(6)},(_,lane)=>({id:`l${lane}${next(3)}`,holders:Array.from({length:next(3)},()=>({startedMs:next(6)===0?null:next(2_000_000)})),files:Array.from({length:next(8)},(_,file)=>({path:`/z${lane}/f${file}-${next(4)}.o`,bytes:next(5000),mtimeMs:next(2_000_000)}))}))});
+ for(let round=0;round<300;round++)states.push({nowMs:next(16_000_000),...next(3)===0?{pressure:false}:{},lanes:Array.from({length:next(6)},(_,lane)=>({id:`l${lane}${next(3)}`,holders:Array.from({length:next(3)},()=>({startedMs:next(6)===0?null:next(10_000_000)})),files:Array.from({length:next(8)},(_,file)=>({path:`/z${lane}/f${file}-${next(4)}.o`,bytes:next(5000),mtimeMs:next(10_000_000)}))}))});
  const answers=oracle(states) as unknown[];let removals=0;
  states.forEach((state,index)=>{const plan=planTemporariesV1(state);removals+=plan.length;expect<unknown>(plan).toEqual(answers[index]);for(const row of plan){const lane=state.lanes.find(item=>item.id===row.lane)!;expect(lane.holders.every(holder=>holder.startedMs!==null)).toBe(true);}});
  expect(removals).toBeGreaterThan(300);
@@ -152,5 +152,54 @@ test("the repository collector deletes nothing without need but a dry run still 
   await run(false,900_000_000);expect(names("g1")).toEqual(["a.o"]);
   expect((await run(true,900_000_000)).some(line=>line.includes("compiler temporaries: would remove 1 of 1"))).toBe(true);expect(names("g1")).toEqual(["a.o"]);
   await run(false,100_000_000);expect(names("g1")).toEqual([]);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("a live holder that outlives a killed compile does not keep that compile's files once they are untouched for the stale age",async()=>{
+ const now=Date.now(),{store,root,names}=build([{id:"k1",files:[["killed-0.rcgu.o",stale+1000,40],["killed-1.rcgu.o",stale+hour,40],["running.rcgu.o",hour/2,40],["edge.rcgu.o",stale-1000,40]],holders:[holder(now-9*hour)]}],now);
+ try{
+  const result=await collectTemporariesV1(root,{dryRun:false,alive,now:()=>now});
+  expect(names("k1").sort()).toEqual(["edge.rcgu.o","running.rcgu.o"]);expect(result.removedFiles).toBe(2);expect(result.freedBytes).toBeGreaterThan(0);expect(result.liveLanes).toBe(1);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("a holder of unknown start still keeps every file of its lane, however stale",async()=>{
+ const{store,root,names}=build([{id:"k2",files:[["old.o",3*stale]],holders:[holder(undefined)]}]);
+ try{
+  for(const pressure of[true,false])await collectTemporariesV1(root,{dryRun:false,alive,pressure});
+  expect(names("k2")).toEqual(["old.o"]);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("without pressure only files older than the stale age go, idle lane or not",async()=>{
+ const now=Date.now(),{store,root,names}=build([{id:"p1",files:[["young.o",hour],["old.o",stale+1000]]},{id:"p2",files:[["young.o",hour],["old.o",stale+1000]],holders:[holder(now-hour)]}],now);
+ try{
+  const result=await collectTemporariesV1(root,{dryRun:false,alive,pressure:false,now:()=>now});
+  expect(result.removedFiles).toBe(2);expect(names("p1")).toEqual(["young.o"]);expect(names("p2")).toEqual(["young.o"]);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("the single-flight collector sweeps the stale temporaries even while space is plentiful and logs the bytes it reclaimed",async()=>{
+ const now=Date.now(),{store,root,names}=build([{id:"s2",files:[["young.o",hour,100],["old.o",stale+hour,5000]]}],now);
+ try{
+  const plenty=await collectGarbageSingleFlightV1(root,1_000_000_000,{nowMs:now,volume:()=>({volumeBytes:1_000_000_000,freeBytes:900_000_000})});
+  expect(names("s2")).toEqual(["young.o"]);expect(plenty.running).toBe(false);
+  if(!plenty.running){expect(plenty.applied.temporaries).toBe(1);expect(plenty.applied.temporariesBytes).toBeGreaterThanOrEqual(5000);}
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("the repository collector removes the stale temporaries without need and reports them in German",async()=>{
+ const{store,names}=build([{id:"g2",files:[["young.o",hour,100],["old.o",stale+hour,100]]}]);
+ try{
+  const lines:string[]=[];
+  await collectRustImageV1(store,{dryRun:false,language:"de",demandBytes:0,quotaBytes:0,unitBudgetBytes:1,measure:()=>({volumeBytes:1_000_000_000,freeBytes:900_000_000}),control:()=>({}),write:line=>lines.push(line)});
+  expect(names("g2")).toEqual(["young.o"]);expect(lines.some(line=>line.includes("Compiler-Temporärdateien: 1 von 2 Dateien entfernt"))).toBe(true);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("the wrapper sends the scratch files of every compile to the lane's temporaries directory on every platform",()=>{
+ const store=mkdtempSync(join(tmpdir(),"stmp-")),directory=join(store,"z");
+ try{
+  expect(compilerTemporaryEnvironmentV1(directory)).toEqual({TMPDIR:directory,TMP:directory,TEMP:directory});expect(existsSync(directory)).toBe(true);
  }finally{rmSync(store,{recursive:true,force:true});}
 });

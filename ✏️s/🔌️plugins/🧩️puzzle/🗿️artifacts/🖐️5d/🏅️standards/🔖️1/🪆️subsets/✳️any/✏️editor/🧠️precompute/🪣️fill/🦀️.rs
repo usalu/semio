@@ -16,7 +16,6 @@ use crate::editor::puzzle5d::entities::Puzzle5dDocument;
 use crate::standards::v1::subsets::any::schema::mutations::Puzzle5dMutation;
 use semio_plugin::EditorApp;
 use semio_plugin::Fault;
-use semio_plugin::ToolRunJob;
 use semio_plugin::ToolRunJobRequest;
 use semio_s_artifact_puzzle_3d_editor_modes::tools::fill as fill3d;
 use {semio_s_artifact_puzzle_3d_mutations_volume::change_target_volume_hidden::mutation::change_target_volume_hidden, semio_s_artifact_puzzle_3d_mutations_volume::change_target_volume_locked::mutation::change_target_volume_locked, semio_s_artifact_puzzle_3d_mutations_vortex::connect_vortices::mutation::connect_vortices, semio_s_artifact_puzzle_3d_mutations_object::create_object::mutation::create_object, semio_s_artifact_puzzle_3d_mutations_volume::create_target_volume::mutation::create_target_volume, semio_s_artifact_puzzle_3d_mutations_volume::delete_target_volume::mutation::delete_target_volume, semio_s_artifact_puzzle_3d_mutations_volume::move_target_volume::mutation::move_target_volume, semio_s_artifact_puzzle_3d_mutations_volume::rotate_target_volume::mutation::rotate_target_volume, semio_s_artifact_puzzle_3d_mutations_volume::scale_target_volume::mutation::scale_target_volume, semio_s_artifact_puzzle_3d_mutations::Puzzle3dMutation};
@@ -26,8 +25,8 @@ use std::sync::Arc;
 //#region 🔖️Build
 /// 🧵️ Builds the fill run (`Run`) or finalize revalidation (`Revalidate`) job for the framework ledger; `None`
 /// for any other tool.
-pub fn build_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<ToolRunJob>, Fault> {
-    Ok(fill_run_job(request)?.map(|job| Box::new(job) as ToolRunJob))
+pub fn build_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig>>>, Fault> {
+    Ok(fill_run_job(request)?.map(|job| Box::new(job) as Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig>>))
 }
 
 /// 🧵️ The unboxed job behind [`build_run_job`].
@@ -61,7 +60,7 @@ pub fn fill_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<
         member_ops: request.member_ops,
     })?
     .ok_or_else(|| Fault::from("puzzle5d-fill-run-planner-missing"))?;
-    Ok(Some(Puzzle5dPlannerToolRunJob::new(inner, board)))
+    Ok(Some(Puzzle5dPlannerToolRunJob::retargetable(inner, board)))
 }
 
 /// 🧬️ A run's provisional 5d ops as the planner's own ops, pair for pair; any other op is not a fill placement.

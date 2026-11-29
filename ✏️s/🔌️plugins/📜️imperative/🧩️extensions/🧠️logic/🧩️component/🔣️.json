@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "imperative-extension-logic",
-    "label": "Imperative Logic",
+    "label": {
+      "native": {
+        "en": "Imperative Logic",
+        "de": "Imperativ Logik"
+      },
+      "reuse": {
+        "en": "Imperative Logic",
+        "de": "Imperativ Logik"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

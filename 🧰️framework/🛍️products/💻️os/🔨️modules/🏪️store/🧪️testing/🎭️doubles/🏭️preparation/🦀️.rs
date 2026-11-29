@@ -293,6 +293,7 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoOneItem
             let progress=step.ownership_progress();
             if sealer.prepared().is_some(){
                 if !receiving.prepare_work(1)?{return Ok(match step{ArtifactStoreOneItemPreparationStep::Blocked=>step,_=>ArtifactStoreOneItemPreparationStep::Progress(self.checkpoint,progress)});}self.last_work=self.last_work.saturating_add(1);
+                receiving.commit_work(1)?;
                 let mut prepared=sealer.take_prepared().unwrap();
                 if self.forge_digest{prepared.sealed_parts_mut().1[0]^=0xff;}
                 self.checkpoint=ArtifactStoreOneItemCheckpoint{cursor:1,completed_items:1,completed_bytes:1,digest:prepared.edit_digest()};
@@ -308,10 +309,12 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoOneItem
             let authority=Arc::clone(self.authority.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "demo preparation lost its live Store authority"))?);
             let edit=self.pending_edit.take().expect("original pending edit");let post=self.pending_post.take().expect("original pending post");
             let mutations=Arc::clone(self.mutation_retirement.as_ref().expect("original pending mutation issuer"));let snapshots=Arc::clone(self.snapshot_retirement.as_ref().expect("original pending snapshot issuer"));
-            return match authority.begin_one_item_seal(edit,post,mutations,snapshots,grant.retained_grant()){
+            let result = match authority.begin_one_item_seal(edit,post,mutations,snapshots,grant.retained_grant()){
                 Ok((sealer,progress))=>{self.sealer=Some(sealer);Ok(ArtifactStoreOneItemPreparationStep::Progress(self.checkpoint,progress))},
                 Err((error,authority,edit,post,mutations,snapshots))=>{self.pending_edit=Some(edit);self.pending_post=Some(post);drop((authority,mutations,snapshots));Err(error)}
             };
+            receiving.commit_work(1)?;
+            return result;
         }
         let base = self.base.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "demo preparation lost its base root"))?;
         let authority = self.authority.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "demo preparation lost its live Store authority"))?;
@@ -328,6 +331,10 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoOneItem
         let mut progress=RetainedCloneProgress{copied_items:1,copied_bytes,retained_capacity_bytes:capacity,released_bytes:mutation_bytes};
         let mutation = self.mutation.take().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "demo preparation lost its mutation"))?;
         self.last_work=1;let outcome = mutation.diff(base.get());
+        if let Err(error) = receiving.commit_work(1) {
+            self.mutation = Some(mutation);
+            return Err(error);
+        }
         if outcome.worst_level().is_some_and(|level| level >= semio_framework_diagnostic::Severity::Error) {
             self.mutation=Some(mutation);
             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "demo retained mutation rejected against its base"));
@@ -345,7 +352,17 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoOneItem
         if inverse.is_empty(){progress.retained_capacity_bytes-=mutation_bytes+inverse_metadata;progress.released_bytes=0;}
         else{
             assert_eq!(inverse.len(),1,"bounded Demo inverse is exactly one original mutation");
-            while let Some(bytes)=inverse_list.next_exact_capacity_allocation_bytes(1).map_err(ValueError::from)?{let reserved=receiving.with_effect(grant.retained_grant(),1,|_,effect|inverse_list.reserve_exact_capacity_one(bytes,effect))?.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original inverse reservation is not funded"))?;match reserved.result{Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Denied)=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"original inverse reservation denied")),Ok(_)=>{},Err(_)=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,"original inverse reservation failed").with_retained_progress(RetainedCloneProgress {copied_items:1,..Default::default()}))}}
+            while let Some(bytes) = inverse_list.next_exact_capacity_allocation_bytes(1).map_err(ValueError::from)? {
+                let before = receiving.actual_work();
+                let reserved = receiving.with_effect(grant.retained_grant(), 1, |_, effect| inverse_list.reserve_exact_capacity_one(bytes, effect));
+                self.last_work = self.last_work.saturating_add(u64::try_from(receiving.actual_work().saturating_sub(before)).unwrap_or(u64::MAX));
+                let reserved = reserved?.ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "original inverse reservation is not funded"))?;
+                match reserved.result {
+                    Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Denied) => return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "original inverse reservation denied")),
+                    Ok(_) => {},
+                    Err(_) => return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "original inverse reservation failed").with_retained_progress(RetainedCloneProgress { copied_items: 1, ..Default::default() })),
+                }
+            }
         }
         for original in inverse{inverse_list.push_reserved(original).unwrap_or_else(|_|panic!("original inverse slot admitted before owner movement"));}
         let forward = mutation;

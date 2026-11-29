@@ -4,11 +4,6 @@
   "unlistedCeilingMegabytes": 3072,
   "files": [
     {
-      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/H177/proof-tc/tc-c9190e877c/🟦️.ts",
-      "megabytes": 8000,
-      "reason": "H155 proof window: the real land typecheck in one test process (removed after the proof)"
-    },
-    {
       "path": "🧰️framework/📦️packages/🟦️typescript/🧪️tests/🔌️sdk-surface/🟦️.ts",
       "megabytes": 1500,
       "reason": "measured peak 1169 MB (was 2633 MB): the TypeScript program checks the 273 facades only (not every file of the program, same 0 diagnostics) and the fresh loader processes follow the worker policy (3 at most)"

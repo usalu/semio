@@ -142,7 +142,7 @@ impl BooleanShape {
     pub fn disconnected(self,other:Self,operation:BooleanOp)->Option<BoxPrismBatch>{
         if !matches!(self,Self::OrientedBox(_)) && !matches!(other,Self::OrientedBox(_)) {return None;}
         let [a,b]=[self.original_box()?,other.original_box()?];
-        if matches!(operation,BooleanOp::Unite) && semio_framework_3d_brep_construction::skew_box_clip::boxes_separated(a.placement(),b.placement(),-Tol::DEFAULT.value())? {
+        if matches!(operation,BooleanOp::Unite) && semio_framework_3d_brep_solid_boundaries::skew_box_clip::boxes_separated(a.placement(),b.placement(),-Tol::DEFAULT.value())? {
             return Some(BoxPrismBatch::Independent([a,b]));
         }
         let operation=match operation {BooleanOp::Unite=>RectangleOperation::Union,BooleanOp::Cut=>RectangleOperation::Difference,_=>return None};
@@ -151,7 +151,7 @@ impl BooleanShape {
             if disconnected{return Some(BoxPrismBatch::Shared{placement,region});}
         }
         if !matches!(operation,RectangleOperation::Difference){return None;}
-        semio_framework_3d_brep_construction::skew_box_clip::box_recess_pieces(a.placement(),b.placement(),Tol::DEFAULT.value()).map(BoxPrismBatch::Sewn)
+        semio_framework_3d_brep_solid_boundaries::skew_box_clip::box_recess_pieces(a.placement(),b.placement(),Tol::DEFAULT.value()).map(BoxPrismBatch::Sewn)
     }
 
     /// 🔀️ Combines certified material and preserves analytic results whenever exact.
@@ -163,11 +163,11 @@ impl BooleanShape {
                 BooleanOp::Unite if a.contains(b) => a.boundary().ok_or_else(unsupported),
                 BooleanOp::Unite if b.contains(a) => b.boundary().ok_or_else(unsupported),
                 BooleanOp::Unite => a.footprint_boolean(b,RectangleOperation::Union).or_else(|error|
-                    semio_framework_3d_brep_construction::skew_box_clip::placed_box_union(a.placement(),b.placement())
+                    semio_framework_3d_brep_solid_boundaries::skew_box_clip::placed_box_union(a.placement(),b.placement())
                         .map(SolidBoundary::Hull).ok_or(error)),
                 BooleanOp::Cut if b.contains(a) => Err(empty_result()),
                 BooleanOp::Cut => a.footprint_boolean(b,RectangleOperation::Difference).or_else(|error|{
-                    use semio_framework_3d_brep_construction::skew_box_clip::skew_box_difference;
+                    use semio_framework_3d_brep_solid_boundaries::skew_box_clip::skew_box_difference;
                     let boundary=skew_box_difference(a.placement(),b.placement()).map_err(|_|error)?
                         .map(|shape|shape.map(SolidBoundary::ClippedBox,SolidBoundary::Hull));
                     boundary.or_else(||a.boundary()).ok_or_else(unsupported)

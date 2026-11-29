@@ -9,7 +9,7 @@
 //! than under `🗿️artifacts`). This file is a routing table: `handle` → `WriterCommand::dispatch`,
 //! `render` → body-key → node, and a `🔖️Manifest` region that calls one `definition()` per node.
 
-use crate::editor::writer::editor_vocabulary::{WRITER_INTERACTION_AST, WRITER_INTERACTION_GRANULARITY, writer_action, writer_chapter_payload, writer_io};
+use crate::editor::writer::editor_vocabulary::{WRITER_INTERACTION_AST, WRITER_INTERACTION_GRANULARITY, writer_action, writer_chapter_payload, writer_io, reset_document_effect};
 use crate::editor::writer::commands::set_camera;
 use crate::editor::writer::commands::set_editor_selection;
 use crate::editor::writer::commands::{commit_rename, format_document, open_document, set_active_example, load_document_json, set_text, text_edit, text_splice};
@@ -35,7 +35,7 @@ use semio_plugin::engagement_token_matches;
 use semio_plugin::strip_engagement_prefix;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionDescriptor;
 use semio_plugin::ActionKind;
 use semio_plugin::AppActionRegistry;
@@ -99,7 +99,7 @@ pub use main::{WRITER_PLAY_BODY_MAIN, WRITER_PLAY_WINDOW_KIND};
 mod command_admission_emission_and_retained_work;
 pub use command_admission_emission_and_retained_work::WriterArtifactPreparationFactory;
 use command_admission_emission_and_retained_work::{
-    writer_ast_topology, writer_context_menu_items, writer_hidden_operation, writer_hidden_view,
+    writer_ast_topology, writer_context_menu_items, writer_hidden_command, writer_hidden_operation, writer_hidden_view,
     WriterCommandJobFactory, WriterRetainedCommandWork,
     MAX_WRITER_COMMAND_RAW_BYTES, MAX_WRITER_COMMAND_WORK_ITEMS, WRITER_COMMAND_TOOL_IDS,
 };

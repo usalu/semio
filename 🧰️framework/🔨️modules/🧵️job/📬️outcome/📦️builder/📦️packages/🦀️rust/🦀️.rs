@@ -43,5 +43,5 @@ pub use payload_builder::{OriginalJobPayloadAdmission,JobPayloadAuthority, Origi
 
 #[path = "../../../../♻️retirement/📄️payload/🧱️payload-owner/🦀️.rs"]
 mod payload_owner_retirement;
-pub use payload_owner_retirement::{close_ledger, ledger_demands,ledger_work_demand};
+pub use payload_owner_retirement::{close_ledger, close_ledger_receipted, LedgerCloseReceipt, ledger_demands,ledger_work_demand};
 

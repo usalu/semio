@@ -1,0 +1,14 @@
+import { assert, awaitBeacon, dismissIntroduction, session, chromium, url, commandKit } from "./journey-kit.ts";
+const browser = await chromium.launch();
+const s = await session(browser, (process.argv[2] ?? "en") as "en");
+const { page } = s;
+await page.goto(url); await awaitBeacon(page, Date.now() + 300_000); await dismissIntroduction(page); await s.settle(3000);
+const k = commandKit(page, s.settle, s.eventually);
+await k.commandForm("curationSetCount", { value: 3, objectId: "beam-kvh-c24" }).catch(e => console.log("F1", String(e).slice(0, 300)));
+console.log(await s.names(s.curated()));
+await k.open("stockFromCatalogue").catch(e => console.log("F2", String(e).slice(0, 300)));
+await k.commandForm("setActiveExample", { exampleId: 0 }).catch(e => console.log("F3", String(e).slice(0, 300)));
+await k.open("exportArtifactDocument").catch(e => console.log("F4", String(e).slice(0, 300)));
+await s.settle(2000);
+console.log((await s.body()).slice(0, 0), s.faults);
+await browser.close();

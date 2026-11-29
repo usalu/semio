@@ -114,10 +114,35 @@ pub async fn dispatch(app: &mut Fem2dApp, command: Fem2dCommand) -> InvocationRe
     finish_dispatch(app, invoked).await
 }
 
+/// 🪟️ A split layout of one model and one results window with `focused` ("model-left" or "results-left") holding focus — the roster a chord or a panel control dispatches under.
+pub fn split_view(focused: &str) -> ViewModel {
+    ViewModel {
+        window_id: Some(focused.into()),
+        window_instances: vec![
+            ViewWindowInstance { id: "model-left".into(), window_kind_id: model_window::WINDOW_KIND_ID.into() },
+            ViewWindowInstance { id: "results-left".into(), window_kind_id: results_window::WINDOW_KIND_ID.into() },
+        ],
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    }
+}
+
+/// 🧪️ Dispatches `command` under an explicit view model and settles it.
+pub async fn dispatch_in(app: &mut Fem2dApp, command: Fem2dCommand, view_state: ViewModel) -> InvocationResult {
+    let mut action = meta("local");
+    action.view_state = Some(view_state.into());
+    let invoked = dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx()).await.expect("dispatch");
+    finish_dispatch(app, invoked).await
+}
+
 /// 🚫️ Dispatches `command` from the model window and returns the debug text of the refusal its retained publication settles with.
 pub async fn dispatch_refused(app: &mut Fem2dApp, command: Fem2dCommand) -> String {
+    dispatch_refused_in(app, command, view(model_window::WINDOW_KIND_ID)).await
+}
+
+/// 🚫️ [`dispatch_refused`] under an explicit view model.
+pub async fn dispatch_refused_in(app: &mut Fem2dApp, command: Fem2dCommand, view_state: ViewModel) -> String {
     let mut action = meta("local");
-    action.view_state = Some(view(model_window::WINDOW_KIND_ID).into());
+    action.view_state = Some(view_state.into());
     let mut identity = fixture_identity();
     dispatch_original_fixture_command(&mut app.0, &command, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.expect("dispatch");
     format!("{:?}", settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await.err().expect("the publication is refused"))

@@ -1051,9 +1051,9 @@ impl PdfFilePreparationCursor {
         }
     }
 
-    /// 🧭 Names the preparation phase and the nested byte-graph phase.
-    pub fn trace(&self) -> String {
-        let phase = match self.phase {
+    /// 🧭️ Names the preparation phase without allocating diagnostic text.
+    pub fn stage_name(&self) -> &'static str {
+        match self.phase {
             PreparePhase::Allocate => "allocate",
             PreparePhase::Bytes => "bytes",
             PreparePhase::TakeBytes => "take-bytes",
@@ -1066,7 +1066,12 @@ impl PdfFilePreparationCursor {
             PreparePhase::Ready => "ready",
             PreparePhase::Closing => "closing",
             PreparePhase::Closed => "closed",
-        };
+        }
+    }
+
+    /// 🧭 Names the preparation phase and the nested byte-graph phase.
+    pub fn trace(&self) -> String {
+        let phase = self.stage_name();
         match (self.interpret.as_ref().filter(|_| matches!(self.phase, PreparePhase::Interpret)), self.bytes.as_ref()) {
             (Some(walk), _) => format!("{phase}/{}", walk.trace()),
             (None, Some(bytes)) => format!("{phase}/{}", bytes.trace()),

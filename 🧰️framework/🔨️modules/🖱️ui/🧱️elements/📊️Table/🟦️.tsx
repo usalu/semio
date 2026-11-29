@@ -433,9 +433,9 @@ const Table = <T,>({
   }, [focusedItemId, data, getRowId, rowKey, onFocusComplete, isMobile]);
 
   const rowHeightClass = {
-    compact: "h-medium",
+    compact: "h-small",
     normal: "h-medium",
-    comfortable: "h-medium",
+    comfortable: "h-large",
   }[rowHeight];
 
   const visibleColumns = columns.filter((col) => {
@@ -491,7 +491,7 @@ const Table = <T,>({
     }
 
     return (
-      <Scrollable ref={scrollAreaRef} className={`h-full w-full ${className}`}>
+      <Scrollable ref={scrollAreaRef} orientation="both" className={`h-full w-full ${className}`}>
         <table className="w-full border-collapse">
           <thead ref={headerRef} {...tableBandBorder} className={cn(surfaceClass, stickyHeader && "sticky top-0 z-panel", headerClassName)}>
             <tr className="h-large">

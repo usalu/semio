@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:graph:inference:project-nodes:taken-memo:v1",
+  "title": "The taken memo keeps a bounded number of bytes / Das Übernahme-Gedächtnis hält begrenzt viele Bytes",
+  "description": "EN: The memo keeps the answer of every taken owner (its project as JSON text and its observation rows) from one pass of a read to the next. A whole read measured 8 GB of managed heap in its parent with 100 million objects while the registered collections held under 1 GB, so what the parent keeps per owner has a byte budget: `maximumMegabytes` bounds the retained bytes (the text length plus `rowBytes` per row, a declared estimate, never a walk of the heap), the owner kept longest ago leaves first and an owner whose own answer exceeds the budget is not kept; an owner that left is taken again by the next pass, which is what happened before the memo existed. The retained bytes of a read are therefore independent of its number of owners. DE: Das Gedächtnis behält die Antwort jedes übernommenen Projekts (sein Projekt als JSON-Text und seine Beobachtungszeilen) von einem Durchgang einer Lesung zum nächsten. Eine ganze Lesung maß 8 GB verwalteten Heap im Elternprozess mit 100 Millionen Objekten, während die registrierten Sammlungen unter 1 GB hielten, darum hat das, was der Elternprozess je Projekt behält, ein Byte-Budget: `maximumMegabytes` begrenzt die gehaltenen Bytes (die Textlänge plus `rowBytes` je Zeile, eine erklärte Schätzung, nie ein Lauf über den Heap), das am längsten zurückliegende Projekt geht zuerst, und ein Projekt, dessen eigene Antwort das Budget übersteigt, wird nicht behalten; ein gegangenes Projekt wird vom nächsten Durchgang neu übernommen, wie vor dem Gedächtnis. Die gehaltenen Bytes einer Lesung sind damit unabhängig von der Anzahl ihrer Projekte.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximumMegabytes",
+        "rowBytes"
+      ],
+      "properties": {
+        "maximumMegabytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rowBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "const": {
+        "maximumMegabytes": 256,
+        "rowBytes": 160
+      }
+    },
+    "Cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "maximumMegabytes",
+        "rowBytes",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "rowBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "steps",
+              "expected"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "owner"
+                  ],
+                  "properties": {
+                    "op": {
+                      "enum": [
+                        "remember",
+                        "forget"
+                      ]
+                    },
+                    "owner": {
+                      "type": "string"
+                    },
+                    "textBytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rows": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "expected": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "retainedBytes",
+                    "owners",
+                    "evictedBudget"
+                  ],
+                  "properties": {
+                    "retainedBytes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "owners": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "evictedBudget": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "maximumMegabytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

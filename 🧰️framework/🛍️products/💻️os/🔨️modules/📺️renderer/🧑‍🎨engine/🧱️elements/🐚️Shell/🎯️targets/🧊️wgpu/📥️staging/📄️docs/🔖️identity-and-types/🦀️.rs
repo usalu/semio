@@ -38,6 +38,7 @@ pub const PLUGIN_RECOVERY_PANEL_ID: &str = "os.plugin-recovery";
 
 /// 🛍️ Byte-identical to React's `FRAMEWORK_MARKETPLACE_TAB_ID` — the bottom-right Marketplace leaf.
 pub const FRAMEWORK_MARKETPLACE_TAB_ID: &str = "framework.marketplace";
+pub const FRAMEWORK_EXTENSIONS_TAB_ID: &str = "framework.extensions";
 
 #[derive(Clone, Debug)]
 pub struct SearchPaletteItem {

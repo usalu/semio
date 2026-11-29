@@ -128,14 +128,18 @@ async fn an_oversized_document_stamps_the_full_total_at_every_slot_level() {
     window_law_no_continuation(&tree);
 }
 
-/// 🎛️ A control step's own children stay the closed set `[collapse toggle, …declared slots]`, so the
-/// toggle is never squeezed out by a window.
+/// 🌲️ A control step's children are only its declared slots; collapsing is the tree's own disclosure, so no toggle
+/// child exists and `setStepCollapsed` is the step's per-entity row action on a target that activates nothing.
 #[semio_framework_async_macros::async_test]
-async fn a_control_step_keeps_its_collapse_toggle_beside_its_slot_rows() {
+async fn a_control_step_has_only_slot_children_and_offers_collapse_as_a_row_action() {
     let live = oversized_sequence_document(4);
     let tree = render(&live, sequence_play_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the document tree builds");
     let control = window_law_node(&tree, "root-if");
-    assert_eq!(window_law_keys(control), vec!["sequence-play-document.collapse.root-if".to_string(), THEN_SLOT.to_string(), "sequence-play-document.slot.root-if.else".to_string()]);
+    assert_eq!(window_law_keys(control), vec![THEN_SLOT.to_string(), "sequence-play-document.slot.root-if.else".to_string()]);
+    let Component::TreeItem(props) = &control.component else { panic!("control row") };
+    let verbs: Vec<_> = props.row_actions.iter().map(|action| action.verb.as_str().to_string()).collect();
+    assert_eq!(verbs, ["setStepCollapsed"]);
+    assert!(props.target.as_ref().expect("the step's target").activation.is_none());
 }
 
 #[semio_framework_async_macros::async_test]

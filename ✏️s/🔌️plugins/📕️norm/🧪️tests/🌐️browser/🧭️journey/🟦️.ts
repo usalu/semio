@@ -11,7 +11,13 @@ export const regionSelectorV1 = (role: Role): string => `:is([data-surface-windo
 /** 🏷️ The accessible name of a region in a language, read from the fixture. */
 export const regionNameV1 = (role: Role, locale: Locale): string => journey.regions.find(row => row.role === role)!.names[locale];
 
-const named = (name: string) => `[aria-label="${name}"]`;
+/** 🪟️ Matches the accessible name on the window or on a region inside that window. */
+export function namedRegionSelectorV1(role: Role, locale: Locale): string {
+  const region = regionSelectorV1(role);
+  const name = `[aria-label="${regionNameV1(role, locale)}"]`;
+  return `${region}${name},${region} ${name}`;
+}
+
 const shown = async (ui: OpenedUiV1, selector: string, attributes: readonly string[] = [], text = false) => (await ui.observe(selector, attributes, text)).filter(row => row.visible);
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -28,7 +34,7 @@ async function regions(ui: OpenedUiV1, roles: readonly Role[], locale: Locale): 
   const present: Role[] = [], labelled: Role[] = [];
   for (const role of roles) {
     if ((await shown(ui, regionSelectorV1(role))).length > 0) present.push(role);
-    if ((await shown(ui, named(regionNameV1(role, locale)))).length > 0) labelled.push(role);
+    if ((await shown(ui, namedRegionSelectorV1(role, locale))).length > 0) labelled.push(role);
   }
   return { present, missing: roles.filter(role => !present.includes(role)), named: labelled };
 }

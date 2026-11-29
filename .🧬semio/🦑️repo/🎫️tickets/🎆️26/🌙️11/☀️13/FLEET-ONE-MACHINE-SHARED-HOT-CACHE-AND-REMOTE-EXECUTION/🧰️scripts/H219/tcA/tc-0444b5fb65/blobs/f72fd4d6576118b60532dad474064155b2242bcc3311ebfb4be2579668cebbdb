@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The image unit of the host cache budget: how large one cache image may be before the allocator shards a purpose across images, the measured records behind the macOS bound, and the online re-shard of an oversize image (new units go to new images, the old image drains by retention and is retired when no writer holds it). DE: Die Image-Einheit des Cache-Budgets: wie gross ein Cache-Image sein darf, bevor der Allokator einen Zweck auf mehrere Images verteilt, die Messwerte hinter der macOS-Grenze und das Online-Umverteilen eines zu grossen Images (neue Einheiten gehen in neue Images, das alte Image leert sich durch Aufbewahrung und wird entfernt, sobald kein Schreiber es hält).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "maximumImageBytes": { "darwin": 34359738368 },
+        "drainDirectory": ["c"],
+        "drainFile": "host-budget-drain.json",
+        "maximumDrainBytes": 65536,
+        "platformNotes": {
+          "darwin": {
+            "en": "macOS returns freed blocks of a mounted APFS image only for containers up to 2^35 bytes (32 GiB); measured, see the records.",
+            "de": "macOS gibt freigewordene Blöcke eines eingehängten APFS-Images nur für Container bis 2^35 Bytes (32 GiB) zurück; gemessen, siehe die Messwerte."
+          },
+          "linux": {
+            "en": "No size bound applies: the backing is a sparse loop file and fstrim punches holes at any size; the platform maximum of the shard protocol bounds only the file system.",
+            "de": "Keine Grössengrenze: Die Sicherung ist eine Sparse-Loop-Datei und fstrim schlägt Löcher in jeder Grösse; das Plattformmaximum des Shard-Protokolls begrenzt nur das Dateisystem."
+          },
+          "windows": {
+            "en": "No size bound applies: a dynamic VHDX compacts only while dismounted at any size; the platform maximum of the shard protocol bounds only the compaction window.",
+            "de": "Keine Grössengrenze: Ein dynamisches VHDX wird in jeder Grösse nur ausgehängt verdichtet; das Plattformmaximum des Shard-Protokolls begrenzt nur das Verdichtungsfenster."
+          }
+        }
+      }
+    },
+    "Measurements": {
+      "const": {
+        "version": 1,
+        "source": "PROCEDURAL-3D-END-TO-END/📓️cache-image-space-return-2026-11-23.md, section Root cause (measured on scratch images: 1 GiB written and deleted, sibling-volume kick, DiskImages2 on macOS 27.2.1, declared RAW size in bytes)",
+        "rows": [
+          { "capacityBytes": 20000000000, "returns": true },
+          { "capacityBytes": 23000000000, "returns": true },
+          { "capacityBytes": 26000000000, "returns": true },
+          { "capacityBytes": 30000000000, "returns": true },
+          { "capacityBytes": 32000000000, "returns": true },
+          { "capacityBytes": 34000000000, "returns": true },
+          { "capacityBytes": 34359738368, "returns": true },
+          { "capacityBytes": 35433480192, "returns": false },
+          { "capacityBytes": 36000000000, "returns": false },
+          { "capacityBytes": 37000000000, "returns": false },
+          { "capacityBytes": 38000000000, "returns": false },
+          { "capacityBytes": 44000000000, "returns": false },
+          { "capacityBytes": 50000000000, "returns": false },
+          { "capacityBytes": 60000000000, "returns": false }
+        ]
+      }
+    },
+    "Texts": {
+      "const": {
+        "drain": {
+          "en": "[repo cache] image {image} of {purpose} is above the image unit and held by {holders} writers: it drains (no new units, unheld units evicted) and is retired when no writer holds it; new units go to new images.",
+          "de": "[repo cache] Image {image} von {purpose} ist über der Image-Einheit und von {holders} Schreibern gehalten: es leert sich (keine neuen Einheiten, ungehaltene Einheiten werden geräumt) und wird entfernt, sobald kein Schreiber es hält; neue Einheiten gehen in neue Images."
+        },
+        "retire": {
+          "en": "[repo cache] image {image} of {purpose} is above the image unit and unheld: retired now, its successors are born at the plan.",
+          "de": "[repo cache] Image {image} von {purpose} ist über der Image-Einheit und ungehalten: wird jetzt entfernt, die Nachfolger entstehen nach dem Plan."
+        }
+      }
+    },
+    "Drains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "atMs", "images"],
+      "properties": {
+        "version": { "const": 1 },
+        "atMs": { "type": "integer", "minimum": 0 },
+        "images": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "ReshardImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["holders", "linked", "usedBytes", "capacityBytes"],
+      "properties": {
+        "holders": { "type": "integer", "minimum": 0 },
+        "linked": { "type": "boolean" },
+        "usedBytes": { "type": "integer", "minimum": 0 },
+        "capacityBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ReshardCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "unitBytes", "nowMs", "actions", "images", "drains", "expected"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "unitBytes": { "type": "integer", "minimum": 1 },
+        "nowMs": { "type": "integer", "minimum": 0 },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "purpose", "image", "fromBytes", "toBytes"],
+            "properties": {
+              "kind": { "enum": ["keep", "grow", "shrink", "birth", "retire", "quota"] },
+              "purpose": { "type": "string" },
+              "image": { "type": "string" },
+              "fromBytes": { "type": "integer", "minimum": 0 },
+              "toBytes": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "images": { "type": "object", "additionalProperties": { "$ref": "#/definitions/ReshardImage" } },
+        "drains": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["actions", "drains", "rows"],
+          "properties": {
+            "actions": { "type": "array" },
+            "drains": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["image", "purpose", "state", "sinceMs"],
+                "properties": {
+                  "image": { "type": "string" },
+                  "purpose": { "type": "string" },
+                  "state": { "enum": ["drain", "retire", "gone"] },
+                  "sinceMs": { "type": ["integer", "null"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -206,3 +206,55 @@ fn a_loop_or_waveform_pick_is_remembered_for_the_panel_2d() {
     let remembered = results::config::remembered("results-remember").expect("remembered").animation;
     assert_eq!((remembered.loop_mode, remembered.waveform), (FemLoopMode::PingPong, FemWaveform::Sine));
 }
+
+/// 🛟️ LAW: a playback gesture refused after its shared child frontier was captured (the tag names a window the roster lacks) answers a typed refusal and hands the frontier back to its pending owner, so the guest never panics on an unretired original alias and the app closes terminal-empty.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_playback_gesture_returns_its_captured_frontier_and_never_panics_2d() {
+    let mut app = fem2d_mounted_app();
+    let refusal = crate::context::dispatch_refused(&mut app, animation(SetResultAnimation { playing: Some(true), window_id: Some("results-ghost".into()), ..blank() })).await;
+    assert!(refusal.contains("fem.window.stale"), "{refusal}");
+    assert!(!refusal.contains("expected window kind"), "{refusal}");
+    close(&mut app);
+}
+
+/// 🎯️ LAW: the playback toggle dispatched while a NON-results window holds focus (the Space chord resolved to the hovered results window, the shell addressing it by `windowId`) addresses the results window it is tagged with and toggles ITS playback, with no invariant fault from the targeted transient capture.
+#[semio_framework_async_macros::async_test]
+async fn the_playback_toggle_with_a_model_window_focused_toggles_the_results_window_2d() {
+    let mut app = fem2d_mounted_app();
+    let tagged = SetResultAnimation { window_id: Some("results-left".into()), ..blank() };
+    let chord = ViewModel { focused_window_id: Some("model-left".into()), ..crate::context::split_view("results-left") };
+    crate::context::dispatch_in(&mut app, animation(tagged), chord).await;
+    assert!(published(&mut app).await.playing, "the toggle started the results window's playback");
+    close(&mut app);
+}
+
+/// 🚫️ LAW: a playback command whose tag names a window of ANOTHER kind (the focused model window) or that names no window under a focused model window is refused with a typed `fem.window.*` fault; the runtime's invariant fault ("expected window kind") never surfaces and the app closes terminal-empty.
+#[semio_framework_async_macros::async_test]
+async fn a_playback_gesture_addressed_to_a_non_results_window_is_refused_typed_2d() {
+    let mut app = fem2d_mounted_app();
+    let tagged = crate::context::dispatch_refused_in(&mut app, animation(SetResultAnimation { window_id: Some("model-left".into()), ..blank() }), crate::context::split_view("model-left")).await;
+    assert!(tagged.contains("fem.window.stale"), "{tagged}");
+    let untagged = crate::context::dispatch_refused_in(&mut app, animation(blank()), crate::context::split_view("model-left")).await;
+    assert!(untagged.contains("fem.window.kind"), "{untagged}");
+    for refusal in [&tagged, &untagged] {
+        assert!(!refusal.contains("expected window kind"), "{refusal}");
+    }
+    close(&mut app);
+}
+
+/// 🔢️ LAW: the `Mode Index` number control speaks the 1-based mode number the caption shows (`Mode 2`), the window stores the zero-based index, and the panel reads it back as the same number; a number below 1 selects the first mode.
+#[semio_framework_async_macros::async_test]
+async fn the_mode_index_control_enters_one_based_mode_numbers_2d() {
+    use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_display::SetResultDisplay;
+    let mut app = fem2d_mounted_app();
+    let pick = |field: &str, value: &str| Fem2dCommand::SetResultDisplay(SetResultDisplay { source_id: None, mode: String::new(), mode_index: 0, field: Some(field.into()), value: Some(value.into()), window_id: None });
+    dispatch(&mut app, pick("mode", "modal")).await;
+    dispatch(&mut app, pick("modeIndex", "2")).await;
+    let stored = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem2dResultsWindowConfigOwner, _, _>(&mut app, &results_view()).await.expect("capture results window config").unwrap_or_default();
+    assert_eq!(stored.result_mode_index, 1, "mode number 2 is the second mode, stored as index 1");
+    assert_eq!(semio_s_fem_app_surface::mode_number_of_index(stored.result_mode_index), 2);
+    dispatch(&mut app, pick("modeIndex", "0")).await;
+    let clamped = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem2dResultsWindowConfigOwner, _, _>(&mut app, &results_view()).await.expect("capture results window config").unwrap_or_default();
+    assert_eq!(clamped.result_mode_index, 0, "a number below 1 selects the first mode");
+    close(&mut app);
+}

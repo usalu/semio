@@ -9,6 +9,7 @@ const scratch:string[]=[];
 const directory=():string=>{const path=mkdtempSync(join(tmpdir(),"sidecar-closure-"));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const write=(root:string,name:string,text:string)=>{const path=join(root,name);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);return path;};
+const hermetic=():Record<string,string|undefined>=>Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^SEMIO_(?:SIDECAR_|FLEET_)/u.test(name)));
 const python=async(program:string,input:string):Promise<string[]>=>{const child=Bun.spawn(["python3","-I","-c",program,input],{stdout:"pipe",stderr:"pipe"}),[out,code]=await Promise.all([new Response(child.stdout).text(),child.exited]);expect(code).toBe(0);return out.trim().split("\n").filter(Boolean);};
 
 test("the imports of a module: static, re-exported and literal dynamic ones, relative only, type-only imports erased; python's regex scan agrees on the relative specifiers of value imports",async()=>{
@@ -48,11 +49,11 @@ test("the digest of a closure is the same on every operating system: each file i
 });
 
 test("the real roles have different closures: the agent runs no scheduler code and the cache runs no worker code, and the closure of a role is a small set",()=>{
- const names=(role:"agent"|"scheduler"|"cache")=>new Set([...remoteExecutionSidecarWatchV1(role).closure().files.keys()].map(path=>path.split("/").slice(-2).join("/")));
- const agent=names("agent"),scheduler=names("scheduler"),cache=names("cache");
- expect(agent.has("🗓️scheduler/🟦️.ts")).toBe(false);expect(agent.has("👷️agent/🟦️.ts")).toBe(true);
- expect(scheduler.has("👷️agent/🟦️.ts")).toBe(false);expect(cache.has("👷️agent/🟦️.ts")).toBe(false);
- expect(cache.has("🖥️server/🟦️.ts")).toBe(true);expect(agent.has("🖥️server/🟦️.ts")).toBe(false);
+ const names=(role:"agent"|"scheduler"|"cache")=>new Set([...remoteExecutionSidecarWatchV1(role).closure().files.keys()].map(path=>path.split("/").slice(-3).join("/")));
+ const agent=names("agent"),scheduler=names("scheduler"),cache=names("cache"),module=(role:string)=>`🛰️sidecar/${role}/🟦️.ts`;
+ expect(agent.has(module("🗓️scheduler"))).toBe(false);expect(agent.has(module("👷️agent"))).toBe(true);
+ expect(scheduler.has(module("👷️agent"))).toBe(false);expect(scheduler.has(module("🗓️scheduler"))).toBe(true);
+ expect(cache.has(module("👷️agent"))).toBe(false);expect(cache.has(module("🗄️cache"))).toBe(true);expect(agent.has(module("🗄️cache"))).toBe(false);
  for(const set of[agent,scheduler,cache])expect(set.size).toBeGreaterThan(20);
 });
 
@@ -64,7 +65,7 @@ test("a real sidecar restarts for a change in the code it runs and for nothing e
  const root=directory(),copy=(path:string)=>join(root,relative(ancestor,path));
  for(const path of all){mkdirSync(dirname(copy(path)),{recursive:true});copyFileSync(path,copy(path));}
  const worktree=directory(),entry=copy(live.entries[0]!);
- const child=Bun.spawn([process.execPath,entry,"agent"],{stdout:"ignore",stderr:"pipe",cwd:worktree,env:{...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_SIDECAR_WATCH_MILLISECONDS:"250",SEMIO_SIDECAR_QUIET_MILLISECONDS:"500",SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS:"1",SEMIO_GRAPH_SERVER:"off",SEMIO_REMOTE_CACHE_ENDPOINT:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:""}});
+ const child=Bun.spawn([process.execPath,entry,"agent"],{stdout:"ignore",stderr:"pipe",cwd:worktree,env:{...hermetic(),SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_SIDECAR_WATCH_MILLISECONDS:"250",SEMIO_SIDECAR_QUIET_MILLISECONDS:"500",SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS:"1",SEMIO_GRAPH_SERVER:"off",SEMIO_REMOTE_CACHE_ENDPOINT:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:""}});
  let stderr="";void (async()=>{for await(const chunk of child.stderr as unknown as AsyncIterable<Uint8Array>)stderr+=new TextDecoder().decode(chunk);})();
  const alive=async(milliseconds:number)=>(await Promise.race([child.exited,Bun.sleep(milliseconds).then(()=>"alive" as const)]))==="alive";
  expect(await alive(2500),"started and waiting for the fleet facts").toBe(true);

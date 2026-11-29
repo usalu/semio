@@ -64,22 +64,22 @@
    "rustc": true
   },
   {
-   "label": "nested function inside a body",
+   "label": "nested function inside a body (a definition inside a body renumbers the items after it)",
    "old": "pub fn f(x: u32) -> u32 { fn h(y: u32) -> u32 { y } h(x) }\n",
    "new": "pub fn f(x: u32) -> u32 { fn h(y: u32) -> u32 { y + 3 } h(x) }\n",
-   "equal": true,
+   "equal": false,
    "consumer": "pub fn run() -> u32 { a::f(5) }\n",
-   "observable": "none",
-   "rustc": true
+   "observable": "definition",
+   "rustc": false
   },
   {
-   "label": "closure and boxed trait object",
+   "label": "closure and boxed trait object (a definition inside a body renumbers the items after it)",
    "old": "pub fn f(x: u32) -> u32 { let b: Box<dyn Fn(u32) -> u32> = Box::new(|v| v + 1); b(x) }\n",
    "new": "pub fn f(x: u32) -> u32 { let b: Box<dyn Fn(u32) -> u32> = Box::new(|v| v + 2); b(x) }\n",
-   "equal": true,
+   "equal": false,
    "consumer": "pub fn run() -> u32 { a::f(5) }\n",
-   "observable": "none",
-   "rustc": true
+   "observable": "definition",
+   "rustc": false
   },
   {
    "label": "braces in strings, raw strings, characters and lifetimes",
@@ -333,96 +333,150 @@
    "consumer": "pub fn run() -> u32 { a::f(5) }\n",
    "observable": "none",
    "rustc": false
+  },
+  {
+   "label": "closure added to a body renumbers later items",
+   "old": "pub fn g(x: u32) -> u32 { let h = |v: u32| v + 1; h(x) }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": false,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "definition",
+   "rustc": false
+  },
+  {
+   "label": "array repeat length is a definition",
+   "old": "pub fn g(x: u32) -> u32 { let t = [0u8; 4]; x + 1 + t[0] as u32 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": false,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "definition",
+   "rustc": false
+  },
+  {
+   "label": "nested function item is a definition",
+   "old": "pub fn g(x: u32) -> u32 { fn h(v: u32) -> u32 { v } h(x) + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": false,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "definition",
+   "rustc": false
+  },
+  {
+   "label": "inline const block is a definition",
+   "old": "pub fn g(x: u32) -> u32 { x + 1 + const { 0 } }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": false,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "definition",
+   "rustc": false
+  },
+  {
+   "label": "literal constant generic argument is a definition",
+   "old": "pub fn g(x: u32) -> u32 { x + 1 + std::mem::size_of::<[u8; 3]>() as u32 * 0 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": false,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "definition",
+   "rustc": false
+  },
+  {
+   "label": "match, for, if, format! and unsafe hold no definition",
+   "old": "pub fn g(x: u32) -> u32 { x + 1 }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "new": "pub fn g(x: u32) -> u32 { let mut s = 0; for i in 0..3 { if i == 1 { continue; } s += i; } let v = unsafe { Some(x).unwrap_unchecked() }; let r = match v { 0 => 1, _ => v + 1 } + s * 0 + format!(\"{}\", x).len() as u32 * 0; r }\npub fn f(x: u32) -> u32 { g(x) }\n",
+   "equal": true,
+   "consumer": "pub fn run() -> u32 { a::f(5) }\n",
+   "observable": "none",
+   "rustc": false
   }
  ],
  "closure": {
-   "crate": "hashbrown-115f633071e2d1af",
-   "expectedSvh": "de0a7a8908fde68700ed4d9139cf8e81",
-   "cases": [
+  "crate": "hashbrown-115f633071e2d1af",
+  "expectedSvh": "de0a7a8908fde68700ed4d9139cf8e81",
+  "cases": [
+   {
+    "label": "missing declared workspace library",
+    "paths": [
+     "build/hashbrown/115f633071e2d1af/out"
+    ],
+    "artifacts": [],
+    "code": false,
+    "metadata": false
+   },
+   {
+    "label": "same-named sysroot library is insufficient",
+    "paths": [
+     "build/hashbrown/115f633071e2d1af/out",
+     "sysroot"
+    ],
+    "artifacts": [
      {
-       "label": "missing declared workspace library",
-       "paths": [
-         "build/hashbrown/115f633071e2d1af/out"
-       ],
-       "artifacts": [],
-       "code": false,
-       "metadata": false
-     },
-     {
-       "label": "same-named sysroot library is insufficient",
-       "paths": [
-         "build/hashbrown/115f633071e2d1af/out",
-         "sysroot"
-       ],
-       "artifacts": [
-         {
-           "path": "sysroot/libhashbrown-fc967dc9b21ca6b7.rmeta",
-           "hash": "b99338b1ed8e53e6bb0a766ea35dedb7"
-         }
-       ],
-       "code": false,
-       "metadata": false
-     },
-     {
-       "label": "directory outside Cargo layout",
-       "paths": [
-         "other/115f633071e2d1af/out"
-       ],
-       "artifacts": [],
-       "code": true,
-       "metadata": true
-     },
-     {
-       "label": "unrelated Cargo unit",
-       "paths": [
-         "build/hashbrown/fc967dc9b21ca6b7/out"
-       ],
-       "artifacts": [],
-       "code": true,
-       "metadata": true
-     },
-     {
-       "label": "present matching metadata",
-       "paths": [
-         "build/hashbrown/115f633071e2d1af/out"
-       ],
-       "artifacts": [
-         {
-           "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rmeta",
-           "hash": "de0a7a8908fde68700ed4d9139cf8e81"
-         }
-       ],
-       "code": true,
-       "metadata": true
-     },
-     {
-       "label": "present stale metadata",
-       "paths": [
-         "build/hashbrown/115f633071e2d1af/out"
-       ],
-       "artifacts": [
-         {
-           "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rmeta",
-           "hash": "a99338b1ed8e53e6bb0a766ea35dedb7"
-         }
-       ],
-       "code": false,
-       "metadata": true
-     },
-     {
-       "label": "archive that can contain metadata",
-       "paths": [
-         "build/hashbrown/115f633071e2d1af/out"
-       ],
-       "artifacts": [
-         {
-           "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rlib",
-           "hash": "de0a7a8908fde68700ed4d9139cf8e81"
-         }
-       ],
-       "code": true,
-       "metadata": true
+      "path": "sysroot/libhashbrown-fc967dc9b21ca6b7.rmeta",
+      "hash": "b99338b1ed8e53e6bb0a766ea35dedb7"
      }
-   ]
+    ],
+    "code": false,
+    "metadata": false
+   },
+   {
+    "label": "directory outside Cargo layout",
+    "paths": [
+     "other/115f633071e2d1af/out"
+    ],
+    "artifacts": [],
+    "code": true,
+    "metadata": true
+   },
+   {
+    "label": "unrelated Cargo unit",
+    "paths": [
+     "build/hashbrown/fc967dc9b21ca6b7/out"
+    ],
+    "artifacts": [],
+    "code": true,
+    "metadata": true
+   },
+   {
+    "label": "present matching metadata",
+    "paths": [
+     "build/hashbrown/115f633071e2d1af/out"
+    ],
+    "artifacts": [
+     {
+      "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rmeta",
+      "hash": "de0a7a8908fde68700ed4d9139cf8e81"
+     }
+    ],
+    "code": true,
+    "metadata": true
+   },
+   {
+    "label": "present stale metadata",
+    "paths": [
+     "build/hashbrown/115f633071e2d1af/out"
+    ],
+    "artifacts": [
+     {
+      "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rmeta",
+      "hash": "a99338b1ed8e53e6bb0a766ea35dedb7"
+     }
+    ],
+    "code": false,
+    "metadata": true
+   },
+   {
+    "label": "archive that can contain metadata",
+    "paths": [
+     "build/hashbrown/115f633071e2d1af/out"
+    ],
+    "artifacts": [
+     {
+      "path": "build/hashbrown/115f633071e2d1af/out/libhashbrown-115f633071e2d1af.rlib",
+      "hash": "de0a7a8908fde68700ed4d9139cf8e81"
+     }
+    ],
+    "code": true,
+    "metadata": true
+   }
+  ]
  }
 }

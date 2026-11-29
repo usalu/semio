@@ -55,7 +55,7 @@ async fn every_panel_source_option_is_admitted_and_selected() {
 async fn mode_and_mode_index_land_in_the_window_and_render_back() {
     let mut app = crate::context::fem3d_demo_app().await;
     dispatch(&mut app, control("mode", "modal")).await;
-    dispatch(&mut app, control("modeIndex", "1")).await;
+    dispatch(&mut app, control("modeIndex", "2")).await;
     let config = published(&mut app).await;
     assert_eq!((config.result_mode, config.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 1));
 }
@@ -75,7 +75,7 @@ async fn set_result_display_from_an_unfocused_panel_is_remembered_and_sparse_3d(
     assert_eq!(results::config::remembered("results-shadow").expect("remembered").result_mode, semio_s_fem_app_surface::ResultMode::Modal);
     handle_window(&pick("modeIndex", "2"), &cfg, &view).expect("index");
     let remembered = results::config::remembered("results-shadow").expect("remembered");
-    assert_eq!((remembered.result_mode, remembered.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 2), "a later field keeps the earlier one");
+    assert_eq!((remembered.result_mode, remembered.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 1), "a later field keeps the earlier one");
     let sparse = results::config::addressed_fields("results-shadow", &remembered, Some("mode"));
     assert_eq!(sparse.window_id(), "results-shadow");
 }

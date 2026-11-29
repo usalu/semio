@@ -14,7 +14,7 @@ pub mod context {
     use semio_s_artifact_draw_drawing_editor::image_job::DrawingImageCommandJobFactory;
     use semio_s_artifact_draw_drawing_editor::svg_job::DrawingSvgCommandJobFactory;
     use semio_s_artifact_draw_drawing_editor::path_job::DrawingPathCommandJobFactory;
-    use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
+    use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
     use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
     use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
     use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_down, nudge_selection_down_fast, nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast};
@@ -100,7 +100,7 @@ pub(super) use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview
 pub(super) use semio_s_artifact_draw_drawing_editor::image_job::DrawingImageCommandJobFactory;
 pub(super) use semio_s_artifact_draw_drawing_editor::svg_job::DrawingSvgCommandJobFactory;
 pub(super) use semio_s_artifact_draw_drawing_editor::path_job::DrawingPathCommandJobFactory;
-pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
+pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, edit_fill, edit_path, edit_selection, engagement_input, engagement_submit, export_document, import_image, import_svg, load_document_json, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, set_selected_opacity, replace_document, toggle_layer_visible};
 pub(super) use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 pub(super) use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
 pub(super) use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_down, nudge_selection_down_fast, nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast};

@@ -98,7 +98,9 @@ fn produces_committed_diff() {
     let produced = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(outcome.diff())).expect("produced diff encodes");
     let committed: serde_json::Value = serde_json::from_str(DIFF.as_str()).expect("committed diff decodes");
     assert_eq!(produced, committed, "disconnect-kind-compatibility/removes-vortex-kind-pair: produced diff differs from the committed 🔺️diff/🔣️.json");
-    assert_eq!(committed["meta"]["kindCompatibility"].as_array().map(Vec::is_empty), Some(true), "disconnect-kind-compatibility/removes-vortex-kind-pair: the republished meta must carry an empty table");
+    let table = &committed["meta"]["kindCompatibility"];
+    assert_eq!(table["removed"].as_array().map(|rows| base.meta.kind_compatibility.len() - rows.len()), Some(0), "disconnect-kind-compatibility/removes-vortex-kind-pair: the meta table must be empty once the delta applies");
+    assert!(table["inserted"].as_array().is_some_and(Vec::is_empty), "disconnect-kind-compatibility/removes-vortex-kind-pair: the diff inserts no row");
     assert!(committed["attractions"].is_null(), "disconnect-kind-compatibility/removes-vortex-kind-pair: no attraction cascade may appear in this diff");
 }
 

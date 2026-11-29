@@ -24,6 +24,7 @@ pub(super) struct Block3dArtifactStorePreparation {
     retained_bytes: usize,
     pub(super) checkpoint: crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
     cancelled: bool,
+    last_work: u64,
 }
 
 impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Block3dSnapshot, Block3dMutation> for Block3dArtifactStorePreparationFactory {
@@ -38,6 +39,13 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
 
     fn begin_demand(&self, _mutation: &Block3dMutation, _lane: crate::store::os_store::store_schema::HistoryLane) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: size_of::<Block3dArtifactStorePreparation>(), depth: 1 })
+    }
+
+    fn begin_copy_byte_demand(&self, mutation: &Block3dMutation, lane: crate::store::os_store::store_schema::HistoryLane) -> Result<usize, semio_framework_value::ValueError> {
+        let demand = self.begin_demand(mutation, lane)?;
+        size_of::<crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dSnapshot, Block3dMutation, Block3dMutation>>()
+            .checked_add(demand.capacity_bytes)
+            .ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "block3d preparation header quote overflow"))
     }
 
     fn begin(&self, request: crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dSnapshot, Block3dMutation, Block3dMutation>, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<(Box<dyn crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dSnapshot, Block3dMutation>>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dSnapshot, Block3dMutation, Block3dMutation>)> {
@@ -58,25 +66,14 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
             retained_bytes,
             checkpoint: crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(),
             cancelled: false,
+            last_work: 0,
         }), progress))
     }
 }
 
-impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dSnapshot, Block3dMutation> for Block3dArtifactStorePreparation {
-    fn advance(&mut self, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
-        use crate::protocol::Mutation as _;
-        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
-        if self.owners.refused.is_some() {
-            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal"));
-        }
-        if self.owners.prepared.is_some() {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
-        }
-        if grant.maximum_copy_bytes < self.retained_bytes {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
+impl Block3dArtifactStorePreparation {
+    fn advance_owned(&mut self) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
+        use crate::protocol::ColdMutation as _;
         let base = self.owners.base.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d-artifact-base-owner-missing"))?;
         let mutation = self.owners.mutation.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d-artifact-mutation-owner-missing"))?;
         let inverse = mutation.inverse(base.get())?;
@@ -95,13 +92,45 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
         *self.owners.prepared = Some(prepared);
         Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: self.retained_bytes, ..Default::default() }))
     }
+}
+
+impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dSnapshot, Block3dMutation> for Block3dArtifactStorePreparation {
+    fn advance(&mut self, _body: usize, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant, receiving: &mut crate::store::MemberNativeDecodeControl<'_>) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+        use crate::protocol::ColdMutation as _;
+        self.last_work = 0;
+        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        if self.owners.refused.is_some() {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal").into());
+        }
+        if self.owners.prepared.is_some() {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
+        }
+        if grant.maximum_copy_bytes < self.retained_bytes || !receiving.prepare_work(1)? {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        self.last_work = 1;
+        let outcome = self.advance_owned();
+        receiving.commit_work(u128::from(self.last_work))?;
+        outcome.map_err(Into::into)
+    }
+
+    fn last_turn_work(&self) -> u64 { self.last_work }
+    fn has_pending_receiving_recovery(&self) -> bool { false }
+    fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
+    fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
+    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d preparation has no pending receiving recovery").into()), work: 0 }
+    }
+
 
     fn checkpoint(&self) -> crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint { self.checkpoint }
     fn prepared(&self) -> Option<&crate::store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block3dSnapshot, Block3dMutation>> { self.owners.prepared.as_ref() }
     fn take_prepared(&mut self) -> Option<crate::store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block3dSnapshot, Block3dMutation>> { self.owners.prepared.take() }
     fn cancel(&mut self) { self.cancelled = true; }
     fn begin_close(&mut self) { self.owners.begin_close(); }
-    fn close_step(&mut self, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError> { self.owners.close_step(grant.retained_grant()) }
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { self.owners.close_step(effect) }
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.copy_bytes) }
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(maximum_copy_bytes)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.release_bytes) }
@@ -129,6 +158,7 @@ pub(super) struct Block3dConfigStorePreparation {
     retained_bytes: usize,
     pub(super) checkpoint: crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
     cancelled: bool,
+    last_work: u64,
 }
 
 impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Block3dConfig, Block3dConfigMutation> for Block3dConfigStorePreparationFactory {
@@ -143,6 +173,13 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
 
     fn begin_demand(&self, _mutation: &Block3dConfigMutation, _lane: crate::store::os_store::store_schema::HistoryLane) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: size_of::<Block3dConfigStorePreparation>(), depth: 1 })
+    }
+
+    fn begin_copy_byte_demand(&self, mutation: &Block3dConfigMutation, lane: crate::store::os_store::store_schema::HistoryLane) -> Result<usize, semio_framework_value::ValueError> {
+        let demand = self.begin_demand(mutation, lane)?;
+        size_of::<crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dConfig, Block3dConfigMutation, Block3dConfigMutation>>()
+            .checked_add(demand.capacity_bytes)
+            .ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "block3d preparation header quote overflow"))
     }
 
     fn begin(&self, request: crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dConfig, Block3dConfigMutation, Block3dConfigMutation>, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<(Box<dyn crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dConfig, Block3dConfigMutation>>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<Block3dConfig, Block3dConfigMutation, Block3dConfigMutation>)> {
@@ -163,25 +200,14 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
             retained_bytes,
             checkpoint: crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(),
             cancelled: false,
+            last_work: 0,
         }), progress))
     }
 }
 
-impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dConfig, Block3dConfigMutation> for Block3dConfigStorePreparation {
-    fn advance(&mut self, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
-        use crate::protocol::Mutation as _;
-        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
-        if self.owners.refused.is_some() {
-            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal"));
-        }
-        if self.owners.prepared.is_some() {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
-        }
-        if grant.maximum_copy_bytes < self.retained_bytes {
-            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
+impl Block3dConfigStorePreparation {
+    fn advance_owned(&mut self) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
+        use crate::protocol::ColdMutation as _;
         let base = self.owners.base.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d-config-base-owner-missing"))?;
         let mutation = self.owners.mutation.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d-config-mutation-owner-missing"))?;
         let inverse = mutation.inverse(base.get())?;
@@ -200,13 +226,45 @@ impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparati
         *self.owners.prepared = Some(prepared);
         Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: self.retained_bytes, ..Default::default() }))
     }
+}
+
+impl crate::store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Block3dConfig, Block3dConfigMutation> for Block3dConfigStorePreparation {
+    fn advance(&mut self, _body: usize, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant, receiving: &mut crate::store::MemberNativeDecodeControl<'_>) -> Result<crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+        use crate::protocol::ColdMutation as _;
+        self.last_work = 0;
+        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        if self.owners.refused.is_some() {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal").into());
+        }
+        if self.owners.prepared.is_some() {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
+        }
+        if grant.maximum_copy_bytes < self.retained_bytes || !receiving.prepare_work(1)? {
+            return Ok(crate::store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        self.last_work = 1;
+        let outcome = self.advance_owned();
+        receiving.commit_work(u128::from(self.last_work))?;
+        outcome.map_err(Into::into)
+    }
+
+    fn last_turn_work(&self) -> u64 { self.last_work }
+    fn has_pending_receiving_recovery(&self) -> bool { false }
+    fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
+    fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
+    fn finish_receiving_recovery(&mut self, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "block3d preparation has no pending receiving recovery").into()), work: 0 }
+    }
+
 
     fn checkpoint(&self) -> crate::store::os_store::one_item::ArtifactStoreOneItemCheckpoint { self.checkpoint }
     fn prepared(&self) -> Option<&crate::store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block3dConfig, Block3dConfigMutation>> { self.owners.prepared.as_ref() }
     fn take_prepared(&mut self) -> Option<crate::store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<Block3dConfig, Block3dConfigMutation>> { self.owners.prepared.take() }
     fn cancel(&mut self) { self.cancelled = true; }
     fn begin_close(&mut self) { self.owners.begin_close(); }
-    fn close_step(&mut self, grant: crate::store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError> { self.owners.close_step(grant.retained_grant()) }
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { self.owners.close_step(effect) }
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.copy_bytes) }
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(maximum_copy_bytes)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.release_bytes) }

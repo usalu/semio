@@ -85,7 +85,7 @@ class Board:
 
 
 def main():
-    corpus_path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else EDITOR / "🧫️fixtures" / "🧫️board-tools" / "🔣️.json"
+    corpus_path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else EDITOR / "🧪️tests" / "🧫️fixtures" / "🧫️board-tools" / "🔣️.json"
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
     schema = json.loads((EDITOR / "🧬️schema" / "🔣️board-tools" / "🔣️.json").read_text(encoding="utf-8"))
     jsonschema.Draft7Validator.check_schema(schema)

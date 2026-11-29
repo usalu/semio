@@ -357,6 +357,11 @@ test("MOUNTED: the loop ends by itself when no subject was seen for the idle tim
  expect(idle.reason).toBe("idle");
  const digest="two",changed=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
  expect(changed.reason).toBe("code");
+ const failing={...scripted(fresh(),[host(3000)],[]),sample:async():Promise<HostWardenHostV1>=>{throw Error("a tick that always fails");}};
+ const replaced=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
+ expect(replaced.reason).toBe("code");
+ const unreadable=await runHostWardenLoopV1({ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:3,code:"one",sources:()=>{throw Error("the sources are unreadable");}});
+ expect(unreadable.reason).toBe("limit");
  const controller=new AbortController();
  const stopped=await runHostWardenLoopV1({ports:scripted(fresh(),[host(3000)],[],async tick=>{if(tick===2)controller.abort();}),policy:quickPolicy,tables:testTables,within:process.pid,signal:controller.signal,code:"signal"});
  expect(stopped.reason).toBe("signal");
@@ -481,7 +486,7 @@ test("the default ports read this machine: a host sample that validates, a two-s
   expect(mine!.start).toBe(wardenProcessStartV1(process.pid));
  }
  const commands=new Map(full.map(row=>[row.pid,row.command]));
- let compared=0;for(const row of second){const reference=commands.get(row.pid);if(reference!==undefined&&row.command!==""&&row.elapsedSeconds>=5&&!reference.startsWith("(")){expect(row.command).toBe(reference);compared++;}}
+ let compared=0;for(const row of second){const reference=commands.get(row.pid);if(reference!==undefined&&row.command!==""&&row.elapsedSeconds>=5&&!reference.startsWith("(")&&!/^\[[^\]]+\]$/.test(reference)){expect(row.command).toBe(reference);compared++;}}
  expect(compared).toBeGreaterThan(10);
  expect<unknown>(ports.mode()).toBe(HOST_WARDEN_POLICY_V1.defaultMode);
  mkdirSync(join(base,"warden"),{recursive:true});

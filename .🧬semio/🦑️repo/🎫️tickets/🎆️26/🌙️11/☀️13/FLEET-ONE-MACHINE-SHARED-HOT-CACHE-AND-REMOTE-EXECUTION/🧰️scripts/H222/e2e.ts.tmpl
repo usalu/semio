@@ -1,0 +1,40 @@
+import {spawnSync} from "node:child_process";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {homedir} from "node:os";
+import {dirname,join} from "node:path";
+import {expect,test} from "bun:test";
+__IMPORT__
+
+const land="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts";
+const setup="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧪️tests/🟦️.ts",chain="🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🧰️toolchain/🟦️.ts",table="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json";
+const files=[setup,chain];
+let root=import.meta.dir;while(!existsSync(join(root,"📋️build-owners.json"))&&dirname(root)!==root)root=dirname(root);
+const built=async()=>{
+ __GATES__
+ mkdirSync(join(homedir(),".l"),{recursive:true});const overlay=mkdtempSync(join(homedir(),".l","h222-"));
+ const bytes=new Map(files.map(file=>[file,readFileSync(join(root,file))] as const));
+ await gates.landBuildOverlayV1(root,overlay,{stage:{},entries:files.map(path=>({path,op:"write",base:null,after:null,area:"x"})),bytes} as never,{});
+ return {gates,overlay};
+};
+
+test("the overlay holds every file of the pin table and the dev container definition byte for byte, and the bootstrap toolchain tests run in it",async()=>{
+ const {gates,overlay}=await built();
+ try{
+  const pins:string[]=(JSON.parse(readFileSync(join(root,table),"utf8")).tools as {pin:{format:string;file?:string;package?:string}}[]).flatMap(row=>row.pin.format!=="value"&&row.pin.package===undefined&&row.pin.file!==undefined?[row.pin.file]:[]);
+  const scripts:string[]=(JSON.parse(readFileSync(join(root,table),"utf8")).tools as {setup:{kind:string;script?:string}}[]).flatMap(row=>row.setup.kind==="script"?[row.setup.script!]:[]);
+  const missing=[...pins,...scripts,".devcontainer/Dockerfile",".devcontainer/devcontainer.json"].filter(path=>!existsSync(join(overlay,path))||readFileSync(join(overlay,path),"utf8")!==readFileSync(join(root,path),"utf8"));
+  const real=(await import(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/🟦️.ts"))).runTestFileCliV1;
+  const run=((directory:string,args:string[],environment:NodeJS.ProcessEnv,line:(text:string)=>void,options:unknown)=>real(directory,args,{...environment,SEMIO_TEST_FILE_RESULT:""},line,options as never)) as never;
+  const outcome=await gates.landTestFilesV1({overlay,files:[chain]},{run});
+  expect({missing,passed:outcome.passed,failures:outcome.failures}).toEqual({missing:[],passed:true,failures:[]});
+ }finally{rmSync(overlay,{recursive:true,force:true});}
+},900000);
+
+test("the tool-setup tests run in the overlay (bare bun test)",async()=>{
+ const {overlay}=await built();
+ try{
+  const bare=spawnSync(process.execPath,["test","./"+setup],{cwd:overlay,encoding:"utf8",env:{...process.env,SEMIO_TEST_FILE_RESULT:""},timeout:300000});
+  const text=(bare.stdout+bare.stderr).split("\n"),counts=text.filter(line=>/^\(fail\)|^ *\d+ (pass|fail)$|ENOENT/.test(line)).map(line=>line.slice(0,200));
+  expect(bare.status===0?"ok":counts.join(" | ")+" || "+bare.stderr.slice(-500)).toBe("ok");
+ }finally{rmSync(overlay,{recursive:true,force:true});}
+},900000);

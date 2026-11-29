@@ -8,9 +8,9 @@
  * @see ../🏭️prepare/🟦️.ts — the model pipeline
  * @see ../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🕹️controller/🟦️.ts — the viewer
  */
-import { ModelViewer, PRESETS, projectionMatrix, viewMatrix, type BackendFactory, type CameraPreset, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
+import { ModelViewer, PRESETS, type BackendFactory, type CameraPreset, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { Asset, FlowConditions, FlowField, FlowMarkDetail, Language, View } from "@teaching/staffage";
-import { CSS_PX_PER_MM, VIEWS, authoredScales, modeOf } from "@teaching/staffage";
+import { VIEWS, authoredScales, modeOf } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../../🗣️labels/🟦️.ts";
@@ -18,6 +18,7 @@ import { PREPARE_PHASES, phaseStart, prepareModel, type PreparePhase } from "../
 import { flowsIn } from "../../🌊️flow/🟦️.ts";
 import type { FlowProjection } from "../../🌊️flow/🖌️overlay/🟦️.ts";
 import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
+import { newMatrices, viewerProjection } from "../🌊️projection/🟦️.ts";
 import { CAMERA_PRESETS, describeModel, modelKey, sceneOf, scaleChoices, variantOf, type CameraPresetName, type ScaleChoice, type SpatialRequest } from "../🟦️.ts";
 
 /** 🧾️ Where the stage is: nothing yet, preparing the model, showing it, cancelled by the reader, failed, or refused because the asset has no 3D model at the requested scale (no authored volume there; no other scale stands in). */
@@ -53,9 +54,6 @@ export type StageOptions = SpatialRequest & {
 export const FLOW_FIT_MARGIN = 2.6;
 
 const flowing = (options: StageOptions): boolean => (options.flow?.length ?? 0) > 0 && flowsIn(options.asset, options.view);
-
-/** 🔎️ The size of the flow marks of the 3D view relative to their paper size at print zoom. */
-export const FLOW_MARK_SCALE = 1.5;
 
 const STYLE = `
 .semio-stage{--semio-edge:var(--staffage-model-border,currentColor);position:relative;display:flex;flex-direction:column;gap:0;box-sizing:border-box;inline-size:100%;block-size:100%;min-block-size:var(--staffage-model-min-height,18rem);color:var(--staffage-model-foreground,inherit);font:inherit;font-size:.8125rem}
@@ -157,7 +155,7 @@ export class ModelStage {
   #disposed = false;
   #ready = false;
   #flow: FlowStage | null = null;
-  readonly #matrices = { view: new Float32Array(16), projection: new Float32Array(16) };
+  readonly #matrices = newMatrices();
 
   constructor(host: HTMLElement, options: StageOptions) {
     this.#host = host;
@@ -519,32 +517,11 @@ export class ModelStage {
     this.#refresh();
   }
 
-  /** 🌊️ The projection of a staffage world point (ahead x, up y, left z) through the viewer's camera to the pixels of the stage view; marks keep their paper size at print zoom. The eye of the camera goes with it (the direction towards the viewer of an orthographic camera, the place of a perspective one, both from the view matrix), so the flow marks behind the model are hidden. */
+  /** 🌊️ The projection of the viewer's camera onto the stage view. */
   #projection(): FlowProjection | null {
     const viewer = this.#viewer;
     const canvas = this.#canvas;
-    if (viewer === null || canvas === null || !this.#ready || canvas.clientWidth === 0 || canvas.clientHeight === 0) return null;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const camera = viewer.getCamera();
-    const view = viewMatrix(camera, this.#matrices.view) as Float32Array;
-    const projection = projectionMatrix(camera, width / height, this.#matrices.projection) as Float32Array;
-    const eye = (row: 0 | 1 | 2): number => -(view[4 * row]! * view[12]! + view[4 * row + 1]! * view[13]! + view[4 * row + 2]! * view[14]!);
-    return {
-      pxPerMm: CSS_PX_PER_MM * FLOW_MARK_SCALE,
-      eye: projection[11] === 0 ? { toward: { x: view[10]!, y: view[6]!, z: view[2]! } } : { at: { x: eye(2), y: eye(1), z: eye(0) } },
-      project: (at, out) => {
-        const x = at.z, y = at.y, z = at.x;
-        const ex = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
-        const ey = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
-        const ez = view[2]! * x + view[6]! * y + view[10]! * z + view[14]!;
-        const w = projection[11]! * ez + projection[15]!;
-        if (w <= 1e-6) return false;
-        out[0] = ((projection[0]! * ex) / w / 2 + 0.5) * width;
-        out[1] = (0.5 - (projection[5]! * ey) / w / 2) * height;
-        return true;
-      },
-    };
+    return viewer === null || canvas === null || !this.#ready ? null : viewerProjection(viewer, canvas, this.#matrices);
   }
 
   /** 🌊️ Mounts, updates or removes the air flow layer: it belongs to the thermal view of an asset that moves air and is shown once the model is. */

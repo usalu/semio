@@ -47,3 +47,11 @@ describe("table band seams", () => {
     expect(css).toMatch(/tr\[data-shared-border-edges="bottom"\]:last-child > td \{\s*padding-block: 0;/u);
   });
 });
+
+describe("table layout", () => {
+  it.each([["compact", "h-small"], ["normal", "h-medium"], ["comfortable", "h-large"]] as const)("supports %s rows in a two-axis scroll area", (density, height) => {
+    const view = render(<Table columns={columns} data={rows} rowHeight={density} />);
+    expect(view.getByRole("table").closest('[data-slot="scroll-area"]')?.classList.contains("overflow-auto")).toBe(true);
+    expect(view.container.querySelector("tbody td")?.classList.contains(height)).toBe(true);
+  });
+});

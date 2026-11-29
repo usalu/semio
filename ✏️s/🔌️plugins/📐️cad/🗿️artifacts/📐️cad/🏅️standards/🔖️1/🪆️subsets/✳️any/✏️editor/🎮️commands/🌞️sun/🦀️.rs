@@ -16,14 +16,16 @@ pub mod toggle_sun {
 
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "toggle-sun")]
-    pub struct ToggleSun {}
+    pub struct ToggleSun {
+        pub pane: Option<String>,
+    }
 
-    pub fn handle(_payload: &ToggleSun, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    pub fn handle(payload: &ToggleSun, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let mut config = window_config::current(cfg);
         let mut sun = cad_sun_config_to_world(&config.sun);
         apply_world3d_sun_action(&mut sun, "toggleSun", None);
         config.sun = cad_sun_config_from_world(&sun);
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️ToggleSun
@@ -35,6 +37,7 @@ pub mod set_sun_azimuth {
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "sun-azimuth")]
     pub struct SetSunAzimuth {
+        pub pane: Option<String>,
         pub value: f64,
     }
 
@@ -44,7 +47,7 @@ pub mod set_sun_azimuth {
         let args_value = semio_framework_pack_json::from_dsl_value(&DslValue::object([("value".to_string(), DslValue::float(payload.value))]));
         apply_world3d_sun_action(&mut sun, "setSunAzimuth", Some(&args_value));
         config.sun = cad_sun_config_from_world(&sun);
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetSunAzimuth
@@ -56,6 +59,7 @@ pub mod set_sun_elevation {
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "sun-elevation")]
     pub struct SetSunElevation {
+        pub pane: Option<String>,
         pub value: f64,
     }
 
@@ -65,7 +69,7 @@ pub mod set_sun_elevation {
         let args_value = semio_framework_pack_json::from_dsl_value(&DslValue::object([("value".to_string(), DslValue::float(payload.value))]));
         apply_world3d_sun_action(&mut sun, "setSunElevation", Some(&args_value));
         config.sun = cad_sun_config_from_world(&sun);
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetSunElevation
@@ -77,6 +81,7 @@ pub mod set_sun_intensity {
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "sun-intensity")]
     pub struct SetSunIntensity {
+        pub pane: Option<String>,
         pub value: f64,
     }
 
@@ -86,7 +91,7 @@ pub mod set_sun_intensity {
         let args_value = semio_framework_pack_json::from_dsl_value(&DslValue::object([("value".to_string(), DslValue::float(payload.value))]));
         apply_world3d_sun_action(&mut sun, "setSunIntensity", Some(&args_value));
         config.sun = cad_sun_config_from_world(&sun);
-        Ok(Emit { window_config_mutations: vec![window_config::addressed_from_context(ctx, config)?], ..Default::default() })
+        Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
 //#endregion 🔖️SetSunIntensity

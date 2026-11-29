@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "block",
-    "label": "Block",
+    "label": {
+      "native": { "en": "Block", "de": "Block" },
+      "reuse": { "en": "Block", "de": "Block" }
+    },
     "version": "0.1.0",
     "apps": [
       {

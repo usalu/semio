@@ -9,7 +9,7 @@ impl<PA:PluginApp> PluginBuilder<Ready,PA>{
  pub fn native_editor<E,R>(mut self,mut definition:semio_framework::AppDefinition)->Result<Self,PluginAssemblyError>
  where E:OriginalArtifactEditorBirth,R:OriginalInstanceRegistration<EditorApp<E>,E::Members>,PA:From<OriginalVcsApp<EditorApp<E>,E::Members>>{
   if definition.io.artifact_schema.is_empty(){definition.io.artifact_schema=E::DOCUMENT_SCHEMA.into();}
-  if let Some(codec)=E::natural_file_codec(){semio_plugin_decl_app::mount_natural_file_actions(&mut definition,codec);}
+  if let Some(codec)=E::natural_file_codec(){semio_plugin_decl_app::mount_natural_file_commands(&mut definition,codec);}
   semio_plugin_decl_registry::declarations::stamp_fault_notices::<EditorApp<E>>(&mut definition);
   semio_plugin_decl_registry::declarations::stamp_app_contracts::<EditorApp<E>>(&mut definition);
   self.install_native_surface::<EditorApp<E>,E::Members,R>(definition,E::examples())?;

@@ -26,6 +26,7 @@ impl GuestHeaderDeallocateReturned{
  pub fn proves(&self,identity:&GuestFrozenEscrowIdentity,cx:&StepContext<'_>)->bool{self.identity==*identity&&self.identity.source.matches(cx)&&self.identity.recipient.validate_context(cx).is_ok()}
 }
 /// 📖️ A word view exists only within the original native Source callback.
+#[derive(Clone,Copy)]
 pub struct GuestFrozenEscrowBorrow<'a>{identity:GuestFrozenEscrowIdentity,header:&'a[u8],escrow:&'a[u8]}
 impl GuestFrozenEscrowBorrow<'_>{
  /// 🧭️ Reveals the actual runtime-frozen export, sealed with this borrowed header.

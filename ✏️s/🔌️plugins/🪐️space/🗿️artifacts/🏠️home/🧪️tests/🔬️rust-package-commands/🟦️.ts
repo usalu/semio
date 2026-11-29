@@ -37,16 +37,16 @@ if (segments[0] === "home-host-panel-owner") {
     for (const path of homeSources) if (path.startsWith(spaceConfigRoot)) spaceConfigSources.push(path);
     const spaceIdentityResidue = spaceConfigSources.filter((path) => homeSessionIdentityMirror.test(readFileSync(path, "utf8"))).map((path) => relative(context.repoRoot, path));
     if (spaceIdentityResidue.length !== 0) throw new Error(`Studio session identity still leaks into app config: ${spaceIdentityResidue.join(", ")}`);
-    const spaceManifest = JSON.parse(readFileSync(join(context.repoRoot, "🌎️hub/🧩️compositions/🪐️space/🧩️component/🔣️.json"), "utf8")) as { manifest: { apps: { id: string; windowKinds: { actions: { id: string }[] }[] }[] } };
+    const spaceManifest = JSON.parse(readFileSync(join(context.repoRoot, "🌎️hub/🧩️compositions/🪐️space/🧩️component/🔣️.json"), "utf8")) as { manifest: { apps: { id: string; commands: { id: string; semantics?: { execution?: { interactiveJob?: string } } }[]; windowKinds: { actions: { id: string }[] }[] }[] } };
     const panelActionCount = (appId: string): number => spaceManifest.manifest.apps.find((app) => app.id === appId)?.windowKinds.flatMap((window) => window.actions).filter((action) => action.id === "setActivePanelTab").length ?? 0;
     if (panelActionCount("s.space.home@1/*#editor") !== 0 || panelActionCount("s.space.home@1/*#viewer") !== 0) throw new Error("generated Home apps still declare setActivePanelTab");
     if (panelActionCount("s.space.studio@1/*#editor") !== 0) throw new Error("generated Studio apps still declare setActivePanelTab");
     const setClientActionCount = spaceManifest.manifest.apps.flatMap((app) => app.windowKinds).flatMap((window) => window.actions).filter((action) => action.id === "setClient").length;
     if (setClientActionCount !== 0) throw new Error("generated Space manifest still declares the retired setClient action");
     const homeEditor = spaceManifest.manifest.apps.find((app) => app.id === "s.space.home@1/*#editor");
-    const generatedHomeActions = new Map(homeEditor?.windowKinds.flatMap((window) => window.actions).map((action) => [action.id, action]) ?? []);
+    const generatedHomeActions = new Map(homeEditor?.commands.map((command) => [command.id, command]) ?? []);
     for (const actionId of ["bindSpaceFile", "importSpace", "deleteVirtualFileSystemNode", "renameSpace"]) {
-      if ((generatedHomeActions.get(actionId) as { semantics?: { execution?: { interactiveJob?: string } } } | undefined)?.semantics?.execution?.interactiveJob !== "migrated") throw new Error(`generated Home action ${actionId} is not published as retained (migrated) execution`);
+      if ((generatedHomeActions.get(actionId) as { semantics?: { execution?: { interactiveJob?: string } } } | undefined)?.semantics?.execution?.interactiveJob !== "migrated") throw new Error(`generated Home command ${actionId} is not published as retained (migrated) execution`);
     }
     if (generatedHomeActions.has("foldDirectoryEvents")) throw new Error("generated Home still declares the retired foldDirectoryEvents writer");
     runCmd(

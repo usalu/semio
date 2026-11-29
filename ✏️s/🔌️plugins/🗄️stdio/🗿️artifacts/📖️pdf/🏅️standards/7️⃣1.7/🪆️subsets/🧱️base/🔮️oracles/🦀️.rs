@@ -909,6 +909,15 @@ pub fn reference_encrypted_page_text(input: &[u8], password: &str) -> Result<Vec
     document.get_pages().keys().map(|number| document.extract_text(&[*number]).map_err(|error| error.to_string())).collect()
 }
 
+/// 📎️ Reads decrypted attachment streams through the independent native PDF reader.
+pub fn reference_encrypted_attachments(input: &[u8], password: &str) -> Result<Vec<Vec<u8>>, String> {
+    let document = lopdf::Document::load_mem_with_options(input, lopdf::LoadOptions::with_password(password)).map_err(|error| error.to_string())?;
+    if !document.was_encrypted() { return Err("the encrypted PDF could not be authenticated".into()); }
+    document.objects.values().filter_map(|object| object.as_stream().ok())
+        .filter(|stream| stream.dict.get(b"Type").ok().and_then(|value| value.as_name().ok()) == Some(b"EmbeddedFile".as_slice()))
+        .map(|stream| stream.get_plain_content().map_err(|error| error.to_string())).collect()
+}
+
 /// 🌈️ Reads retained ICC stream bodies through the independent native PDF reader.
 pub fn reference_profile_streams(input:&[u8])->Result<Vec<Vec<u8>>,String> {
     let document=lopdf::Document::load_mem(input).map_err(|error|error.to_string())?;
@@ -1052,8 +1061,8 @@ pub fn reference_navigation(input: &[u8]) -> Result<ReferenceNavigation, String>
     Ok(navigation)
 }
 
-/// 🔗️ Every object the independent reader reaches from `seeds` by following indirect references through dictionaries, arrays and stream dictionaries (the seeds included), as `(number, generation)` pairs.
-pub fn reference_reachable_objects(input: &[u8], seeds: &[(u32, u16)]) -> Result<std::collections::BTreeSet<(u32, u16)>, String> {
+/// 🔗️ Parses one reference document and returns a query for all indirect objects reachable from each supplied set of seeds.
+pub fn reference_reachability(input: &[u8]) -> Result<impl Fn(&[(u32, u16)]) -> std::collections::BTreeSet<(u32, u16)> + 'static, String> {
     use lopdf::Object;
     fn references(object: &Object, found: &mut Vec<(u32, u16)>) {
         match object {
@@ -1065,15 +1074,17 @@ pub fn reference_reachable_objects(input: &[u8], seeds: &[(u32, u16)]) -> Result
         }
     }
     let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
-    let mut reached: std::collections::BTreeSet<(u32, u16)> = seeds.iter().copied().collect();
-    let mut pending: Vec<(u32, u16)> = reached.iter().copied().collect();
-    while let Some(id) = pending.pop() {
-        let Ok(object) = document.get_object(id) else { continue };
-        let mut found = Vec::new();
-        references(object, &mut found);
-        for next in found { if reached.insert(next) { pending.push(next); } }
-    }
-    Ok(reached)
+    Ok(move |seeds: &[(u32, u16)]| {
+        let mut reached: std::collections::BTreeSet<(u32, u16)> = seeds.iter().copied().collect();
+        let mut pending: Vec<(u32, u16)> = reached.iter().copied().collect();
+        while let Some(id) = pending.pop() {
+            let Ok(object) = document.get_object(id) else { continue };
+            let mut found = Vec::new();
+            references(object, &mut found);
+            for next in found { if reached.insert(next) { pending.push(next); } }
+        }
+        reached
+    })
 }
 
 /// 🧬️ The image and form XObject objects the independent reader reaches from the pages: through page resources, nested form resources, tiling pattern resources and the appearance streams of annotations; object numbers, ascending.

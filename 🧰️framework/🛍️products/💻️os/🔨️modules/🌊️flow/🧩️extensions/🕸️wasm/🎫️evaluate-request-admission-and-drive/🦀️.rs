@@ -175,9 +175,17 @@ pub const EVALUATE_ENVELOPE_SCHEMA: &str = "{done,cancellable,phase,unitsDone,un
 /// the call keeps stepping while the job is still working AND the deadline has not passed. Both
 /// are needed because units are not time.
 pub fn evaluate_step_envelope_cold(registry:&neural_engine::SharedRegistry,request:EvaluateRequest,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
+    if cx.should_yield() {
+        return EvaluationReply::pending_request(request, Default::default());
+    }
     let identity=registry.owner_identity();let mut jobs=evaluation_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let existing=(0..jobs.jobs.slot_count()).find(|slot|jobs.jobs.slot_entry(*slot).is_some_and(|(key,_)|key.0==identity&&key.1==request.operator_id&&key.2==request.node_hash));
-    evaluation_admit_original_request(registry,request,&mut jobs,existing,Default::default(),&mut None,cx)
+    let mut admitted_slot = None;
+    let reply = evaluation_admit_original_request(registry, request, &mut jobs, existing, Default::default(), &mut admitted_slot, cx);
+    if let Some(slot) = admitted_slot.filter(|_| reply.complete || (reply.faulted && reply.refusal.is_some())) {
+        jobs.release_terminal_reply(slot);
+    }
+    reply
 }
 
 pub(super) fn evaluation_admit_original_request(registry:&neural_engine::SharedRegistry,mut request:EvaluateRequest,jobs:&mut EvaluationJobRegistry,existing:Option<usize>,mut physical:RetainedCloneProgress,admitted_slot:&mut Option<usize>,cx:&mut semio_framework_job::StepContext<'_>)->EvaluationReply {
@@ -189,6 +197,7 @@ pub(super) fn evaluation_admit_original_request(registry:&neural_engine::SharedR
         if retained.response.is_some()||retained.compact_request.is_some(){returned_request=Some(request);}
         else if retained.close_fields_terminal(false,false){
             if request.resume||request.external_result.is_some(){return EvaluationReply::refused(request,physical,"evaluation continuation has no retained owner");}
+            if !retained.reply_released { return EvaluationReply::pending_request(request, physical); }
             *retained=RetainedEvaluation::new(registry.clone(),request);
         }else if request.external_result.is_some()||request.resume{
             if memory_grant.maximum_items==0||memory_grant.maximum_depth==0{return EvaluationReply::pending_request(request,physical)}
@@ -201,10 +210,16 @@ pub(super) fn evaluation_admit_original_request(registry:&neural_engine::SharedR
             retained.discarded_request=retained.request_admission.replace(replacement);retained.request_initial=active;
             if active{retained.discarded_candidate=retained.candidate.take();retained.discarded_preparation=retained.admission.take();retained.cancel();retained.restarting=true;}
         }
+        retained.reply_released = false;
         slot
     }else{
         if request.resume||request.external_result.is_some(){return EvaluationReply::refused(request,physical,"evaluation continuation has no retained owner");}
-        if jobs.closing_owner.is_some()||jobs.jobs.len()>=EVALUATION_JOB_CAPACITY{return EvaluationReply::refused(request,physical,"evaluation capacity remains owned by pending work");}
+        match jobs.admission_capacity(evaluation_remaining_grant(memory_grant, physical)) {
+            Ok(EvaluationCapacity::Available) => {},
+            Ok(EvaluationCapacity::Reclaiming(step)) => return EvaluationReply::pending_request(request, physical.checked_add(step).expect("original evaluation registry reclaim receipt")),
+            Ok(EvaluationCapacity::Full) => return EvaluationReply::refused(request, physical, "evaluation capacity remains owned by pending work"),
+            Err(error) => return EvaluationReply::refused_original(request, physical, error.into()),
+        }
         let key=(identity,std::mem::take(&mut request.operator_id),request.node_hash);let key_pointer=key.1.as_ptr();
         loop{
             let grant=evaluation_remaining_grant(memory_grant,physical);

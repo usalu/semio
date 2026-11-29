@@ -10,6 +10,7 @@ import generationSchema from "../../🕸️graph/🕰️generations/🧬️schem
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetTextV1} from "../🟦️.ts";
+import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
 
@@ -151,6 +152,19 @@ export async function readFleetHostNamesV1(store:string,origins:readonly string[
  }) as [string,FleetWorkerHostNameV1][]);
 }
 
+/** 💽️ The disk of every given origin as its `partitions.json` in the fleet store states it (see `fleetWorkerDiskV1`); an origin without a readable, small enough record is absent from the answer. Read-only.
+ * @see ../💽️worker-disk/🟦️.ts */
+export function readFleetWorkerDisksV1(store:string,origins:readonly string[],nowMs:number):ReadonlyMap<string,FleetWorkerDiskV1>{
+ const rows=new Map<string,FleetWorkerDiskV1>();
+ for(const origin of origins)try{
+  const file=join(store,"v1","origins",origin,"partitions.json");
+  if(statSync(file).size>policy.readers.maximumMemoryRecordBytes)continue;
+  const disk=fleetWorkerDiskV1(JSON.parse(readFileSync(file,"utf8")),nowMs);
+  if(disk!==null)rows.set(origin,disk);
+ }catch{}
+ return rows;
+}
+
 /** 🩺️ Workers: every origin of the fleet store judged by the age of its readiness record and of the heartbeats of its machine, so a receipt that claims `running` with no live writer shows as offline; nothing without a fleet store. */
 export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<Partial<FleetFactsV1>>{
  const [{readReadyWorkersV1,READY_OFFLINE_SECONDS_V1},{fleetStoreRootV1}]=await Promise.all([import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
@@ -158,10 +172,10 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
  if(store===undefined||store==="")return {};
  const rows=readReadyWorkersV1({store,nowMs:context.now()});
  if(rows.length===0)return {};
- const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin));
+ const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin)),disks=readFleetWorkerDisksV1(store,rows.map(row=>row.origin),at);
  const ready=rows.map(row=>{
   const mapping=readWorkerMappingV1(join(store,"v1","origins",row.origin,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds);
-  return {...row,hostName:hosts.get(row.origin)!,...mapping===undefined?{}:{mapping}};
+  return {...row,hostName:hosts.get(row.origin)!,...disks.has(row.origin)?{disk:disks.get(row.origin)!}:{},...mapping===undefined?{}:{mapping}};
  });
  const workers={offlineSeconds:READY_OFFLINE_SECONDS_V1,rows:ready};
  context.publish?.({workers});
@@ -277,7 +291,16 @@ export const readFleetBrokenV1:FleetReaderV1=async context=>{
  return boards.length===0?{}:{broken:brokenSectionV1(boards,context.now())};
 };
 
-export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({broken:readFleetBrokenV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
+/** 🌊️ The replication backlog of the fleet: the replicas whose events behind exceed the declared bound with the busiest source of the events they still have to read, and the ticket files that look like tool output (large or rewritten often), both from the group store and its journal; nothing when the store is unreachable. Progress and cancellation follow the journal read. @see ../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts */
+export const readFleetBacklogV1:FleetReaderV1=async context=>{
+ const [{readBacklogFactsV1},{fleetStoreRootV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
+ const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
+ if(store===undefined||store==="")return {};
+ const backlog=await readBacklogFactsV1(store,context.now(),context.signal);
+ return backlog.over.length===0&&backlog.toolOutput.length===0?{}:{backlog};
+};
+
+export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({backlog:readFleetBacklogV1,broken:readFleetBrokenV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
 
 /** 🧺️ Runs every reader at once, times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
 export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds):Promise<FleetFactsV1>{

@@ -40,6 +40,8 @@ mod geometry_media_and_owners;
 mod context;
 
 use context::*;
+use semio_s_artifact_cad_cad_kit::{cad_runtime_from, collect_pane_solids, engagement_submit_entries, export_solid_for_pane, start_interaction_session, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN};
+use crate::editor_and_interaction_scope::{cad_interaction_scope, CAD_WORLD_BODY_KEYS};
 use semio_s_artifact_cad_cad_editor::*;
 use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
 use semio_s_artifact_cad_cad_commands::contribution::set_contributions;

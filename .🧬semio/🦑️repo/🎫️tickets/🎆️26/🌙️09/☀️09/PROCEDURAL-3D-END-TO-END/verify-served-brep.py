@@ -13,8 +13,9 @@ def digest(stream):
         length += len(chunk)
     return length, identity.hexdigest()
 
-def compare(root, origins):
-    base = "semio_s_plugin_flow_brep_component"
+def compare(root, origins, kind="brep"):
+    base = f"semio_s_plugin_flow_{kind}_component"
+    directory = "🧮️flow-extension-math" if kind == "math" else "🧊️flow-extension-brep"
     files = [*sorted(root.glob(base + ".core*.wasm")), root / (base + ".js"),
              root / "🛂️.descriptor.semio", root / "🔣️.json", root / "🌉️bridge.js"]
     assert root / (base + ".core.wasm") in files
@@ -23,7 +24,7 @@ def compare(root, origins):
             expected = digest(candidate)
         assert expected[0] > 0
         for origin in origins:
-            route = "/🧩️extension-modules/🧊️flow-extension-brep/" + path.name
+            route = f"/🧩️extension-modules/{directory}/{path.name}"
             with urlopen(origin + quote(route), timeout=120) as response:
                 actual = digest(response)
             if actual != expected:
@@ -31,4 +32,8 @@ def compare(root, origins):
             print("[DEBUG]", origin, path.name, *expected, flush=True)
 
 if __name__ == "__main__":
-    compare(Path(sys.argv[1]), sys.argv[2:])
+    arguments = sys.argv[1:]
+    kind = "math" if arguments[0] == "--math" else "brep"
+    if kind == "math":
+        arguments = arguments[1:]
+    compare(Path(arguments[0]), arguments[1:], kind)

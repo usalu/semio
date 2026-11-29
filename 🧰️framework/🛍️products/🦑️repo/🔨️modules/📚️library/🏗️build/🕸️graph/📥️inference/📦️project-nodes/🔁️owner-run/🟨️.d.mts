@@ -1,0 +1,8 @@
+export interface OwnerRunPolicyV1{readonly version:1;readonly recycleAfterOwners:number;readonly recycleLiveMegabytes:number;readonly rateWindow:number;readonly maximumWidth:number;readonly ownerMegabytes:number;readonly hardPercent:number;readonly retainedBytes:number;readonly languages:readonly string[]}
+export const OWNER_RUN_POLICY_V1:OwnerRunPolicyV1;
+export const OWNER_RUN_MESSAGES_V1:Readonly<Record<string,Readonly<Record<"progress"|"recycled",string>>>>;
+export function renderOwnerRunMessageV1(key:"progress"|"recycled",fields:Readonly<Record<string,string|number>>,environment?:Readonly<Record<string,string|undefined>>):string[];
+export function ownerRunWidthV1(input:{grantBytes:number|undefined;liveBytes:number;cores?:number;policy?:OwnerRunPolicyV1}):number;
+export interface OwnerResultV1{digest:string;rows:number;bytes:number}
+export interface OwnerRunSummaryV1{readonly total:number;readonly done:number;readonly resumed:number;readonly recycled:number;readonly rows:number;readonly bytes:number;readonly fingerprint:string;readonly cancelled:boolean}
+export function createOwnerRunV1(options:{owners:readonly string[];valid:(name:string)=>boolean|Promise<boolean>;run:(name:string,signal:AbortSignal)=>Promise<OwnerResultV1>;publish:(name:string,result:OwnerResultV1)=>Promise<void>|void;recycle:()=>Promise<void>|void;live:()=>number;width:()=>number;signal?:AbortSignal;now?:()=>number;onProgress?:(row:Readonly<Record<string,number>>)=>void;onRecycle?:(row:Readonly<Record<string,number>>)=>void;policy?:OwnerRunPolicyV1}):Readonly<{retainedBytes():number;start():Promise<OwnerRunSummaryV1>}>;

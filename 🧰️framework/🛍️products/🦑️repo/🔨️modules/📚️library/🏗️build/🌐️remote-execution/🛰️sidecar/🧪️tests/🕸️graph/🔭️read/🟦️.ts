@@ -5,10 +5,12 @@ import{afterAll,expect,test}from"bun:test";
 import{appendFileSync,chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import{stretchedBudgetMillisecondsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import{readReadRecordV1}from"../../../../../🪪️graph-state/🙋️wanted/🟦️.ts";
 import{wantedServerPolicyV1}from"../../../../../🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts";
 import schema from"../../../../../🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json"with{type:"json"};
 import{queuedGraphRebuildDecisionV1}from"../../../🕸️graph/🔭️read/⏳️wait/📜️script.ts";
+import type{ReadMemorySampleV1}from"../../../🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
 import{adoptGraphReadV1,GRAPH_READ_FILES_V1,inferGraphReadV1,liveGraphReadV1,rotateGraphReadLogV1}from"../../../🕸️graph/🔭️read/🟦️.ts";
 
 /** 🔭️ Contract: a graph read is never thrown away for a code change. It runs under a detached runner with a record, a log and a watch file; the process that started it, the build agent or a launcher that restarts for new code may die at any moment, the next process attaches to the same read, tells nothing twice and never starts a second read for the generation; a runner nobody watches stops its read after the orphan time; a read that ended while nobody watched is answered from its record; a read that crashed is not attached to, the next one starts anew. */
@@ -180,14 +182,14 @@ test("normal detach carries quiet time and byte ownership across a partial UTF-8
 
 test("measurement resolved after detach cannot stop the detached runner",async()=>{
  const row=handoff.lateMeasure,{directory,startedMs:base,child,repo}=progressFixture("measure-handoff-dir"),controller=new AbortController();
- let at=base,began=false,answer!:(sample:{footprintMegabytes:number;grantMegabytes:number;pressure:string})=>void;
- const measure=new Promise<{footprintMegabytes:number;grantMegabytes:number;pressure:string}>(resolve=>{answer=resolve;});
+ let at=base,began=false,answer!:(sample:ReadMemorySampleV1)=>void;
+ const measure=new Promise<ReadMemorySampleV1>(resolve=>{answer=resolve;});
  const first=inferGraphReadV1(input(repo,directory,{signal:controller.signal,now:()=>at,policy:{...policy,memoryOverrunMilliseconds:row.after},measure:()=>{began=true;return measure;}}));
  try{
   at=base+row.after*2;
   await until("measurement began",()=>began);
   controller.abort();expect(await first).toMatchObject({detail:"detached"});
-  answer({footprintMegabytes:row.maxMegabytes,grantMegabytes:row.grantMegabytes,pressure:"critical"});
+  answer({pressure:"critical",availableMegabytes:100,parentMegabytes:row.maxMegabytes,parentGrantMegabytes:row.grantMegabytes,grantedMegabytes:row.grantMegabytes,children:[]});
   await sleep(policy.readPollMilliseconds*3);
   expect(existsSync(join(directory,GRAPH_READ_FILES_V1.stop))).toBe(false);
   expect(child.exitCode).toBeNull();
@@ -253,7 +255,7 @@ exit 0`),directory=temp("funded-queue"),controller=new AbortController();
  }finally{
   controller.abort();writeFileSync(join(repo.dir,"finish"),"");
  }
-},10000);
+},stretchedBudgetMillisecondsV1(10000));
 
 for(const row of [{name:"lost",verdict:"stalled"},{name:"absolute",verdict:"too-long"},{name:"memory",verdict:"memory-overrun"}] as const)test("the graph watchdog stops a "+row.name+" read despite prior capacity evidence",async()=>{
  const {directory,startedMs:base,child,repo}=progressFixture("wait-hard-"+row.name),controller=new AbortController();
@@ -261,7 +263,7 @@ for(const row of [{name:"lost",verdict:"stalled"},{name:"absolute",verdict:"too-
  const run=inferGraphReadV1(input(repo,directory,{signal:controller.signal,now:()=>at,
   policy:{...policy,inferStallMilliseconds:600,inferMaximumMilliseconds:row.name==="absolute"?1500:5000,stallDumpMilliseconds:50,readBeatMilliseconds:500,memoryOverrunMilliseconds:1000},
   capacityWait:async()=>{samples++;return row.name==="lost"&&samples>1?undefined:{id:"fixture-grant",scope:"fixture-scope",arrivedAtMs:base+10,reservedMegabytes:4096};},
-  measure:async()=>row.name==="memory"?{footprintMegabytes:4096*wantedServerPolicyV1.memoryOverrunFactor+1,grantMegabytes:undefined,pressure:"critical"}:undefined
+  measure:async()=>row.name==="memory"?{pressure:"critical",availableMegabytes:100,parentMegabytes:4096*wantedServerPolicyV1.memoryOverrunFactor+1,parentGrantMegabytes:undefined,grantedMegabytes:0,children:[]}:undefined
  }));
  const stopPath=join(directory,GRAPH_READ_FILES_V1.stop);
  try{

@@ -343,8 +343,7 @@ mod tests {
         use semio_plugin::ArtifactEditor as _;
 
         let definition = create_gis3d_app();
-        let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window))
-            .find(|action| action.id == "editElevation").expect("elevation action");
+        let action = definition.commands.iter().find(|action| action.id == "editElevation").expect("elevation action");
         assert!(action.in_palette);
         let mut args = Some(semio_framework::effective_action_args(&action.args, &DslValue::Object(Vec::new()), None));
         let command = Gis3dPlayApp::command_from_action("editElevation", &mut args, &mut None).expect("staged command");

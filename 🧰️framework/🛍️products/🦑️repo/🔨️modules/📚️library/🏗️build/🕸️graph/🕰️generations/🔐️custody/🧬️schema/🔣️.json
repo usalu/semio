@@ -49,11 +49,11 @@
           "attachedServed": "graph: generation {generation}, published by the build this command was attached to, serves it ({seconds} s)",
           "closureRepaired": "graph: the build input closure {key}... is gone from this machine; {removed} record(s) that named it were removed and are computed again",
           "holderSuffix": "; holder: {holder}",
-          "holder": "pid {pid} ({command}), started {started} UTC, code {digest}, {phase} {done} of {total}, {idle} s without progress",
-          "askedStalled": "graph: pid {pid} made no progress for {seconds} s; it is asked to hand over at its next unit, what it finished stays in the store",
+          "holder": "pid {pid} ({command}), started {started} UTC, code {digest}, {phase} {done} of {total}, work counter {beats}, {idle} s without a sign of life",
+          "askedStalled": "graph: pid {pid} gave no sign of life for {seconds} s (no owner done, work counter stuck at {beats}); it is asked to hand over at its next unit, what it finished stays in the store",
           "askedStale": "graph: pid {pid} runs code {digest} but the library is at {current}; it is asked to hand over at its next unit, what it finished stays in the store",
           "deposed": "graph: pid {pid} did not answer the request to hand over for {seconds} s; the door passes on",
-          "handoverStalled": "graph: this read made no progress for {seconds} s while others wait; it hands over after {done} of {total} owners, what it finished is kept and the request starts again",
+          "handoverStalled": "graph: this read gave no sign of life for {seconds} s (work counter stuck at {beats}) while others wait; it hands over after {done} of {total} owners, what it finished is kept and the request starts again",
           "handoverStale": "graph: this read runs code {digest} but the library is at {current}; it hands over after {done} of {total} owners, what it finished is kept and the request starts again on the current code"
         },
         "de": {
@@ -64,11 +64,11 @@
           "attachedServed": "Graph: Generation {generation}, vom Aufbau veröffentlicht, an den dieser Befehl angehängt war, bedient ihn ({seconds} s)",
           "closureRepaired": "Graph: der Eingabe-Abschluss {key}... fehlt auf diesem Rechner; {removed} Datensatz/Datensätze, die ihn nannten, wurden entfernt und werden neu berechnet",
           "holderSuffix": "; Halter: {holder}",
-          "holder": "pid {pid} ({command}), gestartet {started} UTC, Code {digest}, {phase} {done} von {total}, seit {idle} s ohne Fortschritt",
-          "askedStalled": "Graph: pid {pid} machte {seconds} s keinen Fortschritt; es wird gebeten, an der nächsten Einheit zu übergeben, Fertiges bleibt im Speicher",
+          "holder": "pid {pid} ({command}), gestartet {started} UTC, Code {digest}, {phase} {done} von {total}, Arbeitszähler {beats}, seit {idle} s ohne Lebenszeichen",
+          "askedStalled": "Graph: pid {pid} gab {seconds} s kein Lebenszeichen (kein Eigentümer fertig, Arbeitszähler bleibt bei {beats}); es wird gebeten, an der nächsten Einheit zu übergeben, Fertiges bleibt im Speicher",
           "askedStale": "Graph: pid {pid} führt Code {digest} aus, die Bibliothek steht auf {current}; es wird gebeten, an der nächsten Einheit zu übergeben, Fertiges bleibt im Speicher",
           "deposed": "Graph: pid {pid} hat die Bitte zur Übergabe {seconds} s lang nicht beantwortet; die Tür geht weiter",
-          "handoverStalled": "Graph: dieses Lesen machte {seconds} s keinen Fortschritt, während andere warten; es übergibt nach {done} von {total} Eigentümern, Fertiges bleibt erhalten und die Anfrage startet neu",
+          "handoverStalled": "Graph: dieses Lesen gab {seconds} s kein Lebenszeichen (Arbeitszähler bleibt bei {beats}), während andere warten; es übergibt nach {done} von {total} Eigentümern, Fertiges bleibt erhalten und die Anfrage startet neu",
           "handoverStale": "Graph: dieses Lesen führt Code {digest} aus, die Bibliothek steht auf {current}; es übergibt nach {done} von {total} Eigentümern, Fertiges bleibt erhalten und die Anfrage startet auf dem aktuellen Code neu"
         }
       }
@@ -86,16 +86,24 @@
       }
     },
     "Progress": {
-      "description": "Sidecar `<token>.progress.json` of a held claim: the phase and owner counters of its build and the time of its last ADVANCE (the phase changed or `done` grew). A holder that does not advance for `stallMilliseconds` is asked to hand over; progress, not elapsed time, decides.",
+      "description": "Sidecar `<token>.progress.json` of a held claim: the phase and owner counters of its build, the time of its last ADVANCE (the phase changed or `done` grew) and the work counter of its long parent-side phases. `beats` is a monotonic count of the units of work the holder's closure derivation finished (one per cooperative yield point of the inference); `beatMs` is the time it last grew. `finishDone` / `finishTotal` are the counters of the `Liveness.finishPhase` as last reported (monotonic), kept apart because the other phases report between. The holder is alive while it advances OR beats; only a holder whose counters both stand still for `stallMilliseconds` is asked to hand over: being slow is never a reason, a stopped heartbeat is.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["phase", "done", "total", "advancedMs"],
+      "required": ["phase", "done", "total", "advancedMs", "beats", "beatMs", "finishDone", "finishTotal"],
       "properties": {
         "phase": {"type": "string", "pattern": "^[a-z]{1,40}$"},
         "done": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "total": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "advancedMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "advancedMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "beats": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "beatMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "finishDone": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "finishTotal": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       }
+    },
+    "Liveness": {
+      "description": "What keeps a holder at the door and how it shows life. `staleFinishFraction`: a holder whose code differs from the library (`stale-code`) is NOT asked to hand over once its `finishPhase` counter stands at this fraction of its total: a generation is valid for the source and code identity it was read with, the next reader refreshes only the owners that identity does not cover, and handing over a read this far would throw its remaining wave away for a code change it may not even depend on. `heartbeatMilliseconds`: how often the holder samples the work counter of its process into its claim.",
+      "const": {"staleFinishFraction": 0.1, "finishPhase": "owners", "heartbeatMilliseconds": 5000}
     },
     "Ask": {
       "description": "Sidecar `<token>.ask.json` written by a waiter: the holder is asked to stop at its next unit boundary, keep what it finished and release. `stalled`: no advance for `stallMilliseconds`; `stale-code`: the code digest of the holder differs from the current library. A holder that has not answered `askGraceMilliseconds` after `atMs` no longer blocks the door (it is deposed).",

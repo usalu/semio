@@ -321,7 +321,7 @@ where
             mutation_retirement: DocumentCatalogOwner(Some(Arc::new(mutations))),
             store_disposer: DocumentCatalogOwner(Some(Box::new(disposer))),
             one_item_preparation: None, replay_preparation: None, one_item_wire_preparation: None,
-            operation_wire: ArtifactOperationWire::canonical(),
+            operation_wire: ArtifactOperationWire::canonical().with_original_target(semio_os_store_one_item_publication::lifted_prepared_operation_wire::whole_document_target::<Mutation>),
             factory_retirement_tickets: semio_framework_value::FactoryChildTickets { slots: std::array::from_fn(|_| semio_framework_value::FactoryChildSlot::empty()), prepared: 0 },
         }
     }
@@ -336,7 +336,7 @@ where
     where
         Mutation: ArtifactCanonicalJsonTree,
     {
-        let mut owners = Self { snapshot_retirement: DocumentCatalogOwner(Some(snapshot_retirement)), initial_snapshot_retirement: DocumentCatalogOwner(Some(initial_snapshot_retirement)), mutation_retirement: DocumentCatalogOwner(Some(mutation_retirement)), store_disposer: DocumentCatalogOwner(Some(store_disposer)), one_item_preparation: None, replay_preparation: None, one_item_wire_preparation: None, operation_wire: ArtifactOperationWire::canonical(), factory_retirement_tickets: semio_framework_value::FactoryChildTickets { slots: std::array::from_fn(|_| semio_framework_value::FactoryChildSlot::empty()), prepared: 0 } };
+        let mut owners = Self { snapshot_retirement: DocumentCatalogOwner(Some(snapshot_retirement)), initial_snapshot_retirement: DocumentCatalogOwner(Some(initial_snapshot_retirement)), mutation_retirement: DocumentCatalogOwner(Some(mutation_retirement)), store_disposer: DocumentCatalogOwner(Some(store_disposer)), one_item_preparation: None, replay_preparation: None, one_item_wire_preparation: None, operation_wire: ArtifactOperationWire::canonical().with_original_target(semio_os_store_one_item_publication::lifted_prepared_operation_wire::whole_document_target::<Mutation>), factory_retirement_tickets: semio_framework_value::FactoryChildTickets { slots: std::array::from_fn(|_| semio_framework_value::FactoryChildSlot::empty()), prepared: 0 } };
         match owners.admit_constructor_cold(grant) {
             Ok(progress) => Ok((owners, progress)),
             Err((error, progress)) => Err(DocumentStoreOwnersAdmissionError { error, owners: Some(owners), progress }),

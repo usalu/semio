@@ -89,6 +89,10 @@ export type CachedRequestV1 = Readonly<Omit<AdmitRequestV1, "op"> & { op: "cache
 /** 🔭️ A wrapper's question for the finished record of the unit its scheduler just reported (`RecallRequestV1`). */
 export type RecallRequestV1 = Readonly<{ v: 1; op: "recall"; pass: string; crate: string; outDir: string; extraFilename: string; localInputKey?: string }>;
 
+/** 🙋️ A wrapper asks whether a process of its compiler tree is a unit that still waits for admission.
+ * @see ./🧬️schema/🔣️.json (`QueueRequestV1`, `QueueV1`) */
+export type QueueRequestV1 = Readonly<{ v: 1; op: "queue"; pass: string; pids: readonly number[] }>;
+
 export type {CompileBudgetClassV1,CompileBudgetKindV1,CompileBudgetPolicyV1,CompileCarvingEntryV1,CompileCarvingFamilyV1,GrantGrowthVerdictV1,GrowthHostV1,RuntimeCeilingV1} from "./🏔️ceiling/🟦️.ts";
 export {UNIT_CEILING_POLICY_V1,carvingOfUnitV1,compileUnitOfCommandV1,decideGrantGrowthV1,hostHoldableMegabytesV1,runtimeCeilingOfCommandV1,unitBudgetKindV1,unitBeyondHostV1,unitBudgetMegabytesV1,unitKeyPartsV1} from "./🏔️ceiling/🟦️.ts";
 
@@ -401,13 +405,18 @@ export function formatGrowthV1(language: "en" | "de", name: keyof typeof schema.
   return schema.definitions.Messages.const[language].growth[name].replace(/\{([a-z]+)\}/gu, (match, key: string) => key in values ? String(values[key]) : match);
 }
 
-/** ⏱️ One unit that waits in the broker: for a grant growth (`growth`), in its queue behind running units (`queue`) or in its queue while nothing runs (`idle`, the stall); `place` and `count` are 0 for a growth.
+/** ⏱️ One unit that waits in the broker: for a grant growth (`growth`), in its queue behind running units (`queue`), in its queue behind work the queue does not order, such as exclusive units, that holds the whole budget (`exclusive`, a real state that ends by the order of the queue) or in its queue while nothing runs (`idle`, the stall); `place` and `count` are 0 for a growth; `foreignMegabytes` is the compile memory held outside the queue.
  * @see ./🧬️schema/🔣️.json (`Policy.waits`) */
-export type UnitWaitV1 = Readonly<{ unit: string; reason: "growth" | "queue" | "idle"; predictedMegabytes: number; seconds: number; place: number; count: number; running: number; heldMegabytes: number; budgetMegabytes: number; grantMegabytes: number }>;
+export type UnitWaitV1 = Readonly<{ unit: string; reason: "growth" | "queue" | "exclusive" | "idle"; predictedMegabytes: number; seconds: number; place: number; count: number; running: number; heldMegabytes: number; budgetMegabytes: number; grantMegabytes: number; foreignMegabytes: number }>;
+
+/** 🏷️ The text of `Messages.waits` that tells the state of one waiting unit. */
+export function waitNameV1(row: Pick<UnitWaitV1, "reason">): "growth" | "idle" | "exclusive" | "queued" {
+  return row.reason === "queue" ? "queued" : row.reason;
+}
 
 /** 🔢️ The placeholder values of the texts of one waiting unit. */
 export function waitValuesV1(row: UnitWaitV1): Readonly<Record<string, string | number>> {
-  return { unit: row.unit, predicted: row.predictedMegabytes, seconds: row.seconds, place: row.place, count: row.count, running: row.running, held: row.heldMegabytes, budget: row.budgetMegabytes, grant: row.grantMegabytes };
+  return { unit: row.unit, predicted: row.predictedMegabytes, seconds: row.seconds, place: row.place, count: row.count, running: row.running, held: row.heldMegabytes, budget: row.budgetMegabytes, grant: row.grantMegabytes, foreign: row.foreignMegabytes };
 }
 
 /** 📣️ Describes one waiting unit (`Messages.waits`) in the given language. */
@@ -624,15 +633,17 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   if(!Number.isSafeInteger(reserve)||reserve<0||reserve>physicalBytes||parentAllowance!==undefined&&(!Number.isSafeInteger(parentAllowance)||parentAllowance<0))throw Error("Invalid compiler broker memory allowance");
   const now = options.now ?? Date.now, endpoint = options.endpoint ?? brokerEndpointV1(), passes = new Map<string, BrokerPassV1>(), bounds = { ...ADMISSION_POLICY_V1.bounds, ...options.bounds }, growthPolicy = { ...ADMISSION_POLICY_V1.growth, ...options.growthPolicy };
   const waiting: Entry[] = [], running = new Set<Entry>(), completed: UnitRecordV1[] = [], nonRustc: { atMs: number; bytes: number }[] = [];
-  const verifiedLocal = new Set<UnitRecordV1>(), placementFailures=new Set<string>();
+  const verifiedLocal = new Set<UnitRecordV1>(), placementFailures=new Set<string>(), asking = new Map<Socket, number>();
   const availablePolicy = ADMISSION_POLICY_V1.available, totalBytes = options.totalBytes ?? admissionMemoryBytesV1(), heldLogMs = Math.max(availablePolicy.pollMilliseconds, Math.floor(availablePolicy.waitMilliseconds / 6));
   const readAvailable = options.available ?? hostAvailableBytesV1, readLevel = options.warden ?? (() => wardenLoaded?.readHostWardenStateV1()?.level);
   const readCancels = options.cancels ?? (async (sinceMs: number) => (await loadWardenV1())?.readHostWardenCancelsSinceV1(sinceMs) ?? []);
   let poll: ReturnType<typeof setTimeout> | undefined, closed = false;
   void loadWardenV1().then((module) => { try { module?.ensureHostWardenV1(); } catch { return; } });
   let frozen = false, swapOutBytesPerSecond: number | null = null, arrivals = 0, lastActivityMs = now();
-  const heavyUnit = (key: string): boolean => { const parts = unitKeyPartsV1(key); return parts !== undefined && carvingOfUnitV1(ADMISSION_POLICY_V1.unitCeiling, parts) !== undefined; };
+  const heavyUnit = (key: string): boolean => { const parts = unitKeyPartsV1(key); return parts !== null && carvingOfUnitV1(ADMISSION_POLICY_V1.unitCeiling, parts) !== undefined; };
   const nonCompiler = (): number => Math.max(0, ...nonRustc.map((row) => row.bytes));
+  let drainByOrder = false;
+  const exclusiveHold = (): boolean => parentAllowance !== undefined && nonCompiler() > 0 && budget() === 0;
   const parentBudget = ():number|undefined => parentAllowance===undefined?undefined:Math.max(0,parentAllowance-nonCompiler());
   const budget = (): number => Math.max(0,Math.min(physicalBytes-reserve,parentAllowance??Infinity)-nonCompiler());
   const verdict = (socket: Socket, admitted: boolean): void => { if (!socket.destroyed) socket.write(`{"v":1,"op":"verdict","admitted":${admitted}}\n`); };
@@ -642,6 +653,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     frozen = admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond });
     const ordered = admissionOrderV1(waiting), state = stateNow(frozen);
     const admitted = admitWaitersV1(state, ordered);
+    if (!exclusiveHold()) drainByOrder = false;
+    if (drainByOrder && running.size === 0 && !admitted.length && ordered.length) ordered[0]!.forced = true;
     const forced = running.size === 0 && !admitted.length ? ordered.findIndex((entry) => entry.forced) : -1;
     if (forced >= 0) admitted.push(forced);
     let held = false;
@@ -691,14 +704,14 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   let waitsPublished = false;
   const waitsTick = (): void => {
     const at = now(), mebi = 1048576, policy = { ...ADMISSION_POLICY_V1.waits, ...options.waits }, ordered = admissionOrderV1(waiting), runningCount = running.size;
-    const held = Math.round([...running].reduce((sum, entry) => sum + Math.max(entry.predictedBytes, entry.chargedBytes), 0) / mebi), budgetMb = Math.round(budget() / mebi), grantMb = parentAllowance === undefined ? 0 : Math.floor(parentAllowance / mebi);
-    const rows: UnitWaitV1[] = [...growing].map((grow) => ({ unit: grow.unit, reason: "growth", predictedMegabytes: grow.predictedMegabytes, seconds: Math.round((at - grow.sinceMs) / 1000), place: 0, count: 0, running: runningCount, heldMegabytes: held, budgetMegabytes: budgetMb, grantMegabytes: grantMb }));
+    const held = Math.round([...running].reduce((sum, entry) => sum + Math.max(entry.predictedBytes, entry.chargedBytes), 0) / mebi), budgetMb = Math.round(budget() / mebi), grantMb = parentAllowance === undefined ? 0 : Math.floor(parentAllowance / mebi), foreignMb = Math.round(nonCompiler() / mebi), exclusive = exclusiveHold();
+    const rows: UnitWaitV1[] = [...growing].map((grow) => ({ unit: grow.unit, reason: "growth", predictedMegabytes: grow.predictedMegabytes, seconds: Math.round((at - grow.sinceMs) / 1000), place: 0, count: 0, running: runningCount, heldMegabytes: held, budgetMegabytes: budgetMb, grantMegabytes: grantMb, foreignMegabytes: foreignMb }));
     ordered.forEach((entry, index) => {
-      const unit = entry.request.crate === buildScriptCrateV1 ? entry.key : entry.request.crate, row: UnitWaitV1 = { unit, reason: runningCount === 0 ? "idle" : "queue", predictedMegabytes: Math.ceil(entry.predictedBytes / mebi), seconds: Math.round((at - entry.requestMs) / 1000), place: index + 1, count: ordered.length, running: runningCount, heldMegabytes: held, budgetMegabytes: budgetMb, grantMegabytes: grantMb };
+      const unit = entry.request.crate === buildScriptCrateV1 ? entry.key : entry.request.crate, row: UnitWaitV1 = { unit, reason: exclusive ? "exclusive" : runningCount === 0 ? "idle" : "queue", predictedMegabytes: Math.ceil(entry.predictedBytes / mebi), seconds: Math.round((at - entry.requestMs) / 1000), place: index + 1, count: ordered.length, running: runningCount, heldMegabytes: held, budgetMegabytes: budgetMb, grantMegabytes: grantMb, foreignMegabytes: foreignMb };
       rows.push(row);
       if (!options.log || at - Math.max(queuedLogged.get(entry) ?? entry.requestMs, entry.heldLoggedMs) < policy.progressMilliseconds) return;
       queuedLogged.set(entry, at);
-      const name = row.reason === "idle" ? "idle" : "queued", values = waitValuesV1(row);
+      const name = waitNameV1(row), values = waitValuesV1(row);
       try { options.log(`[admission] ${formatWaitV1("en", name, values)} / ${formatWaitV1("de", name, values)}`); } catch { return; }
     });
     if (!rows.length && !waitsPublished) return;
@@ -757,6 +770,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const first = admissionOrderV1(waiting)[0];
     if (!first || running.size > 0 || first.forced || rescuing.has(first) || at - first.requestMs < bounds.stallMilliseconds) { if (changed) schedule(); return; }
     first.forced = true;
+    drainByOrder = exclusiveHold();
     say("stalled", { unit: nameOf(first), seconds: Math.round((at - first.requestMs) / 1000), predicted: Math.ceil(first.predictedBytes / 1048576), budget: Math.round(budget() / 1048576) });
     schedule();
   };
@@ -844,7 +858,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     let entry: Entry | undefined, finished = false, chain = Promise.resolve();
     const gone = new AbortController();
     socket.on("error", () => undefined);
-    socket.once("close", () => gone.abort());
+    socket.once("close", () => { gone.abort(); asking.delete(socket); });
     socket.once("close", () => { chain = chain.then(() => { if (!finished) forget(entry); }); });
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     lines.on("error", () => socket.destroy());
@@ -874,6 +888,13 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           finished = true;
           return;
         }
+        if (message.op === "queue" && !entry) {
+          const request = admitDefinition<QueueRequestV1>("QueueRequestV1", message), pids = new Set(request.pids);
+          const waits = [...waiting].some((row) => pids.has(row.request.pid)) || [...asking.values()].some((pid) => pids.has(pid));
+          if (!socket.destroyed) socket.end(`{"v":1,"op":"queued","waiting":${waits}}\n`);
+          finished = true;
+          return;
+        }
         if (message.op === "probe" && !entry) {
           const request = admitDefinition<AdmitRequestV1>("AdmitRequestV1", { ...message, op: "admit" }), pass = passes.get(request.pass);
           if (!pass) throw Error(`Unknown build pass ${request.pass}`);
@@ -889,6 +910,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
         if (message.op === "admit" && !entry) {
           const request = admitDefinition<AdmitRequestV1>("AdmitRequestV1", message), pass = passes.get(request.pass);
           if (!pass) throw Error(`Unknown build pass ${request.pass}`);
+          asking.set(socket, request.pid);
           const { key, history, lines, predictedBytes: predicted, cancelled, cold } = await estimate(request, pass);
           let predictedBytes = predicted;
           const overheadBytes = nonCompiler();
@@ -929,6 +951,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           }
           entry = { ...serial ? { serial } : {}, ...heavyUnit(key) ? { heavy: true } : {}, grown, request, key, lines, profile: pass.profile, predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals++, requestMs: now(), admittedMs: 0, rssBytes: 0, chargedBytes: 0, peakChargedBytes: 0, cancelled, heldLoggedMs: -Infinity, socket };
           waiting.push(entry);
+          asking.delete(socket);
           lastActivityMs = entry.requestMs;
           schedule();
           if (waiting.includes(entry)) verdict(socket, false);

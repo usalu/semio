@@ -19,18 +19,39 @@
     {"rows":2,"funded":32,"park":null,"expected":"Bootstrap","calls":20},
     {"rows":32,"funded":32,"park":null,"expected":"ClaimDelta","calls":32},
     {"rows":2,"funded":3,"park":null,"expected":"ReceiptOrigin","calls":3},
-    {"rows":2,"funded":32,"park":5,"expected":"ClaimOrigin","calls":5}
+    {"rows":2,"funded":32,"park":5,"expected":"ClaimOrigin","calls":5},
+    {"rows":32,"funded":1000,"park":null,"expected":"Bootstrap","calls":200}
   ],
   "batches": [
     {
       "name": "claim slot sweep",
       "stage": "ClaimSlot",
-      "funded": 40,
+      "funded": 80,
       "ready": null,
       "park": null,
       "deadline": null,
       "cancel": null,
-      "attempts": 32
+      "attempts": 64
+    },
+    {
+      "name": "origin search probes",
+      "stage": "ClaimOrigin",
+      "funded": 12,
+      "ready": null,
+      "park": null,
+      "deadline": null,
+      "cancel": null,
+      "attempts": 12
+    },
+    {
+      "name": "receipt origin found",
+      "stage": "ReceiptOrigin",
+      "funded": 40,
+      "ready": 5,
+      "park": null,
+      "deadline": null,
+      "cancel": null,
+      "attempts": 5
     },
     {
       "name": "paid final verification",
@@ -112,5 +133,11 @@
       "cancel": null,
       "attempts": 1
     }
+  ],
+  "sharedEntryTraces": [
+    {"rows": 0, "funded": 32, "trace": ["Copy", "Header", "Sre", "ReceiptOrigin", "Coverage", "OriginDelta", "Purpose", "Scope"]},
+    {"rows": 1, "funded": 32, "trace": ["Copy", "Header", "Sre", "ReceiptOrigin", "ClaimOrigin", "StageClaim", "ClaimSlot", "VerifyClaim", "ClaimDelta", "CommitClaim", "Coverage", "OriginDelta", "Purpose", "Scope"]},
+    {"rows": 1, "funded": 3, "trace": ["Copy", "Header", "Sre"]},
+    {"rows": 2, "funded": 6, "trace": ["Copy", "Header", "Sre", "ReceiptOrigin", "ClaimOrigin", "StageClaim"]}
   ]
 }

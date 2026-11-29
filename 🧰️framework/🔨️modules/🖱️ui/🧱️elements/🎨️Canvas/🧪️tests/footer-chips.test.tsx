@@ -1,9 +1,11 @@
 import * as React from "react";
-import { Canvas, Layout } from "@semio-tech/ui-react";
+import { Canvas, Layout, Panel, singleTreeLeaf, type Anchor } from "@semio-tech/ui-react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { chromeHostedOpenPanelPositionStyle } from "../../../🔨️modules/⚓️panel-anchor/🟦️.ts";
-import { chromePanelSafeArea, chromePanelSafeAreaStyle, publishShellChromePanelBox, useShellChromePanelBoxes } from "../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { chromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+
+import panelAnchors from "./panel-overlay.cases.json";
 
 afterEach(cleanup);
 
@@ -64,13 +66,44 @@ describe("canvas bottom edge chips", () => {
     expect(footer.parentElement?.contains(row)).toBe(false);
   });
 
-  it("opens a chrome-hosted bottom panel cap in place over the chip row instead of overhanging a footer band", () => {
+  it("keeps the open bottom panel cap in the footer band", () => {
     const bottom = chromeHostedOpenPanelPositionStyle("bottom-right") as Record<string, unknown>;
-    expect(bottom.bottom).toBe("0px");
-    expect(bottom.maxHeight).toBe("calc(100% - (0px * 2))");
+    expect(bottom.bottom).toBe("calc(-1 * var(--footer-band-height))");
+    expect(bottom.maxHeight).toBe("calc(100% + var(--footer-band-height))");
     expect(bottom["--panel-header-height"]).toBe("var(--footer-band-height)");
     const top = chromeHostedOpenPanelPositionStyle("top-left") as Record<string, unknown>;
     expect(top.top).toBe("calc(-1 * var(--navbar-band-height))");
+  });
+
+  it.each(panelAnchors)("keeps %s panels above the canvas without reserving window space", (anchor) => {
+    const tabs = [singleTreeLeaf({ id: "tab", name: "Tab", icon: () => null, tree: { sections: [] } })];
+    const Probe = () => <output>{useShellChromePanelBoxes().length}</output>;
+    const view = (visible: boolean) => <><Probe /><Panel anchor={anchor as Anchor} visible={visible} tabs={tabs} /></>;
+    const { container, rerender } = render(view(false));
+    rerender(view(true));
+    const panel = container.querySelector('[data-slot="panel"]');
+    const centered = anchor === "top-middle" || anchor === "bottom-middle";
+    expect(panel?.querySelector('[data-slot="window-chrome-cap"]')?.classList.contains("justify-center")).toBe(centered);
+    expect(panel?.querySelector('[data-slot="panel-tab-frame"]')?.classList.contains("mx-auto")).toBe(centered);
+    expect(panel?.classList.contains("absolute")).toBe(true);
+    expect(panel?.classList.contains("z-panel")).toBe(true);
+    expect(container.querySelector("output")?.textContent).toBe("0");
+  });
+
+  it.each([true, false])("keeps the mobile canvas in place with scrollCanvas=%s", (scrollCanvas) => {
+    const tabs = [singleTreeLeaf({ id: "tab", name: "Tab", icon: () => null, tree: { sections: [] } })];
+    const view = (visible: boolean) => <Layout mobile scrollCanvas={scrollCanvas} mobilePanel={{ visible, tabs }} canvas={<button>Canvas</button>} />;
+    const { container, rerender } = render(view(false));
+    const canvas = container.querySelector("button")!;
+    const host = canvas.parentElement!;
+    const closedClass = host.className;
+    rerender(view(true));
+    expect(canvas.isConnected).toBe(true);
+    expect(host.className).toBe(closedClass);
+    expect(host.hasAttribute("inert")).toBe(true);
+    expect(container.querySelector('[data-panel="mobilePanel"]')?.classList.contains("z-panel")).toBe(true);
+    rerender(view(false));
+    expect(host.hasAttribute("inert")).toBe(false);
   });
 
   it("publishes every chip slot as an occupied chrome box and retracts it on unmount", () => {

@@ -15,7 +15,7 @@ use std::mem::{size_of, take};
 const MAX_DICTIONARY: usize = 32;
 const MAX_COPY: usize = 128;
 const MAX_ROLE_OWNERS: usize = 32;
-const MAX_AUTHORED_PAGE_NODES: usize = 4096;
+const MAX_AUTHORED_VALUE_NODES: usize = 4096;
 const MAX_ANNOTATIONS: usize = 4096;
 const MAX_PAGES: usize = 16_384;
 /// ♻️ The most one release unit credits: a sixteenth of the interactive component's 1 MiB per-turn release grant, so a unit still fits a turn that already released other backing.
@@ -82,7 +82,7 @@ impl InfoField {
 
 /// 🧭️ The document lanes lifted after every page, in the reference lifter's catalog order.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Lane { Outlines, Names, Dests, Labels, Form, Preferences, OpenAction, Metadata, OutputIntents, Extra, Release }
+enum Lane { Attachments, Outlines, Names, Dests, Labels, Form, Preferences, OpenAction, Metadata, OutputIntents, Extra, Release }
 
 /// 🪢️ A tree node: an indirect object, or a direct dictionary nested under at most two keys of an indirect owner.
 #[derive(Clone, Copy)]
@@ -90,11 +90,11 @@ enum Node { Object(ObjRef), Entry { owner: ObjRef, outer: Option<TreeKey>, key: 
 
 /// 🗝️ The catalog keys a direct tree root may sit under.
 #[derive(Clone, Copy)]
-enum TreeKey { Names, Dests, PageLabels, AcroForm }
+enum TreeKey { Names, EmbeddedFiles, Dests, PageLabels, AcroForm }
 
 impl TreeKey {
     fn name(self) -> &'static str {
-        match self { Self::Names => "Names", Self::Dests => "Dests", Self::PageLabels => "PageLabels", Self::AcroForm => "AcroForm" }
+        match self { Self::Names => "Names", Self::EmbeddedFiles => "EmbeddedFiles", Self::Dests => "Dests", Self::PageLabels => "PageLabels", Self::AcroForm => "AcroForm" }
     }
 }
 
@@ -639,7 +639,7 @@ impl ControlledDocumentLiftCursor {
         source.inspect(self.catalog.expect("qualified PDF catalog"), &mut |value| {
             catalog = value.and_then(PdfObject::as_dict).filter(|entries| dict_get(entries, "OCProperties").is_some()).map(<[PdfDictEntry]>::to_vec);
         });
-        let Some(catalog) = catalog else { self.stage = Stage::PageCapacity; return work(0, 0); };
+        let Some(catalog) = catalog else { self.stage = Stage::Navigation(Lane::Attachments); return work(0, 0); };
         let properties = dict_get(&catalog, "OCProperties").cloned().expect("catalog optional content");
         let bytes = 4 * reach(source, &properties, 3) + direct_bytes(&PdfObject::Dict(catalog.clone()));
         if let Some(denied) = budget(grant, bytes, 0) { return denied; }
@@ -649,7 +649,7 @@ impl ControlledDocumentLiftCursor {
         let content = self.cold.snapshot.optional_content.take();
         self.snapshot_mut().optional_content = content;
         self.cold_bytes += bytes;
-        self.stage = Stage::PageCapacity;
+        self.stage = Stage::Navigation(Lane::Attachments);
         work(bytes, 0)
     }
 
@@ -802,7 +802,7 @@ impl ControlledDocumentLiftCursor {
 
     fn page_transition(&mut self, value: Option<&PdfObject>, resume: usize, grant: CosGrant) -> ControlledLiftReceipt {
         let Some(PdfObject::Dict(entries)) = value else { return self.defer_detail(Barrier::Page, "Trans"); };
-        let mut remaining = MAX_AUTHORED_PAGE_NODES;
+        let mut remaining = MAX_AUTHORED_VALUE_NODES;
         let Some(bytes) = authored_dictionary_bytes(entries, 0, &mut remaining) else { return self.defer_detail(Barrier::Page, "Trans"); };
         if let Some(denied) = budget(grant, bytes, 0) { return denied; }
         self.page.as_mut().expect("active typed page").transition = Some(entries.clone());
@@ -811,7 +811,7 @@ impl ControlledDocumentLiftCursor {
     }
 
     fn page_extra(&mut self, dict: &[PdfDictEntry], entry: &PdfDictEntry, resume: usize, grant: CosGrant) -> ControlledLiftReceipt {
-        let mut remaining = MAX_AUTHORED_PAGE_NODES;
+        let mut remaining = MAX_AUTHORED_VALUE_NODES;
         let Some(value_bytes) = authored_value_bytes(&entry.value, 0, &mut remaining) else { return self.defer_detail(Barrier::Page, &entry.key); };
         let extra = &mut self.page.as_mut().expect("active typed page").extra;
         let count = if extra.capacity() == 0 { dict.iter().filter(|item| !PAGE_ENTRY_KEYS.contains(&item.key.as_str())).count() } else { 0 };
@@ -1025,7 +1025,13 @@ impl ControlledDocumentLiftCursor {
             Category::ExtGState => self.states.admit_ext_g_state(source, snapshot, name, owner, grant),
             _ => self.states.admit_properties(source, snapshot, name, owner, self.cold.ids.get(&(LiftCategory::OptionalContent, owner)).map(String::as_str), grant),
         };
-        let Some((turn, complete)) = admitted else { return self.defer_detail(Barrier::Resources, category.key()); };
+        let Some((turn, complete)) = admitted else {
+            if category == Category::ExtGState {
+                self.stage = Stage::ColdState { location, index, resume };
+                return work(0, 0);
+            }
+            return self.defer_detail(Barrier::Resources, category.key());
+        };
         if complete { self.stage = Stage::Entries { location, category, index: index + 1, resume }; }
         turn
     }
@@ -1272,14 +1278,23 @@ impl ControlledDocumentLiftCursor {
         Ok(())
     }
 
-    /// 🎛️ Lifts one direct (inline) graphics state of the page's resources through the reference builder under the page's scope, exactly as the reference lifter claims it (an id already used by another scope becomes `name_2`, ...), and records the rename the page program then applies.
+    /// 🎛️ Resolves an inline or shared scalar graphics state of the page's resources through the reference builder under the page's scope, exactly as the reference lifter claims it (an id already used by another scope becomes `name_2`, ...), and records the rename the page program then applies.
     fn cold_state(&mut self, source: &mut dyn ObjectSource, grant: CosGrant, location: ResourceLocation, index: usize, resume: Resume) -> ControlledLiftReceipt {
         if let Some(turn) = self.register_font(grant) { return turn; }
         if let Some(turn) = self.register_typed(grant) { return turn; }
         let mut found = None;
+        let mut indirect = None;
         read_category(source, location, Category::ExtGState, &mut |entries| {
-            found = entries.and_then(|entries| entries.get(index)).filter(|entry| !holds_reference(&entry.value)).map(|entry| (entry.key.len(), direct_bytes(&entry.value)));
+            if let Some(entry) = entries.and_then(|entries| entries.get(index)) {
+                if let Some(owner) = entry.value.as_ref() { indirect = Some((entry.key.len(), owner)); }
+                else if !holds_reference(&entry.value) { found = Some((entry.key.len(), direct_bytes(&entry.value))); }
+            }
         });
+        if let Some((length, owner)) = indirect {
+            source.inspect(owner, &mut |value| {
+                found = value.filter(|state| scalar_graphics_state(Some(state)).is_some()).map(|state| (length, direct_bytes(state)));
+            });
+        }
         let Some((length, value_bytes)) = found else { return self.defer_detail(Barrier::Resources, "ExtGState"); };
         let snapshot = self.snapshot.as_ref().expect("active typed PDF snapshot");
         let bytes = 3 * value_bytes + 6 * (length + 8 + size_of::<String>()) + size_of::<(ObjRef, String)>() + 128 + size_of::<PdfExtGState>() + table_growth(&snapshot.ext_g_states, 1) + table_growth(&self.states.states, 1);
@@ -1290,7 +1305,7 @@ impl ControlledDocumentLiftCursor {
         let scope = self.leaf.map_or(0, |leaf| leaf.reference.num as usize);
         let stepped = self.cold_step(source, |lifter, _| { lifter.scope = scope; lifter.lift_ext_g_state_entry(&entry.key, &entry.value) });
         let Some((id, roles)) = stepped else { return self.defer_detail(Barrier::Resources, "ExtGState"); };
-        if !roles.is_empty() || self.cold.snapshot.ext_g_states.len() != 1 { return self.defer_detail(Barrier::Resources, "ExtGState"); }
+        if !roles.is_empty() || (self.cold.snapshot.ext_g_states.is_empty() && !self.snapshot.as_ref().expect("active PDF state snapshot").ext_g_states.iter().any(|state| state.id == id)) { return self.defer_detail(Barrier::Resources, "ExtGState"); }
         if let Err(detail) = self.merge_typed() { return self.defer_detail(Barrier::Resources, detail); }
         if id != entry.key { self.renames.ext_g_states.insert(entry.key, id); }
         self.cold_bytes += bytes;
@@ -1767,6 +1782,7 @@ impl ControlledDocumentLiftCursor {
         self.walking = false;
         self.frames_len = 0;
         self.stage = Stage::Navigation(match lane {
+            Lane::Attachments => { self.stage = Stage::PageCapacity; return work(0, 0); }
             Lane::Outlines => Lane::Names, Lane::Names => Lane::Dests, Lane::Dests => Lane::Labels, Lane::Labels => Lane::Form, Lane::Form => Lane::Preferences,
             Lane::Preferences => Lane::OpenAction, Lane::OpenAction => Lane::Metadata, Lane::Metadata => Lane::OutputIntents, Lane::OutputIntents => Lane::Extra, Lane::Extra | Lane::Release => Lane::Release,
         });
@@ -1799,7 +1815,7 @@ impl ControlledDocumentLiftCursor {
     fn navigate(&mut self, source: &mut dyn ObjectSource, grant: CosGrant, lane: Lane) -> ControlledLiftReceipt {
         match lane {
             Lane::Outlines => self.outlines(source, grant),
-            Lane::Names | Lane::Labels => self.number_or_name_tree(source, grant, lane),
+            Lane::Attachments | Lane::Names | Lane::Labels => self.number_or_name_tree(source, grant, lane),
             Lane::Dests => self.catalog_dests(source, grant),
             Lane::Form => self.acro_form(source, grant),
             Lane::Preferences => {
@@ -1920,25 +1936,10 @@ impl ControlledDocumentLiftCursor {
     fn number_or_name_tree(&mut self, source: &mut dyn ObjectSource, grant: CosGrant, lane: Lane) -> ControlledLiftReceipt {
         let catalog = self.catalog.expect("qualified PDF catalog");
         if !self.walking {
-            let root = if lane == Lane::Labels {
-                self.catalog_value(source, "PageLabels").and_then(|labels| Node::within(catalog, None, TreeKey::PageLabels, &labels))
-            } else {
-                match self.catalog_value(source, "Names") {
-                    None => None,
-                    Some(PdfObject::Ref(names)) => {
-                        let mut found = (None, false);
-                        source.inspect(names, &mut |value| {
-                            let dict = value.and_then(PdfObject::as_dict).unwrap_or(&[]);
-                            found = (dict_get(dict, "Dests").and_then(|dests| Node::within(names, None, TreeKey::Dests, dests)), dict_get(dict, "EmbeddedFiles").is_some());
-                        });
-                        if found.1 { return self.defer_detail(Barrier::Catalog, "EmbeddedFiles"); }
-                        found.0
-                    }
-                    Some(names) => {
-                        if names.dict_get("EmbeddedFiles").is_some() { return self.defer_detail(Barrier::Catalog, "EmbeddedFiles"); }
-                        names.dict_get("Dests").and_then(|dests| Node::within(catalog, Some(TreeKey::Names), TreeKey::Dests, dests))
-                    }
-                }
+            let root = match lane {
+                Lane::Labels => self.catalog_value(source, "PageLabels").and_then(|labels| Node::within(catalog, None, TreeKey::PageLabels, &labels)),
+                Lane::Attachments => catalog_name_node(source, catalog, TreeKey::EmbeddedFiles),
+                _ => catalog_name_node(source, catalog, TreeKey::Dests),
             };
             let Some(root) = root else { return self.next_lane(lane); };
             if let Some(turn) = self.visit_room(grant) { return turn; }
@@ -1971,6 +1972,7 @@ impl ControlledDocumentLiftCursor {
             }
             return work(0, 0);
         }
+        if lane == Lane::Attachments { return self.listed_attachment(source, grant, node, depth, frame.pair as usize); }
         let mut pair = None;
         with_array(source, node, if lane == Lane::Labels { "Nums" } else { "Names" }, &mut |items| {
             pair = items.and_then(|items| items.chunks(2).nth(frame.pair as usize)).and_then(|pair| match pair {
@@ -2002,6 +2004,34 @@ impl ControlledDocumentLiftCursor {
         let retained = growth + named_destination_heap(&named).min(estimate);
         if !push_grown(&mut self.snapshot_mut().named_destinations, named) { return ControlledLiftReceipt { event: Err("unable to allocate PDF named destinations"), ..work(0, 0) }; }
         work(retained, 0)
+    }
+
+    fn listed_attachment(&mut self, source: &mut dyn ObjectSource, grant: CosGrant, node: Node, depth: usize, index: usize) -> ControlledLiftReceipt {
+        let mut pair = None;
+        let mut quote = Some(0);
+        with_array(source, node, "Names", &mut |items| {
+            let Some([key, value]) = items.and_then(|items| items.chunks(2).nth(index)) else { return; };
+            let mut nodes = MAX_AUTHORED_VALUE_NODES;
+            quote = authored_value_bytes(key, 0, &mut nodes).and_then(|key| key.checked_add(authored_value_bytes(value, 0, &mut nodes)?));
+            if quote.is_some_and(|bytes| bytes <= grant.allocation_bytes) { pair = Some((key.clone(), value.clone())); }
+        });
+        let Some(clone_bytes) = quote else { return self.defer_detail(Barrier::Catalog, "EmbeddedFiles"); };
+        if let Some(denied) = budget(grant, clone_bytes, 0) { return denied; }
+        let Some((key, value)) = pair else { self.frames_len -= 1; return work(0, 0); };
+        let scratch = 3 * clone_bytes + table_growth(&self.cold.snapshot.embedded_files, 1) + registration_bytes("");
+        let growth = table_growth(&self.snapshot_mut().embedded_files, 1) + table_growth(&self.snapshot_mut().admitted_stream_roles, 1);
+        let bytes = scratch + growth + 4 * (size_of::<PdfAdmittedStreamRole>() + size_of::<PdfGraphIdentity>() + reachable_bytes(source, &value, 5, true));
+        if let Some(denied) = budget(grant, bytes, 0) { return denied; }
+        self.frames[depth].pair += 1;
+        let Some(((), roles)) = self.cold_step(source, |lifter, _| {
+            if let Some(name) = lifter.text(Some(&key)) { lifter.lift_embedded_file(&name, &value, true); }
+        }) else { return self.defer_detail(Barrier::Catalog, "EmbeddedFiles"); };
+        let file = self.cold.snapshot.embedded_files.pop();
+        self.cold_bytes += scratch;
+        if file.is_some_and(|file| !push_grown(&mut self.snapshot_mut().embedded_files, file)) || !self.merge_roles(roles) {
+            return ControlledLiftReceipt { event: Err("unable to allocate PDF embedded file backing"), ..work(0, 0) };
+        }
+        work(bytes, 0)
     }
 
     fn catalog_dests(&mut self, source: &mut dyn ObjectSource, grant: CosGrant) -> ControlledLiftReceipt {
@@ -2552,11 +2582,18 @@ fn reach_direct(value: &PdfObject) -> usize {
 
 /// 🛰️ Quotes a value and the objects it references up to `depth` reference hops, without stream bodies; references beyond the inline window count as a fixed object.
 fn reach(source: &mut dyn ObjectSource, value: &PdfObject, depth: usize) -> usize {
+    reachable_bytes(source, value, depth, false)
+}
+
+fn reachable_bytes(source: &mut dyn ObjectSource, value: &PdfObject, depth: usize, stream_bodies: bool) -> usize {
     #[derive(Default)]
-    struct Reach { refs: [ObjRef; 16], len: usize, bytes: usize }
+    struct Reach { refs: [ObjRef; 16], len: usize, bytes: usize, stream_bodies: bool }
     impl Reach {
         fn value(&mut self, value: &PdfObject) {
             self.bytes += size_of::<PdfObject>();
+            if self.stream_bodies {
+                if let PdfObject::Stream { data, .. } = value { self.bytes += data.len(); }
+            }
             match value {
                 PdfObject::Ref(target) => match self.refs.get_mut(self.len) {
                     Some(slot) => { *slot = *target; self.len += 1; }
@@ -2573,7 +2610,7 @@ fn reach(source: &mut dyn ObjectSource, value: &PdfObject, depth: usize) -> usiz
             }
         }
     }
-    let mut walk = Reach::default();
+    let mut walk = Reach { stream_bodies, ..Default::default() };
     walk.value(value);
     for _ in 0..depth {
         let (refs, len) = (walk.refs, walk.len);
@@ -2596,6 +2633,23 @@ fn outline_level(outlines: &Vec<PdfOutlineItem>, depth: usize) -> &Vec<PdfOutlin
 
 fn outline_level_mut(outlines: &mut Vec<PdfOutlineItem>, depth: usize) -> &mut Vec<PdfOutlineItem> {
     (0..depth).fold(outlines, |level, _| &mut level.last_mut().expect("PDF outline parent").children)
+}
+
+/// 📚️ Resolves a direct or indirect tree nested in the catalog's name dictionary.
+fn catalog_name_node(source: &mut dyn ObjectSource, catalog: ObjRef, key: TreeKey) -> Option<Node> {
+    let mut node = None;
+    let mut owner = None;
+    source.inspect(catalog, &mut |value| match value.and_then(|value| value.dict_get("Names")) {
+        Some(PdfObject::Ref(target)) => owner = Some(*target),
+        Some(names) => node = names.dict_get(key.name()).and_then(|value| Node::within(catalog, Some(TreeKey::Names), key, value)),
+        None => {},
+    });
+    if let Some(owner) = owner {
+        source.inspect(owner, &mut |value| {
+            node = value.and_then(|names| names.dict_get(key.name())).and_then(|value| Node::within(owner, None, key, value));
+        });
+    }
+    node
 }
 
 /// 🗂️ Reads the array under `key` of a tree node, following one indirect array.

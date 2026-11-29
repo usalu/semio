@@ -111,7 +111,7 @@ pub fn compile_with_audiences(source: &CatalogSource, locale: Locale, terminolog
                 insert_capability(&mut entries, capability_from_action(&id, owner, Some(artifact_kind.clone()), action, source_ref, locale, terminology))?;
             }
 
-            for command in &app.commands {
+            for command in app.commands.iter().filter(|command| !is_framework_injected_command(command)) {
                 let id = format!("{plugin_id}.{app_id}.cmd.{}", command.id);
                 let owner = CapabilityOwner::Plugin { plugin_id: plugin_id.clone(), label: Some(plugin_label.clone()), app_id: Some(app_id.clone()), window_kind_id: None, mode_id: None };
                 let source_ref = CapabilitySource::Command { plugin_id: Some(plugin_id.clone()), app_id: Some(app_id.clone()), mode_id: None, command_id: command.id.clone() };

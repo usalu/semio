@@ -14,7 +14,7 @@ use semio_plugin::world3d_camera_json;
 use semio_plugin::world3d_scene;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDefinition;
+use semio_plugin::{ActionDefinition, CommandDefinition};
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -85,6 +85,32 @@ pub fn interaction() -> semio_plugin::InteractionDefinition {
 //#endregion 🕹️Interaction
 
 //#region 🔖️Definition
+/// 🧱️ The whole-artifact grid verbs: commands every window of the artifact resolves, each with its staged form and every one `Migrated`.
+pub fn commands() -> Vec<CommandDefinition> {
+    let mut commands = vec![
+        CommandDefinition::bounded_catalog("changeSeed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("resizeGrid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeCellSizes", LocalizedLabel::native("Change Cell Sizes", "Zellgrößen ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changePeriodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("createTile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeTileWeight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("changeTileColor", LocalizedLabel::native("Change Tile Colour", "Kachelfarbe ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("createRule", LocalizedLabel::native("Create Rule", "Regel erstellen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("deleteRule", LocalizedLabel::native("Delete Rule", "Regel löschen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pinCell", LocalizedLabel::native("Pin Cell", "Zelle anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("unpinCell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("maskCell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("unmaskCell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog(ACTION_SET_ACTIVE_EXAMPLE, LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", ActionKind::Mutation),
+    ];
+    for command in &mut commands {
+        command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+        command.args = action_args(&command.id);
+    }
+    commands
+}
+
 /// 🧱️ Stitched into the editor manifest by `crate::editor::grid3d::create_grid3d_editor`.
 /// 📝️ Staged argument forms. A palette row with no form is dispatched with an EMPTY argument bag,
 /// so the bridge refuses it (`wfc.grid3d.action.missing-argument`) — declaring the verb is only half
@@ -109,27 +135,12 @@ pub fn definition() -> WindowKindDefinition {
         capabilities: Vec::new(),
     };
     definition.actions.extend([
-        ActionDefinition::bounded_catalog("changeSeed", LocalizedLabel::native("Change Seed", "Seed ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("resizeGrid", LocalizedLabel::native("Resize Grid", "Raster ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("changeCellSizes", LocalizedLabel::native("Change Cell Sizes", "Zellgrößen ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("changePeriodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("createTile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("deleteTile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("changeTileWeight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("changeTileColor", LocalizedLabel::native("Change Tile Colour", "Kachelfarbe ändern"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("createRule", LocalizedLabel::native("Create Rule", "Regel erstellen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("deleteRule", LocalizedLabel::native("Delete Rule", "Regel löschen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("pinCell", LocalizedLabel::native("Pin Cell", "Zelle anheften"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("unpinCell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("maskCell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("unmaskCell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("setActiveTile", LocalizedLabel::native("Arm Tile", "Kachel wählen"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("pickCell", LocalizedLabel::native("Pick Cell", "Zelle wählen"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog(ACTION_WORLD_SELECT, LocalizedLabel::native("Pick Cell In World", "Zelle in der Welt wählen"), ActionKind::Mutation),
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(ACTION_SET_HOVER, LocalizedLabel::native("Set Hover", "Hover festlegen"), ActionKind::View) },
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(ACTION_WORLD_PICK, LocalizedLabel::native("World Pick", "Weltauswahl"), ActionKind::View) },
         ActionDefinition::bounded_catalog("setCamera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog(ACTION_SET_ACTIVE_EXAMPLE, LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::Mutation),
     ]);
     for action in &mut definition.actions {

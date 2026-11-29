@@ -18,8 +18,8 @@ const model=()=>{
 
 test("a worker whose footprint reading stands far below what it holds still releases its owner state at the declared interval",()=>{
  const expected=model(),scripts=createScriptInputCache({workspaceRoot:"/w"}) as any;
- const blind={grantBytes:()=>fixture.grantMegabytes*MiB,footprintBytes:()=>fixture.blindFootprintMegabytes*MiB};
- expect(decideFootprintV1({footprintBytes:blind.footprintBytes(),grantBytes:blind.grantBytes()})).toBe("run");
+ const blind={grantBytes:()=>fixture.grantMegabytes*MiB,admissionBytes:()=>fixture.blindFootprintMegabytes*MiB};
+ expect(decideFootprintV1({footprintBytes:blind.admissionBytes(),grantBytes:blind.grantBytes()})).toBe("run");
  const held:number[]=[];
  for(let owner=1;owner<=fixture.owners;owner++){
   for(let entry=0;entry<fixture.entriesPerOwner;entry++)scripts.files.set("o"+owner+"/f"+entry,{owner,entry});

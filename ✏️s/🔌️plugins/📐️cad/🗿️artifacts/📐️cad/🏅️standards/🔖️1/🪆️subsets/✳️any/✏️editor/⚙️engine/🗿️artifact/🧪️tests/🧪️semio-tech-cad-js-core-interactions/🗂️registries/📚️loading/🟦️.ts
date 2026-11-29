@@ -1,4 +1,5 @@
 /** 📚️ The model-definition registry registration, spatial interaction loading and box footprint tests. */
+import { localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { isCallableOnlyInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
 import { listActionDefs, registerActionDef } from "../../../../../🎬️actions/🏃️action-execution/🟦️.ts";
 import type { SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
@@ -25,11 +26,11 @@ export function registerRegistryLoadingAndBoxFootprintTests(kit: RegistriesTestK
     const before = r.get("measure.faceArea")?.label;
     r = registerActionDef(r, {
       id: "measure.faceArea",
-      label: "override",
+      label: localizedLabel("override", "überschrieben"),
       run: () => ({ data: 99 }),
     });
-    expect(r.get("measure.faceArea")?.label).toBe("override");
-    expect(before).not.toBe("override");
+    expect(r.get("measure.faceArea")?.label).toEqual(localizedLabel("override", "überschrieben"));
+    expect(before).not.toEqual(localizedLabel("override", "überschrieben"));
   });
   it("InteractionRegistry.withModelDefinitionInteractions get matches buildBoxInteractionSpec", () => {
     const reg = modelDefinitionInteractionRegistry();

@@ -77,7 +77,7 @@ pub fn bed_joint_range_m(mortar: MortarType) -> (f64, f64) {
 }
 
 fn m70(c: &Case) -> R {
-    let basis = ["m70.execution"];
+    let basis = ["ndp.en1996.m70.execution"];
     let mut out = Vec::new();
     if let Ok(t_joint) = c.n("bed_joint_m") {
         let (lo, hi) = bed_joint_range_m(c.mortar()?);
@@ -127,7 +127,7 @@ fn m70(c: &Case) -> R {
 }
 
 fn m80(c: &Case) -> R {
-    let basis = ["m80.limits"];
+    let basis = ["ndp.en1996.m80.limits"];
     let (t, h) = (c.n("t_m")?, c.n("h_m")?);
     let storeys = c.o("storeys", 1.0);
     let limit = |key: &str| normative_limit(&["simplified", key]);

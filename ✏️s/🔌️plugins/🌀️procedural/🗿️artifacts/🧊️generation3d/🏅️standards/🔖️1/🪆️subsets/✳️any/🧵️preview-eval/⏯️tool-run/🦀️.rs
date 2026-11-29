@@ -282,6 +282,7 @@ pub struct PreviewEvalRunLink {
     pub(crate) port: Option<ToolRunJobPort>,
     pub(crate) settled: Option<(u64, u32)>,
     pub(crate) restart_owed: bool,
+    cancellation_work: PreviewCancellationWork,
     /// ⏯️ The run action this link has asked for and not yet seen answered, with the run identity it
     /// named. A run action is a REQUEST — the host takes several `pending_effects` polls to turn one
     /// into a run state — so without this latch a surface re-reads the same unpaid debt on every
@@ -342,7 +343,28 @@ impl PreviewEvalRunRequest {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PreviewCancellationWork {
+    pub(crate) brep_evaluation: bool,
+    pub(crate) brep_tessellation: bool,
+    pub(crate) math: bool,
+}
+
 impl PreviewEvalRunLink {
+    /// 🧮️ Records work actually emitted by this preview run for its release hop.
+    pub fn note_evaluation_invocations(&mut self, invocations: &[semio_plugin::ExtensionInvocation]) {
+        if invocations.is_empty() { return; }
+        let installed = semio_os_flow::registry::installed_flow_extensions_shared();
+        let address = |id: &str| installed.iter().find(|info| info.id == id).and_then(|info| info.plugin_id.as_deref());
+        let (brep, math) = (address("brep"), address("math"));
+        for invocation in invocations {
+            let actor = Some(invocation.extension_id.as_str());
+            self.cancellation_work.brep_evaluation |= actor == brep && invocation.capability == "evaluate";
+            self.cancellation_work.brep_tessellation |= actor == brep && invocation.capability == "tessellate";
+            self.cancellation_work.math |= actor == math && invocation.capability == "evaluate";
+        }
+    }
+
     pub fn windows(&self) -> &[(String, &'static str)] {
         &self.windows
     }
@@ -359,10 +381,10 @@ impl PreviewEvalRunLink {
         self.job_run == Some(run)
     }
 
-    fn attach_windows(&mut self, windows: &[(&str, &'static str)]) {
-        if self.windows.len() != windows.len() || self.windows.iter().zip(windows).any(|(held, attached)| held.0 != attached.0 || held.1 != attached.1) {
-            self.windows = windows.iter().map(|(window_id, kind)| ((*window_id).to_string(), *kind)).collect();
-        }
+    fn attach_windows(&mut self, windows: &[(&str, &'static str)]) -> bool {
+        let moved = self.windows.len() != windows.len() || self.windows.iter().zip(windows).any(|(held, attached)| held.0 != attached.0 || held.1 != attached.1);
+        if moved { self.windows = windows.iter().map(|(window_id, kind)| ((*window_id).to_string(), *kind)).collect(); }
+        moved
     }
 }
 
@@ -393,10 +415,7 @@ pub fn on_demand_run_effects(link: &mut PreviewEvalRunLink, unserved: Vec<String
     asked.map(|(_, unserved)| on_demand_effects(&unserved)).unwrap_or_default()
 }
 
-/// 🚦️ What a surface's `pending_effects` owes the run for the attached `windows`: start a run once a
-/// window owes an evaluation, finalize a complete run whose document, settings or contributions moved
-/// on (the next poll then starts the fresh one), and wake a live run so it sees a changed roster. An
-/// aborted run stays down until a gesture owes its windows again.
+/// 🚦️ What a surface's `pending_effects` owes the run: a start once a window owes an evaluation, a finalize of a complete run whose inputs moved. Only a moved roster, document or owed window wakes a parked job.
 pub fn preview_eval_run_effects(session: &mut FlowEvalSession, link: &mut PreviewEvalRunLink, windows: &[(&str, &'static str)], run: Option<semio_plugin::ToolRunPollView<'_>>, servable: bool, document: PreviewEvalDocumentStamp) -> Vec<Effect> {
     let identifiers = windows.iter().map(|(window_id, _)| *window_id).collect::<Vec<_>>();
     let mut cursor = 0;
@@ -414,8 +433,10 @@ pub fn preview_eval_run_effects(session: &mut FlowEvalSession, link: &mut Previe
     if !retained {
         return Vec::new();
     }
-    link.attach_windows(windows);
-    link.wake();
+    let roster_moved = link.attach_windows(windows);
+    if roster_moved || windows.iter().any(|(window_id, _)| session.window_tick_owed(window_id)) {
+        link.wake();
+    }
     if windows.is_empty() || !servable {
         link.document = Some(document);
         return Vec::new();
@@ -453,11 +474,6 @@ pub fn preview_eval_run_effects(session: &mut FlowEvalSession, link: &mut Previe
     };
     link.requested = request;
     effects
-}
-
-/// 🧯️ Whether the session still holds work a closing run must release.
-fn preview_eval_work_outstanding(session: &FlowEvalSession, windows: &[(String, &'static str)]) -> bool {
-    session.extensions_in_flight() > 0 || windows.iter().any(|(window_id, _)| session.window_tick_is_armed(window_id)) || session.preview_tessellate_status().is_cancellable() || session.preview_eval_status().is_cancellable()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -675,7 +691,10 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
                     }
                 }
                 PreviewEvalHop::Wait => port.wait(),
-                PreviewEvalHop::Settled => link.settled = Some((identity.id.run, identity.generation)),
+                PreviewEvalHop::Settled => {
+                    link.settled = Some((identity.id.run, identity.generation));
+                    link.cancellation_work = PreviewCancellationWork::default();
+                }
             }
             let observation = observe_preview_eval(session.status_json(), session.eval_json(), preview_widget_ids, |handle| preview_eval_mesh_state(session, handle), hop == PreviewEvalHop::Settled);
             Ok((hop, observation, session.extension_evaluate_fault().is_some()))
@@ -791,11 +810,11 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
                 if link.settled.is_some() {
                     return Ok(());
                 }
-                let outstanding = preview_eval_work_outstanding(session, &link.windows);
                 let first = link.windows.first().cloned();
                 session.cancel_preview_evaluation(first.as_ref().map_or("", |(window_id, _)| window_id.as_str()), grant).map_err(|error| Fault::from(error.to_string()))?;
-                if let (true, Some((window_id, kind))) = (outstanding, first) {
-                    port.dispatch(release_effect(&window_id, kind));
+                let work = std::mem::take(&mut link.cancellation_work);
+                if let Some((window_id, kind)) = first.filter(|_| work != PreviewCancellationWork::default()) {
+                    port.dispatch(release_effect(&window_id, kind, work));
                 }
                 Ok(())
             });

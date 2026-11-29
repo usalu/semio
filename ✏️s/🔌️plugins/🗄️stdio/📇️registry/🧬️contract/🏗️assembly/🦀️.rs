@@ -1097,3 +1097,7 @@ mod contribution_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/🗿️bundled-definitions/🦀️.rs"]
 mod bundled_definitions;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🌳️artifact-tree-coverage/🦀️.rs"]
+mod artifact_tree_coverage;

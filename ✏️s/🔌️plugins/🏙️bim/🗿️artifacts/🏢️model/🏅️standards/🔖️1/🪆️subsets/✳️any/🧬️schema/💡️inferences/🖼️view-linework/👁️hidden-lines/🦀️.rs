@@ -31,6 +31,8 @@ pub const CREASE_COS: f64 = 0.866_025_403_784_438_6;
 pub const DEPTH_EPS: f64 = 1e-4;
 /// 📏️ Visible or hidden pieces shorter than this are dropped.
 pub const MIN_PIECE: f64 = 1e-5;
+/// 📏️ The shortest stroke worth drawing, in metres of the model whatever the scale: a micrometre of paper at 1:100, the finest the sheet writes.
+pub const MIN_STROKE: f64 = 1e-4;
 /// 📏️ Vertices closer than this are one vertex.
 pub const WELD: f64 = 1e-6;
 //#endregion 🔖️Tolerances
@@ -370,16 +372,16 @@ fn unique_strokes(pieces: Vec<Piece>) -> Vec<Piece> {
         let position = |p: [f64; 2]| ((p[0] * axis[0] + p[1] * axis[1]) / WELD).round() as i64;
         let (a, b) = (position(piece.a), position(piece.b));
         let (lo, hi) = (a.min(b), a.max(b));
-        if lo == hi { continue; }
+        if ((hi - lo) as f64) * WELD < MIN_PIECE { continue; }
         let intervals = taken.entry(key).or_default();
         let start = intervals.range(..=lo).next_back().filter(|(_, end)| **end >= lo).map_or(lo, |(&start, _)| start);
         let overlaps: Vec<_> = intervals.range(start..=hi).map(|(&start, &end)| (start, end)).collect();
-        let at = |t: i64| {
+        let at = |t: i64| -> [f64; 2] {
             let fraction = (t - a) as f64 / (b - a) as f64;
             [piece.a[0] + fraction * (piece.b[0] - piece.a[0]), piece.a[1] + fraction * (piece.b[1] - piece.a[1])]
         };
-        let emit = |out: &mut Vec<(usize, Piece)>, first, last| {
-            if first < last {
+        let emit = |out: &mut Vec<(usize, Piece)>, first: i64, last: i64| {
+            if ((last - first) as f64) * WELD >= MIN_PIECE {
                 let (p, q) = if a < b { (first, last) } else { (last, first) };
                 out.push((index, Piece { element: piece.element.clone(), a: at(p), b: at(q), visible: piece.visible }));
             }
@@ -395,6 +397,59 @@ fn unique_strokes(pieces: Vec<Piece>) -> Vec<Piece> {
     }
     result.sort_by_key(|(index, _)| *index);
     result.into_iter().map(|(_, piece)| piece).collect()
+}
+
+struct Run {
+    lo: i64,
+    hi: i64,
+    from: [f64; 2],
+    to: [f64; 2],
+    index: usize,
+    piece: Piece,
+}
+
+/// 🧷️ Joins every piece shorter than `floor` to the collinear piece of the same visibility it touches, so that the end of an outline cut short by a neighbour is not lost, and drops the pieces still shorter than `floor` afterwards.
+pub fn joined(pieces: Vec<Piece>, floor: f64) -> Vec<Piece> {
+    let sliver = |lo: i64, hi: i64| ((hi - lo) as f64) * WELD < floor;
+    let mut groups = BTreeMap::<((i64, i64, i64), bool), Vec<Run>>::new();
+    for (index, piece) in pieces.into_iter().enumerate() {
+        let (axis, key) = stroke_axis(&piece);
+        let position = |p: [f64; 2]| ((p[0] * axis[0] + p[1] * axis[1]) / WELD).round() as i64;
+        let (a, b) = (position(piece.a), position(piece.b));
+        let (from, to) = if a <= b { (piece.a, piece.b) } else { (piece.b, piece.a) };
+        groups.entry((key, piece.visible)).or_default().push(Run { lo: a.min(b), hi: a.max(b), from, to, index, piece });
+    }
+    let mut kept: Vec<(usize, Piece)> = Vec::new();
+    for runs in groups.values_mut() {
+        runs.sort_by_key(|run| run.lo);
+        let mut current: Option<Run> = None;
+        let settle = |run: Run, kept: &mut Vec<(usize, Piece)>| {
+            if !sliver(run.lo, run.hi) {
+                kept.push((run.index, run.piece));
+            }
+        };
+        for run in runs.drain(..) {
+            current = Some(match current.take() {
+                Some(open) if run.lo <= open.hi && (sliver(open.lo, open.hi) || sliver(run.lo, run.hi)) => {
+                    let (lo, hi) = (open.lo, open.hi.max(run.hi));
+                    let (from, to) = (open.from, if run.hi >= open.hi { run.to } else { open.to });
+                    let leader = if sliver(open.lo, open.hi) && !sliver(run.lo, run.hi) { &run } else { &open };
+                    let piece = Piece { element: leader.piece.element.clone(), a: from, b: to, visible: leader.piece.visible };
+                    Run { lo, hi, from, to, index: leader.index, piece }
+                }
+                Some(open) => {
+                    settle(open, &mut kept);
+                    run
+                }
+                None => run,
+            });
+        }
+        if let Some(open) = current {
+            settle(open, &mut kept);
+        }
+    }
+    kept.sort_by_key(|(index, _)| *index);
+    kept.into_iter().map(|(_, piece)| piece).collect()
 }
 
 /// 👁️ The visible and hidden pieces of `edges` against the front-facing triangles of `bodies` and the `caps` (the faces a section closes its cut with). Identical pieces (the same two end points) are kept once, the visible one winning.

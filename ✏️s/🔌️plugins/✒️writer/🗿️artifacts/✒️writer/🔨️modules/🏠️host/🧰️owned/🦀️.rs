@@ -144,41 +144,56 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthorit
         store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES
     }
 
-    fn close_step(&mut self, grant: store::RetainedCloneGrant) -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
-        let empty = store::RetainedCloneProgress::default();
-        if store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthority::terminal_is_empty(self) {
-            return Ok(store::RetainedCloneStep::Complete(empty));
-        }
-        if grant.maximum_items == 0 {
-            return Ok(store::RetainedCloneStep::Progress(empty));
-        }
-        let demand = self.close_demands(grant.maximum_copy_bytes)?;
-        if grant.maximum_depth < demand.depth {
-            return Err(self.diagnostic("writer-envelope.snapshot-retirement-depth", 0));
-        }
-        if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes {
-            return Ok(store::RetainedCloneStep::Progress(empty));
-        }
-        if let WriterSnapshotDecodeState::Decode(authority) = &mut self.state {
-            authority.cancel();
-            self.state = WriterSnapshotDecodeState::Closing;
-            return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, released_bytes: store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES, ..empty }));
-        }
-        let child = store::RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+        let grant = effect.grant();
         if self.retirement.is_some() {
-            let step = store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, child).map_err(|_| self.diagnostic("writer-envelope.snapshot-retirement-fault", 0))?;
+            let poll = store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, grant.maximum_copy_bytes, effect);
             if self.retirement.is_none() {
                 self.state = WriterSnapshotDecodeState::Complete;
             }
-            return Ok(store::RetainedCloneStep::Progress(step.progress()));
+            return poll
+                .map(|step| store::RetainedCloneStep::Progress(step.progress()))
+                .map_err(|error| self.diagnostic("writer-envelope.snapshot-retirement-fault", 0).with_native(store::os_store::snapshot_read::failure_value_error(error)));
         }
-        if self.value.is_some() {
-            let step = store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.value, &mut self.retirement, child).map_err(|_| self.diagnostic("writer-envelope.snapshot-retirement-admission", 0))?;
-            self.state = WriterSnapshotDecodeState::Closing;
-            return Ok(step);
-        }
-        self.state = WriterSnapshotDecodeState::Complete;
-        Ok(store::RetainedCloneStep::Complete(empty))
+        let result = (|| {
+            let empty = store::RetainedCloneProgress::default();
+            if store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthority::terminal_is_empty(self) {
+                return Ok(store::RetainedCloneStep::Complete(empty));
+            }
+            if grant.maximum_items == 0 || effect.maximum_work_units() == 0 {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            let demand = self.close_demands(grant.maximum_copy_bytes)?;
+            if grant.maximum_depth < demand.depth {
+                return Err(self.diagnostic("writer-envelope.snapshot-retirement-depth", 0));
+            }
+            if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            let path = self.path;
+            let diagnose = |code: &'static str, error: semio_framework_value::ValueError| store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic { code, offset: 0, line: 0, column: 0, path, refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: semio_framework_value::RetainedCloneProgress::default() }.with_native(error);
+            if let WriterSnapshotDecodeState::Decode(authority) = &mut self.state {
+                if !effect.performed(1).map_err(|error| diagnose("writer-envelope.close-work", error))? {
+                    return Ok(store::RetainedCloneStep::Progress(empty));
+                }
+                authority.cancel();
+                self.state = WriterSnapshotDecodeState::Closing;
+                return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, released_bytes: store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES, ..empty }));
+            }
+            if self.value.is_some() {
+                let step = store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.value, &mut self.retirement, effect)
+                    .result
+                    .map_err(|error| diagnose("writer-envelope.snapshot-retirement-admission", error))?;
+                self.state = WriterSnapshotDecodeState::Closing;
+                return Ok(step);
+            }
+            if !effect.performed(1).map_err(|error| diagnose("writer-envelope.close-work", error))? {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            self.state = WriterSnapshotDecodeState::Complete;
+            Ok(store::RetainedCloneStep::Complete(empty))
+        })();
+        semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
     }
 
     fn terminal_is_empty(&self) -> bool {
@@ -362,41 +377,55 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeMutationFieldAuthorit
         Ok(store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecodeStep::FieldComplete)
     }
 
-    fn close_step(&mut self, grant: store::RetainedCloneGrant) -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
-        let empty = store::RetainedCloneProgress::default();
-        if store::os_store::owned_schema_decode::ArtifactEnvelopeMutationFieldAuthority::terminal_is_empty(self) {
-            return Ok(store::RetainedCloneStep::Complete(empty));
-        }
-        if grant.maximum_items == 0 {
-            return Ok(store::RetainedCloneStep::Progress(empty));
-        }
-        let demand = self.close_demands(grant.maximum_copy_bytes)?;
-        if grant.maximum_depth < demand.depth {
-            return Err(self.diagnostic("writer-envelope.mutation-retirement-depth", 0));
-        }
-        if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes {
-            return Ok(store::RetainedCloneStep::Progress(empty));
-        }
-        if let Some(mut active) = self.active.take() {
-            active.authority.cancel();
-            return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, ..empty }));
-        }
-        let child = store::RetainedCloneGrant { maximum_items: 1, maximum_depth: grant.maximum_depth - 1, ..grant };
-        let fault = |this: &Self| this.diagnostic("writer-envelope.mutation-retirement-fault", 0);
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+        let grant = effect.grant();
         if self.retirement.is_some() {
-            return store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, child).map_err(|_| fault(self));
+            return store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, grant.maximum_copy_bytes, effect)
+                .map(|step| store::RetainedCloneStep::Progress(step.progress()))
+                .map_err(|error| self.diagnostic("writer-envelope.mutation-retirement-fault", 0).with_native(store::os_store::snapshot_read::failure_value_error(error)));
         }
-        if self.value.is_some() {
-            return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.value, &mut self.retirement, child).map_err(|_| fault(self));
-        }
-        if let Some(index) = self.splice.strings.iter().position(Option::is_some) {
-            return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.splice.strings[index], &mut self.retirement, child).map_err(|_| fault(self));
-        }
-        if self.payload.is_some() {
-            return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.payload, &mut self.retirement, child).map_err(|_| fault(self));
-        }
-        self.terminal = true;
-        Ok(store::RetainedCloneStep::Complete(empty))
+        let result = (|| {
+            let empty = store::RetainedCloneProgress::default();
+            if store::os_store::owned_schema_decode::ArtifactEnvelopeMutationFieldAuthority::terminal_is_empty(self) {
+                return Ok(store::RetainedCloneStep::Complete(empty));
+            }
+            if grant.maximum_items == 0 || effect.maximum_work_units() == 0 {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            let demand = self.close_demands(grant.maximum_copy_bytes)?;
+            if grant.maximum_depth < demand.depth {
+                return Err(self.diagnostic("writer-envelope.mutation-retirement-depth", 0));
+            }
+            if grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            let path = self.path;
+            let diagnose = |code: &'static str, error: semio_framework_value::ValueError| store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic { code, offset: 0, line: 0, column: 0, path, refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: semio_framework_value::RetainedCloneProgress::default() }.with_native(error);
+            if self.active.is_some() {
+                if !effect.performed(1).map_err(|error| diagnose("writer-envelope.close-work", error))? {
+                    return Ok(store::RetainedCloneStep::Progress(empty));
+                }
+                if let Some(mut active) = self.active.take() {
+                    active.authority.cancel();
+                }
+                return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, ..empty }));
+            }
+            if self.value.is_some() {
+                return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.value, &mut self.retirement, effect).result.map_err(|error| diagnose("writer-envelope.mutation-retirement-fault", error));
+            }
+            if let Some(index) = self.splice.strings.iter().position(Option::is_some) {
+                return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.splice.strings[index], &mut self.retirement, effect).result.map_err(|error| diagnose("writer-envelope.mutation-retirement-fault", error));
+            }
+            if self.payload.is_some() {
+                return store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.payload, &mut self.retirement, effect).result.map_err(|error| diagnose("writer-envelope.mutation-retirement-fault", error));
+            }
+            if !effect.performed(1).map_err(|error| diagnose("writer-envelope.close-work", error))? {
+                return Ok(store::RetainedCloneStep::Progress(empty));
+            }
+            self.terminal = true;
+            Ok(store::RetainedCloneStep::Complete(empty))
+        })();
+        semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
     }
 
     fn terminal_is_empty(&self) -> bool {
@@ -593,12 +622,14 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSprConflictAuthority 
         Ok(0)
     }
 
-    fn close_step(&mut self, grant: store::RetainedCloneGrant) -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
-        if grant.maximum_items == 0 {
-            return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress::default()));
-        }
-        self.terminal = true;
-        Ok(store::RetainedCloneStep::Complete(store::RetainedCloneProgress::default()))
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+        let result = if effect.grant().maximum_items == 0 || !effect.performed(1).unwrap_or(false) {
+            Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress::default()))
+        } else {
+            self.terminal = true;
+            Ok(store::RetainedCloneStep::Complete(store::RetainedCloneProgress::default()))
+        };
+        semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
     }
 
     fn terminal_is_empty(&self) -> bool {

@@ -1,0 +1,421 @@
+{
+  "description": "Language-agnostic vectors of the `body` shape, hand-computed on the sample figure at 1:100. The thigh bone `thigh-l` starts at the pelvis origin and hangs down in the pose `stand` (u = world -y, v = world +x ahead, w = world +z left); in `stride-left-forward` it is turned by 22 degrees about w (cos 68 = 0.3746065934, sin 68 = 0.9271838546), so u = (0.374607, -0.927184, 0) and v = (0.927184, 0.374607, 0). `solids` are added to the body of the volume 1:100, in the frame of that bone: `plate` is a box of 0.4 x 0.1 x 0.2 m moved 0.2 m along u (u 0..0.4, v -0.05..0.05, w -0.1..0.1); `fin` is the tetrahedron A (0.45, 0, 0), B (0.6, 0, 0), C (0.45, 0.15, 0), D (0.45, 0, 0.2), wound outward; `spur` is a capsule from (0.3, 0, 0) to (0.3, 0.2, 0.05) with radii 0.03 and 0.015 that grows out of the plate; `rungs` is a box of 0.02 x 0.06 x 0.3 m at u = 0.7 repeated three times every 0.05 m along u; `skin` is a box of 0.1 m at u = 0.9 blended half and half over the thigh and the shank. `shapes` name them: `flat` is plate and fin (two rings in the elevations; in the plan the fin lies over a corner of the plate and they are one ring), `grown` plate and spur (one ring), `ladder` the rungs, `soft` the skinned box. Every extent is relative to the pelvis origin: elevation [ahead, up], front [left, up], plan [ahead, left]. stand, flat: ahead -0.05 (plate) .. 0.15 (C), up -0.6 (B) .. 0, left -0.1 (plate) .. 0.2 (D); area of the elevation 0.4 x 0.1 + 0.15 x 0.15 / 2 = 0.05125 (D lies behind A), of the front 0.4 x 0.2 + 0.15 x 0.2 / 2 = 0.095, of the plan 0.1 x 0.2 + 0.15 x 0.2 / 2 - 0.05 x 0.1 = 0.03 (the fin covers v 0..0.05, w 0..0.1 of the plate). stride, flat: a point (a, b) of the (u, v) plane lies at ahead = a cos 68 + b sin 68, up = -a sin 68 + b cos 68: ahead -0.05 sin 68 = -0.046359 .. 0.45 cos 68 + 0.15 sin 68 = 0.307651 (C), up -0.6 sin 68 = -0.556310 (B) .. 0.05 cos 68 = 0.018730, left unchanged; the elevation is turned rigidly, so its area stays 0.05125. The depth that ranks a shape is its nearest point: the foremost in the front (0.15 for `flat` in `stand`, 0.307651 in the stride), the highest in the plan (0 and 0.018730).",
+  "asset": "sample-figure",
+  "scale": 100,
+  "bone": "thigh-l",
+  "toleranceM": 1e-05,
+  "areaToleranceM2": 1e-06,
+  "solids": [
+    {
+      "id": "plate",
+      "kind": "box",
+      "bone": "thigh-l",
+      "material": "cotton-clothing",
+      "role": "body",
+      "tone": 0.5,
+      "size": [
+        0.4,
+        0.1,
+        0.2
+      ],
+      "transform": {
+        "translation": [
+          0.2,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "fin",
+      "kind": "polyhedron",
+      "bone": "thigh-l",
+      "material": "cotton-clothing",
+      "role": "body",
+      "tone": 0.5,
+      "vertices": [
+        [
+          0.45,
+          0,
+          0
+        ],
+        [
+          0.6,
+          0,
+          0
+        ],
+        [
+          0.45,
+          0.15,
+          0
+        ],
+        [
+          0.45,
+          0,
+          0.2
+        ]
+      ],
+      "triangles": [
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "spur",
+      "kind": "capsule",
+      "bone": "thigh-l",
+      "material": "cotton-clothing",
+      "role": "body",
+      "tone": 0.5,
+      "p0": [
+        0.3,
+        0,
+        0
+      ],
+      "p1": [
+        0.3,
+        0.2,
+        0.05
+      ],
+      "r0": 0.03,
+      "r1": 0.015
+    },
+    {
+      "id": "rungs",
+      "kind": "box",
+      "bone": "thigh-l",
+      "material": "cotton-clothing",
+      "role": "body",
+      "tone": 0.5,
+      "size": [
+        0.02,
+        0.06,
+        0.3
+      ],
+      "transform": {
+        "translation": [
+          0.7,
+          0,
+          0
+        ]
+      },
+      "repeat": {
+        "count": 3,
+        "translation": [
+          0.05,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "skin",
+      "kind": "box",
+      "bone": "thigh-l",
+      "material": "cotton-clothing",
+      "role": "body",
+      "tone": 0.5,
+      "size": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "transform": {
+        "translation": [
+          0.9,
+          0,
+          0
+        ]
+      },
+      "weights": [
+        {
+          "bone": "thigh-l",
+          "weight": 0.5
+        },
+        {
+          "bone": "shank-l",
+          "weight": 0.5
+        }
+      ]
+    }
+  ],
+  "shapes": {
+    "flat": [
+      "plate",
+      "fin"
+    ],
+    "grown": [
+      "plate",
+      "spur"
+    ],
+    "ladder": [
+      "rungs"
+    ],
+    "soft": [
+      "skin"
+    ]
+  },
+  "cases": [
+    {
+      "name": "at rest the bone hangs: the elevation shows depth by length, the front width by length, the plan depth by width",
+      "pose": "stand",
+      "basis": {
+        "u": [
+          0,
+          -1,
+          0
+        ],
+        "v": [
+          1,
+          0,
+          0
+        ],
+        "w": [
+          0,
+          0,
+          1
+        ]
+      },
+      "extents": {
+        "flat": {
+          "elevation": {
+            "minX": -0.05,
+            "maxX": 0.15,
+            "minY": -0.6,
+            "maxY": 0
+          },
+          "front": {
+            "minX": -0.1,
+            "maxX": 0.2,
+            "minY": -0.6,
+            "maxY": 0
+          },
+          "plan": {
+            "minX": -0.05,
+            "maxX": 0.15,
+            "minY": -0.1,
+            "maxY": 0.2
+          }
+        },
+        "ladder": {
+          "elevation": {
+            "minX": -0.03,
+            "maxX": 0.03,
+            "minY": -0.81,
+            "maxY": -0.69
+          },
+          "front": {
+            "minX": -0.15,
+            "maxX": 0.15,
+            "minY": -0.81,
+            "maxY": -0.69
+          },
+          "plan": {
+            "minX": -0.03,
+            "maxX": 0.03,
+            "minY": -0.15,
+            "maxY": 0.15
+          }
+        }
+      },
+      "areas": {
+        "flat": {
+          "elevation": 0.05125,
+          "front": 0.095,
+          "plan": 0.03
+        },
+        "ladder": {
+          "elevation": 0.0036,
+          "front": 0.018,
+          "plan": 0.018
+        }
+      },
+      "rings": {
+        "flat": {
+          "elevation": 2,
+          "front": 2,
+          "plan": 1
+        },
+        "grown": {
+          "elevation": 1,
+          "front": 1,
+          "plan": 1
+        },
+        "ladder": {
+          "elevation": 3,
+          "front": 3,
+          "plan": 1
+        }
+      },
+      "depth": {
+        "flat": {
+          "front": 0.15,
+          "plan": 0
+        }
+      }
+    },
+    {
+      "name": "in the stride the bone is turned 22 degrees about the lateral axis: the same body, turned in the elevation and foreshortened in the front and the plan",
+      "pose": "stride-left-forward",
+      "basis": {
+        "u": [
+          0.374607,
+          -0.927184,
+          0
+        ],
+        "v": [
+          0.927184,
+          0.374607,
+          0
+        ],
+        "w": [
+          0,
+          0,
+          1
+        ]
+      },
+      "extents": {
+        "flat": {
+          "elevation": {
+            "minX": -0.046359,
+            "maxX": 0.307651,
+            "minY": -0.55631,
+            "maxY": 0.01873
+          },
+          "front": {
+            "minX": -0.1,
+            "maxX": 0.2,
+            "minY": -0.55631,
+            "maxY": 0.01873
+          },
+          "plan": {
+            "minX": -0.046359,
+            "maxX": 0.307651,
+            "minY": -0.1,
+            "maxY": 0.2
+          }
+        }
+      },
+      "areas": {
+        "flat": {
+          "elevation": 0.05125
+        }
+      },
+      "rings": {
+        "flat": {
+          "elevation": 2
+        },
+        "grown": {
+          "elevation": 1
+        }
+      },
+      "depth": {
+        "flat": {
+          "front": 0.307651,
+          "plan": 0.01873
+        }
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "a solid the body of the scale does not have",
+      "code": "body-of",
+      "schema": true,
+      "geometry": {
+        "of": [
+          "plate",
+          "no-such-solid"
+        ]
+      }
+    },
+    {
+      "name": "a solid of another bone",
+      "code": "body-of-bone",
+      "schema": true,
+      "geometry": {
+        "of": [
+          "plate",
+          "head"
+        ]
+      }
+    },
+    {
+      "name": "a solid named twice",
+      "code": "body-of-repeated",
+      "schema": false,
+      "geometry": {
+        "of": [
+          "plate",
+          "plate"
+        ]
+      }
+    },
+    {
+      "name": "no solid at all",
+      "code": "body-of",
+      "schema": false,
+      "geometry": {
+        "of": []
+      }
+    },
+    {
+      "name": "a solid hint",
+      "code": "body-solid",
+      "schema": false,
+      "geometry": {
+        "of": [
+          "plate"
+        ],
+        "solid": {
+          "kind": "extruded",
+          "sweep": "w",
+          "z0": -0.1,
+          "z1": 0.1
+        }
+      }
+    },
+    {
+      "name": "planar geometry beside the solids",
+      "code": "shape-field",
+      "schema": false,
+      "geometry": {
+        "of": [
+          "plate"
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

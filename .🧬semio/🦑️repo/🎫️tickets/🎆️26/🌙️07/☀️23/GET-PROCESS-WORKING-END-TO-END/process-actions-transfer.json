@@ -40,7 +40,7 @@
  },
  {
   "name": "X5 Export Document produces a non-empty archive",
-  "js": "(async()=>{const h=window.__h;h.ok(h.steps().n===4,'before '+h.json(h.steps()));const n0=window.__dl.length;await h.actions();h.click('Export Document');const e=await window.__dlNew(n0,'.semio-archive');h.ok(e.bytes.length>1000&&e.size===e.bytes.length,'archive bytes '+e.bytes.length);window.__archive={bytes:e.bytes.length,name:e.name};await h.until(()=>h.notices().some(t=>/Exported/.test(t)),20000,'export notice');return h.json({name:e.name,bytes:e.bytes.length,steps:h.steps(),notices:h.notices()})})()",
+  "js": "(async()=>{const h=window.__h;h.ok(h.steps().n===4,'before '+h.json(h.steps()));const n0=window.__dl.length;await h.actions();await h.click('Export Document');const e=await window.__dlNew(n0,'.semio-archive');h.ok(e.bytes.length>1000&&e.size===e.bytes.length,'archive bytes '+e.bytes.length);window.__archive={bytes:e.bytes.length,name:e.name};await h.until(()=>h.notices().some(t=>/Exported/.test(t)),20000,'export notice');return h.json({name:e.name,bytes:e.bytes.length,steps:h.steps(),notices:h.notices()})})()",
   "settleMs": 300,
   "timeoutMs": 120000
  },
@@ -82,7 +82,7 @@
  },
  {
   "name": "X11 Import Document opens the document file request",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
@@ -108,7 +108,7 @@
  },
  {
   "name": "X14 Load Model opens the model file request",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);return h.json(window.__fileReq.slice(b))})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);return h.json(window.__fileReq.slice(b))})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
@@ -134,7 +134,7 @@
  },
  {
   "name": "Foversized-a Load Model request for an oversized file (>24576 bytes)",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
@@ -152,7 +152,7 @@
  },
  {
   "name": "Fgarbage-a Load Model request for a garbage file",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {

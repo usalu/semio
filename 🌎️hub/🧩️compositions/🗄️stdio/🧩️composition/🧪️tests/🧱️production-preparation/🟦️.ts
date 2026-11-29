@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { Database } from "bun:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import * as toml from "@iarna/toml";
 import Ajv from "ajv";
 import cases from "../🧫️fixtures/🧱️production-preparation/🔣️.json";
@@ -11,7 +11,7 @@ import { BRIDGE_MANIFEST, CATALOG_MANIFEST, COMPONENT_MANIFEST, prepareStdioComp
 
 const root = resolve(import.meta.dir, "../../../../../..");
 const owner = join(root, "🌎️hub/🧩️compositions/🗄️stdio");
-type PackagePartition = { root: string; enum: string; variants: string[] };
+type PackagePartition = { root: string; enum: string; variants: string[]; appLibraries?: PackagePartition[] };
 type CompositionOwner = { id: string; root: string; enum: string; main: boolean; shards: PackagePartition[]; appLibraries?: PackagePartition[] };
 
 function compositionOwners(): CompositionOwner[] {
@@ -62,7 +62,8 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
     for (const entry of owners) {
       const base = entry.main ? "." : dirname(entry.root);
       paths.push(join(base, packageManifest), join(base, COMPONENT_MANIFEST));
-      paths.push(...(entry.appLibraries ?? entry.shards).map((partition) => join(dirname(partition.root), packageManifest)));
+      const partitions = (entry.appLibraries ?? entry.shards).flatMap((partition) => [partition, ...(partition.appLibraries ?? [])]);
+      paths.push(...partitions.map((partition) => join(dirname(partition.root), packageManifest)));
     }
     for (const path of paths) {
       const target = join(scratch, path);
@@ -96,6 +97,16 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
         const expected = constructor.get(cases.builder.type, cases.builder.labelState, component.enum, cases.builder.method, component.id);
         expect(expected).not.toBeNull();
         expect(readFileSync(join(scratch, component.root), "utf8")).toContain(expected!.call);
+        for (const shard of component.shards) {
+          const dispatcher = readFileSync(join(scratch, shard.root), "utf8");
+          expect(dispatcher).toMatch(/^#!\[recursion_limit = "256"\]$/mu);
+          const libraries = shard.appLibraries ?? [];
+          for (const library of libraries) {
+            const leaf = readFileSync(join(scratch, library.root), "utf8");
+            expect(leaf).toMatch(/^#!\[recursion_limit = "256"\]$/mu);
+            expect(dispatcher).toContain(`::${library.enum}`);
+          }
+        }
       }
     } finally {
       oracle.close();
@@ -128,7 +139,31 @@ test("every runtime shard of an owner is one deployable component: the hub regis
       expect(entrypoint, entry.id).toContain(`${crates[index]!.replaceAll("-", "_")}::plugin`);
       const shardRoot = readFileSync(join(owner, shard.root), "utf8");
       expect(shardRoot, entry.id).toContain(`builder.component(${JSON.stringify(crates[index])})`);
-      for (const variant of shard.variants) expect(shardRoot, `${entry.id} ${variant}`).toContain(`${variant}(`);
+      const libraries = shard.appLibraries ?? [];
+      const manifestDirectory = join(owner, dirname(shard.root), "📦️packages/🦀️rust");
+      const dependencies = (toml.parse(readFileSync(join(manifestDirectory, "Cargo.toml"), "utf8")) as any).dependencies;
+      if (libraries.length) {
+        const oracle = new Database(":memory:");
+        try {
+          const names = oracle.query<{ name: string }, [string]>(
+            "select variant.value as name from json_each(?1) library, json_each(library.value, '$.variants') variant order by name",
+          ).all(JSON.stringify(libraries)).map(row => row.name);
+          expect(names, shard.enum).toEqual([...shard.variants].sort());
+        } finally { oracle.close(); }
+        expect([...shardRoot.matchAll(/impl From<VcsArtifactApp</gu)], shard.enum).toHaveLength(shard.variants.length);
+      }
+      for (const library of libraries.length ? libraries : [shard]) {
+        const leaf = readFileSync(join(owner, library.root), "utf8");
+        const libraryManifest = join(owner, dirname(library.root), "📦️packages/🦀️rust/Cargo.toml");
+        const packageInfo = toml.parse(readFileSync(libraryManifest, "utf8")) as any;
+        expect(packageInfo.lib["crate-type"]).toBeUndefined();
+        if (libraries.length) {
+          expect(shardRoot).toContain(`${packageInfo.package.name.replaceAll("-", "_")}::${library.enum}`);
+          expect(dependencies[packageInfo.package.name]).toEqual({ path: relative(manifestDirectory, dirname(libraryManifest)).split(sep).join("/") });
+          expect(existsSync(join(owner, dirname(library.root), COMPONENT_MANIFEST))).toBe(false);
+        }
+        for (const variant of library.variants) expect(leaf, `${entry.id} ${variant}`).toContain(`${variant}(`);
+      }
     }
     expect(new Set(registered).size, entry.id).toBe(registered.length);
   }

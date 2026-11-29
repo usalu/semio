@@ -90,8 +90,9 @@ async fn declared_outcome_holds() {
     let map = produced.diff().references_by_model_definition_id.as_ref().expect("change-reference-hidden fills the references map");
     assert_eq!(map.len(), 1, "change-reference-hidden emits only the addressed model-definition bucket");
     let rows = map.get("spatial.shape").expect("the addressed bucket is keyed by its model definition id");
-    assert!(rows[0].hidden, "the emitted bucket carries the whole post-patch reference row");
-    assert!(rows[0].locked, "the emitted row keeps every field the mutation did not address");
+    let patch = &rows.modified[0].patch;
+    assert_eq!(patch.hidden, Some(true), "the emitted patch carries the new hidden flag");
+    assert!(patch.locked.is_none() && patch.origin.is_none() && patch.width_world.is_none(), "the emitted patch leaves every field the mutation did not address untouched");
 }
 
 /// 🔺️ The sparse delta `change-reference-hidden` produces is exactly the committed diff — the most load-bearing

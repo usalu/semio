@@ -573,7 +573,8 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "posix-program",
+        "permission-bits"
       ]
     },
     {
@@ -858,8 +859,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "permission-bits"
       ],
       "launches": [
         {
@@ -1222,8 +1225,11 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-program",
+        "posix-shell-script"
       ]
     },
     {
@@ -1245,7 +1251,11 @@
       "typecheck": "none",
       "files": [
         "🪓️termination/🧪️tests/🟦️.ts",
-        "🪓️termination/🧪️tests/🪟️taskkill/🟦️.ts"
+        "🪓️termination/🧪️tests/🪟️taskkill/🟦️.ts",
+        "🪓️termination/🧹️reaper/🪟️job/🧪️tests/🟦️.ts",
+        "🪓️termination/🧹️reaper/🧪️tests/🟦️.ts",
+        "🪓️termination/🧪️tests/🛡️identity/🟦️.ts",
+        "🪓️termination/🤝️shared-child/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1280,8 +1290,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "symlink"
       ]
     },
     {
@@ -1304,8 +1316,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     },
     {
@@ -1333,8 +1347,13 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-program",
+        "posix-shell-script",
+        "python3-command",
+        "posix-process-control"
       ]
     },
     {
@@ -1355,6 +1374,7 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-shell-script",
         "python3-command",
         "symlink",
         "permission-bits"
@@ -1393,7 +1413,8 @@
       "platformCauses": [
         "posix-program",
         "posix-shell-script",
-        "python3-command"
+        "python3-command",
+        "permission-bits"
       ]
     },
     {
@@ -1563,8 +1584,10 @@
       "testNamePattern": "neutral Core root-family preservation actual native custody and inode oracle",
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     }
   ],

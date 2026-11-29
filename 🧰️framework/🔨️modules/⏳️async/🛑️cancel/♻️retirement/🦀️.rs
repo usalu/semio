@@ -109,6 +109,48 @@ impl CancelTokenRetirementCursor{
     }
 }
 
+/// 🪢️ Holds one non-original alias of a cancellation node that its original owner retires separately.
+#[derive(Clone)]
+pub struct CancelTokenAlias(CancelToken);
+impl CancelTokenAlias{
+    /// 🪢️ Wraps an alias cloned from an original token that stays held elsewhere.
+    pub fn new(alias:CancelToken)->Self{Self(alias)}
+}
+impl std::ops::Deref for CancelTokenAlias{type Target=CancelToken;fn deref(&self)->&CancelToken{&self.0}}
+/// 🪜️ Returns an alias in one unit while another holder keeps the node alive and retires the node itself only when it is the last holder.
+#[doc(hidden)]
+pub struct CancelTokenAliasCursor(CancelTokenRetirement);
+impl CancelTokenAliasCursor{
+    fn is_alias(&self)->bool{self.0.node.is_none()&&self.0.current.as_ref().is_some_and(|token|Arc::strong_count(&token.0)>1)}
+}
+impl RetireOwned for CancelTokenAlias{
+    type RetirementCursor=CancelTokenAliasCursor;
+    fn retirement_seed(self)->Self::RetirementCursor{CancelTokenAliasCursor(CancelTokenRetirement::from_token(self.0))}
+    fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<CancelTokenAliasCursor>())}
+    fn controlled_retirement_supported()->bool{true}
+    fn retirement_element_copy_bytes()->usize{size_of::<Self>()}
+}
+impl RetirementCursor for CancelTokenAliasCursor{
+    fn next_computational_work(&self,_body:usize)->Result<u64,ValueError>{Ok(self.0.retirement_work_demand())}
+    fn next_demand(&self,_body:usize)->Result<RetirementDemand,ValueError>{if self.is_alias(){Ok(RetirementDemand{depth:1,..Default::default()})}else{self.0.retirement_demands()}}
+    fn close_into<'r>(&mut self,_body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:semio_framework_value::retained_clone::OriginalEffectReply<'r,RetirementStep,semio_framework_value::OriginalRetirementFailure>)->Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r,RetirementStep,semio_framework_value::OriginalRetirementFailure>,semio_framework_value::ValueError>{
+        if self.is_alias(){
+            let step=match effect.remaining_work_units(){Ok(0)=>RetirementStep::BudgetExhausted,Ok(_)=>match effect.performed(1){Ok(true)=>{drop(self.0.current.take());RetirementStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()},1)},Ok(false)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),0)},Err(error)=>RetirementStep::Failure(error.into(),0)};
+            return Ok(reply.complete(Ok(step)));
+        }
+        let mut cursor=CancelTokenRetirementCursor(std::mem::replace(&mut self.0,CancelTokenRetirement{current:ManuallyDrop::new(None),node:ManuallyDrop::new(None),waiter_capacity:0}));
+        let step=cursor.close_sync(effect);std::mem::swap(&mut self.0,&mut cursor.0);
+        Ok(reply.complete(Ok(step)))
+    }
+    fn recover_close_into<'r>(&mut self,_body:usize,_:&mut semio_framework_value::RetainedAllocationEffect<'_>,_:semio_framework_value::retained_clone::OriginalEffectReply<'r,RetirementStep,semio_framework_value::OriginalRetirementFailure>)->Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r,RetirementStep,semio_framework_value::OriginalRetirementFailure>,semio_framework_value::ValueError>{Err(semio_framework_value::ValueError::invariant("synchronous close has no unrecorded callback"))}
+    fn terminal_is_empty(&self)->bool{self.0.terminal_is_empty()}
+    fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.depth)}
+    fn next_work_byte_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
+    fn next_close_byte_demand(&self)->Option<usize>{self.next_demand(0).ok().map(|demand|demand.release_bytes)}
+    fn next_birth_bytes(&self,_:usize)->Option<usize>{Some(0)}
+    fn terminal_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
+}
+
 #[cfg(test)]
 #[path="🎟️work/🧪️tests/🦀️.rs"]
 mod actual_work_tests;

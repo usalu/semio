@@ -17,9 +17,9 @@ pub struct ShellExampleRow {
 
 /// 📚️ The example rows one surface offers, by DIALECT — `manifest::examples_for_app` is THE
 /// predicate, shared with React's `examplesForApp` and pinned by
-/// `🛂️manifest/🧫️fixtures/📚️example-picker.json`. Viewers additionally declare the example-switch action.
+/// `🛂️manifest/🧫️fixtures/📚️example-picker.json`. Viewers additionally declare the example-switch verb, as an action or as an app or mode command.
 pub fn shell_offered_examples<'a>(examples: &'a [semio_framework::manifest::ExampleDefinition], app: &AppDefinition) -> Vec<&'a semio_framework::manifest::ExampleDefinition> {
-    if app.role != semio_framework::AppRole::Editor && !app.actions.iter().chain(app.window_kinds.iter().flat_map(|kind| kind.actions.iter())).any(|action| action.id == "setActiveExample") {
+    if app.role != semio_framework::AppRole::Editor && !app.actions.iter().chain(app.window_kinds.iter().flat_map(|kind| kind.actions.iter())).any(|action| action.id == "setActiveExample") && !app.commands.iter().chain(app.modes.iter().flat_map(|mode| mode.commands.iter())).any(|command| command.id == "setActiveExample") {
         return Vec::new();
     }
     semio_framework::manifest::examples_for_app(examples, app)

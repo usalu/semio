@@ -47,7 +47,11 @@ struct SequenceReorganizeState {
 }
 
 impl SequenceReorganizeState {
-    fn advance(&mut self, scene: &SequenceWorkingScene, config: &SequenceMainWindowConfig) -> Result<SequencePersistentAdvance, Fault> {
+    fn advance(&mut self, command: &SequenceCommand, scene: &SequenceWorkingScene) -> Result<SequencePersistentAdvance, Fault> {
+        let orientation = match command {
+            SequenceCommand::Reorganize(payload) => payload.orientation.as_deref().unwrap_or(crate::editor::sequence::commands::layout::DEFAULT_ORIENTATION),
+            _ => crate::editor::sequence::commands::layout::DEFAULT_ORIENTATION,
+        };
         let node_count = scene.steps.len();
         let edge_count = scene.edges.len();
         if node_count > SEQUENCE_STORE_MAXIMUM_SCENE_ITEMS || edge_count > SEQUENCE_STORE_MAXIMUM_SCENE_ITEMS {
@@ -77,7 +81,7 @@ impl SequenceReorganizeState {
             let step = &scene.steps[index];
             let primary = self.depths[index] as f64 * 280.0;
             let secondary = self.depths[..index].iter().filter(|depth| **depth == self.depths[index]).count() as f64 * 160.0;
-            let (x, y) = if config.orientation == "topBottom" { (secondary, primary) } else { (primary, secondary) };
+            let (x, y) = if orientation == "topBottom" { (secondary, primary) } else { (primary, secondary) };
             if step.x != x || step.y != y {
                 self.moves.push((index, x, y));
             }
@@ -738,9 +742,9 @@ impl SequencePersistentWorkspace {
             _ => Self::Run(SequenceRunState::default()),
         }
     }
-    fn advance(&mut self, command: &SequenceCommand, scene: &SequenceWorkingScene, config: &SequenceMainWindowConfig) -> Result<SequencePersistentAdvance, Fault> {
+    fn advance(&mut self, command: &SequenceCommand, scene: &SequenceWorkingScene, _config: &SequenceMainWindowConfig) -> Result<SequencePersistentAdvance, Fault> {
         match self {
-            Self::Reorganize(state) => state.advance(scene, config),
+            Self::Reorganize(state) => state.advance(command, scene),
             Self::NodeGraph(state) => state.advance(command, scene),
             Self::Run(state) => state.advance(scene),
         }

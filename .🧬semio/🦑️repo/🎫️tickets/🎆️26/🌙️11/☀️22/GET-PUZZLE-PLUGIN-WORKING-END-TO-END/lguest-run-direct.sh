@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+if [[ -z "${CAPACITY_WRAPPED:-}" ]]; then self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"; cd "$(dirname "$self")/../../../../../../.." && exec repo capacity run --memory=2500 -- env CAPACITY_WRAPPED=1 bash "$self" "$@"; fi
 
 ticket="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$ticket/../../../../../../.." && pwd)"

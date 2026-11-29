@@ -140,7 +140,7 @@ export function spawnHostServiceV1({command,environment=process.env,cwd=process.
   let placed=group!==undefined&&runsInServiceGroupV1(pid,group);
   for(let wait=0;group!==undefined&&!placed&&wait<20;wait++){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);placed=runsInServiceGroupV1(pid,group);}
   if(group!==undefined&&!placed)placed=placeServiceOutsideJobsV1(pid,service);
-  appendServiceExitRowV1(runtime.directory,{event:"start",at:Date.now(),pid,...placed&&group?{cgroup:group,limitMegabytes:service.limitMegabytes}:{placed:false}});
+  appendServiceExitRowV1(runtime.directory,{event:"start",at:Date.now(),pid,tag:runtime.tag,...placed&&group?{cgroup:group,limitMegabytes:service.limitMegabytes}:{placed:false}});
   return{pid,alive:()=>processLivesV1(pid)};
  };
 }

@@ -84,6 +84,29 @@ const staleFixtureOwners = (root: string) => {
   return [owner("fresh", REGISTRY_HOST_APP_CHANNEL_VERSION), owner("stale", REGISTRY_HOST_APP_CHANNEL_VERSION - 1), owner("dependent", REGISTRY_HOST_APP_CHANNEL_VERSION, ["stale"])] as never;
 };
 
+test("dev generation withholds a plugin whose committed descriptor is invalid and the refusing gate names the reason", () => {
+  const output = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!output) throw Error("Invalid-descriptor registry law requires ticket artifacts");
+  mkdirSync(output, { recursive: true });
+  const root = mkdtempSync(join(output, "invalid-descriptor-"));
+  try {
+    const owners = ["fresh", "broken"].map((id) => {
+      const manifestPath = `${id}/📦️packages/🦀️rust/Cargo.toml`;
+      mkdirSync(join(root, dirname(manifestPath)), { recursive: true });
+      const cargo = corpus.source.cargo.replace('name = "portable-component"', `name = "${id}-component"`).replace('package = "semio:portable"', `package = "semio:${id}"`);
+      writeFileSync(join(root, manifestPath), `${cargo}deployment-directory=${JSON.stringify(`🧪️${id}`)}\n`);
+      const manifest = { ...corpus.source.descriptor.manifest, pluginId: id, ...(id === "broken" ? { label: "Broken" } : {}) };
+      writeFileSync(join(root, id, "🔣️.json"), JSON.stringify({ ...corpus.source.descriptor, packageId: `semio:${id}`, manifest }));
+      return { lang: "🦀️rust", manifestPath };
+    }) as never;
+    const report = generatePluginRegistryReport(root, { packages: owners, staleChannel: "exclude" });
+    expect(report.entries.map((entry) => entry.pluginId)).toEqual(["fresh"]);
+    expect(report.diagnostics).toEqual([{ code: "invalid-descriptor", pluginId: "broken", cratePath: "broken/📦️packages/🦀️rust", detail: expect.stringContaining("label") }]);
+    expect(parseRegistryChannelDiagnosticsV1(`${JSON.stringify(report.diagnostics, null, 2)}\n`)).toEqual(report.diagnostics);
+    expect(() => generatePluginRegistryReport(root, { packages: owners, staleChannel: "refuse" })).toThrow(/descriptors refused .*broken \(broken\/📦️packages\/🦀️rust\): .*label/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("dev generation withholds stale-channel plugins and their dependents while the refusing gate names them", () => {
   const output = process.env.SEMIO_TEST_ARTIFACT_DIR;
   if (!output) throw Error("Stale-channel registry law requires ticket artifacts");
@@ -190,8 +213,10 @@ test("source deployment names remain available before compiled catalog admission
   writeFileSync(join(root,manifestPath),cargo);
   const rows=generateComponentSourceRegistry(root,{packages:[{lang:"🦀️rust",manifestPath}] as never});
   const inventory=registryModuleDirectories(rows.flatMap(row => row.directoryName === undefined ? [] : [{pluginId:row.pluginId,directoryName:row.directoryName}]));
-  const source=emitTypeScript([],inventory);
-  const bundle=buildSync({stdin:{contents:source,loader:"ts",resolveDir:resolve(import.meta.dir,"../../🤖️generated/🧩️plugins")},bundle:true,platform:"node",format:"esm",write:false});
+  const generated=join(root,"🤖️generated"), resolveDir=join(generated,"🧩️plugins");
+  mkdirSync(resolveDir,{recursive:true});
+  const source=emitTypeScript([],inventory,generated);
+  const bundle=buildSync({stdin:{contents:source,loader:"ts",resolveDir},bundle:true,platform:"node",format:"esm",write:false});
   const node=spawnSync("node",["--input-type=module"],{input:bundle.outputFiles[0]!.text+'\nconsole.log(JSON.stringify({modules:COMPONENT_MODULE_DIRECTORIES,plugins:PLUGIN_BUILD_TARGETS}))',encoding:"utf8"});
   expect(node.status,node.stderr).toBe(0);
   const result=JSON.parse(node.stdout), parsed=parseToml(cargo) as any;

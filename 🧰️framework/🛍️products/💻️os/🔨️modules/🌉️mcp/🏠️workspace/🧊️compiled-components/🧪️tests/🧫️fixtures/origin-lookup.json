@@ -1,0 +1,19 @@
+{
+  "hashes": ["00", "01", "ff", "0100000000000000", "0000000000000001", "ab", "cd", "ee"],
+  "steps": [
+    {"op": "insert", "hash": "00", "value": 1},
+    {"op": "insert", "hash": "01", "value": 2},
+    {"op": "insert", "hash": "0100000000000000", "value": 3},
+    {"op": "insert", "hash": "0000000000000001", "value": 4},
+    {"op": "get", "hash": "00", "expect": 1},
+    {"op": "get", "hash": "01", "expect": 2},
+    {"op": "get", "hash": "0100000000000000", "expect": 3},
+    {"op": "get", "hash": "0000000000000001", "expect": 4},
+    {"op": "get", "hash": "ff", "expect": null},
+    {"op": "remove", "hash": "01"},
+    {"op": "get", "hash": "01", "expect": null},
+    {"op": "insert", "hash": "01", "value": 5},
+    {"op": "get", "hash": "01", "expect": 5},
+    {"op": "get", "hash": "0100000000000000", "expect": 3}
+  ]
+}

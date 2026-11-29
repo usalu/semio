@@ -4,10 +4,13 @@ import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import Ajv from"ajv";
 import{parse,stringify}from"smol-toml";
 import{requireTestToolV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import{nativeDependencies,nativeDependencyRoots,readCargoManifestRoleV1,wire}from"../../🟨️.mjs";
-import{CARGO_MANIFEST_ROLES_V1,cargoManifestProjectionV1}from"../../📐️projection/🟨️.mjs";
+import{nativeDependencies,nativeDependencyRoots,readCargoManifestRoleV1,readCargoWorkspaceDependenciesV1,readCargoWorkspaceMarkerV1,wire}from"../../🟨️.mjs";
+import{CARGO_MANIFEST_ROLES_V1,cargoInheritedAliasesV1,cargoManifestProjectionV1,cargoWorkspaceDependenciesV1,cargoWorkspaceMarkerV1}from"../../📐️projection/🟨️.mjs";
+import inheritance from"./🔣️.json";
+import inheritanceSchema from"./🧬️schema/🔣️.json";
 import{fieldFactV1}from"../../../../../../🏗️build/👁️observation/🧩️field/🟨️.mjs";
 import{captureObservedSourceInputsV1,observationsHold}from"../../../../../../🏗️build/👁️observation/🟨️.mjs";
 
@@ -150,4 +153,91 @@ test("an absent or unparsable manifest keeps the whole-file refusal of the reade
  write(join(root,"broken","Cargo.toml"),"[package\n");
  expect(()=>readCargoManifestRoleV1(join(root,"broken","Cargo.toml"),"graph")).toThrow(/Observed TOML parse refused|parse/iu);
  void parse;
+});
+
+test("200 seeded manifests: a crate reads the same dependencies from the restricted workspace table as from the whole one",()=>{
+ let inherited=0;
+ for(let seed=1;seed<=200;seed++){
+  const m=manifest(seed),w=manifest(seed+1000);w.workspace??={};
+  const aliases=cargoInheritedAliasesV1(m),restricted={dependencies:cargoWorkspaceDependenciesV1(w,aliases)};
+  inherited+=aliases.length;
+  for(const role of["graph","graph-tests"]){
+   const projected=cargoManifestProjectionV1(m,role);
+   expect(nativeDependencies(projected,restricted),`${seed} ${role}`).toEqual(nativeDependencies(projected,cargoManifestProjectionV1(w,"graph").workspace??{}));
+  }
+  expect(cargoWorkspaceMarkerV1(w).workspace===true,String(seed)).toBe(Boolean(w.workspace));
+ }
+ expect(inherited).toBeGreaterThan(100);
+});
+
+const inheritanceCases=inheritance as any;
+const edited=(table:any,pointer:string[],value:unknown)=>{const out=clone(table);let at=out;for(const key of pointer.slice(0,-1))at=at[key]??={};if(value===null)delete at[pointer[pointer.length-1]!];else at[pointer[pointer.length-1]!]=value;return out;};
+function workspaceAt(directory:string,table:any){
+ write(join(directory,"Cargo.toml"),stringify(table));
+ for(const[name,manifest]of Object.entries<any>(inheritanceCases.crates)){write(join(directory,name,"Cargo.toml"),stringify(manifest));write(join(directory,name,"src/lib.rs"),"");}
+}
+
+test("the workspace cases are well formed",()=>{
+ const ajv=new Ajv({allErrors:true,strict:false});
+ expect(ajv.validate(inheritanceSchema,inheritance),JSON.stringify(ajv.errors)).toBe(true);
+ expect(ajv.validate(inheritanceSchema,{...inheritance,edits:[{...inheritanceCases.edits[0],stale:["a"]}]})).toBe(false);
+ expect(ajv.validate(inheritanceSchema,{...inheritance,edits:[]})).toBe(false);
+});
+
+test("an edit of the workspace manifest makes stale exactly the owners that read the edited key, and the closures stay the independent model's",async()=>{
+ const run=spawnSync(python,["-I",oracle],{input:JSON.stringify(inheritance),encoding:"utf8",maxBuffer:1<<26});
+ expect(run.status,run.stderr).toBe(0);
+ const model=JSON.parse(run.stdout),keys=Object.keys(model.closures);
+ expect(keys.length).toBe(inheritanceCases.owners.length*2);
+ let staleSeen=0,freshSeen=0;
+ for(const[index,edit]of inheritanceCases.edits.entries()){
+  const directory=join(root,"inheritance"+index);
+  workspaceAt(directory,inheritanceCases.root);
+  const recorded=new Map<string,any>();
+  for(const key of keys){
+   const[owner,tests]=key.split(":");
+   const captured=await captureObservedSourceInputsV1(async()=>nativeDependencyRoots(owner!,directory,tests==="1",new Map(),new Map()),undefined,false);
+   expect(captured.value,`${edit.name} ${key} before`).toEqual(model.closures[key]);
+   recorded.set(key,captured.observations);
+  }
+  write(join(directory,"Cargo.toml"),stringify(edited(inheritanceCases.root,edit.pointer,edit.value)));
+  const stale:string[]=[];
+  for(const key of keys)if(!await observationsHold(recorded.get(key)))stale.push(key);
+  expect(stale,edit.name).toEqual(edit.stale);
+  expect(stale,edit.name+" (model)").toEqual(model.edits[index].stale);
+  staleSeen+=stale.length;freshSeen+=keys.length-stale.length;
+  for(const key of keys){
+   const[owner,tests]=key.split(":");
+   expect(nativeDependencyRoots(owner!,directory,tests==="1",new Map(),new Map()),`${edit.name} ${key} after`).toEqual(model.edits[index].closures[key]);
+  }
+ }
+ expect(staleSeen).toBeGreaterThan(15);
+ expect(freshSeen).toBeGreaterThan(60);
+});
+
+test("an ancestor that becomes a workspace moves its marker and nothing else of the manifest does",async()=>{
+ const directory=join(root,"marker");
+ write(join(directory,"p/Cargo.toml"),"[package]\nname = \"p\"\nversion = \"1\"\n");
+ const captured=await captureObservedSourceInputsV1(async()=>readCargoWorkspaceMarkerV1(join(directory,"p/Cargo.toml")),undefined,false);
+ expect(captured.value).toBe(false);
+ write(join(directory,"p/Cargo.toml"),"[package]\nname = \"p\"\nversion = \"2\"\n\n[dependencies]\nx = { path = \"../x\" }\n\n[features]\nf = []\n");
+ expect(await observationsHold(captured.observations)).toBe(true);
+ write(join(directory,"p/Cargo.toml"),"[package]\nname = \"p\"\nversion = \"2\"\n\n[workspace]\nmembers = []\n");
+ expect(await observationsHold(captured.observations)).toBe(false);
+ expect(readCargoWorkspaceMarkerV1(join(directory,"p/Cargo.toml"))).toBe(true);
+});
+
+test("the workspace readers keep the whole-file refusals and distinct failure digests",()=>{
+ expect(()=>readCargoWorkspaceDependenciesV1(join(root,"missing","Cargo.toml"),["a"])).toThrow();
+ expect(()=>readCargoWorkspaceMarkerV1(join(root,"missing","Cargo.toml"))).toThrow();
+ write(join(root,"broken2","Cargo.toml"),"[workspace\n");
+ expect(()=>readCargoWorkspaceDependenciesV1(join(root,"broken2","Cargo.toml"),["a"])).toThrow();
+ for(const[format,pointer]of[["cargo-workspace-marker",""],["cargo-workspace-dependencies",'["a"]']]){
+  expect(fieldFactV1("/x/Cargo.toml",format,pointer,()=>{throw Error("absent");}).digest).toBe("!absent-file");
+  expect(fieldFactV1("/x/Cargo.toml",format,pointer,()=>"[workspace\n").digest).toBe("!unparsable");
+ }
+ expect(fieldFactV1("/x/Cargo.toml","cargo-workspace-dependencies","not json",()=>"[workspace]\n").digest).toBe("!unparsable");
+ workspaceAt(join(root,"readers"),inheritanceCases.root);
+ expect(readCargoWorkspaceDependenciesV1(join(root,"readers","Cargo.toml"),["lib-a","nothing"])).toEqual({"lib-a":{path:"a"},nothing:null});
+ expect(()=>cargoWorkspaceDependenciesV1({},"a" as any)).toThrow();
 });

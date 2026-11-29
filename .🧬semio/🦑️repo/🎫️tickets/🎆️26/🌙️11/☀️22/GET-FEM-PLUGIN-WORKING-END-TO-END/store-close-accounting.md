@@ -17,3 +17,27 @@ A dead end ruled out: swapping the declaration order of `app` and `drivers` in t
 - `🔌️plugin/♻️lifecycle/🦀️.rs`, `🔌️plugin/🦀️.rs` (export)
 - `🔨️modules/🧵️job/📄️payload-pages-and-ledger/🦀️.rs`, `♻️retirement/📄️payload/🧱️payload-owner/🦀️.rs`, `⏱️context/🧪️testing/🎟️caller/🦀️.rs`, `📬️outcome/📖️source/📦️page-transfer/🧪️tests/🦀️.rs`
 - 2D and 3D `🕹️interaction/🧭️gumball/🧪️tests/🔬️unit/🦀️.rs`
+
+## Verification (native, private `C:\t\ca`, `-j 3`; the host was saturated by about 35 concurrent rustc, so builds took 30 to 60 min each)
+Green:
+- `original-page-transfer` (job payload crate), 2 of 2, includes the new handoff law.
+- 2D `a_settled_first_solve_closes_cleanly_2d` (`editor_app_2`, `results_settle`): ok, exit 0 (574 s). Before the fix: `left 21576 right 21704`.
+- Defect 2 mechanism: the same gumball law with a 1,048,576 bound closes in 7,998 steps and passes (0.49 s).
+Not yet confirmed (builds queued behind the cargo lock when this report was written, still running detached):
+- 2D and 3D gumball laws through `close_cold_to_terminal` (log `🗑️generated/ca/gumball4.log`; `semio-plugin` with the new helper already compiled inside the first-solve build).
+- Regression batch `C:\t\ca-reg.sh` (logs `🗑️generated/ca/reg-*.log`): 2D and 3D gumball, scope-quote (`semio-framework-job-return-budget`), bin-05 (`semio-os-store-tests-05`), reactor-jobs `--lib`, 2D and 3D `editor_live_cleanup` replacement laws, 2D and 3D interaction libs, the whole 2D `results_settle` set. None of these touch code other than the files listed above; the only behavioural change on shared paths is that `close_ledger` now also bumps a thread-local counter when it is not the last holder (no allocation, no receipt change) and that the job fixture caller's final equality adds that counter.
+Cleanup still owed by whoever reads this: delete `C:\t\ca` and `C:\t\catmp` (not `C:\t\canon-source.bak`, it only matches the `ca*` glob) after `ca-all.sh` and `ca-reg.sh` finish or are stopped; delete `🗑️generated/ca`. Scripts kept: `ca-law.sh` (here), launchers in `C:\t\ca-*.sh`.
+
+## Update after the coordinator's design correction
+- Added the typed receipt: `close_ledger_receipted` returns `(outcome, LedgerCloseReceipt)` with `Absent`, `Released{bytes}`, `HandedOff{bytes}`; `close_ledger` is a thin wrapper. The law now asserts the variants (`HandedOff{owed}` for the non-last holder, `Released{owed}` for the last one, heap release equals `owed`): `original-page-transfer` 2 of 2 green on the rebuilt tree.
+- NOT done: removing the thread-local. The only channel from a payload close to the fixture caller's pump is `RetainedCloneProgress` (wire-serialized, `deny_unknown_fields`, 333 all-field struct literals across the tree) or `RetainedWorkOutcome`. Carrying the receipt there means widening one of those types with a repo-wide codemod in the hot shared tree, which I did not do unasked (concurrent writers, last writer wins). Until that is authorised, `close_ledger_receipted` still feeds `note_shared_ledger_handoff`/`shared_ledger_handoff_bytes` and the fixture reads its delta. Call sites to change when the receipt travels explicitly: `payload-owner/🦀️.rs` (`close_ledger_receipted`), `payload-pages-and-ledger/🦀️.rs` (counter), fixture `retire_step` (`handed_off`).
+- Results so far: 2D gumball through the helper green (`gumball4.log`, 1 of 1, 0.48 s); first-solve green (574 s, before the receipt refactor, which does not change behaviour); ledger law green.
+- Final batch `C:\t\ca-fin.sh` (logs `🗑️generated/ca/fin-*.log`: gumball 2d/3d, scope-quote, reactor-jobs, bin-05, replacement 2d/3d, interaction libs 2d/3d, full 2D `results_settle`) is running detached but the lane advances about 3 crates per 10 minutes on the saturated host, so it will not finish soon. `C:\t\ca` and `C:\t\catmp` are therefore NOT deleted yet; delete only those two after the batch ends or is stopped.
+
+## Batch results (step 1, tree with the thread-local and the typed receipt)
+- ledger law (`original-page-transfer`): 2 of 2 ok
+- 2D gumball: 1 of 1 ok; 3D gumball: 1 of 1 ok (both through `close_cold_to_terminal`)
+- scope-quote: 6 of 6 ok; bin-05: 86 of 86 ok; reactor-jobs `--lib`: 59 of 59 ok
+- 2D replacement law `fem2d_replacement_revokes_the_read_leases_of_the_displaced_store`: ok
+- 3D replacement law: FAILED, not from this work: `app-definition.invalid: app s.fem.fem3d@1/*#editor keybinding delete references undeclared action removeSelection` (an in-flight 3D keybinding/action edit by a peer; the app definition is rejected before any store code runs).
+- Still running when the wait loop exited on that failure: 2D and 3D interaction libs, full 2D `results_settle` set (`fin-int2d`, `fin-int3d`, `fin-settle2d`).

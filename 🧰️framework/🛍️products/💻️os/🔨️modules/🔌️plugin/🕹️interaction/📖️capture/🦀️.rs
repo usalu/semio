@@ -117,7 +117,8 @@ impl SnapshotRetirementFactory<CapturedRoot> for CapturedRootRetirementFactory {
 
 impl CapturedRootRetirement {
     fn demands(&self) -> RetirementDemand {
-        RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() }
+        if self.terminal_is_empty() { return Default::default(); }
+        RetirementDemand { release_bytes: if self.owned.root.is_some() { SharedOriginalStorage::<CapturedRoot>::allocation_bytes() } else { 0 }, depth: 1, ..Default::default() }
     }
 }
 
@@ -136,17 +137,20 @@ impl ErasedSnapshotRetirement for CapturedRootRetirement {
         if grant.maximum_depth < self.demands().depth {
             return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "local interaction capture return exceeds admitted depth").into());
         }
-        if grant.maximum_items == 0 {
+        if grant.maximum_items == 0 || grant.maximum_release_bytes < self.demands().release_bytes {
             return Ok(RetainedCloneStep::Progress(idle));
         }
+        let mut released_bytes = 0;
         if let Some(root) = self.owned.root.take() {
-            if let Some(mut root) = root.try_owner().ok().and_then(|mut original| original.take_value()) {
+            let (value, released) = crate::retirement::unshare(root);
+            released_bytes = released;
+            if let Some(mut root) = value {
                 if !root.read.take().is_some_and(SnapshotRead::return_to_registry) {
                     return Err(ValueError::new(ValueRefusalKind::InvariantViolated, "local-interaction.capture-read-return").into());
                 }
             }
         }
-        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..idle }))
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, released_bytes, ..idle }))
     })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
     fn next_computational_work(&self, _: usize) -> Result<u64, ValueError> { Ok(u64::from(!self.terminal_is_empty())) }
 

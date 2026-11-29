@@ -7,6 +7,7 @@ use semio_plugin::PanelTabKind;
 use semio_plugin::TreeWindows;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::panels::artifact::*;
+use semio_s_artifact_gis_gismap_gis2d::{GisMapSnapshot, MapFeature};
 use crate::unit_tests::context::{app, close, render as render_body};
 
 #[semio_framework_async_macros::async_test]
@@ -44,7 +45,7 @@ fn request(open: Option<bool>, offset: u32, rows: u32) -> TreeWindowRequest {
 }
 
 fn build(view: &ViewModel) -> BuiltNode {
-    render(&MapWindowConfig::default(), gis2d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(view, GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly")
+    render(&GisMapSnapshot::default(), &MapWindowConfig::default(), gis2d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(view, GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly")
 }
 
 fn projection(node: BuiltNode) -> String {
@@ -122,6 +123,52 @@ async fn rows_declare_their_granularity_while_the_tree_binds_the_one_interaction
     }
     let json = projection(build(&view));
     assert_eq!(json.matches(INTERACTION_SELECT_ACTION_ID).count(), 1, "the select is authored once for the whole tree: {json}");
+}
+
+/// 🌳️ The layer rows are the map's entities: localized names (never the raw id as description), the per-entity
+/// visibility verb on the row, and the document's features nested under their own layer.
+#[semio_framework_async_macros::async_test]
+async fn layer_rows_carry_localized_names_a_visibility_row_action_and_their_features() {
+    let snapshot = GisMapSnapshot { positions: vec![MapFeature { id: "pos-1".into(), data: semio_framework_value::DslValue::Null }], routes: vec![MapFeature { id: "route-1".into(), data: semio_framework_value::DslValue::Null }], ..Default::default() };
+    let german = ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
+    let tree = render(&snapshot, &MapWindowConfig::default(), gis2d_labels(&german), &TreeWindows::for_body(&viewport(48, vec![request(None, 0, 48)]), GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly");
+    let layers = layers_section(&tree);
+    let water = layers.children.iter().find(|row| row.key.as_str() == "water").expect("the water layer row");
+    let Component::TreeItem(props) = &water.component else { panic!("tree item") };
+    assert_eq!(props.label.0.as_str(), "Wasser");
+    assert!(props.description.is_none(), "the raw id is no description");
+    let verbs: Vec<&str> = props.row_actions.iter().map(|action| action.verb.as_str()).collect();
+    assert_eq!(verbs, ["toggleLayerVisibility"]);
+    assert!(props.target.as_ref().is_some_and(|target| target.activation.is_none()), "the row names its entity, its click is the domain pick");
+    let positions = layers.children.iter().find(|row| row.key.as_str() == "positions").expect("the positions layer row");
+    let feature_keys: Vec<&str> = positions.children.iter().map(|row| row.key.as_str()).collect();
+    assert_eq!(feature_keys, ["pos-1"]);
+    let Component::TreeItem(feature) = &positions.children.iter().next().expect("a feature row").component else { panic!("tree item") };
+    assert_eq!(feature.granularity.as_ref().map(|text| text.as_str()), Some(GIS2D_FEATURE_GRANULARITY));
+    let routes = layers.children.iter().find(|row| row.key.as_str() == "routes").expect("the routes layer row");
+    assert_eq!(row_keys(routes), ["route-1"]);
+}
+
+/// 🌳️ A hidden layer is dimmed and its row action offers to show it again.
+#[semio_framework_async_macros::async_test]
+async fn a_hidden_layer_row_is_dimmed_and_offers_show() {
+    let mut config = MapWindowConfig::default();
+    config.layer_visibility.cold_insert("water".into(), false);
+    let english = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let tree = render(&GisMapSnapshot::default(), &config, gis2d_labels(&english), &TreeWindows::for_body(&viewport(48, vec![request(None, 0, 48)]), GIS2D_PLAY_BODY_ARTIFACT)).expect("gis2d document tree assembly");
+    let water = layers_section(&tree).children.iter().find(|row| row.key.as_str() == "water").expect("the water layer row");
+    let Component::TreeItem(props) = &water.component else { panic!("tree item") };
+    assert_eq!(props.dimmed, Some(true));
+    assert_eq!(props.row_actions.iter().next().and_then(|action| action.label.as_ref()).map(|label| label.0.as_str()), Some("Show"));
+}
+
+/// 🌳️ The artifact panel is the entity tree only — no action-bound row constructors, buttons or controls.
+#[test]
+fn the_artifact_panel_source_holds_no_command_or_control_constructors() {
+    let source = include_str!("../../🗿️artifact/🦀️.rs");
+    for forbidden in ["tree_item_with_action", "activation_target(", "button(", "toggle(", "checkbox(", "gis2d_layer_tree_item", "gis2d_action("] {
+        assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
+    }
 }
 //#endregion 🪟️WindowLaws
 }

@@ -1,3 +1,4 @@
+import { productFingerprint } from "./browser-fingerprint.ts";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join, resolve, sep } from "node:path";
@@ -82,11 +83,12 @@ try {
   const descriptor = finalizePluginDescriptor(pairPack, plugin.manifest.pluginId);
   await writeFile(join(stage, "🛂️.descriptor.semio"), descriptor.pack);
   await writeFile(join(stage, "🔣️.json"), descriptor.json);
-  await writeFile(join(work, "verified-components.json"), JSON.stringify({
+  const verification = JSON.stringify({
     pluginId: plugin.manifest.pluginId,
     descriptorSha256: createHash("sha256").update(descriptor.pack).digest("hex"),
     components: staged,
-  }, null, 2));
+    files: await productFingerprint(stage),
+  }, null, 2);
   const receiptPath = join(stage, "🧾️receipt.json");
   const receipt = JSON.parse(await readFile(receiptPath, "utf8"));
   receipt.wasmSha256 = staged[0]!.sha256;
@@ -110,8 +112,11 @@ try {
     throw error;
   }
   await rm(backup, { recursive: true, force: true });
+  const evidence = join(work, "verified-components.json");
+  await writeFile(evidence + ".next", verification);
+  await rename(evidence + ".next", evidence);
   for (const row of staged) console.log(`staged ${row.id}: ${row.base} (${row.bytes} bytes, sha256 ${row.sha256})`);
-  console.log(`descriptor ${descriptor.json.length} JSON bytes, ${descriptor.pack.byteLength} pack bytes, ${components.length} components`);
+  console.log(`descriptor ${Buffer.byteLength(descriptor.json, "utf8")} JSON bytes, ${descriptor.pack.byteLength} pack bytes, ${components.length} components`);
 
 } finally {
   await rm(stage, { recursive: true, force: true });

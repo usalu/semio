@@ -1,0 +1,11 @@
+import { awaitBeacon, dismissIntroduction, session, chromium, url } from "./journey-kit.ts";
+const browser = await chromium.launch();
+const s = await session(browser, "en");
+const { page } = s;
+await page.goto(url); await awaitBeacon(page, Date.now() + 300_000); await dismissIntroduction(page); await s.settle(3000);
+const dump = () => page.evaluate(() => [...document.querySelectorAll('[id^="playground.navbar.roles"]')].map(e => `${e.id}|${e.tagName}|${e.getAttribute("role")}|pressed=${e.getAttribute("aria-pressed")}|checked=${e.getAttribute("aria-checked")}|cur=${e.getAttribute("aria-current")}|sel=${e.getAttribute("aria-selected")}|data-state=${e.getAttribute("data-state")}|label=${e.getAttribute("aria-label")}|title=${e.getAttribute("title")}|${(e as HTMLElement).innerText.replace(/\s+/g," ")}`));
+console.log(await dump());
+await page.locator("[id='playground.navbar.roles.viewer']").click(); await s.settle(4000);
+console.log(await dump());
+console.log(await page.evaluate(() => [...document.querySelectorAll("[data-slot]")].map(e => e.getAttribute("data-slot")).filter((v, i, a) => a.indexOf(v) === i && /role|surface|navbar|mode/.test(v!))));
+await browser.close();

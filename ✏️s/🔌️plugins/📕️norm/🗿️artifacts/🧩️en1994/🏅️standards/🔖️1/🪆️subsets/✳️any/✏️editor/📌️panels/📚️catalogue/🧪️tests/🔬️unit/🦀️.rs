@@ -3,6 +3,7 @@ use semio_s_plugin_norm_app_surface::CatalogueCell;
 use semio_s_artifact_norm_en1994_checks::{part_1_1, part_en1990};
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use crate::unit_tests::context;
+use semio_plugin::FRAMEWORK_PANEL_TAB_CATALOGUE_ID;
 use semio_s_artifact_norm_en1994_model::CompositeBeam;
 
 #[semio_framework_async_macros::async_test]
@@ -50,7 +51,7 @@ fn reference_tables_cells_match_psi_and_gamma_i_sources() {
     let CatalogueCell::Number { value: psi_0, .. } = &office.cells[1] else {
         panic!("ψ₀ cell must be Number");
     };
-    assert_eq!(*psi_0, part_en1990::psi_factors("imposed", "B").0);
+    assert_eq!(*psi_0, part_en1990::psi_factors(semio_s_artifact_norm_en1994_model::ActionKind::Imposed, "B").0);
 
     let stud = tables.iter().find(|t| t.id == "en1994-stud-spacing-limits").expect("stud table");
     let s_max_row = stud.rows.iter().find(|r| r.id == "s-max").expect("s-max");

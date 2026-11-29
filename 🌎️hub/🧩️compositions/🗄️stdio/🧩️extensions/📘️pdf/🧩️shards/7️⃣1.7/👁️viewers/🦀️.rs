@@ -1,5 +1,7 @@
 //! 🧱️ One runtime shard of `stdio-pdf`: its declared apps close in their own crate, so this crate alone instantiates their app-generic runtime.
 
+#![recursion_limit = "256"]
+
 use semio_plugin::__semio_dispatch_PluginApp;
 use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
 use semio_plugin::plugin_app_close_prelude::*;
@@ -8,13 +10,50 @@ use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The owner-authored runtime apps of this shard.
     pub enum StdioPdf17ViewerApps: PluginApp {
-        Pdf17AViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17a::Pdf17AViewer>>),
-        Pdf17Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17::Pdf17Viewer>>),
-        Pdf17EViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17e::Pdf17EViewer>>),
-        Pdf17HViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17h::Pdf17HViewer>>),
-        Pdf17UaViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17ua::Pdf17UaViewer>>),
-        Pdf17VtViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17vt::Pdf17VtViewer>>),
-        Pdf17XViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17x::Pdf17XViewer>>),
+        StdioPdf17BaseViewerApps(semio_hub_stdio_pdf17_base_viewer_apps::StdioPdf17BaseViewerApps),
+        StdioPdf17ProfileViewerApps(semio_hub_stdio_pdf17_profile_viewer_apps::StdioPdf17ProfileViewerApps),
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17a::Pdf17AViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17a::Pdf17AViewer>>) -> Self {
+        Self::StdioPdf17BaseViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17::Pdf17Viewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17::Pdf17Viewer>>) -> Self {
+        Self::StdioPdf17BaseViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17e::Pdf17EViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17e::Pdf17EViewer>>) -> Self {
+        Self::StdioPdf17BaseViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17h::Pdf17HViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17h::Pdf17HViewer>>) -> Self {
+        Self::StdioPdf17BaseViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17ua::Pdf17UaViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17ua::Pdf17UaViewer>>) -> Self {
+        Self::StdioPdf17ProfileViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17vt::Pdf17VtViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17vt::Pdf17VtViewer>>) -> Self {
+        Self::StdioPdf17ProfileViewerApps(app.into())
+    }
+}
+
+impl From<VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17x::Pdf17XViewer>>> for StdioPdf17ViewerApps {
+    fn from(app: VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_pdf::viewer::pdf17x::Pdf17XViewer>>) -> Self {
+        Self::StdioPdf17ProfileViewerApps(app.into())
     }
 }
 

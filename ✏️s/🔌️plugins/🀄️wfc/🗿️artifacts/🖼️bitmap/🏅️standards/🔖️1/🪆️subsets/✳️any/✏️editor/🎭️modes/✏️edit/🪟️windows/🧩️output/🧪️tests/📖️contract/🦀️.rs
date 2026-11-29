@@ -17,6 +17,9 @@ fn the_window_kind_is_a_canvas_with_a_migrated_action_roster() {
     for action in &definition.actions {
         assert_eq!(action.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated);
     }
+    for command in commands() {
+        assert_eq!(command.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated);
+    }
 }
 
 /// 📨️ A fill completion stays dispatchable without appearing as an empty user command.
@@ -25,7 +28,7 @@ fn the_output_palette_only_offers_author_actions() {
     let source = include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-output-actions/🔣️.json");
     let oracle: serde_json::Value = serde_json::from_str(source).expect("portable action contract");
     let definition = definition();
-    let public: Vec<String> = definition.actions.iter().filter(|action| action.in_palette).map(|action| action.id.clone()).collect();
+    let public: Vec<String> = definition.actions.iter().filter(|action| action.in_palette).map(|action| action.id.clone()).chain(commands().iter().filter(|command| command.in_palette).map(|command| command.id.clone())).collect();
     let actual = semio_framework_value::ToValue::to_value(&public);
     let encoded = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&actual));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&encoded).expect("native action output"), oracle["publicActions"]);

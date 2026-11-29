@@ -1,8 +1,6 @@
-/** 🏃️ Actual command contracts and installed Nx agree on source ownership and strict native prerequisites. */
+/** 🏃️ Closed execution declarations, generated Cargo ownership and bounded preparation controls hold without the repository inventory. */
 import {expect,test} from "bun:test";
-import {createRequire} from "node:module";
-import {createHash} from "node:crypto";
-import {existsSync,readFileSync} from "node:fs";
+import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json";
@@ -34,35 +32,4 @@ test("generated Cargo commands declare compilation versus development-test owner
   expect(target.metadata?.semio?.execution).toEqual({version:1,kind:"native",scope:name==="test"?"test":"production"});
   expect(target.options.command).toContain(`native cargo ${name} --manifest`);
  }
-});
-test("every actual generated command family admits its authored execution service through the independent schema",async()=>{
- const {cacheInternals}=await import("../../../🏗️build/🕸️graph/📥️inference/🟨️.mjs"),validate=new Ajv({strict:true,allErrors:true}).compile(schema),path=process.env.SEMIO_TARGET_EXECUTION_INVENTORY_FILE,digest=process.env.SEMIO_TARGET_EXECUTION_INVENTORY_SHA256;
- if(!path||!digest)throw Error("Original prepared execution inventory required");
- const bytes=readFileSync(path),capture=JSON.parse(bytes.toString());expect(createHash("sha256").update(bytes).digest("hex")).toBe(digest);expect(capture.original).toEqual(capture.received);expect(capture.value.producer).toMatch(/^[a-f0-9]{64}$/);
- let count=0;
- for(const [family,targets] of Object.entries(capture.value.groups) as [string,Record<string,any>][]){
-  expect(Object.keys(targets).length,family).toBeGreaterThan(0);
-  for(const [name,target] of Object.entries(targets)){const declaration=target.metadata?.semio?.execution;expect(validate(declaration),`${family}:${name}`).toBe(true);expect(cacheInternals.targetExecutionKindV1(target)).toBe(declaration.kind);count++;}
- }
-});
-test("the actual plugin keeps source commands literal and native commands under their required graph owners",async()=>{
- const {default:plugin,cacheInternals}=await import("../../../🏗️build/🕸️graph/📥️inference/🟨️.mjs");
- const sourceProject="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript/📋️project.json";
- const nativeRoot=sourceProject.replace("/🟦️typescript/📋️project.json","/🦀️rust"),owners=new Set<string>([nativeRoot]);
- for(const owner of owners)for(const dependency of cacheInternals.nativeDependencyRoots(owner,root,true))owners.add(dependency);
- const files=[sourceProject,...[...owners].flatMap(owner=>["Cargo.toml","📋️project.json"].map(name=>`${owner}/${name}`).filter(path=>existsSync(join(root,path))))];
- const results=await plugin.createNodesV2[1](files,{}, {workspaceRoot:root});
- const projects=Object.assign({},...results.map((row:any)=>row[1].projects)) as Record<string,any>,project=Object.values(projects).find(row=>row.name==="@semio-tech/framework-renderer-wgpu");
- expect(project).toBeDefined();
- const source=project.targets["test-native-entrypoint-catalog"],native=project.targets.test;
- expect(source.executor).toBe("repo:script");expect(source.options.command).toBe("repo ./📜️script.ts test-native-entrypoint-catalog");expect(source.options.nativeOwnerCommand).toBeUndefined();expect(source.dependsOn??[]).toEqual([]);
- expect(native.executor).toBe("repo:script");expect(native.options.ownerArguments).toBe(true);expect(native.options.nativeOwnerCommand.kind).toBe("native-owner-command");expect(native.dependsOn.length).toBeGreaterThan(0);
- const {createTaskGraph}=createRequire(import.meta.url)("nx/src/tasks-runner/create-task-graph");
- const graph:any={nodes:{[project.name]:{name:project.name,type:"lib",data:project}},dependencies:{[project.name]:[]}};
- for(const dependency of native.dependsOn??[]){const split=dependency.lastIndexOf(":"),owner=dependency.slice(0,split),target=dependency.slice(split+1);graph.nodes[owner]??={name:owner,type:"lib",data:{name:owner,root:".",targets:{}}};graph.nodes[owner].data.targets[target]={executor:"nx:run-commands",options:{command:"repo ./📜️script.ts generate"}};graph.dependencies[owner]??=[];}
- const sourceTasks=createTaskGraph(graph,{},[project.name],["test-native-entrypoint-catalog"],undefined,{},false),nativeTasks=createTaskGraph(graph,{},[project.name],["test"],undefined,{},false);
- const sourceSelected=Object.values(sourceTasks.tasks).filter((task:any)=>task.target.project===project.name&&task.target.target==="test-native-entrypoint-catalog") as any[],nativeSelected=Object.values(nativeTasks.tasks).filter((task:any)=>task.target.project===project.name&&task.target.target==="test") as any[];
- expect(sourceSelected).toHaveLength(1);expect(nativeSelected).toHaveLength(1);
- expect(sourceTasks.dependencies[sourceSelected[0].id]).toEqual([]);
- for(const dependency of native.dependsOn)expect(nativeTasks.dependencies[nativeSelected[0].id]).toContain(dependency);
 });

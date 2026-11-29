@@ -11,7 +11,7 @@ use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_directory::ShellInferenceRunner;
-use semio_renderer_wgpu_shell_doc_open::{OpenArtifactRelayTarget, OpeningState, TaskManagerToolRun, TaskManagerToolRunControls, request_file_open, wgpu_document_socket_surface};
+use semio_renderer_wgpu_shell_doc_open::{OpenArtifactRelayTarget, OpeningState, TaskManagerToolRun, TaskManagerToolRunControls, wgpu_document_socket_surface};
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_shell_doc_open::PendingFileOpen;
 use semio_renderer_wgpu_shell_dock::{ShellDockState, tutorial_resolve_gesture_point};
