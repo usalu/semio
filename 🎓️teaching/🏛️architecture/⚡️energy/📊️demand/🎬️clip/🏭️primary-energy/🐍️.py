@@ -49,6 +49,7 @@ smooth_path = _manim_module.smooth_path
 flow_animation = _manim_module.flow_animation
 ripples = _manim_module.ripples
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
@@ -155,7 +156,7 @@ def _stand(floor_y, unit, x):
 
 def _house(center_x, floor_y, s):
     """🏠 Physical Fundamentals house section standing on ``floor_y``."""
-    return house_section(np.array([center_x, floor_y + 1.2 * s, 0.0]), scale=s)
+    return detail_house_windows(house_section(np.array([center_x, floor_y + 1.2 * s, 0.0]), scale=s))
 
 
 def _furnish(hs, s, person_dx, rad_dx, *, person=True):
@@ -446,10 +447,12 @@ class Beat1_DreiBilanzgrenzen(Scene):
         peak = float(hs["roof_peak"][1])
         wall_r = HX + 1.8 * S
         annex_x = wall_r + 0.5
-        y_pipe, y_ground = G + 0.2, G - 0.22
+        # Grade sits on the outer underside of the floor slab — not on the inner floor line.
+        ground_y = float(hs["floor"].get_bottom()[1])
+        y_pipe, y_ground = G + 0.2, ground_y - 0.14
         meter_x = -1.5
 
-        ground = _ground(-2.2, 3.7, G)
+        ground = _ground(-2.2, 3.7, ground_y)
         metre = room_metre(hs["w_height"] / 2)
         upstream_metre = 0.14
         inset = RoundedRectangle(corner_radius=0.06, width=3.35, height=1.15, color=P_PRIMARY, stroke_width=1.2)
@@ -457,12 +460,12 @@ class Beat1_DreiBilanzgrenzen(Scene):
         inset_label = body_text(tr("Upstream: separate scale", "Vorkette: eigener Maßstab"), font_size=LABEL_FONT_SIZE - 4, color=P_PRIMARY).move_to(np.array([-5.1, G - 0.28, 0.0]))
         annex = _outline(
             Line(np.array([wall_r, G + 0.95, 0.0]), np.array([wall_r + 1.05, G + 0.95, 0.0])),
-            Line(np.array([wall_r + 1.05, G + 0.95, 0.0]), np.array([wall_r + 1.05, G, 0.0])),
+            Line(np.array([wall_r + 1.05, G + 0.95, 0.0]), np.array([wall_r + 1.05, ground_y, 0.0])),
         )
-        boiler = _boiler(np.array([annex_x, G, 0.0]), metre)
+        boiler = _boiler(np.array([annex_x, ground_y, 0.0]), metre)
         meter_glyph = fitted_staffage("shared-gas-meter-run", width=0.34, height=0.38, rate=1.0, loop=True).move_to(np.array([meter_x, y_ground, 0.0]))
-        derrick = _derrick(np.array([-6.1, G]), upstream_metre)
-        plant = _power_plant(np.array([-4.45, G]), upstream_metre)
+        derrick = _derrick(np.array([-6.1, ground_y]), upstream_metre)
+        plant = _power_plant(np.array([-4.45, ground_y]), upstream_metre)
         pump = _pump(np.array([-2.75, y_pipe]), metre)
         names = [
             body_text(text, font_size=LABEL_FONT_SIZE, color=PRIM_VIOLET).move_to(np.array([x, G + 1.27, 0.0]))
@@ -839,8 +842,10 @@ def _plant_panel(px, kind):
     """
     gas = kind == "gas"
     xs = {"h": px + 2.85, "plant": px + 3.95, "e": px + 5.0, "q": px + 6.1}
-    y_b = G3 - 0.3
     hs = _house(px + 1.1, G3, S3)
+    # Grade on the outer underside of the floor slab — not the inner floor line.
+    ground_y = float(hs["floor"].get_bottom()[1])
+    y_b = ground_y - 0.22
     inside = _furnish(hs, S3, -0.55, 0.45)
     rad_x = float(inside["radiator"].get_center()[0])
     colour = GAS_AMBER if gas else AMBIENT_GREEN
@@ -848,14 +853,14 @@ def _plant_panel(px, kind):
     head.move_to(np.array([px + 1.1, 1.5, 0.0]))
     fan = None
     if gas:
-        plant = _boiler(np.array([xs["plant"], G3, 0.0]), room_metre(hs["w_height"] / 2))
+        plant = _boiler(np.array([xs["plant"], ground_y, 0.0]), room_metre(hs["w_height"] / 2))
     else:
-        plant = fan = _heat_pump(np.array([xs["plant"], G3 + 0.01, 0.0]), room_metre(hs["w_height"] / 2))
+        plant = fan = _heat_pump(np.array([xs["plant"], ground_y + 0.01, 0.0]), room_metre(hs["w_height"] / 2))
     meter_glyph = fitted_staffage("shared-gas-meter-run" if gas else "shared-electricity-meter-run", width=0.28, height=0.32, rate=1.0, loop=True).move_to(np.array([xs["e"], y_b, 0.0]))
     p_up = Line(np.array([xs["q"], y_b, 0.0]), np.array([xs["e"] + 0.14, y_b, 0.0]))
     metre = room_metre(hs["w_height"] / 2)
-    connection_in = plant.get_bottom() + RIGHT * 0.08 * metre if gas else np.array([xs["plant"] + 0.2, G3 + 0.04, 0.0])
-    connection_out = plant.get_bottom() + LEFT * 0.08 * metre if gas else np.array([xs["plant"] - 0.2, G3 + 0.04, 0.0])
+    connection_in = plant.get_bottom() + RIGHT * 0.08 * metre if gas else np.array([xs["plant"] + 0.2, ground_y + 0.04, 0.0])
+    connection_out = plant.get_bottom() + LEFT * 0.08 * metre if gas else np.array([xs["plant"] - 0.2, ground_y + 0.04, 0.0])
     p_end = smooth_path([(xs["e"] - 0.14, y_b, 0.0), (connection_in[0], y_b, 0.0), tuple(connection_in)])
     p_use = smooth_path([tuple(connection_out), (connection_out[0], y_b, 0.0), (rad_x, y_b, 0.0),
                          (rad_x, G3 + 0.1, 0.0)])
@@ -888,7 +893,7 @@ def _plant_panel(px, kind):
                                 size=LABEL_FONT_SIZE, color=tint, edge="center"),
         }
 
-    kinds = {key: body_text(word, font_size=LABEL_FONT_SIZE - 5, color=stage[key][1]).move_to(np.array([xs[key] + dx, G3 - 0.67, 0.0]))
+    kinds = {key: body_text(word, font_size=LABEL_FONT_SIZE - 5, color=stage[key][1]).move_to(np.array([xs[key] + dx, ground_y - 0.42, 0.0]))
              for key, word, dx in (("h", tr("Useful energy", "Nutzenergie"), 0.0), ("e", tr("Final energy", "Endenergie"), -0.18),
                                    ("q", tr("Primary energy", "Primärenergie"), 0.1))}
     gauge = meter("f", length=1.6, thickness=0.26, color=P_YELLOW, vertical=False)
@@ -901,7 +906,7 @@ def _plant_panel(px, kind):
     gauge_read = math_readout(lambda: rf"f_{{P}}={label_number(2.0 * share.get_value(), 1)}",
                               np.array([px + 4.75, 1.78, 0.0]), size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right")
     return {
-        "kind": kind, "xs": xs, "y_b": y_b, "hs": hs, "inside": inside, "ground": _ground(px, px + 6.6, G3),
+        "kind": kind, "xs": xs, "y_b": y_b, "hs": hs, "inside": inside, "ground": _ground(px, px + 6.6, ground_y),
         "head": head, "plant": plant, "fan": fan, "meter": meter_glyph, "sun": sun,
         "paths": {"up": p_up, "end": p_end, "use": p_use, "air": p_air}, "pipes": {"up": _pipes(p_up), "end": _pipes(p_end), "use": _pipes(p_use)},
         "trackers": trackers, "bars": bars, "reads": reads, "split": split, "plain": plain, "stacks": stacks,
@@ -1124,7 +1129,12 @@ class Beat3_Rechenbeispiel(Scene):
             ("w_fp", label_number(F_P_STROM, 1), P_YELLOW), ("w_eq", _eq(Q_END_WP * F_P_STROM), P_WHITE),
             ("w_qp", label_number(Q_PRIM_WP) + unit_tail, PRIM_VIOLET),
         ]
-        row, box, items = math_panel(parts)
+        row, box, items = math_panel(parts, edge_buff=1.55)
+        panel = VGroup(row, box)
+        kinds_top = max(float(p["kinds"][k].get_top()[1]) for p in panels for k in p["kinds"])
+        clear = (kinds_top - 0.28) - float(panel.get_top()[1])
+        if clear < 0:
+            panel.shift(DOWN * (-clear))
         ep_note = _math_note(tr(r"e_{P}=Q_{P}/Q_{h}:\;1.54\;\text{(gas)},\;0.56\;\text{(heat pump)}\;\cdot\;e_{P}\;\text{and}\;f_{P}\;\text{are dimensionless}", r"e_{P}=Q_{P}/Q_{h}:\;1{,}54\;\text{(Gas)},\;0{,}56\;\text{(Wärmepumpe)}\;\cdot\;e_{P}\;\text{und}\;f_{P}\;\text{sind dimensionslos}"))
         say("anlagenzahl", (0.6, [FadeOut(legend_unit), *[FadeOut(w) for w in words.values()]]), (1.2, [FadeIn(ep_note)]))
         copies = []
@@ -1136,6 +1146,7 @@ class Beat3_Rechenbeispiel(Scene):
                 FadeIn(items[f"{tag}_dot"]), FadeIn(items[f"{tag}_eq"]),
             ]
         say("effizienz",
+            (0.5, [*[FadeOut(kind) for p in panels for kind in p["kinds"].values()]]),
             (1.8, [Create(box), *copies]),
             (1.0, [Indicate(VGroup(items["g_qp"], items["w_qp"]), color=P_YELLOW, scale_factor=1.04)]))
 
@@ -1207,7 +1218,7 @@ class Beat4_Referenzgebaeude(Scene):
         reference = _house(-1.95, G4, S4)
         design_in = _furnish(design, S4, -0.55, 0.45)
         reference_in = _furnish(reference, S4, -0.55, 0.45)
-        ground = _ground(-6.9, 6.7, G4)
+        ground = _ground(-6.9, 6.7, float(design["floor"].get_bottom()[1]))
 
         def dims(hs):
             tl, bl, top_r = hs["top_left"], hs["bottom_left"], hs["top_right"]

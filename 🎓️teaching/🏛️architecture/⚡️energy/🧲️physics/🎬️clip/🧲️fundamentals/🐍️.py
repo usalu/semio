@@ -472,34 +472,12 @@ def _beam_pulses(scene, paths, color, *, repeats: int = 2, run_time: float = 2.4
 
 #region Glyphs — sun shading
 REFLECT_LEN = 1.85
-BLIND_SLAT_COUNT = 14
-BLIND_SLAT_ANGLE = 0.48
-BLIND_SLAT_DEPTH = 0.42
-BLIND_SLAT_THICK = 0.018
-BLIND_HEAD_H = 0.07
+raffstore_glyph = _manim_module.raffstore_glyph
 
 
 def _blind(x: float, y_top: float, y_bot: float):
-    """🪟 Side-elevation Raffstore: teal head box on top only, then tilted orange lamellae — no full frame.
-
-    ``slats`` are sun-facing faces (outer → inner) for ray hits; ``angle`` is the lamella tilt; ``group`` is the drawable glyph.
-    """
-    along = np.array([np.cos(BLIND_SLAT_ANGLE), np.sin(BLIND_SLAT_ANGLE), 0.0])
-    half_n = np.array([-along[1], along[0], 0.0]) * BLIND_SLAT_THICK
-    ys = np.linspace(y_top - BLIND_HEAD_H - 0.04, y_bot + 0.04, BLIND_SLAT_COUNT)
-    slats, bodies = [], []
-    for y in ys:
-        center = np.array([x, float(y), 0.0])
-        outer = center - along * (BLIND_SLAT_DEPTH * 0.5)
-        inner = center + along * (BLIND_SLAT_DEPTH * 0.5)
-        slats.append((outer, inner))
-        bodies.append(Polygon(outer + half_n, outer - half_n, inner - half_n, inner + half_n,
-                              stroke_color=P_ORANGE, stroke_width=0.7, fill_color=P_ORANGE, fill_opacity=0.92))
-    head = Rectangle(width=BLIND_SLAT_DEPTH * 1.05, height=BLIND_HEAD_H, color=P_TEAL, stroke_width=1.6,
-                     fill_color=P_TEAL, fill_opacity=0.45)
-    head.move_to(np.array([x, y_top - BLIND_HEAD_H * 0.5, 0.0]))
-    group = VGroup(head, *bodies).set_z_index(4)
-    return {"ys": ys, "slats": slats, "angle": float(BLIND_SLAT_ANGLE), "group": group, "head": head}
+    """🪟 Side-elevation Raffstore — shared ``raffstore_glyph`` from visuals."""
+    return raffstore_glyph(x, y_top, y_bot)
 
 
 def _blind_hit(blind, start, direction):
@@ -2649,10 +2627,10 @@ class Beat6_ThermischeMasse(Scene):
         self.play(hours.animate.set_value(3.9), Rotate(vclock["hand"], angle=-TAU * 3.9, about_point=vclock["center"]),
                   run_time=1.8, rate_func=linear)
         hold_for(self, N, "room")
-
-        caption = swap_caption(self, caption, subtitle_text(N, "day"))
         self.play(FadeOut(VGroup(tiles, vac, vclock["group"], row, box, g_w, g_w_lbl, g_h, g_h_lbl)),
                   FadeOut(total_read), FadeOut(vac_lbl), run_time=0.6)
+
+        caption = swap_caption(self, caption, subtitle_text(N, "day"))
         CO = np.array([-6.3, -1.25, 0.0])
         CX, CY = 6.4 / 24.0, 0.145
 

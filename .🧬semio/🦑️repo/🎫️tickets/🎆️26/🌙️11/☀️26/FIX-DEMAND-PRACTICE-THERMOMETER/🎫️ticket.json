@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-PRACTICE-THERMOMETER",
+  "title": "Demand Practice Thermometer Scale",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:33:06.591335+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Warum Rechnung/Abrechnung: upstairs thermometer too big — shrink and seat on upper floor.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:33:36.012548+00:00",
+  "summary": "Practice Beat1 thermometer shrunk to 0.34 and seated on upper-floor deck.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/🌡️practice-therm/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/🌡️practice-therm/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-THERMOMETER/📓️practice-therm.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-THERMOMETER/SUMMARY.md"
+  ]
+}

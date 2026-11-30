@@ -109,6 +109,7 @@ class ArchitectureTest(unittest.TestCase):
             self.assertGreaterEqual(len(window["sash"][1]), case["min_muntins"])
             xs = [v[0] for v in window["sash"][0].get_vertices()]
             self.assertAlmostEqual(min(xs), outer, delta=case["outer_tolerance"])
+            self.assertGreaterEqual(float(window["sash"][0].get_stroke_width()), case["min_sash_stroke"])
             if case.get("joineryMatchesSash"):
                 sash_color = window["sash"][0].get_stroke_color()
                 for line in window["joinery"]:

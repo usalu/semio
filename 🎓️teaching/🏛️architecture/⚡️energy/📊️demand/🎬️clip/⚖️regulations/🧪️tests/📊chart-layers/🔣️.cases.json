@@ -1,0 +1,27 @@
+{
+  "required": [
+    "FadeOut(src), FadeIn(unused)",
+    "unused = VGroup(*[_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], P_TEAL",
+    "unused_by_month",
+    "pad + inner * dry[0] / 12",
+    "hi_pt = chart[\"pt\"](pad + inner * (dry[-1] + 1) / 12, CHART_Y_SCALE)",
+    "rest.set_z_index(2)",
+    "use_snk.set_z_index(1)"
+  ],
+  "forbid": [
+    "src.animate.set_fill(P_TEAL",
+    "chunks = VGroup(*[_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], P_TEAL, opacity=0.9) for i in surplus])",
+    "lo_pt, hi_pt = chart[\"pt\"](dry[0] / 12, 0.0), chart[\"pt\"]((dry[-1] + 1) / 12, 1.0)"
+  ],
+  "stack": {
+    "left": [
+      "sink outline Q_l",
+      "use_snk 0\u2192\u03b7Qg",
+      "rest \u03b7Qg\u2192Ql"
+    ],
+    "right": [
+      "use_src 0\u2192\u03b7Qg",
+      "unused \u03b7Qg\u2192Qg"
+    ]
+  }
+}

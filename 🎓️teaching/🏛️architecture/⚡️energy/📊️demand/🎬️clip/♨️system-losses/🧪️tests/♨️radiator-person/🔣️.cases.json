@@ -1,0 +1,28 @@
+{
+  "plant": {
+    "cast": "shared-radiator-thermostat-front",
+    "underWindow": "gap = 0.28 * unit",
+    "innerClear": "float(room[\"x_l\"]) + gap - float(rad.get_left()[0])",
+    "halfWidth": "0.5 * cast_w * unit",
+    "sillFit": "float(room[\"win_lo\"]) - float(room[\"y_f\"])",
+    "personMirror": "_stand(room, PERSON_X, mirror=True)",
+    "forbidPlainElevation": "shared-radiator-winter",
+    "forbidElevationThermo": "'shared-radiator-thermostat'",
+    "forbidPlainFront": "shared-radiator-front-winter",
+    "forbidWallStrip": "radiator_wall",
+    "forbidOldInset": "rad_x = float(room[\"x_l\"]) + 0.32 * unit",
+    "motion": "staffage_motion(cast, unit=unit",
+    "forbidStaticStaffage": "rad = staffage(cast, unit=unit"
+  },
+  "geometry": {
+    "roomW": 5.4,
+    "roomCx": -3.55,
+    "windowFracLo": 0.3,
+    "roomH": 1.6,
+    "radiatorHeightM": 0.71,
+    "radiatorWidthM": 1.0,
+    "storeyM": 2.5,
+    "gapUnit": 0.28,
+    "wallM": 0.2
+  }
+}

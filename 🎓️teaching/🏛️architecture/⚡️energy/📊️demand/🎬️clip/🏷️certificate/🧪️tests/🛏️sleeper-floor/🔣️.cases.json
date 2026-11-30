@@ -1,0 +1,16 @@
+{
+  "stand": {
+    "deckTop": "float(hs[\"level_1\"].get_top()[1])",
+    "snap": "figure.shift(UP * (floor_y - float(figure.get_bottom()[1])))",
+    "groundFloor": "float(hs[\"bottom_left\"][1]) if storey <= 0",
+    "forbidMidSlab": "hs[\"bottom_left\"][1] + storey * storey_h"
+  },
+  "scene": {
+    "sleeper": "_stand(house2, hx2 + 0.55, \"demand-certificate-sleeper\", storey=1)"
+  },
+  "geometry": {
+    "deck": 0.1,
+    "scale": 0.8,
+    "minLift": 0.03
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026/11/26/REVISE-COOLING-INCOMPLETE-SCENES",
+  "title": "Revise Incomplete Or Irrelevant Cooling Scenes",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T10:50:38.946687+00:00",
+  "goal": "ANIMATE",
+  "prompt": "After solar scene, some scenes incomplete or irrelevant — revise fully: delete irrelevant or complete incomplete.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🎬️clip/🔣️.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎬️clip/🪟️presentation/🥞️hierarchy/🧪️tests/🧩️chapters/🔣️.cases.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🔣️.cases.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/README.md",
+    "🎓️teaching/🏛️architecture/⚡️energy/📖️concepts/📝️.md"
+  ],
+  "closed": "2026-11-26T10:56:41.604394+00:00",
+  "summary": "Cooling_04 drops three mid-cut heating solar excerpts; Beat5 SolarCoolingLoad completes g⊥ readout and cooling-native intro."
+}

@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-MONTHLY-CHART-LAYOUT",
+  "title": "Demand Monthly Chart Clears Formula",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:13:27.494147+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat2_Monatsbilanz: formula box overlaps chart month labels; relocate chart. Whole scene animations too sudden.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:15:02.144745+00:00",
+  "summary": "Monatsbilanz chart raised clear of formula; Beat2 sudden plays lengthened with smooth easing.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📅monthly-chart/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/📅monthly-chart/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-LAYOUT/📓️monthly-chart.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-MONTHLY-CHART-LAYOUT/SUMMARY.md"
+  ]
+}

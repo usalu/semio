@@ -6,5 +6,12 @@
       "night_window = _window("
     ],
     "wall": "wall=0.28"
+  },
+  "coolingDayExcerpt": {
+    "roomHold": "hold_for(self, N, \"room\")",
+    "vacuumTeardown": "FadeOut(VGroup(tiles, vac,",
+    "dayCaption": "subtitle_text(N, \"day\")",
+    "coolingFirst": "day",
+    "coolingLast": "lag"
   }
 }

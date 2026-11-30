@@ -35,6 +35,9 @@ smooth_path = _manim_module.smooth_path
 flow_guides = _manim_module.flow_guides
 flow_animation = _manim_module.flow_animation
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
+raffstore_glyph = _manim_module.raffstore_glyph
+chip = _manim_module.chip
 sun_glyph = _manim_module.sun_glyph
 sun_rays = _manim_module.sun_rays
 shine = _manim_module.shine
@@ -103,7 +106,7 @@ def _din_ref(text: str):
 
 def _house():
     """🏠 The Physical Fundamentals section house at the shared anchor, plus its interior air for heat tinting."""
-    house = house_section(HOUSE_CENTER)
+    house = detail_house_windows(house_section(HOUSE_CENTER))
     t = 0.1
     inner_peak = house["roof_peak"] + DOWN * 0.14
     air = Polygon(
@@ -325,14 +328,14 @@ class Beat2_SummerOverheat(Scene):
          "In summer the same gains become a problem — the building overheats.",
          "Im Sommer werden dieselben Gewinne zum Problem — das Gebäude überhitzt."),
         ("excess",
-         "Solar gains turn excessive under a harsh red sun, and internal gains keep stacking heat inside.",
-         "Solare Gewinne werden übermäßig, und interne Gewinne stapeln weiter Wärme im Inneren."),
+         "Solar gains turn excessive under a harsh red sun, and internal gains keep adding heat inside.",
+         "Solare Gewinne werden übermäßig, und interne Gewinne führen weiter Wärme im Inneren zu."),
         ("trap",
          r"Heat is trapped in the insulated envelope — watch the room temperature $\theta_{\mathrm{i}}$ climb toward $35\,\mathrm{°C}$.",
          r"Wärme staut sich in der gedämmten Hülle — die Raumtemperatur $\theta_{\mathrm{i}}$ steigt Richtung $35\,\mathrm{°C}$."),
         ("outro",
-         "Without cooling technology the room stays too warm on a hot summer afternoon.",
-         "Ohne Kühltechnik bleibt der Raum am heißen Sommernachmittag zu warm."),
+         "Without cooling technology the room stays too warm on a hot summer day.",
+         "Ohne Kühltechnik bleibt der Raum am heißen Sommertag zu warm."),
     ]
 
     def construct(self):
@@ -395,8 +398,17 @@ class Beat3_CoolingSystem(Scene):
          "An air-handling unit extracts the warm room air high up, cools outdoor air at its cooling coil and supplies it low into the room.",
          "Ein Lüftungsgerät saugt die warme Raumluft oben als Abluft ab, kühlt Außenluft am Kühlregister und bläst sie unten als Zuluft ein."),
         ("coil",
-         r"At the coil the outdoor air falls from $32\,\mathrm{°C}$ to $18\,\mathrm{°C}$, $\Delta\theta=14\,\mathrm{K}$: the sensible heat removed. Condensing moisture adds the latent part.",
-         r"Am Kühlregister fällt die Außenluft von $32\,\mathrm{°C}$ auf $18\,\mathrm{°C}$, $\Delta\theta=14\,\mathrm{K}$: sensible Wärme. Kondensierende Feuchte kommt latent dazu."),
+         r"At the cooling coil the hot outdoor air is cooled from $32\,\mathrm{°C}$ to a supply temperature of $18\,\mathrm{°C}$, $\Delta\theta=14\,\mathrm{K}$.",
+         r"Am Kühlregister wird die heiße Außenluft von $32\,\mathrm{°C}$ auf eine Zulufttemperatur von $18\,\mathrm{°C}$ gekühlt, $\Delta\theta=14\,\mathrm{K}$."),
+        ("latent",
+         r"That $\Delta\theta$ is the sensible heat removed; condensing moisture adds the latent part.",
+         r"Dieses $\Delta\theta$ ist die sensible Wärme; kondensierende Feuchte kommt latent dazu."),
+        ("free",
+         r"If outdoor air were already about $18\,\mathrm{°C}$, we would not need this cooling machine — free ventilation would suffice.",
+         r"Wäre die Außenluft schon etwa $18\,\mathrm{°C}$, brauchten wir diese Kühlmaschine nicht — freie Lüftung reichte."),
+        ("free_arch",
+         "Shading and available thermal mass still cut the load — watch those architectural levers now.",
+         "Verschattung und verfügbare Speichermasse senken die Last trotzdem — diese Hebel jetzt im Bild."),
         ("cool_down",
          r"As heat leaves, the interior cools and the thermometer settles near $26\,\mathrm{°C}$ again.",
          r"Wenn Wärme abfließt, kühlt der Innenraum — das Thermometer sinkt wieder Richtung $26\,\mathrm{°C}$."),
@@ -450,6 +462,24 @@ class Beat3_CoolingSystem(Scene):
             run_time=2.4,
         )
         hold_for(self, self.NARRATION, "coil", during=running)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "latent"))
+        hold_for(self, self.NARRATION, "latent", during=running)
+
+        shade = VGroup()
+        for win in house["windows"]:
+            height = win["lintel"] - win["sill"]
+            depth = min(0.18, 0.4 * height)
+            shade.add(raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02, depth=depth)["group"])
+        mass_chip = chip(tr("Available thermal mass", "Verfügbare Speichermasse"), P_PRIMARY, font_size=LABEL_FONT_SIZE)
+        mass_chip.next_to(house["floor"], DOWN, buff=0.12)
+        shade_chip = chip(tr("External shading", "Außenliegender Sonnenschutz"), P_YELLOW, font_size=LABEL_FONT_SIZE)
+        shade_chip.next_to(shade, LEFT, buff=0.2)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "free"))
+        hold_for(self, self.NARRATION, "free", during=running)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "free_arch"))
+        self.play(FadeIn(shade), FadeIn(shade_chip), FadeIn(mass_chip), *running(1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "free_arch", during=running)
+        self.play(FadeOut(shade), FadeOut(shade_chip), FadeOut(mass_chip), run_time=0.5)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "cool_down"))
         self.play(*running(4.0), house["air"].animate.set_fill(P_CYAN, opacity=0.06), temp.animate.set_value(26),

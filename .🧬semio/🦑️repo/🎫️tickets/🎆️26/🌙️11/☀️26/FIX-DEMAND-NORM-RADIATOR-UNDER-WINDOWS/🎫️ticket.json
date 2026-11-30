@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-NORM-RADIATOR-UNDER-WINDOWS",
+  "title": "Demand Norm Radiators Under Windows",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:18:23.735416+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat2_Normheizlast: relocate the hitz/radiator elements under the windows.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:19:18.248223+00:00",
+  "summary": "Normheizlast: front radiators under each window sill against the inner left wall.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🧪️tests/♨️radiators-under-windows/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🧪️tests/♨️radiators-under-windows/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-NORM-RADIATOR-UNDER-WINDOWS/📓️radiators-under-windows.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-NORM-RADIATOR-UNDER-WINDOWS/SUMMARY.md"
+  ]
+}

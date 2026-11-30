@@ -862,6 +862,46 @@ def _section_material(width, height, center):
     return section_material(Rectangle(width=width, height=height)).move_to(center)
 
 
+RAFFSTORE_SLAT_COUNT = 14
+RAFFSTORE_SLAT_ANGLE = 0.48
+RAFFSTORE_SLAT_DEPTH = 0.42
+RAFFSTORE_SLAT_THICK = 0.018
+RAFFSTORE_HEAD_H = 0.07
+
+
+def raffstore_glyph(x: float, y_top: float, y_bot: float, *, depth: float = RAFFSTORE_SLAT_DEPTH):
+    """🪟 Side-elevation Raffstore: teal head box on top, then tilted orange lamellae — no wall frame.
+
+    ``slats`` are sun-facing faces (outer → inner) for ray hits; ``angle`` is the lamella tilt; ``group`` is the drawable.
+    ``depth`` scales lamella projection for overview houses; defaults keep the Fundamentals close-up size.
+    """
+    from manim import Polygon, Rectangle, VGroup
+
+    if y_top <= y_bot or depth <= 0:
+        raise ValueError("A Raffstore needs y_top above y_bot and a positive depth")
+    scale = depth / RAFFSTORE_SLAT_DEPTH
+    thick = RAFFSTORE_SLAT_THICK * scale
+    head_h = min(RAFFSTORE_HEAD_H * scale, (y_top - y_bot) * 0.14)
+    along = np.array([np.cos(RAFFSTORE_SLAT_ANGLE), np.sin(RAFFSTORE_SLAT_ANGLE), 0.0])
+    half_n = np.array([-along[1], along[0], 0.0]) * thick
+    ys = np.linspace(y_top - head_h - 0.04 * scale, y_bot + 0.04 * scale, RAFFSTORE_SLAT_COUNT)
+    slats, bodies = [], []
+    for y in ys:
+        center = np.array([x, float(y), 0.0])
+        outer = center - along * (depth * 0.5)
+        inner = center + along * (depth * 0.5)
+        slats.append((outer, inner))
+        bodies.append(Polygon(outer + half_n, outer - half_n, inner - half_n, inner + half_n,
+                              stroke_color=P_ORANGE, stroke_width=max(0.5, 0.7 * scale),
+                              fill_color=P_ORANGE, fill_opacity=0.92))
+    head = Rectangle(width=depth * 1.05, height=head_h, color=P_TEAL, stroke_width=max(1.0, 1.6 * scale),
+                     fill_color=P_TEAL, fill_opacity=0.45)
+    head.move_to(np.array([x, y_top - head_h * 0.5, 0.0]))
+    group = VGroup(head, *bodies).set_z_index(4)
+    return {"ys": ys, "slats": slats, "angle": float(RAFFSTORE_SLAT_ANGLE), "group": group, "head": head,
+            "depth": float(depth)}
+
+
 def window_glyph(x: float, sill: float, lintel: float, *, depth: float = 0.42, color=P_CYAN,
                  wall: float = 0.18, inward: float = 1.0):
     """🪟 Outer-leaf casement in wall section: sill/head rails and double glazing.
@@ -918,14 +958,27 @@ def emphasize_casement(window, *, color=None, joinery_color=None):
     """🪵 Stronger sash, glazing and outer-leaf joinery so overview-scale houses still read as casements."""
     color = color or window["sash"][0].get_stroke_color()
     joinery_color = color if joinery_color is None else joinery_color
-    window["sash"][0].set_stroke(width=max(2.6, float(window["sash"][0].get_stroke_width())))
-    window["sash"][0].set_fill(color, opacity=max(0.22, float(window["sash"][0].get_fill_opacity())))
+    thin = float(window["wall"]) < 0.22
+    sash_w, glass_w, join_w = (3.4, 2.6, 3.2) if thin else (2.8, 2.2, 2.8)
+    fill = 0.30 if thin else 0.24
+    window["sash"][0].set_stroke(width=max(sash_w, float(window["sash"][0].get_stroke_width())), color=color)
+    window["sash"][0].set_fill(color, opacity=max(fill, float(window["sash"][0].get_fill_opacity())))
     for pane in window["sash"][1]:
-        pane.set_stroke(width=max(2.0, float(pane.get_stroke_width()) + 0.3), color=color)
+        pane.set_stroke(width=max(glass_w, float(pane.get_stroke_width()) + 0.3), color=color)
     for line in window["joinery"]:
-        line.set_stroke(width=max(2.4, float(line.get_stroke_width()) + 0.4), color=joinery_color)
-    window["joinery"][-1].set_stroke(color=color, width=2.2)
+        line.set_stroke(width=max(join_w, float(line.get_stroke_width()) + 0.4), color=joinery_color)
+    window["joinery"][-1].set_stroke(color=color, width=join_w)
+    window["group"].set_z_index(max(4, float(getattr(window["group"], "z_index", 0) or 0)))
     return window
+
+
+def detail_house_windows(house, *, color=None):
+    """🪟 Re-emphasize every outer-leaf casement on a ``house_section`` (heating / cooling overview)."""
+    color = P_CYAN if color is None else color
+    for window in house["windows"]:
+        emphasize_casement(window, color=color)
+    house["window_group"].set_z_index(4)
+    return house
 
 
 def window_opening(window, *, fraction: float = 1.0, tilt: bool = False):
@@ -1026,11 +1079,26 @@ def house_section(center=None, scale: float = 1.0):
         emphasize_casement(win, color=P_CYAN)
         windows.append(win)
     window_group = VGroup(*[window["group"] for window in windows])
+    window_group.set_z_index(4)
     material = section_assembly(floor, walls, roof, *(window["reveal"] for window in windows))
+    floor_bottom = float(floor.get_bottom()[1])
+    # Exterior silhouette of the white fills: walls → roof underside → eave ends → ridge.
+    outer = [
+        np.array([x_l, floor_bottom, 0.0]),
+        np.array([x_l, roof_wall_outer_top, 0.0]),
+        eave_l + drop,
+        eave_l.copy(),
+        roof_peak.copy(),
+        eave_r.copy(),
+        eave_r + drop,
+        np.array([x_r, roof_wall_outer_top, 0.0]),
+        np.array([x_r, floor_bottom, 0.0]),
+    ]
     return {"material": material, "center": center, "floor": floor, "ground": ground, "walls": walls, "roof": roof,
             "windows": windows, "window_group": window_group, "level_1": level_1, "wall_right": wall_right,
             "bottom_left": bottom_left, "bottom_right": bottom_right, "top_left": top_left, "top_right": top_right,
-            "roof_peak": roof_peak, "w_width": w_width, "w_height": w_height,
+            "roof_peak": roof_peak, "eave_left": eave_l, "eave_right": eave_r, "outer": outer,
+            "w_width": w_width, "w_height": w_height,
             "x_l": x_l + t, "x_r": x_r - t, "y_f": y_f, "y_c": y_c, "w": w_width - 2 * t,
             "h": w_height, "wall": t, "roof_wall_top": roof_wall_top,
             "roof_wall_outer_top": roof_wall_outer_top,
@@ -1131,6 +1199,30 @@ def cloud_glyph(content, *, pad=(0.42, 0.36), color=P_WHITE):
                         color=color, fill_opacity=1).move_to(content)
 
 
+def weather_cloud(center=None, *, width: float = 1.2, color=P_WHITE, fill_opacity: float = 0.92):
+    """☁️ Puffy sky cloud from overlapping discs — the weather glyph, not the annotation ``cloud_glyph`` frame.
+
+    Use this over a sun or in a sky band. ``cloud_glyph`` is the rounded label plate for callouts.
+    """
+    from manim import Circle, VGroup
+
+    c = np.zeros(3) if center is None else np.asarray(center, dtype=float)
+    s = width / 1.2
+    bumps = (
+        (0.00, -0.04, 0.34),
+        (-0.30, 0.00, 0.28),
+        (0.30, 0.00, 0.28),
+        (-0.14, 0.14, 0.24),
+        (0.14, 0.14, 0.24),
+        (0.00, 0.06, 0.30),
+    )
+    return VGroup(*[
+        Circle(radius=r * s, color=color, stroke_width=1.8, fill_color=color, fill_opacity=fill_opacity)
+        .move_to(c + np.array([x * s, y * s, 0.0]))
+        for x, y, r in bumps
+    ])
+
+
 def cloud_trail(cloud, target, *, n: int = 3, color=P_WHITE):
     """💭 Thought dots from the annotation frame toward the thinker — large near the frame, small near the head."""
     from manim import Dot, VGroup
@@ -1179,32 +1271,41 @@ def tracked_clock(center, r: float, minutes, *, color=P_PRIMARY):
 
 def thermometer_glyph(bottom, *, height: float = 1.6, color=P_RED, level: float = 0.0, tracker=None, ramp=None,
                       gate=None, tick_color=None):
-    """🧪 Bulb thermometer whose column follows a 0–1 ``level`` tracker; ``tracker`` shares an existing one, ``ramp`` maps the level to the column colour, ``gate`` is a 0–1 tracker that fades the column and ``tick_color`` adds a mid-height tick (``"tick"``)."""
+    """🧪 Bulb thermometer whose column follows a 0–1 ``level`` tracker; ``tracker`` shares an existing one, ``ramp`` maps the level to the column colour, ``gate`` is a 0–1 tracker that fades the column and ``tick_color`` adds a mid-height tick (``"tick"``).
+
+    Tube and bulb widths scale with ``height`` so a short house thermometer keeps a slender stem (at the default
+    ``height=1.6`` the geometry matches the historic 0.2 / 0.15 absolute sizes).
+    """
     from manim import UP, Circle, Line, Rectangle, RoundedRectangle, ValueTracker, VGroup, always_redraw
 
     b = np.array(bottom, dtype=float)
-    tube = RoundedRectangle(width=0.2, height=height, corner_radius=0.1, color=P_WHITE, stroke_width=2)
-    tube.move_to(b + UP * height / 2)
-    bulb = Circle(radius=0.15, color=P_WHITE, stroke_width=2, fill_color=color, fill_opacity=0.9).move_to(b)
+    tube_w = 0.125 * height
+    bulb_r = 0.09375 * height
+    corner = 0.5 * tube_w
+    stem = height - bulb_r
+    tube = RoundedRectangle(width=tube_w, height=stem, corner_radius=corner, color=P_WHITE, stroke_width=2)
+    tube.move_to(b + UP * (bulb_r + stem / 2))
+    bulb = Circle(radius=bulb_r, color=P_WHITE, stroke_width=2, fill_color=color, fill_opacity=0.9).move_to(b)
     if ramp is not None:
         bulb.set_fill(P_DEEP_DARK, opacity=1.0)
     tracker = tracker if tracker is not None else ValueTracker(level)
 
     def column():
         v = float(np.clip(tracker.get_value(), 0.0, 1.0))
-        h = max(0.02, (height - 0.12) * v)
+        h = max(0.02 * height, (stem - 0.08 * height) * v)
         tint = ramp(v) if ramp is not None else color
-        col = Rectangle(width=0.1, height=h, stroke_width=0, fill_color=tint, fill_opacity=0.9).move_to(b + UP * (h / 2 + 0.05))
+        col = Rectangle(width=0.5 * tube_w, height=h, stroke_width=0, fill_color=tint, fill_opacity=0.9).move_to(
+            b + UP * (h / 2 + 0.35 * bulb_r))
         if ramp is None and gate is None:
             return col
-        dot = Circle(radius=0.115, stroke_width=0, fill_color=tint, fill_opacity=0.9).move_to(b)
+        dot = Circle(radius=0.77 * bulb_r, stroke_width=0, fill_color=tint, fill_opacity=0.9).move_to(b)
         return VGroup(dot, col).set_opacity(0.95 * (float(gate.get_value()) if gate is not None else 1.0))
 
     glyph = {"group": VGroup(tube, bulb), "column": always_redraw(column), "level": tracker, "top": b + UP * height}
     if tick_color is not None:
-        tick_y = b[1] + 0.05 + (height - 0.12) * 0.5
-        glyph["tick"] = Line(np.array([b[0] + 0.12, tick_y, 0.0]), np.array([b[0] + 0.22, tick_y, 0.0]), color=tick_color,
-                             stroke_width=2.4)
+        tick_y = b[1] + 0.35 * bulb_r + (stem - 0.08 * height) * 0.5
+        glyph["tick"] = Line(np.array([b[0] + 0.6 * tube_w, tick_y, 0.0]), np.array([b[0] + 1.1 * tube_w, tick_y, 0.0]),
+                             color=tick_color, stroke_width=2.4)
     return glyph
 
 

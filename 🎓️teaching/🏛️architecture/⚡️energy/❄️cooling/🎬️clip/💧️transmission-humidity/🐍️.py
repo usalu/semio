@@ -40,6 +40,7 @@ math_panel = _manim_module.math_panel
 math_readout = _manim_module.math_readout
 label_number = _manim_module.label_number
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 sun_glyph = _manim_module.sun_glyph
 radiation_ray = _manim_module.radiation_ray
 ripples = _manim_module.ripples
@@ -121,7 +122,7 @@ def _build_house(center=ORIGIN, scale: float = 1.0):
 
     ``envelope`` is a separate wall and roof heat overlay; ``air`` tints the interior.
     """
-    h = house_section(np.array(center, dtype=float) + UP * 0.05, scale)
+    h = detail_house_windows(house_section(np.array(center, dtype=float) + UP * 0.05, scale))
     t = 0.1
     air = Polygon(
         h["bottom_left"] + RIGHT * t + UP * 0.02, h["bottom_right"] + LEFT * t + UP * 0.02,
@@ -363,8 +364,8 @@ class Beat3_LueftungslastImSommer(Scene):
          r"Opaque envelope: $68\,\mathrm{W/K}\cdot 10\,\mathrm{K}\approx 680\,\mathrm{W}$. Summer airflow adds another load, covered in the ventilation video.",
          r"Die opake Hülle liefert hier rund $680\,\mathrm{W}$ ($68\,\mathrm{W/K}\cdot 10\,\mathrm{K}$). Im Sommer kommt die Luft als zweite Last hinzu."),
         ("sens",
-         r"From ventilation: $220\,\mathrm{m^3/h}\cdot 0.34\,\mathrm{Wh/(m^3K)}\cdot 6\,\mathrm{K}$ adds about $450\,\mathrm{W}$ of sensible heat through the now-reversed openings.",
-         r"Kurz zur Erinnerung aus dem Lüftungsvideo: $220\,\mathrm{m^3/h}\cdot 0{,}34\,\mathrm{Wh/(m^3K)}\cdot 6\,\mathrm{K}$ bringen rund $450\,\mathrm{W}$ sensible Wärme herein."),
+         r"From ventilation: $220\,\mathrm{m^3/h}\cdot 0.34\,\mathrm{Wh/(m^3K)}\cdot\Delta\theta$ with $\Delta\theta=6\,\mathrm{K}$ between outdoor and room air adds about $450\,\mathrm{W}$ of sensible heat.",
+         r"Aus dem Lüftungsvideo: $220\,\mathrm{m^3/h}\cdot 0{,}34\,\mathrm{Wh/(m^3K)}\cdot\Delta\theta$ mit $\Delta\theta=6\,\mathrm{K}$ zwischen Außen- und Raumluft — rund $450\,\mathrm{W}$ sensible Wärme."),
         ("lat",
          r"The moisture of the outdoor air adds about $810\,\mathrm{W}$ of latent load $\dot{Q}_{\mathrm{V,lat}}$.",
          r"Die Feuchte der Außenluft bringt rund $810\,\mathrm{W}$ latente Last $\dot{Q}_{\mathrm{V,lat}}$ dazu."),
@@ -372,8 +373,11 @@ class Beat3_LueftungslastImSommer(Scene):
          r"Sensible and latent part add up to the ventilation load $\dot{Q}_{\mathrm{V}}\approx 1260\,\mathrm{W}$, almost twice $\dot{Q}_{\mathrm{T}}=680\,\mathrm{W}$. Together $1940\,\mathrm{W}$.",
          r"Sensibler und latenter Anteil ergeben die Lüftungslast $\dot{Q}_{\mathrm{V}}\approx 1260\,\mathrm{W}$ — fast doppelt so viel wie $\dot{Q}_{\mathrm{T}}=680\,\mathrm{W}$. Zusammen $1940\,\mathrm{W}$."),
         ("close",
-         r"A plate exchanger recovers only the sensible part; the $810\,\mathrm{W}$ stay. Window, cross and night ventilation are in chapter 4.",
-         r"Der Plattentauscher holt nur den sensiblen Teil zurück, die $810\,\mathrm{W}$ bleiben. Fenster-, Quer- und Nachtlüftung: Kapitel 4."),
+         r"A plate heat exchanger recovers mainly sensible heat — at the dew point, condensation exchanges latent heat too.",
+         r"Ein Plattenwärmetauscher holt vor allem sensible Wärme zurück — am Taupunkt tauscht Kondensation auch latent."),
+        ("windows",
+         "Window, cross and night ventilation follow in chapter 4.",
+         "Fenster-, Quer- und Nachtlüftung folgen in Kapitel 4."),
     ]
 
     def construct(self):
@@ -517,6 +521,8 @@ class Beat3_LueftungslastImSommer(Scene):
                   *air(0.6), run_time=0.6)
         self.play(_ramp(t_s, W_SENS_WRG), *air(2.0), run_time=2.0)
         hold_for(self, N, "close", during=air)
+        caption = swap_caption(self, caption, subtitle_text(N, "windows"))
+        hold_for(self, N, "windows", during=air)
         #endregion
 
         self.play(FadeOut(caption), run_time=0.3)

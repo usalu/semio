@@ -58,6 +58,7 @@ staffage = _manim_module.staffage
 staffage_height = _manim_module.staffage_height
 staffage_parts = _manim_module.staffage_parts
 lamella_faces = _manim_module.lamella_faces
+raffstore_glyph = _manim_module.raffstore_glyph
 dim_arrow = _manim_module.dim_arrow
 math_text = _manim_module.math_text
 math_row = _manim_module.math_row
@@ -861,15 +862,6 @@ class Beat4_SaisonaleWinkel(Scene):
 #region Beat5 — Verschattung
 COLOR_BLIND = PASTEL_TEAL
 FC_BLIND = _example.F_C_BLIND
-BLIND_CAST = "shared-blind-lowered-mirrored"
-
-
-def _blind_slats(to_scene):
-    """🎚️ Sun-facing face of every lamella of the blind cast as (outer end, inner end) in scene coordinates, top to bottom.
-
-    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamella polygons come from the rendered cast
-    """
-    return [(np.append(to_scene(outer), 0.0), np.append(to_scene(inner), 0.0)) for outer, inner in lamella_faces(staffage_parts(BLIND_CAST, "slat-"))]
 
 
 def _first_slat_hit(slats, through, direction):
@@ -921,22 +913,23 @@ class Beat5_Verschattung(Scene):
         caption = caption_bar(subtitle_text(N, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        # Exterior wall ~ between room slab and a thick masonry wall — same family as room_section.
-        facade_t = 0.24
+        # Room_section datum: floor_y / ceiling_y first; parapet and lintel host the opening.
+        facade_t, t = 0.24, 0.20
         glass_out, glass_in = -3.65, -3.65 + facade_t
         wall_cx = (glass_out + glass_in) / 2
-        wall_top, wall_bottom = 1.55, -0.85
-        lintel = section_material(Rectangle(width=facade_t, height=0.55)).move_to([wall_cx, wall_top + 0.275, 0])
-        sill = section_material(Rectangle(width=facade_t, height=0.55)).move_to([wall_cx, wall_bottom - 0.275, 0])
+        slab_left, room_end_x = glass_out, -0.7
+        floor_y, ceiling_y = -1.40, 2.10
+        wall_bottom, wall_top = -0.85, 1.55
+        sill = section_material(Rectangle(width=facade_t, height=wall_bottom - floor_y)).move_to(
+            [wall_cx, (floor_y + wall_bottom) / 2, 0])
+        lintel = section_material(Rectangle(width=facade_t, height=ceiling_y - wall_top)).move_to(
+            [wall_cx, (wall_top + ceiling_y) / 2, 0])
         masonry = VGroup(lintel, sill).set_z_index(3)
         shade_win = emphasize_casement(window_glyph(
             wall_cx, wall_bottom, wall_top, depth=0.85 * (wall_top - wall_bottom),
             color=COLOR_WIN, wall=facade_t, inward=1))
         glazing = shade_win["group"]
         glazing.set_z_index(3)
-        slab_left, room_end_x = glass_out, -0.7
-        ceiling_y, floor_y = lintel.get_top()[1], sill.get_bottom()[1]
-        t = 0.20
         room = VGroup(
             section_material(Rectangle(width=room_end_x + t - slab_left, height=t)).move_to(
                 [(slab_left + room_end_x + t) / 2, ceiling_y + t / 2, 0]),
@@ -1016,26 +1009,16 @@ class Beat5_Verschattung(Scene):
         hold_for(self, N, "unshaded", during=sunlit(direct_paths, direct_spots))
 
         caption = swap_caption(self, caption, subtitle_text(N, "raffstore"))
-        cast_sill, cast_head = (staffage_parts(BLIND_CAST, name)[name] for name in ("block-sill", "block-head"))
-        sill_top, head_bottom = float(cast_sill[:, 1].max()), float(cast_head[:, 1].min())
-        unit = (wall_top - wall_bottom) / (head_bottom - sill_top)
-        anchor = np.array([lintel.get_left()[0], wall_bottom - sill_top * unit, 0.0])
-
-        def to_scene(point):
-            return anchor[:2] + np.asarray(point) * unit
-
-        blind = staffage(BLIND_CAST, unit=unit, anchor=anchor,
-                         window=(-1.0, sill_top - 1e-3, 0.0, head_bottom + 1.0)).set_z_index(4)
-        slats = _blind_slats(to_scene)
+        raff = raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02)
+        blind, slats = raff["group"], raff["slats"]
         strikes = []
         for y in glass_ys:
             glass_point = np.array([glass_out, y, 0.0])
             strike = _first_slat_hit(slats, glass_point, d)
             if strike is not None:
                 strikes.append((glass_point, *strike))
-        rail = to_scene(staffage_parts(BLIND_CAST, "bottom-rail")["bottom-rail"].min(axis=0))
         lbl_blind = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=COLOR_BLIND)
-        lbl_blind.move_to([rail[0] - 0.15 - lbl_blind.width / 2, rail[1] - 0.15, 0])
+        lbl_blind.next_to(blind, DOWN, buff=0.18).align_to(blind, LEFT)
 
         def face_normal(index):
             outer, inner = slats[index]

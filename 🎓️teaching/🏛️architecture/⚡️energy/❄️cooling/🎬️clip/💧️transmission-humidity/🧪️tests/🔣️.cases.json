@@ -1,5 +1,20 @@
 {
   "schema": "cooling-transmission-humidity-windows/v1",
   "required": "x, y = float(win[\"outer\"]), float(win[\"center\"][1])",
-  "forbid": "x, y = float(win[\"x\"]), float(win[\"center\"][1])"
+  "forbid": "x, y = float(win[\"x\"]), float(win[\"center\"][1])",
+  "narration": {
+    "required": [
+      "Delta\\theta=6",
+      "plate heat exchanger",
+      "dew point",
+      "Plattenwärmetauscher",
+      "Taupunkt"
+    ],
+    "forbid": [
+      "recovers only the sensible",
+      "holt nur den sensiblen",
+      "Plate exchanger",
+      "Der Plattentauscher"
+    ]
+  }
 }

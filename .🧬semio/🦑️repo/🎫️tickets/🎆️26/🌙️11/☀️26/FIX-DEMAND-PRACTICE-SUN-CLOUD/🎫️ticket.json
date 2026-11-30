@@ -1,0 +1,20 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-PRACTICE-SUN-CLOUD",
+  "title": "Demand Practice Weather Cloud Over Sun",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:35:02.137379+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Black rectangle on sun was a misused annotation cloud_glyph — replace with a real weather cloud.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:35:49.965685+00:00",
+  "summary": "Practice Beat1: weather_cloud replaces misused annotation frame on the sun.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/☁️sun-cloud/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🧪️tests/☁️sun-cloud/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-SUN-CLOUD/📓️sun-cloud.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-PRACTICE-SUN-CLOUD/SUMMARY.md"
+  ]
+}

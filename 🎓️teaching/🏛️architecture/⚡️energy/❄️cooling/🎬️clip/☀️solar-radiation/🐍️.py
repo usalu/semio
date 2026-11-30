@@ -55,6 +55,7 @@ _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️mor
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 room_section = _manim_module.room_section
 sun_glyph = _manim_module.sun_glyph
 sun_rays = _manim_module.sun_rays
@@ -62,6 +63,7 @@ shine = _manim_module.shine
 radiation_ray = _manim_module.radiation_ray
 ripples = _manim_module.ripples
 pulse_flashes = _manim_module.pulse_flashes
+raffstore_glyph = _manim_module.raffstore_glyph
 
 # 🗣️ Measured clause durations live in vo_timing.json.
 _VO_TIMING = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.📁️output.🐍️").speech_root(_Path(__file__).resolve().parent) / "timing.json"
@@ -192,6 +194,9 @@ class Beat1_SolarIrradiance(Scene):
         ("chart",
          "Sun: east–south–west. Facade power peaks east in the morning, south at noon, west in the afternoon; north stays low.",
          "Die Sonne wandert von Ost über Süd nach West und zeichnet die Kurven:\nOst am Morgen, Süd am Mittag, West am Nachmittag, Nord bleibt niedrig."),
+        ("imax",
+         r"The design peak is $I_{\mathrm{s,max}}$ — about $800\,\mathrm{W/m^2}$ on a summer day.",
+         r"Als Bemessungswert gilt die Spitze $I_{\mathrm{s,max}}$ — rund $800\,\mathrm{W/m^2}$ an einem Sommertag."),
     ]
 
     def construct(self):
@@ -205,8 +210,9 @@ class Beat1_SolarIrradiance(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        house = house_section(np.array([-3.75, -0.3, 0.0]), scale=0.78)
+        house = detail_house_windows(house_section(np.array([-3.75, -0.3, 0.0]), scale=0.78))
         building = house["group"]
+
         sun_pos = np.array([-6.45, 0.75, 0.0])
         sun = _sun(sun_pos)
         ray_sets, ray_paths = _house_sun_rays(house, sun_pos)
@@ -331,13 +337,6 @@ class Beat1_SolarIrradiance(Scene):
             (None, rf"{label_number(peak)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW),
         ], size=BODY_FONT_SIZE, color=P_YELLOW)
 
-        first_start, first_hit = ray_paths[0][0], ray_paths[0][1]
-        em_dir = (first_hit - first_start) / np.linalg.norm(first_hit - first_start)
-        em_normal = np.array([-em_dir[1], em_dir[0], 0.0])
-        em_wave = ParametricFunction(
-            lambda t: first_start + em_dir * t + em_normal * 0.09 * np.sin(t * 9.0),
-            t_range=[0.0, 2.4], color=P_YELLOW, stroke_width=3.2,
-        )
         em_label = Text(tr("Light + heat radiation:\nelectromagnetic wave", "Licht + Wärmestrahlung:\nelektromagnetische Welle"),
                         font_size=LABEL_FONT_SIZE, color=P_YELLOW, line_spacing=0.8)
         em_label.move_to(np.array([-4.9, 2.15, 0.0]))
@@ -346,10 +345,10 @@ class Beat1_SolarIrradiance(Scene):
         self.play(FadeIn(sun, scale=0.7), run_time=1.0)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.6 + 1.0)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "em"))
-        self.play(*[shine(r) for r in ray_sets], Create(em_wave), FadeIn(em_label), run_time=1.4)
+        self.play(*[shine(r) for r in ray_sets], FadeIn(em_label), run_time=1.4)
         hold_for(self, self.NARRATION, "em", used=1.4, during=sunshine)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "irradiance"))
-        self.play(FadeIn(irr_anchor, shift=DOWN * 0.1), FadeOut(em_wave), FadeOut(em_label), *sunshine(0.9), run_time=0.9)
+        self.play(FadeIn(irr_anchor, shift=DOWN * 0.1), FadeOut(em_label), *sunshine(0.9), run_time=0.9)
         hold_for(self, self.NARRATION, "irradiance", during=sunshine)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "chart"))
@@ -378,7 +377,7 @@ class Beat1_SolarIrradiance(Scene):
 
         i_read.add_updater(_raise_peak)
         self.add(live_curves, time_cursor, i_read)
-        self.play(h_tr.animate.set_value(18.0), run_time=8.0, rate_func=linear)
+        hold_for(self, self.NARRATION, "chart", during=lambda rt: [h_tr.animate.set_value(18.0)])
         i_read.remove_updater(_raise_peak)
         peak_tr.set_value(peak)
         sun.clear_updaters()
@@ -398,15 +397,16 @@ class Beat1_SolarIrradiance(Scene):
             run_time=0.9,
         )
 
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "imax"))
         eq_rest = VGroup(*[m for m in eq_row.submobjects if m is not eq_items["i"]])
         self.play(Create(eq_box), FadeIn(eq_rest), run_time=1.0)
         self.play(stage.transition("cooling.solar-radiation.equation.sun-to-irradiance", source=sun, target=eq_items["i"]), run_time=1.4)
 
         ring = highlight_param(eq_items, "i", color=P_YELLOW)
         self.play(Create(ring), run_time=0.5)
-        hold_for(self, self.NARRATION, "chart", used=16.75 + 0.5 + 0.35)
+        hold_for(self, self.NARRATION, "imax")
         self.play(FadeOut(ring), FadeOut(caption), run_time=0.3)
-        self.wait(0.5)
+        self.wait(1.0)
 #endregion
 
 
@@ -415,11 +415,26 @@ class Beat1_SolarIrradiance(Scene):
 class Beat5_SolarCoolingLoad(Scene):
     NARRATION = [
         ("intro",
-         r"Solar load: irradiance times area, times glazed fraction $F_{\mathrm{F}}$, sun protection $F_{\mathrm{C}}$ and solar energy transmittance $g_\perp$.",
-         r"Mit dem Fenster aus dem Heizvideo: Bestrahlungsstärke mal Fläche, mal Glasanteil $F_{\mathrm{F}}$, Sonnenschutz $F_{\mathrm{C}}$ und Gesamtenergiedurchlassgrad $g_\perp$."),
+         r"From $I_{\mathrm{s,max}}$ the solar cooling load multiplies area, glazed fraction, sun protection and transmittance.",
+         r"Aus $I_{\mathrm{s,max}}$ wird die solare Kühllast: Fläche, Glasanteil, Sonnenschutz und Gesamtenergiedurchlassgrad."),
+        ("area",
+         r"The window opening contributes the area $A$.",
+         r"Die Fensteröffnung liefert die Fläche $A$."),
+        ("ff",
+         r"Only the glazed fraction $F_{\mathrm{F}}$ lets radiation through the frame.",
+         r"Nur der Glasanteil $F_{\mathrm{F}}$ lässt Strahlung durch den Rahmen."),
+        ("fc",
+         r"External sun protection lowers the load with $F_{\mathrm{C}}$.",
+         r"Äußerer Sonnenschutz senkt die Last mit $F_{\mathrm{C}}$."),
+        ("g",
+         r"The glazing transmits the share $g_\perp$ into the room.",
+         r"Die Verglasung lässt den Anteil $g_\perp$ in den Raum."),
+        ("irr",
+         r"Times the design irradiance $I_{\mathrm{s,max}}$.",
+         r"Mal die Bemessungs-Bestrahlungsstärke $I_{\mathrm{s,max}}$."),
         ("result",
-         r"This is the solar cooling load $\dot{Q}_{\mathrm{S}}$ through the glazing: about $97\,\mathrm{W}$ for this window.",
-         r"Das ist die solare Kühllast $\dot{Q}_{\mathrm{S}}$ durch die Verglasung: etwa $97\,\mathrm{W}$ für dieses Fenster."),
+         r"Together that is the solar cooling load $\dot{Q}_{\mathrm{S}}$: about $97\,\mathrm{W}$ for this window.",
+         r"Zusammen ist das die solare Kühllast $\dot{Q}_{\mathrm{S}}$: etwa $97\,\mathrm{W}$ für dieses Fenster."),
         ("meaning",
          "It is the heat flow our cooling technology must actively remove to prevent the room from overheating.",
          "Genau diesen Wärmestrom muss die Kühltechnik aktiv abführen."),
@@ -474,65 +489,75 @@ class Beat5_SolarCoolingLoad(Scene):
         gx = room["windows"][0]["outer"]
         sash = room["windows"][0]["sash"][0]
         frame = SurroundingRectangle(sash, buff=0.04, corner_radius=0, color=P_WHITE, stroke_width=2.4)
-        slats = VGroup(*[
-            Line(
-                np.array([gx - 0.38, y, 0.0]),
-                np.array([gx - 0.06, y - 0.12, 0.0]),
-                color=P_TEAL, stroke_width=3,
-            )
-            for y in np.linspace(room["win_lo"] + 0.16, room["win_hi"] - 0.16, 5)
-        ])
+        raff = raffstore_glyph(gx - 0.28, room["win_hi"] + 0.04, room["win_lo"] - 0.02)
+        blind = raff["group"]
+        lbl_blind = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=P_TEAL)
+        lbl_blind.next_to(blind, DOWN, buff=0.18).align_to(blind, LEFT)
         ff_target = example["glass_share"]
 
         def _factor_read(src, color):
             return math_readout(src, read_at, size=BODY_FONT_SIZE, color=color, edge="right")
 
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "area"))
         area = math_label(rf"A = {label_number(example['area'], 2)}\,\mathrm{{m^2}}", read_at + UP * 0.6, size=BODY_FONT_SIZE, color=P_BLUE, edge="right")
-        self.play(FadeIn(area), run_time=0.5)
-        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "result"))
-        self.play(Create(eq_box), FadeIn(eq_row), Indicate(room["glass"], color=P_BLUE), *solar_load(0.8), run_time=0.8)
+        self.play(FadeIn(area), Create(eq_box), FadeIn(eq_row), Indicate(room["glass"], color=P_BLUE),
+                  *solar_load(1.0), run_time=1.2)
+        hold_for(self, self.NARRATION, "area", during=solar_load)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "ff"))
         ff_read = _factor_read(lambda: rf"F_{{\mathrm{{F}}}} = {label_number(ff_tr.get_value(), 2)}", P_WHITE)
         self.add(ff_read)
-        self.play(Create(frame), ff_tr.animate.set_value(ff_target), *solar_load(1.0), run_time=1.0)
-        self.play(FadeOut(ff_read), run_time=0.2)
+        self.play(Create(frame), ff_tr.animate.set_value(ff_target), *solar_load(1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "ff", during=solar_load)
+        self.play(FadeOut(ff_read), run_time=0.35)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "fc"))
         fv_read = _factor_read(lambda: rf"F_{{\mathrm{{C}}}} = {label_number(fv_tr.get_value(), 2)}", P_TEAL)
         self.add(fv_read)
-        slats.shift(UP * 1.1).set_opacity(0)
-        self.add(slats)
+        blind.shift(UP * 1.1).set_opacity(0)
+        self.add(blind)
         self.play(
-            slats.animate.shift(DOWN * 1.1).set_opacity(1),
+            blind.animate.shift(DOWN * 1.1).set_opacity(1),
+            FadeIn(lbl_blind, shift=UP * 0.12),
             fv_tr.animate.set_value(example["shading"]),
             rays["group"].animate.set_stroke(opacity=0.22),
-            run_time=1.2,
+            run_time=1.6,
         )
-        self.play(FadeOut(fv_read), run_time=0.2)
-        g_read = math_readout(lambda: rf"g_\perp = {label_number(g_tr.get_value(), 2)}",
-                              np.array([gx + 0.3, win_mid_y, 0.0]), size=BODY_FONT_SIZE, color=P_RED, edge="left")
+        hold_for(self, self.NARRATION, "fc", during=solar_load)
+        self.play(FadeOut(fv_read), run_time=0.35)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "g"))
+        g_read = _factor_read(lambda: rf"g_\perp = {label_number(g_tr.get_value(), 2)}", P_RED)
         self.add(g_read)
         self.play(
             room["glass"].animate.set_fill(P_ORANGE, opacity=0.45),
             g_tr.animate.set_value(example["glass_transmittance"]),
-            *solar_load(1.0),
-            run_time=1.0,
+            *solar_load(1.2),
+            run_time=1.2,
         )
-        self.play(FadeOut(g_read), run_time=0.2)
+        hold_for(self, self.NARRATION, "g", during=solar_load)
+        self.play(FadeOut(g_read), run_time=0.35)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "irr"))
         i_read = _factor_read(lambda: rf"I_{{\mathrm{{s,max}}}} = {label_number(i_tr.get_value())}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW)
         self.add(i_read)
-        self.play(Indicate(sun, color=P_YELLOW), i_tr.animate.set_value(example["irradiance"]), *solar_load(1.0), run_time=1.0)
-        self.play(FadeOut(i_read), run_time=0.2)
+        self.play(Indicate(sun, color=P_YELLOW), i_tr.animate.set_value(example["irradiance"]), *solar_load(1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "irr", during=solar_load)
+        self.play(FadeOut(i_read), run_time=0.35)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "result"))
         result = math_label(
             rf"\dot{{Q}}_{{\mathrm{{S}}}} = {label_number(example['area'], 2)}\,\mathrm{{m^2}} \cdot {label_number(example['glass_share'], 2)}"
             rf" \cdot {label_number(example['shading'], 2)} \cdot {label_number(example['glass_transmittance'], 2)}"
             rf" \cdot {label_number(example['irradiance'])}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^2}}}} \approx {label_number(round(example['load']))}\,\mathrm{{W}}",
             read_at + DOWN * 0.7, size=LABEL_FONT_SIZE + 2, color=P_YELLOW, edge="right")
-        self.play(FadeIn(result), run_time=0.5)
+        self.play(FadeIn(result), run_time=0.7)
         ring = highlight_param(eq_items, "q", color=P_YELLOW)
-        self.play(Create(ring), room["air"].animate.set_fill(P_RED, opacity=0.16), *solar_load(0.8), run_time=0.8)
-        hold_for(self, self.NARRATION, "result", used=0.8 + 1.0 + 0.2 + 1.2 + 0.2 + 1.0 + 0.2 + 1.0 + 0.2 + 0.8 + 0.35,
-                 during=solar_load)
+        self.play(Create(ring), room["air"].animate.set_fill(P_RED, opacity=0.16), *solar_load(1.0), run_time=1.0)
+        hold_for(self, self.NARRATION, "result", during=solar_load)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "meaning"))
         hold_for(self, self.NARRATION, "meaning", during=lambda rt: solar_load(rt, r_max=0.95))
         self.play(FadeOut(ring), FadeOut(caption), run_time=0.3)
-        self.wait(0.5)
+        self.wait(1.0)
 #endregion

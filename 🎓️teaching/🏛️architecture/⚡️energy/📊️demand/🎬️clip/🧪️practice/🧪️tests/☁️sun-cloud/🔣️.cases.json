@@ -1,0 +1,17 @@
+{
+  "beat1": {
+    "weather": "weather_cloud(ORIGIN, width=1.25, color=P_WHITE, fill_opacity=0.94)",
+    "import": "weather_cloud = _manim_module.weather_cloud",
+    "forbidFrame": "cloud_core = Rectangle(width=0.75, height=0.10",
+    "forbidDeepDark": "cloud_base.set_fill(P_DEEP_DARK, opacity=0.95)"
+  },
+  "glyph": {
+    "def": "def weather_cloud(",
+    "bumps": "(-0.30, 0.00, 0.28)",
+    "forbidAsFrame": "window_frame(content.width + 2 * pad[0]"
+  },
+  "oracle": {
+    "bumps": 6,
+    "minWidth": 1.0
+  }
+}

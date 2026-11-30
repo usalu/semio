@@ -1,0 +1,20 @@
+{
+  "id": "2026/11/27/RENDER-CHANGED-SCENES-PREVIEW",
+  "title": "Render Changed Scenes Preview",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-27T08:57:48.710110+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Render low-quality preview of only scenes changed in recent fixes.",
+  "note": "Created manually: repo MCP unavailable.",
+  "closed": "2026-11-27T09:02:11.597875+00:00",
+  "summary": "Preview ql renders for AnlagenVerluste, Beat2/Beat4 system-losses, Beat3 Rechenbeispiel.",
+  "files": [
+    "videos/preview/de/speaker/s/67/v/AnlagenVerluste.mp4",
+    "videos/preview/de/speaker/s/102/v/Beat2_UebergabeVerteilungSpeicherung.mp4",
+    "videos/preview/de/speaker/s/104/v/Beat4_Anlagenaufwandszahl.mp4",
+    "videos/preview/de/speaker/s/107/v/Beat3_Rechenbeispiel.mp4",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/RENDER-CHANGED-SCENES-PREVIEW/SUMMARY.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/RENDER-CHANGED-SCENES-PREVIEW/📓️render.md"
+  ]
+}

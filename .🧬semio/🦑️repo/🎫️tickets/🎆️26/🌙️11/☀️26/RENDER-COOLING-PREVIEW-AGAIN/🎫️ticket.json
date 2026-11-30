@@ -1,0 +1,22 @@
+{
+  "id": "2026/11/26/RENDER-COOLING-PREVIEW-AGAIN",
+  "title": "Re-render Cooling Preview Full",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T15:10:00+00:00",
+  "closed": "2026-11-26T15:24:28.544135+0000",
+  "goal": "ANIMATE",
+  "prompt": "User changed Kühlung; re-render full video at lowest quality (preview 480p15).",
+  "note": "Created manually: repo MCP unavailable. Master assembled via ffmpeg after poster UI token failure.",
+  "summary": "Force-rendered all Kühlung preview chapters and published Full_Cooling_speaker_de_480p15.mp4 (~17 min, 480p15).",
+  "files": [
+    "videos/preview/de/speaker/rendered/Full_Cooling_speaker_de_480p15.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_01_HeatingVsCooling.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_02_InternalGains.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_03_TransmissionHumidity.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_04_SolarRadiation.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_05_Systemauslegung.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_06_Sommerstrategie.mp4",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/RENDER-COOLING-PREVIEW-AGAIN/RENDER.md"
+  ]
+}

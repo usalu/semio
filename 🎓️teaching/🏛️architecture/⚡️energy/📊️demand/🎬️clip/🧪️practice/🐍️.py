@@ -52,6 +52,7 @@ ripples = _manim_module.ripples
 radiation_ray = _manim_module.radiation_ray
 color_ramp = _manim_module.color_ramp
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
@@ -59,6 +60,7 @@ fitted_staffage = _manim_module.fitted_staffage
 BOILER_RATE = 60.0
 sun_glyph = _manim_module.sun_glyph
 cloud_glyph = _manim_module.cloud_glyph
+weather_cloud = _manim_module.weather_cloud
 thermometer_glyph = _manim_module.thermometer_glyph
 pendant_lamp = _manim_module.pendant_lamp
 clock_glyph = _manim_module.clock_glyph
@@ -330,7 +332,7 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         scale = 1.05
-        hs = house_section(np.array([-4.5, -0.95, 0.0]), scale=scale)
+        hs = detail_house_windows(house_section(np.array([-4.5, -0.95, 0.0]), scale=scale))
         bl, br, peak = hs["bottom_left"], hs["bottom_right"], hs["roof_peak"]
         lo_win, up_win = hs["windows"]
         y_floor, y_mid = float(bl[1]), float(hs["level_1"].get_center()[1])
@@ -338,14 +340,18 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         wall_in = float(br[0]) - 0.08 * scale
         person = _stand(y_floor, room_h, -4.00)
         rad = _heater(y_floor, room_h, float(bl[0]) + 1.0)
-        th_h = 0.85
-        th = thermometer_glyph(np.array([-4.30, y_mid + 0.28, 0.0]), height=th_h, color=P_RED, level=0.5)
-        tick_y = y_mid + 0.28 + 0.05 + (th_h - 0.12) * 0.5
+        th_h = 0.34
+        deck_top = float(hs["level_1"].get_top()[1])
+        th_bottom = np.array([-4.30, deck_top + 0.04, 0.0])
+        th = thermometer_glyph(th_bottom, height=th_h, color=P_RED, level=0.5)
+        bulb_r = 0.09375 * th_h
+        stem = th_h - bulb_r
+        tick_y = float(th_bottom[1]) + 0.35 * bulb_r + (stem - 0.08 * th_h) * 0.5
         th_tick = Line(np.array([-4.17, tick_y, 0.0]), np.array([-4.07, tick_y, 0.0]), color=CALC_CYAN, stroke_width=2.4)
         temp = th["level"]
         temp_read = math_readout(
             lambda: rf"{label_number(10 + 20 * temp.get_value())}\,\mathrm{{°C}}",
-            np.array([-3.98, tick_y - 0.07, 0.0]), size=LABEL_FONT_SIZE, color=P_WHITE, edge="left")
+            np.array([-3.98, tick_y - 0.04, 0.0]), size=LABEL_FONT_SIZE, color=P_WHITE, edge="left")
         spout_y, spout_x = y_mid + 0.80, -3.10
         spout = VGroup(
             Line(np.array([wall_in, spout_y, 0.0]), np.array([spout_x, spout_y, 0.0]), color=P_WHITE, stroke_width=1.8),
@@ -365,7 +371,7 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         air_rate = ValueTracker(0.0)
         air_streams = VGroup()
         for win in (lo_win, up_win):
-            x, y = win["x"], float(win["center"][1])
+            x, y = win["outer"], float(win["center"][1])
             air_in = smooth_path([(x - 0.50, y - 0.10, 0), (x + 0.15, y - 0.10, 0), (x + 0.85, y - 0.06, 0), (x + 1.45, y + 0.02, 0)])
             air_out = smooth_path([(x + 1.45, y + 0.14, 0), (x + 0.85, y + 0.17, 0), (x + 0.15, y + 0.16, 0), (x - 0.50, y + 0.20, 0)])
             air_streams.add(
@@ -385,9 +391,7 @@ class Beat1_BerechnungVsAbrechnung(Scene):
             for s in (-0.20, 0.0, 0.20)
         ])
         cover = ValueTracker(0.0)
-        cloud_core = Rectangle(width=0.75, height=0.10, stroke_width=0, fill_opacity=0).move_to(ORIGIN)
-        cloud_base = cloud_glyph(cloud_core, pad=(0.42, 0.26))
-        cloud_base.set_fill(P_DEEP_DARK, opacity=0.95)
+        cloud_base = weather_cloud(ORIGIN, width=1.25, color=P_WHITE, fill_opacity=0.94)
         cloud = cloud_base.copy()
         cloud_far, cloud_near = np.array([-5.20, 2.05, 0.0]), np.array([-1.66, 1.14, 0.0])
 
@@ -537,8 +541,8 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         )
         meas_frozen = _segments(_measured_lengths(), BAR_Y_MEAS)
         scenery = VGroup(hs["group"], rad, person, th["group"], th["column"], th_tick, temp_read, spout, basin, sun, rays,
-                         cloud, legend[3])
-        _freeze(scenery)
+                         cloud, legend[3], tap_stream, air_streams)
+        _freeze(scenery, calc_segs, meas_frozen)
         self.remove(meas_segs)
         self.add(meas_frozen)
 
@@ -550,6 +554,7 @@ class Beat1_BerechnungVsAbrechnung(Scene):
             morph_stage.transition("demand.practice.calculation.measured-segments-to-axis", source=meas_frozen, target=y_seg),
             run_time=1.8,
         )
+        self.remove(calc_segs, meas_frozen, *calc_segs.submobjects, *meas_frozen.submobjects)
         self.play(Create(proj), FadeIn(me_dot, scale=0.4), run_time=1.4)
         hold_for(self, self.NARRATION, "real_punkt")
 
@@ -709,8 +714,8 @@ class Beat2_HydraulischerAbgleich(Scene):
          "That is a key condition for a good seasonal performance factor, the German JAZ: delivered heat per electricity.",
          "Das ist eine wichtige Voraussetzung für eine gute Jahresarbeitszahl (JAZ): abgegebene Wärme je Strom."),
         ("pflicht",
-         "For a new water-based heating system in a building with at least six units the balancing is even mandatory (§ 60c).",
-         "Für eine neue wassergeführte Heizung in einem Gebäude mit mindestens sechs Einheiten ist der Abgleich sogar verpflichtend (§ 60c)."),
+         "For new water-based systems with six or more units, balancing is mandatory (GEG section 60c).",
+         "Bei neuen wassergeführten Anlagen ab sechs Einheiten ist der Abgleich Pflicht (GEG Abs. 60c)."),
     ]
 
     def construct(self):
@@ -902,7 +907,7 @@ class Beat2_HydraulischerAbgleich(Scene):
             ("vl", tr(r"\theta_{\mathrm{VL}}\;\text{drops}", r"\theta_{\mathrm{VL}}\;\text{sinkt}"), WATER_HOT), (None, r"\to", P_WHITE),
             ("jaz", tr(r"\text{SPF}\uparrow", r"\text{JAZ}\uparrow"), GOOD_GREEN),
         ])
-        duty = note_line(tr("mandatory for new water-based systems with 6+ units — § 60c", "Pflicht bei neuen wassergeführten Anlagen ab 6 Einheiten — § 60c"), color=P_PRIMARY)
+        duty = note_line(tr("mandatory for new water-based systems with 6+ units — GEG Abs. 60c", "Pflicht bei neuen wassergeführten Anlagen ab 6 Einheiten — GEG Abs. 60c"), color=P_PRIMARY)
         jaz_def = note_line(tr("SPF (JAZ, VDI 4650 Blatt 1:2024-02) = delivered heat / electricity used", "JAZ (VDI 4650 Blatt 1:2024-02) = abgegebene Wärme / eingesetzter Strom"), color=GOOD_GREEN)
         self.play(Create(box), FadeIn(panel), FadeIn(jaz_meter["group"]), FadeIn(jaz_def), run_time=1.2)
         ring_vl = highlight_param(items, "vl", color=WATER_HOT)
@@ -1091,14 +1096,14 @@ class Beat3_SerienAbschluss(Scene):
         lamp = pendant_lamp(anchor, 0.9, on_cast="shared-lamp-winter", off_cast="shared-lamp-off-winter")
         gauge = thermometer_glyph(np.array([xs[0] + 0.62, 0.22, 0.0]), height=1.15, color=P_RED, level=0.0)
         glow = lambda rt: [ripples([lamp["bulb"].get_center()], r_max=0.55, color=P_YELLOW, down=True, cycles=max(1.0, rt / 1.4))]
-        hs_vent = house_section(np.array([xs[1] + 0.20, 0.78, 0.0]), scale=small)
-        hs_heat = house_section(np.array([xs[2], 0.78, 0.0]), scale=small)
-        hs_cool = house_section(np.array([xs[3] + 0.38, 0.78, 0.0]), scale=small)
-        hs_small = house_section(np.array([xs[4], 0.78, 0.0]), scale=small)
+        hs_vent = detail_house_windows(house_section(np.array([xs[1] + 0.20, 0.78, 0.0]), scale=small))
+        hs_heat = detail_house_windows(house_section(np.array([xs[2], 0.78, 0.0]), scale=small))
+        hs_cool = detail_house_windows(house_section(np.array([xs[3] + 0.38, 0.78, 0.0]), scale=small))
+        hs_small = detail_house_windows(house_section(np.array([xs[4], 0.78, 0.0]), scale=small))
         sun_small_c = np.array([xs[3] - 0.92, 1.45, 0.0])
         sun_small = sun_glyph(sun_small_c).scale(0.34)
         cool_win = hs_cool["windows"][1]
-        sun_beams = sun_rays(sun_small_c, cool_win["x"], [cool_win["sill"] + 0.04, cool_win["center"][1], cool_win["lintel"] - 0.04],
+        sun_beams = sun_rays(sun_small_c, cool_win["outer"], [cool_win["sill"] + 0.04, cool_win["center"][1], cool_win["lintel"] - 0.04],
                              hs_cool["bottom_left"][1] + 0.02, gap=0.36)
         beam_paths = [[s_, h_, l_] for s_, h_, l_ in zip(sun_beams["starts"], sun_beams["hits"], sun_beams["lands"])]
         heat_paths = [smooth_path([(xs[2] + 0.25, y, 0), (xs[2] + 0.65, y + 0.02, 0), (xs[2] + 1.05, y + 0.04, 0)])
@@ -1155,7 +1160,7 @@ class Beat3_SerienAbschluss(Scene):
         hold_for(self, self.NARRATION, "kette_kuehlen",
                  during=lambda rt: [pulse_flashes(beam_paths, P_YELLOW, repeats=max(1, int(rt / 1.6)), width=3.5)])
 
-        hs = house_section(np.array([-5.15, STAGE_Y + 0.768, 0.0]), scale=0.64)
+        hs = detail_house_windows(house_section(np.array([-5.15, STAGE_Y + 0.768, 0.0]), scale=0.64))
         bl, br = hs["bottom_left"], hs["bottom_right"]
         room_h = hs["w_height"] / 2
         rad = _heater(float(bl[1]), room_h, float(bl[0]) + 0.62)
@@ -1322,7 +1327,7 @@ class Beat3_SerienAbschluss(Scene):
         self.play(morph_stage.transition("demand.practice.series.gas-class-chip-to-heat-pump-chip", source=chip_gas, target=chip_wp), FadeIn(link_wp), FadeIn(tag_wp), run_time=1.6)
         hold_for(self, self.NARRATION, "zahlen_wp_buchstabe")
 
-        ho = house_section(np.array([-3.0, -0.50, 0.0]), scale=0.95)
+        ho = detail_house_windows(house_section(np.array([-3.0, -0.50, 0.0]), scale=0.95))
         ho_bl, ho_floor = ho["bottom_left"], float(ho["bottom_left"][1])
         ho_room_h = ho["w_height"] / 2
         cold_wall = Line(ho_bl + RIGHT * 0.01, ho_bl + UP * ho_room_h + RIGHT * 0.01, color=COLD_BLUE, stroke_width=6)

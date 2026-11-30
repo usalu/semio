@@ -57,6 +57,15 @@ class InternalGainsStaffageTest(unittest.TestCase):
         for token in case["required"]:
             self.assertIn(token, text)
 
+    def test_narration_feedback_phrases(self):
+        text = SOURCE.read_text(encoding="utf-8")
+        case = CASES["narration"]
+        for token in case["required"]:
+            with self.subTest(required=token):
+                self.assertIn(token, text)
+        for token in case["forbid"]:
+            with self.subTest(forbid=token):
+                self.assertNotIn(token, text)
 
 
 if __name__ == "__main__":

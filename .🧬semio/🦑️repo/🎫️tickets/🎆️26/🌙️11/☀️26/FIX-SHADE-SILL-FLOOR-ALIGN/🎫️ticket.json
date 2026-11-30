@@ -1,0 +1,18 @@
+{
+  "id": "2026/11/26/FIX-SHADE-SILL-FLOOR-ALIGN",
+  "title": "Align Shading Window Sill To Floor",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:19:42.458435+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Sonnenschutz und Verschattung: wall host under window must align to floor level.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-SHADE-SILL-FLOOR-ALIGN/ALIGNMENT.md"
+  ],
+  "closed": "2026-11-26T11:34:02.494321+00:00",
+  "summary": "Parapet rises from floor_y so the window wall host sits flush on the floor slab (room_section datum)."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "2026/11/27/FIX-SUMMER-ENVELOPE-SILHOUETTE",
+  "title": "Summer Envelope Matches White House Silhouette",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-27T09:00:00+00:00",
+  "closed": "2026-11-27T09:03:51.076662+0000",
+  "goal": "ANIMATE",
+  "prompt": "Red line around the house must have the same shape as the white walls and roofs.",
+  "note": "Created manually: repo MCP unavailable.",
+  "summary": "house_section.outer now traces wall outer → roof underside → eave ends → ridge; Sommerstrategie Hülle uses that path. Cooling_06 re-rendered; full preview rebuilt.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🔣️.cases.json",
+    "videos/preview/de/speaker/4/v/Cooling_06_Sommerstrategie.mp4",
+    "videos/preview/de/speaker/rendered/Full_Cooling_speaker_de_480p15.mp4",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/FIX-SUMMER-ENVELOPE-SILHOUETTE/ENVELOPE.md"
+  ]
+}

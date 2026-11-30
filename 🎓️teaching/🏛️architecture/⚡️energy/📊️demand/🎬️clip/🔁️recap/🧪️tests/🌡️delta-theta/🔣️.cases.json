@@ -1,0 +1,12 @@
+{
+  "language": "de",
+  "measureWithFill": {
+    "addWithColumns": "self.add(th[\"in\"][\"column\"], th[\"out\"][\"column\"], dth_read, th[\"arrow\"])",
+    "forbidLateAdd": "self.add(th[\"arrow\"])",
+    "levelFill": "th[\"in\"][\"level\"].animate.set_value(0.75)",
+    "deltaK": 10.0,
+    "levelIn": 0.75,
+    "levelOut": 0.5,
+    "scaleK": 40.0
+  }
+}

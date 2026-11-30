@@ -1,0 +1,16 @@
+{
+  "beat1": {
+    "height": "th_h = 0.34",
+    "deckTop": "deck_top = float(hs[\"level_1\"].get_top()[1])",
+    "bottom": "th_bottom = np.array([-4.30, deck_top + 0.04, 0.0])",
+    "scaledTick": "bulb_r = 0.09375 * th_h",
+    "forbidTall": "th_h = 0.85",
+    "forbidMidFloat": "y_mid + 0.28"
+  },
+  "oracle": {
+    "sceneHeight": 0.34,
+    "maxHeight": 0.45,
+    "storeyAtScale": 1.26,
+    "maxStoreyShare": 0.4
+  }
+}

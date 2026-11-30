@@ -1,0 +1,20 @@
+{
+  "source": {
+    "monthFx": "def _month_center_fx(i: int) -> float:",
+    "inset": "CHART_BAR_INSET = 0.10",
+    "yScale": "CHART_Y_SCALE = 0.90",
+    "cellFx": "base = chart[\"pt\"](_month_center_fx(i), lo * CHART_Y_SCALE)",
+    "cellH": "height = max(0.01, (hi - lo) * CHART_H * CHART_Y_SCALE)",
+    "forbidOld": "base = chart[\"pt\"]((i + 0.5) / 12, lo)"
+  },
+  "geometry": {
+    "chartW": 7.0,
+    "chartH": 2.55,
+    "subW": 0.27,
+    "subDx": 0.145,
+    "fullW": 0.42,
+    "inset": 0.1,
+    "yScale": 0.9,
+    "epsilon": 1e-09
+  }
+}

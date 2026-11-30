@@ -53,7 +53,7 @@
       "viewpoint": "elevation",
       "theme": "dark",
       "thermalSpanK": 25,
-      "scale": 50,
+      "scale": 100,
       "fps": 15
     },
     "cooling-internal-gains-laptop": {
@@ -958,7 +958,7 @@
       "view": "thermal",
       "environment": "winter-overcast",
       "fps": 15,
-      "scale": 100,
+      "scale": 50,
       "viewpoint": "elevation",
       "theme": "dark",
       "thermalSpanK": 25

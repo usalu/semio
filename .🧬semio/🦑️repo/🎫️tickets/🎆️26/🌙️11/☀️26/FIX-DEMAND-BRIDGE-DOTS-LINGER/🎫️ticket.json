@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-BRIDGE-DOTS-LINGER",
+  "title": "Demand Bridge Dots Do Not Linger",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:54:44.279538+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Yellow/orange thermal-bridge dots remain forever after Wärmebrücken beat — remove them after morph into stack.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T11:55:15.064686+00:00",
+  "summary": "Beat2_Verlustseite: remove thermal-bridge Dots after stack morph so they do not linger into Q_l.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🟠bridge-dots/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🟠bridge-dots/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-BRIDGE-DOTS-LINGER/📓️bridge-dots.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-BRIDGE-DOTS-LINGER/SUMMARY.md"
+  ]
+}

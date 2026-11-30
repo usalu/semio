@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-NORM-THERMOMETER-PLACEMENT",
+  "title": "Demand Norm Thermometers Outside House",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:15:40.639282+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat2_Normheizlast: move both thermometers outside the house without colliding with other elements.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:16:12.764695+00:00",
+  "summary": "Normheizlast: both thermometers outside right wall; house shifted left for clearance.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🧪️tests/🌡️norm-thermos/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🧪️tests/🌡️norm-thermos/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-NORM-THERMOMETER-PLACEMENT/📓️norm-thermos.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-NORM-THERMOMETER-PLACEMENT/SUMMARY.md"
+  ]
+}

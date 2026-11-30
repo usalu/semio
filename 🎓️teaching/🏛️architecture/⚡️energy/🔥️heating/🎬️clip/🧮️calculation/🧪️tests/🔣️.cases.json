@@ -15,11 +15,13 @@
     "rightInward": "inward=-1), color=PASTEL_CYAN)"
   },
   "anlagenFormulaGap": {
-    "edgeBuff": "edge_buff=1.55, size=40",
-    "center": "panel.set_x(0)",
-    "midSlot": "mid_y = 0.28 * content_clear + 0.72 * caption_top",
-    "fadeQh": "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))",
-    "contentClear": "content_clear = -0.48"
+    "edgeBuff": "edge_buff=1.55, size=37",
+    "houseBottom": "house_bottom = min(float(h[\"cellar\"].get_bottom()[1]), float(h[\"material\"].get_bottom()[1]))",
+    "bandTop": "band_top = min(house_bottom, float(BASE[1])) - 0.26",
+    "bandBottom": "band_bottom = SAFE_BOTTOM + 0.32",
+    "scaleToBand": "if band_h > 0.4 and panel.height > band_h:",
+    "parkOnce": "panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))",
+    "fadeQh": "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))"
   },
   "scene2ClimateBand": {
     "sceneClass": "Scene2",
@@ -57,20 +59,32 @@
     ]
   },
   "anlagenFormulaGapForbidden": [
-    "edge_buff=1.45",
-    "edge_buff=2.05, size=22",
-    "edge_buff=1.52, size=28",
-    "top_limit = -1.08",
-    "ceiling = -1.22",
+    "content_clear = -0.48",
+    "mid_y = 0.28 * content_clear + 0.72 * caption_top",
+    "panel.shift(UP * ((caption_top + 0.18) - panel.get_bottom()[1]))",
+    "edge_buff=1.55, size=34",
+    "edge_buff=1.55, size=40",
+    "content_clear = -0.92",
+    "mid_y = 0.5 * (content_clear + caption_top)",
     "target_bottom = SAFE_BOTTOM + 0.28",
     "VGroup(row, box).scale(0.80)",
     "_HOUSE_DY = 0.22",
     "_HOUSE_DY = 0.55",
     "_HOUSE_DY = 0.95",
-    "edge_buff=1.7, size=32",
     "_HOUSE_DY = 1.05",
-    "mid_y = 0.5 * (content_clear + caption_top)",
-    "content_clear = -0.92"
+    "_HOUSE_DY = 1.20",
+    "BASE = np.array([0.35, 0.10, 0.0])",
+    "UNIT = 3.5 / _Q_E",
+    "rows_y = [0.45, 1.05, 1.63, 2.19, 2.71, 3.17]",
+    "edge_buff=1.7, size=32",
+    "edge_buff=2.05, size=22",
+    "edge_buff=1.52, size=28",
+    "top_limit = -1.08",
+    "ceiling = -1.22",
+    "_HOUSE_DY = 0.45",
+    "_BAR_BASE_Y = -0.50",
+    "_BAR_H = 2.55",
+    "rows_y = [-0.25, 0.19, 0.61, 1.02, 1.40, 1.74]"
   ],
   "windowWallSection": {
     "defaults": "height: float = 0.88, opening: float = 0.62, wall: float = 0.13",
@@ -84,5 +98,8 @@
     "depth=0.85 * (hi - lo)",
     "_window_wall(-5.25, -1.72)"
   ],
-  "anlagenHouseLift": "_HOUSE_DY = 1.20"
+  "anlagenHouseLift": "_HOUSE_DY = 0.25",
+  "anlagenBarBase": "_BAR_BASE_Y = -0.75",
+  "anlagenBarH": "_BAR_H = 2.50",
+  "anlagenRowsY": "rows_y = [-0.45, 0.10, 0.65, 1.20, 1.75, 2.20]"
 }

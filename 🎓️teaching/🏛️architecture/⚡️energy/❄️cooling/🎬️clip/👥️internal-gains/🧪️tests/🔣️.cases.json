@@ -43,5 +43,22 @@
       "room_metre(lroom[\"h\"])",
       "room_metre(rs[\"h\"])"
     ]
+  },
+  "narration": {
+    "required": [
+      "residential and non-residential",
+      "Loads of electrical devices",
+      "External shading first",
+      "Available thermal mass",
+      "Night ventilation",
+      "tr(\"Devices\", \"Geräte\")",
+      "subtitle_text(self.NARRATION, \"shade\")",
+      "subtitle_text(self.NARRATION, \"arch\")"
+    ],
+    "forbid": [
+      "Plug loads",
+      "Steckerlasten",
+      "tr(\"Plug\", \"Stecker\")"
+    ]
   }
 }

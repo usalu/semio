@@ -1,5 +1,8 @@
 {
   "schema": "cooling-solar-radiation-windows/v1",
+  "casements": {
+    "required": "detail_house_windows(house_section(np.array([-3.75, -0.3, 0.0]), scale=0.78))"
+  },
   "houseRays": {
     "required": "sun_rays(sun_c, w[\"outer\"]",
     "forbid": "sun_rays(sun_c, w[\"x\"]"
@@ -11,5 +14,46 @@
   "frame": {
     "required": "SurroundingRectangle(sash",
     "forbid": "move_to(np.array([gx, win_mid_y, 0.0]))"
+  },
+  "straightRays": {
+    "required": "shine(r) for r in ray_sets",
+    "forbid": [
+      "ParametricFunction(",
+      "np.sin(t * 9.0)",
+      "em_wave"
+    ],
+    "keepLabel": "elektromagnetische Welle"
+  },
+  "solarChapter": {
+    "scenes": [
+      "Beat1_SolarIrradiance",
+      "Beat5_SolarCoolingLoad"
+    ],
+    "forbidHeatingExcerpts": [
+      "Beat2_BestrahlungUndFlaeche",
+      "Beat5_Verschattung",
+      "Beat3_GWert"
+    ],
+    "forbidWinMidY": "win_mid_y",
+    "gReadout": "_factor_read(lambda: rf\"g_\\perp = {label_number(g_tr.get_value(), 2)}\", P_RED)",
+    "coolingNativeIntro": "Aus $I_{\\mathrm{s,max}}$ wird die solare Kühllast"
+  },
+  "pacing": {
+    "beat1Holds": ["intro", "em", "irradiance", "chart", "imax"],
+    "beat1ChartDuring": "hold_for(self, self.NARRATION, \"chart\", during=lambda rt: [h_tr.animate.set_value(18.0)])",
+    "beat1Settle": "self.wait(1.0)",
+    "beat5Holds": ["intro", "area", "ff", "fc", "g", "irr", "result", "meaning"],
+    "beat5Settle": "self.wait(1.0)",
+    "forbidRushedResult": "hold_for(self, self.NARRATION, \"result\", used="
+  },
+  "raffstore": {
+    "required": [
+      "raffstore_glyph(gx - 0.28, room[\"win_hi\"] + 0.04, room[\"win_lo\"] - 0.02)",
+      "Venetian blind"
+    ],
+    "forbidden": [
+      "Line(\n                np.array([gx - 0.38, y, 0.0])",
+      "for y in np.linspace(room[\"win_lo\"] + 0.16, room[\"win_hi\"] - 0.16, 5)"
+    ]
   }
 }

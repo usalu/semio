@@ -1,0 +1,11 @@
+{
+  "language": "de",
+  "smoothSummer": {
+    "liveGap": "gap_live = always_redraw(gap)",
+    "addGap": "self.add(gap_live)",
+    "seasonDuration": "run_time=4.2",
+    "climateDuration": "run_time=2.8",
+    "forbidFadeOutGap": "FadeOut(gap_w)",
+    "forbidSecondGap": "gap_s"
+  }
+}

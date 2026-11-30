@@ -40,16 +40,49 @@ class ShadeWindowSectionTest(unittest.TestCase):
     def test_facade_and_slab_share_realistic_thickness(self):
         case = CASES["shadeFacade"]
         body = _beat5(SOURCE.read_text(encoding="utf-8"))
-        self.assertIn(f"facade_t = {case['facadeThickness']}", body)
-        self.assertIn(f"t = {case['slabThickness']}", body)
+        self.assertIn(f"facade_t, t = {case['facadeThickness']}, {case['slabThickness']:.2f}", body)
         self.assertLessEqual(
             case["facadeThickness"] / case["slabThickness"],
             case["maxFacadeToSlabRatio"],
         )
         for needle in case["required"]:
             self.assertIn(needle, body)
+        for needle in case["forbidden"]:
+            self.assertNotIn(needle, body)
         for needle in CASES["shadeWindow"]["forbidden"]:
             self.assertNotIn(needle, body)
+
+    def test_parapet_sits_on_floor_like_room_section(self):
+        """Language-agnostic: parapet bottom = floor top; floor runs under the outer leaf."""
+        import importlib
+
+        from manim import Rectangle
+
+        case = CASES["shadeFacade"]
+        visuals = importlib.import_module(
+            "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️"
+        )
+        facade_t = case["facadeThickness"]
+        t = case["slabThickness"]
+        glass_out = case["glassOut"]
+        wall_cx = glass_out + facade_t / 2
+        room_end_x = -0.7
+        floor_y = case["floorY"]
+        wall_bottom = case["wallBottom"]
+        sill = visuals.section_material(
+            Rectangle(width=facade_t, height=wall_bottom - floor_y)
+        ).move_to([wall_cx, (floor_y + wall_bottom) / 2, 0])
+        floor = visuals.section_material(
+            Rectangle(width=room_end_x + t - glass_out, height=t)
+        ).move_to([(glass_out + room_end_x + t) / 2, floor_y - t / 2, 0])
+        ref = visuals.room_section(
+            [0.0, 0.0, 0.0], w=3.0, h=2.5, wall=facade_t, slab=t, window=(0.22, 0.88)
+        )
+        self.assertAlmostEqual(sill.get_bottom()[1], floor.get_top()[1], places=9)
+        self.assertAlmostEqual(sill.get_bottom()[1], floor_y, places=9)
+        self.assertLessEqual(floor.get_left()[0], sill.get_left()[0] + 1e-9)
+        self.assertAlmostEqual(ref["wall_lo"].get_bottom()[1], ref["y_f"], places=9)
+        self.assertAlmostEqual(ref["floor"].get_top()[1], ref["y_f"], places=9)
 
     def test_outer_leaf_sash_is_capped_for_thick_walls(self):
         visuals = __import__("importlib").import_module(
@@ -61,6 +94,21 @@ class ShadeWindowSectionTest(unittest.TestCase):
         thin_span = abs(thin["sash"][0].get_right()[0] - thin["sash"][0].get_left()[0])
         self.assertLessEqual(thick_span, CASES["shadeWindow"]["paneCap"] + 1e-9)
         self.assertAlmostEqual(thin_span, 0.18 * 0.85, places=6)
+
+    def test_raffstore_matches_fundamentals_glyph(self):
+        """🪟 Verschattung drops the shared Raffstore — not the wall-inclusive staffage cast."""
+        body = _beat5(SOURCE.read_text(encoding="utf-8"))
+        case = CASES["shadeRaffstore"]
+        for needle in case["required"]:
+            self.assertIn(needle, body)
+        for needle in case["forbidden"]:
+            self.assertNotIn(needle, body)
+        visuals = __import__("importlib").import_module(
+            "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️"
+        )
+        glyph = visuals.raffstore_glyph(-1.0, 1.2, -0.8)
+        self.assertEqual(len(glyph["slats"]), visuals.RAFFSTORE_SLAT_COUNT)
+        self.assertAlmostEqual(glyph["angle"], visuals.RAFFSTORE_SLAT_ANGLE)
 
 
 

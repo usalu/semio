@@ -1279,7 +1279,9 @@ class UltimateEnergyBalance(Scene):
 #region System losses scene
 BOILER_RATE = 60.0
 TANK_CHARGE_S = 900.0
-_HOUSE_DY = 1.20
+_HOUSE_DY = 0.25
+_BAR_BASE_Y = -0.75
+_BAR_H = 2.50
 
 
 def _plant_house():
@@ -1445,9 +1447,9 @@ class AnlagenVerluste(Scene):
                 anims.append(_flow([(flue, PASTEL_ORANGE, PASTEL_GREY)], rt, speed=0.6, waves=6, radius=0.075))
             return anims
 
-        BASE = np.array([0.35, 0.10, 0.0])
+        BASE = np.array([0.35, _BAR_BASE_Y, 0.0])
         BAR_W = 0.7
-        UNIT = 3.5 / _Q_E
+        UNIT = _BAR_H / _Q_E
         vals = [ValueTracker(0.0) for _ in range(5)]
         colors = [QH_C, CE_C, D_C, S_C, G_C]
 
@@ -1472,7 +1474,7 @@ class AnlagenVerluste(Scene):
         bar_floor = Line(BASE + LEFT * 0.55, BASE + RIGHT * 0.55, color=PASTEL_WHITE, stroke_width=2)
 
         CX = 1.55
-        rows_y = [0.45, 1.05, 1.63, 2.19, 2.71, 3.17]
+        rows_y = [-0.45, 0.10, 0.65, 1.20, 1.75, 2.20]
         names = [tr("Heating demand", "Heizwärmebedarf"), tr("Emission: radiators, thermostat", "Übergabe: Heizkörper, Thermostat"), tr("Distribution: pipes in the basement", "Verteilung: Rohre im Keller"),
                  tr("Storage: standby", "Speicherung: Bereitschaft"), tr("Generation: flue gas, efficiency 0.95", "Erzeugung: Abgas, Wirkungsgrad 0,95"), tr("Final energy", "Endenergie")]
         row_colors = colors + [E_C]
@@ -1549,21 +1551,19 @@ class AnlagenVerluste(Scene):
             (None, "+", PASTEL_WHITE), ("s", r"Q_{\mathrm{h,s}}", S_C), (None, "+", PASTEL_WHITE),
             ("g", r"Q_{\mathrm{h,g}}", G_C), (None, r"\approx", PASTEL_WHITE),
             ("v", rf"{label_number(round(_Q_E, -2))}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", E_C),
-        ], color=P_PRIMARY, edge_buff=1.55, size=40)
-        # Large formula in the lower-middle free strip; clears diagram and caption.
+        ], color=P_PRIMARY, edge_buff=1.55, size=37)
+        # Sum panel fits the free band under the cellar / bar floor and above the caption —
+        # scale first, then park once; never push up after a top clamp (that re-collided).
         panel = VGroup(row, box)
-        if panel.width > 13.6:
-            panel.scale(13.6 / panel.width)
-        panel.set_x(0)
-        content_clear = -0.48
-        caption_top = SAFE_BOTTOM + 0.10
-        mid_y = 0.28 * content_clear + 0.72 * caption_top
-        panel.shift(UP * (mid_y - panel.get_center()[1]))
-        if panel.get_top()[1] > content_clear - 0.14:
-            panel.shift(DOWN * (panel.get_top()[1] - (content_clear - 0.14)))
-        if panel.get_bottom()[1] < caption_top + 0.18:
-            panel.shift(UP * ((caption_top + 0.18) - panel.get_bottom()[1]))
-        panel.set_x(0)
+        if panel.width > 13.2:
+            panel.scale(13.2 / panel.width)
+        house_bottom = min(float(h["cellar"].get_bottom()[1]), float(h["material"].get_bottom()[1]))
+        band_top = min(house_bottom, float(BASE[1])) - 0.26
+        band_bottom = SAFE_BOTTOM + 0.32
+        band_h = band_top - band_bottom
+        if band_h > 0.4 and panel.height > band_h:
+            panel.scale(band_h / panel.height)
+        panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))
         sources = {
             key: math_label(src, _slot(r), size=21, color=c, edge="left")
             for key, src, r, c in zip(

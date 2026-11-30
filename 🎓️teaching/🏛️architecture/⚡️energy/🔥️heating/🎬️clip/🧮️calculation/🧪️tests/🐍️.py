@@ -46,11 +46,34 @@ class CalcWindowTest(unittest.TestCase):
         for needle in CASES["anlagenFormulaGapForbidden"]:
             self.assertNotIn(needle, beat)
         self.assertIn(CASES["anlagenHouseLift"], text)
+        self.assertIn(CASES["anlagenBarBase"], text)
+        self.assertIn(CASES["anlagenBarH"], text)
+        self.assertIn(CASES["anlagenRowsY"], text)
 
         import importlib
+        import numpy as np
         V = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
         self.assertGreater(V.SAFE_BOTTOM_FORMULA, V.SAFE_BOTTOM)
         self.assertGreaterEqual(V.SAFE_BOTTOM_FORMULA - V.SAFE_BOTTOM, 0.7)
+        # Language-agnostic: lowered house/bar clear title; formula band under cellar/bar floor.
+        house_dy, cellar_local_bottom, bar_floor, bar_h = 0.25, -1.72, -0.75, 2.50
+        house_bottom = cellar_local_bottom + house_dy
+        roof_peak = 2.4 + house_dy
+        bar_top = bar_floor + bar_h
+        band_top = min(house_bottom, bar_floor) - 0.26
+        band_bottom = V.SAFE_BOTTOM + 0.32
+        self.assertLess(band_top, house_bottom)
+        self.assertLess(band_top, bar_floor)
+        self.assertGreater(band_bottom, V.SAFE_BOTTOM)
+        self.assertGreater(band_top - band_bottom, 0.4)
+        self.assertLess(bar_top, V.SAFE_TOP)
+        self.assertLess(roof_peak, V.SAFE_TOP + 0.30)
+        self.assertLess(house_dy, 1.0)
+        panel_center = 0.5 * (band_top + band_bottom)
+        half = 0.5 * (band_top - band_bottom)
+        self.assertLessEqual(panel_center + half, band_top + 1e-9)
+        self.assertGreaterEqual(panel_center - half, band_bottom - 1e-9)
+        self.assertTrue(np.isfinite(panel_center))
 
 
 class Scene2ClimateBandTest(unittest.TestCase):

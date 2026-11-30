@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-CERT-SLEEPER-FLOOR",
+  "title": "Demand Certificate Sleeper On Floor",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:32:02.803910+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Verbrauchsausweis house: upstairs sleeper floating — seat bed on upper floor slab.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:32:17.715481+00:00",
+  "summary": "Certificate sleeper seated on upper-floor deck top via snap-to-floor.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🧪️tests/🛏️sleeper-floor/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🧪️tests/🛏️sleeper-floor/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-CERT-SLEEPER-FLOOR/📓️sleeper-floor.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-CERT-SLEEPER-FLOOR/SUMMARY.md"
+  ]
+}

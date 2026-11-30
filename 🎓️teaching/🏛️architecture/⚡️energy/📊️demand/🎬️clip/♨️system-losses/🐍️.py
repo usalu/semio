@@ -50,6 +50,7 @@ room_section = _manim_module.room_section
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
+staffage_width = _manim_module.staffage_width
 fitted_staffage = _manim_module.fitted_staffage
 ripples = _manim_module.ripples
 droplets = _manim_module.droplets
@@ -173,7 +174,7 @@ ROOM_W, ROOM_H = 5.4, 1.6
 GROUND_Y = -1.40
 PIPE_Y = -0.58
 APPLIANCE_Y = GROUND_Y + 0.5
-RAD_X, TANK_X, BOILER_X, METER_X, PERSON_X = -5.45, -3.9, -1.9, 0.30, -1.10
+RAD_X, TANK_X, BOILER_X, METER_X, PERSON_X = -6.05, -3.9, -1.9, 0.30, -1.10
 WP_STROM = LEVELS[3] * E_ERZEUGUNG_WP
 WP_UMWELT = LEVELS[3] - WP_STROM
 
@@ -326,10 +327,10 @@ def _still(mob):
     return frozen
 
 
-def _stand(room, x: float):
+def _stand(room, x: float, *, mirror: bool = False):
     """🧍 Breathing thermal occupant at true scale — 70 % of the clear room height, feet on the floor slab's top edge."""
     cast = "shared-person-winter"
-    return staffage_motion(cast, unit=room_metre(room["h"]), anchor=np.array([x, room["y_f"], 0.0]))
+    return staffage_motion(cast, unit=room_metre(room["h"]), anchor=np.array([x, room["y_f"], 0.0]), mirror=mirror)
 
 
 def _boiler(center, w: float = 0.80, h: float = 1.0):
@@ -497,10 +498,19 @@ def _plant(*, with_person: bool = True):
     shell = VGroup(room["group"], cellar_air, cellar_walls, ground, hatches)
 
     metre = room_metre(room["h"])
-    rad_c = np.array([RAD_X, room["y_f"] + (0.12 + 0.65 / 2) * metre, 0.0])
-    rad = staffage("shared-radiator-winter", unit=metre, anchor=np.array([RAD_X, room["y_f"], 0.0]))
-    rad.add(_manim_module.radiator_wall(np.array([RAD_X, room["y_f"], 0.0]), metre))
-    person = _stand(room, PERSON_X) if with_person else None
+    cast = "shared-radiator-thermostat-front"
+    cast_h = staffage_height(cast)
+    cast_w = staffage_width(cast)
+    unit = min(metre, max(float(room["win_lo"]) - float(room["y_f"]) - 0.05, 0.28 * metre) / cast_h)
+    gap = 0.28 * unit
+    rad_x = float(room["x_l"]) + gap + 0.5 * cast_w * unit
+    rad = staffage_motion(cast, unit=unit, anchor=np.array([rad_x, room["y_f"], 0.0]), rate=0.35, loop=True)
+    clear = float(room["x_l"]) + gap - float(rad.get_left()[0])
+    if abs(clear) > 1e-9:
+        rad.shift(RIGHT * clear)
+    rad_c = rad.get_center()
+    rad_x = float(rad_c[0])
+    person = _stand(room, PERSON_X, mirror=True) if with_person else None
     tank = _tank(np.array([TANK_X, APPLIANCE_Y, 0.0]))
     boiler = _boiler(np.array([BOILER_X, APPLIANCE_Y, 0.0]))
     meter = fitted_staffage("shared-gas-meter-run", width=0.54, height=0.6, rate=1.0, loop=True).move_to(np.array([METER_X, PIPE_Y, 0.0]))
@@ -516,7 +526,7 @@ def _plant(*, with_person: bool = True):
     rad_out = rad.get_right()
     z0 = _Stream([rad_out, np.array([-4.2, rad_out[1], 0.0]), np.array([-3.1, rad_out[1], 0.0])],
                  [(v["z0n"], cols[0], False)], start=-half, cap=Q_NUTZ, seed=1)
-    z2 = _Stream([np.array([TANK_X - 0.40, PIPE_Y, 0.0]), np.array([RAD_X, PIPE_Y, 0.0]),
+    z2 = _Stream([np.array([TANK_X - 0.40, PIPE_Y, 0.0]), np.array([rad_x, PIPE_Y, 0.0]),
                   rad.get_bottom()],
                  [(v["z2n"], cols[0], False), (v["z2u"], cols[1], False), (v["z2v"], cols[2], True)],
                  start=-half, cap=LEVELS[2], seed=2)
@@ -542,9 +552,9 @@ def _plant(*, with_person: bool = True):
         top = rad_c + UP * 0.30
         spots = {
             "rad": ripples([top], r_max=r_max, color=P_ORANGE, cycles=cyc),
-            "ue": ripples([rad_c + LEFT * 0.47], facing=PI, r_max=0.32, color=UEBER_RED, cycles=cyc),
+            "ue": ripples([rad_c + LEFT * (0.20 * unit)], facing=PI, r_max=0.32, color=UEBER_RED, cycles=cyc),
             "ve": ripples([np.array([-4.75, PIPE_Y - 0.43, 0.0])], down=True, r_max=0.30, color=VERT_ORANGE, cycles=cyc),
-            "gain": ripples([np.array([RAD_X + 0.42, room["y_f"] + 0.02, 0.0])], facing=PI / 2, r_max=0.22,
+            "gain": ripples([np.array([rad_x + 0.42 * unit, room["y_f"] + 0.02, 0.0])], facing=PI / 2, r_max=0.22,
                             color=VERT_ORANGE, cycles=cyc),
             "sp": ripples([np.array([TANK_X, APPLIANCE_Y + 0.5, 0.0])], r_max=0.30, color=SPEI_YELLOW, cycles=cyc),
         }

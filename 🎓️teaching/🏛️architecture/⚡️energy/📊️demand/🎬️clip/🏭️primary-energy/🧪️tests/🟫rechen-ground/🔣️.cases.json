@@ -1,0 +1,18 @@
+{
+  "plantPanel": {
+    "groundFromFloor": "ground_y = float(hs[\"floor\"].get_bottom()[1])",
+    "groundCall": "_ground(px, px + 6.6, ground_y)",
+    "forbidInner": "_ground(px, px + 6.6, G3)",
+    "boilerOnGrade": "np.array([xs[\"plant\"], ground_y, 0.0])"
+  },
+  "beat4": {
+    "groundCall": "float(design[\"floor\"].get_bottom()[1])",
+    "forbidInner": "_ground(-6.9, 6.7, G4)"
+  },
+  "geometry": {
+    "G3": -0.75,
+    "S3": 0.55,
+    "floorThicknessFrac": 0.12,
+    "minDrop": 0.04
+  }
+}

@@ -1,5 +1,61 @@
 {
   "schema": "cooling-summer-strategy-windows/v1",
-  "required": ["win[\"outer\"] - 0.18", "x, y = win[\"outer\"], win[\"center\"][1]"],
-  "forbid": ["win[\"x\"] - 0.27", "x, y = win[\"x\"], win[\"center\"][1]"]
+  "required": ["x, y = win[\"outer\"], win[\"center\"][1]"],
+  "forbid": ["win[\"x\"] - 0.27", "x, y = win[\"x\"], win[\"center\"][1]"],
+  "casements": {
+    "required": [
+      "detail_house_windows(house_section(np.array([-3.85, -0.05, 0.0]), scale=0.8))"
+    ],
+    "scale": 0.8,
+    "outer_tolerance": 1e-09,
+    "min_joinery": 6,
+    "min_muntins": 2,
+    "min_sash_stroke": 3.4
+  },
+  "envelope": {
+    "required": [
+      "set_points_as_corners(",
+      "hs[\"outer\"]"
+    ],
+    "forbidden": [
+      "off = 0.09",
+      "0.26 * 0.8 + off",
+      "bl + LEFT * off",
+      "peak + UP * off"
+    ],
+    "silhouette": {
+      "count": 9,
+      "scale": 0.8,
+      "eave": 0.26,
+      "roof_depth": 0.14
+    }
+  },
+  "blinds": {
+    "required": [
+      "raffstore_glyph(win[\"outer\"] - depth * 0.35, win[\"lintel\"] + 0.02, win[\"sill\"] - 0.02, depth=depth)"
+    ],
+    "forbidden": [
+      "cooling-summer-strategy-blind",
+      "win[\"outer\"] - 0.18"
+    ]
+  },
+  "narration": {
+    "required": [
+      "measures of the ventilation",
+      "Maßnahmen aus dem Lüftungsvideo",
+      "Supply/exhaust air with heat recovery",
+      "Wärmerückgewinnung",
+      "Active cooling system",
+      "Side note: sorption",
+      "Nebenbemerkung",
+      "Plate heat exchanger",
+      "Plattenwärmetauscher"
+    ],
+    "forbid": [
+      "tools of the ventilation",
+      "Werkzeuge aus dem Lüftungsvideo",
+      "Supply/extract air with HRV",
+      "Zu-/Abluft mit WRG"
+    ]
+  }
 }

@@ -55,11 +55,13 @@ TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.
 unit_text = _manim_module.unit_text
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 room_metre = _manim_module.room_metre
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
+raffstore_glyph = _manim_module.raffstore_glyph
 sun_glyph = _manim_module.sun_glyph
 ripples = _manim_module.ripples
 flow_animation = _manim_module.flow_animation
@@ -107,13 +109,13 @@ def _person(house, x):
 
 
 def _blinds(house):
-    """🪟 External venetian blinds in front of both window openings, each scaled to its opening."""
-    cast = "cooling-summer-strategy-blind"
+    """🪟 External Raffstore in front of each window — shared ``raffstore_glyph`` from the shading scenes."""
     blinds = []
     for win in house["windows"]:
-        unit = (win["lintel"] - win["sill"] + 0.12) / staffage_height(cast)
-        blind = staffage_motion(cast, unit=unit, anchor=np.array([win["outer"] - 0.18, win["sill"] - 0.06, 0.0]))
-        blinds.append(blind)
+        height = win["lintel"] - win["sill"]
+        depth = min(0.20, 0.45 * height)
+        raff = raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02, depth=depth)
+        blinds.append(raff["group"])
     return VGroup(*blinds)
 
 
@@ -151,17 +153,23 @@ def _back_chip(prefix: str, src: str | None = None):
 class Beat1_LastZuerstSenken(Scene):
     NARRATION = [
         ("intro",
-         "Summer comfort starts before any fan runs: first reduce the load, then ventilate.",
-         "Sommerkomfort beginnt, bevor ein Ventilator läuft:\nerst die Last senken, dann lüften."),
+         "Plan summer comfort as an architectural sequence: first reduce the load, then ventilate, machines last.",
+         "Sommerkomfort architektonisch planen: zuerst die Last senken,\ndann lüften, Technik zuletzt."),
         ("envelope",
          "Start from the cooling load. A heavily insulated, airtight envelope with external shading removes the largest share before any air is moved at all.",
          "Start bei der Kühllast: eine gedämmte, dichte Hülle mit\naußenliegendem Sonnenschutz nimmt den größten Anteil weg."),
         ("natural",
-         "What remains is ventilated with the tools of the ventilation video: window, cross and stack ventilation and the night purge from chapter 4.",
-         "Den Rest lüften die Werkzeuge aus dem Lüftungsvideo: Fenster-,\nQuer-, Auftriebs- und Nachtlüftung, Kapitel 4."),
+         "What remains is ventilated with the measures of the ventilation video: window, cross and stack ventilation and the night purge from chapter 4.",
+         "Den Rest lüften die Maßnahmen aus dem Lüftungsvideo: Fenster-,\nQuer-, Auftriebs- und Nachtlüftung, Kapitel 4."),
         ("reserve",
-         "Chapter 5: balanced recovery handles the rest. Passivhaus uses ducts as its main path: windows recover nothing.",
-         "Nur der Rest geht an Zu-/Abluft mit WRG (Kapitel 5): ein offenes\nFenster gewinnt nichts zurück, im Passivhaus ist es nicht der Hauptweg."),
+         "Next plan supply and exhaust air with heat recovery — chapter 5.",
+         "Danach Zu- und Abluft mit Wärmerückgewinnung planen — Kapitel 5."),
+        ("ducts",
+         "Open windows recover nothing; in a Passivhaus the ducts are the main path.",
+         "Offene Fenster gewinnen nichts; im Passivhaus sind die Kanäle der Hauptweg."),
+        ("cooling",
+         "Only what architecture and ventilation cannot remove needs an active cooling system last.",
+         "Nur was Architektur und Lüftung nicht schaffen, braucht zuletzt eine aktive Kühlanlage."),
     ]
 
     def construct(self):
@@ -175,16 +183,13 @@ class Beat1_LastZuerstSenken(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        hs = house_section(np.array([-3.85, -0.05, 0.0]), scale=0.8)
-        bl, br, tl, eave_right, peak = hs["bottom_left"], hs["bottom_right"], hs["top_left"], hs["top_right"], hs["roof_peak"]
+        hs = detail_house_windows(house_section(np.array([-3.85, -0.05, 0.0]), scale=0.8))
         lo_win, up_win = hs["windows"]
         person = _person(hs, -3.25)
 
-        off = 0.09
-        envelope = VMobject(color=P_PRIMARY, stroke_width=6, stroke_opacity=0.85).set_points_as_corners([
-            bl + LEFT * off, tl + LEFT * off, tl + LEFT * (0.26 * 0.8 + off) + UP * 0.02, peak + UP * off,
-            eave_right + RIGHT * (0.26 * 0.8 + off) + UP * 0.02, eave_right + RIGHT * off, br + RIGHT * off,
-        ])
+        envelope = VMobject(color=P_PRIMARY, stroke_width=5, stroke_opacity=0.95).set_points_as_corners(
+            hs["outer"]
+        ).set_z_index(5)
         louvre = _blinds(hs)
         warm_spots = [person.get_top() + UP * 0.05, np.array([-2.75, hs["level_1"].get_center()[1] + 0.02, 0.0])]
 
@@ -208,13 +213,14 @@ class Beat1_LastZuerstSenken(Scene):
         steps = VGroup(
             _step("1", tr("Envelope + sun shading", "Hülle + Sonnenschutz"), tr("load falls", "Last sinkt"), P_PRIMARY),
             _step("2", tr("Window · cross · night", "Fenster · Quer · Nacht"), tr("free cooling", "freie Kühlung"), P_CYAN),
-            _step("3", tr("Supply/extract air with HRV", "Zu-/Abluft mit WRG"), tr("main path", "Hauptweg"), P_ORANGE),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.34)
-        steps.move_to(np.array([2.55, -0.30, 0.0]))
+            _step("3", tr("Supply/exhaust air with heat recovery", "Zu-/Abluft mit Wärmerückgewinnung"), tr("planned path", "geplanter Weg"), P_ORANGE),
+            _step("4", tr("Active cooling system", "Aktive Kühlanlage"), tr("final measure", "letzte Maßnahme"), P_RED),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.28)
+        steps.move_to(np.array([2.55, -0.15, 0.0]))
 
         chip_nat = _back_chip(tr("← Ventilation · Chapter 4: Window · Cross · Stack · Night", "← Lüftung · Kapitel 4: Fenster · Quer · Auftrieb · Nacht"))
-        chip_mech = _back_chip(tr("← Ventilation · Chapter 5: Supply/extract air · HRV", "← Lüftung · Kapitel 5: Zu-/Abluft · WRG"))
-        chip_nat.move_to(np.array([2.55, -1.8, 0.0]))
+        chip_mech = _back_chip(tr("← Ventilation · Chapter 5: Supply/exhaust air · heat recovery", "← Lüftung · Kapitel 5: Zu-/Abluft · Wärmerückgewinnung"))
+        chip_nat.move_to(np.array([2.55, -2.05, 0.0]))
         chip_mech.move_to(chip_nat)
 
         self.play(Create(hs["group"]), run_time=1.5)
@@ -264,6 +270,18 @@ class Beat1_LastZuerstSenken(Scene):
         )
         self.play(Indicate(steps[2], color=P_ORANGE), *heat(1.0, 0.16), run_time=1.0)
         hold_for(self, self.NARRATION, "reserve", during=lambda rt: heat(rt, 0.16))
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "ducts"))
+        hold_for(self, self.NARRATION, "ducts", during=lambda rt: heat(rt, 0.16))
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "cooling"))
+        self.play(
+            load.animate.set_value(0.12),
+            load_bar["fill"].animate.set_fill(P_RED),
+            FadeIn(steps[3], shift=RIGHT * 0.2), *heat(1.2, 0.14),
+            run_time=1.2,
+        )
+        self.play(Indicate(steps[3], color=P_RED), *heat(0.8, 0.12), run_time=0.8)
+        hold_for(self, self.NARRATION, "cooling", during=lambda rt: heat(rt, 0.12))
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
 #endregion
@@ -279,14 +297,14 @@ class Beat2_SorptionsKuehlung(Scene):
 
     NARRATION = [
         ("intro",
-         "Material physics itself can cool without a chiller: sorption-assisted cooling chains drying, heat exchange and evaporation into one engine.",
-         "Sorptionskühlung nutzt Stoffeigenschaften statt einer Kältemaschine: Trocknen, Wärmetausch, Verdunstung."),
+         "Side note: sorption-assisted cooling is one of many methods — drying, heat exchange and evaporation without a chiller.",
+         "Nebenbemerkung: Sorptionskühlung ist eine unter vielen Methoden — Trocknen, Wärmetausch, Verdunstung ohne Kältemaschine."),
         ("entfeuchten",
          "A desiccant wheel first dries the humid outdoor air — adsorption releases heat, so the dry air leaves warmer than it came.",
          "Das Sorptionsrad entfeuchtet zuerst die schwüle Außenluft —\ndie Sorptionswärme macht die trockene Luft zunächst wärmer."),
         ("tauscher",
-         "The plate exchanger hands that heat to the exhaust stream and precools the dry air.",
-         "Der Plattentauscher gibt diese Wärme an die Abluft ab\nund kühlt die trockene Luft vor."),
+         "The plate heat exchanger hands that heat to the exhaust stream and precools the dry air.",
+         "Der Plattenwärmetauscher gibt diese Wärme an die Abluft ab\nund kühlt die trockene Luft vor."),
         ("verdunsten",
          "Because the air is now dry, water may evaporate into it: evaporative cooling takes it down to supply temperature.",
          "Weil die Luft jetzt trocken ist, darf Wasser verdunsten:\nVerdunstungskühlung senkt sie auf Zulufttemperatur."),
@@ -301,12 +319,14 @@ class Beat2_SorptionsKuehlung(Scene):
     def construct(self):
         apply_scene_style(self)
 
-        subtitle = section_heading(tr("Sorption-assisted cooling (DEC)", "Sorptionsgestützte Kühlung (DEC)"))
+        subtitle = section_heading(tr("Side note: sorption-assisted cooling (DEC)", "Nebenbemerkung: Sorptionsgestützte Kühlung (DEC)"))
         din = _din_ref(_references.cite(("vdi-6022-1", "hygiene")))
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
-        self.play(FadeIn(caption), run_time=0.3)
+        aside = chip(tr("One of many methods", "Eine unter vielen Methoden"), P_YELLOW, font_size=LABEL_FONT_SIZE)
+        aside.move_to(np.array([4.2, 2.35, 0.0]))
+        self.play(FadeIn(caption), FadeIn(aside), run_time=0.3)
 
         y_sup, y_exh = 1.05, -0.25
 
@@ -316,7 +336,7 @@ class Beat2_SorptionsKuehlung(Scene):
         wheel_tag.move_to(np.array([-2.9, -1.05, 0.0]))
 
         hx = fitted_staffage("cooling-summer-strategy-exchanger", width=1.5, height=1.9).move_to(np.array([-0.3, 0.4, 0.0])).set_z_index(-1)
-        hx_tag = Text(tr("Plate exchanger", "Plattentauscher"), font_size=LABEL_FONT_SIZE, color=P_TEAL)
+        hx_tag = Text(tr("Plate heat exchanger", "Plattenwärmetauscher"), font_size=LABEL_FONT_SIZE, color=P_TEAL)
         hx_tag.move_to(np.array([-0.6, -1.05, 0.0]))
 
         def _humidifier(pos):
@@ -488,11 +508,14 @@ class Beat3_KomfortStrategie(Scene):
          "If it is not, close and shade, and let the thermal mass buffer the day until the night window opens again.",
          "Wenn nein: schließen und verschatten — die Speichermasse\npuffert, bis das Nachtfenster wieder aufgeht."),
         ("reserve",
-         "Only the small remainder uses chapter 5’s balanced supply/exhaust with heat recovery, as in the first beat.",
-         "Nur was diese Schritte nicht schaffen, geht an die Zu-/Abluftanlage\nmit Wärmerückgewinnung (Lüftung Kapitel 5)."),
+         "Only the small remainder uses chapter 5’s supply and exhaust air with heat recovery, as planned in the first beat.",
+         "Nur was diese Schritte nicht schaffen, geht an Zu- und Abluft\nmit Wärmerückgewinnung (Lüftung Kapitel 5)."),
+        ("cooling",
+         "If that still is not enough, plan an active cooling system as the final measure.",
+         "Reicht auch das nicht, plane als letzte Maßnahme eine aktive Kühlanlage."),
         ("close",
-         "Comfort first, outdoor air second, machines last.",
-         "Komfort zuerst, Außenluft danach, Technik zuletzt."),
+         "Architecture first, outdoor air second, active cooling last.",
+         "Architektur zuerst, Außenluft danach, aktive Kühlung zuletzt."),
     ]
 
     def construct(self):
@@ -524,8 +547,9 @@ class Beat3_KomfortStrategie(Scene):
         no_sub = chip(tr("Thermal mass buffers", "Speichermasse puffert"), P_PRIMARY, font_size=LABEL_FONT_SIZE)
         no_sub.move_to(np.array([3.45, -0.78, 0.0]))
 
-        mech = chip(tr("Reserve: supply/extract air with HRV", "Reserve: Zu-/Abluft mit WRG"), P_ORANGE).move_to(np.array([0.0, -1.60, 0.0]))
-        goal = chip(tr("Comfort", "Komfort"), P_GREEN).move_to(np.array([0.0, -2.46, 0.0]))
+        mech = chip(tr("Supply/exhaust air with heat recovery", "Zu-/Abluft mit Wärmerückgewinnung"), P_ORANGE).move_to(np.array([0.0, -1.35, 0.0]))
+        cool = chip(tr("Active cooling system", "Aktive Kühlanlage"), P_RED).move_to(np.array([0.0, -1.95, 0.0]))
+        goal = chip(tr("Comfort", "Komfort"), P_GREEN).move_to(np.array([0.0, -2.55, 0.0]))
 
         def _link(a, b, color=P_WHITE):
             return Arrow(a, b, buff=0.10, color=color, stroke_width=3,
@@ -539,14 +563,15 @@ class Beat3_KomfortStrategie(Scene):
             _link(no_box.get_bottom(), no_sub.get_top(), P_ORANGE),
             _link(yes_sub.get_bottom(), mech.get_left(), P_PRIMARY),
             _link(no_sub.get_bottom(), mech.get_right(), P_PRIMARY),
-            _link(mech.get_bottom(), goal.get_top(), P_GREEN),
+            _link(mech.get_bottom(), cool.get_top(), P_ORANGE),
+            _link(cool.get_bottom(), goal.get_top(), P_GREEN),
         )
         yes_lbl = Text(tr("yes", "ja"), font_size=LABEL_FONT_SIZE, color=P_CYAN).next_to(links[1].get_center(), RIGHT, buff=0.14)
         no_lbl = Text(tr("no", "nein"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).next_to(links[2].get_center(), LEFT, buff=0.14)
 
         chart = VGroup(start, question, yes_box, yes_sub, no_box, no_sub,
-                       mech, goal, links, yes_lbl, no_lbl)
-        fit_band(chart, top=2.35, bottom=-2.42)
+                       mech, cool, goal, links, yes_lbl, no_lbl)
+        fit_band(chart, top=2.35, bottom=-2.55)
 
         token = Dot(radius=0.11, color=P_YELLOW, fill_opacity=1.0).move_to(_park(start))
         chip_nat = _back_chip(tr("← Ventilation · Chapter 4", "← Lüftung · Kapitel 4")).move_to(np.array([-4.9, -1.6, 0.0]))
@@ -557,7 +582,7 @@ class Beat3_KomfortStrategie(Scene):
             LaggedStart(
                 *[Create(link) for link in links],
                 FadeIn(yes_box), FadeIn(no_box), FadeIn(yes_sub), FadeIn(no_sub),
-                FadeIn(mech), FadeIn(goal), FadeIn(yes_lbl), FadeIn(no_lbl),
+                FadeIn(mech), FadeIn(cool), FadeIn(goal), FadeIn(yes_lbl), FadeIn(no_lbl),
                 lag_ratio=0.10,
             ),
             run_time=2.6,
@@ -593,6 +618,10 @@ class Beat3_KomfortStrategie(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "reserve"))
         self.play(token.animate.move_to(_park(mech)), Indicate(mech, color=P_ORANGE), FadeIn(chip_mech), run_time=1.2)
         hold_for(self, self.NARRATION, "reserve", used=1.2 + 0.35)
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "cooling"))
+        self.play(token.animate.set_color(P_RED).move_to(_park(cool)), Indicate(cool, color=P_RED), run_time=1.1)
+        hold_for(self, self.NARRATION, "cooling", used=1.1 + 0.35)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "close"))
         self.play(

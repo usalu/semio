@@ -51,6 +51,7 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
@@ -263,22 +264,28 @@ def _heated_house(center, scale: float):
     Two window paths start at the radiators, two wall paths and one roof path start in the room air.
     ``spots`` are the warm points that radiate long-wave heat.
     """
-    hs = house_section(center, scale)
+    hs = detail_house_windows(house_section(center, scale))
     bl, br = hs["bottom_left"], hs["bottom_right"]
     top_y = float(hs["top_left"][1])
     storey = hs["w_height"] / 2
     floors = (float(bl[1]), float(hs["level_1"].get_center()[1]))
     metre = room_metre(storey)
+    cast = "shared-radiator-front-winter"
+    cast_h = staffage_height(cast)
     rads = VGroup()
-    for fy in floors:
-        anchor = np.array([bl[0] + 0.15 * scale + 0.1 + 0.65 * metre, fy, 0.0])
-        rads.add(staffage("shared-radiator-winter", unit=metre, anchor=anchor).add(_manim_module.radiator_wall(anchor, metre)))
+    for w in hs["windows"]:
+        sill = float(w["sill"])
+        fy = max((f for f in floors if f < sill - 1e-6), default=floors[0])
+        unit = min(metre, max(sill - fy - 0.06 * scale, 0.28 * metre) / cast_h)
+        anchor = np.array([float(hs["x_l"]) + 0.32 * unit, fy, 0.0])
+        rads.add(staffage(cast, unit=unit, anchor=anchor))
     win_paths = []
     for w, r in zip(hs["windows"], rads):
-        x, y = float(w["x"]), float(w["center"][1])
+        x, y = float(w["outer"]), float(w["center"][1])
         start = r.get_top() + UP * 0.03
-        win_paths.append(smooth_path([start, np.array([x + 0.10, y - 0.10, 0.0]), np.array([x - 0.30, y - 0.02, 0.0]),
-                                      np.array([x - 0.95, y + 0.12, 0.0])]))
+        mid_sill = np.array([float(hs["x_l"]) + 0.08, float(w["sill"]) + 0.04, 0.0])
+        win_paths.append(smooth_path([start, mid_sill, np.array([x + 0.10, y - 0.10, 0.0]),
+                                      np.array([x - 0.30, y - 0.02, 0.0]), np.array([x - 0.95, y + 0.12, 0.0])]))
     wall_paths = [
         smooth_path([np.array([br[0] - 0.85 * scale - 0.2, fy + 0.4 * storey, 0.0]),
                      np.array([br[0] - 0.1, fy + 0.4 * storey + 0.02, 0.0]),
@@ -669,7 +676,7 @@ class Beat2_Normheizlast(Scene):
         ).arrange(DOWN, buff=0.3, aligned_edge=LEFT).move_to(np.array([0.0, 1.0, 0.0]))
 
         scale = 0.9
-        house = _heated_house(np.array([-1.9, BASE_Y + 1.2 * scale, 0.0]), scale)
+        house = _heated_house(np.array([-2.55, BASE_Y + 1.2 * scale, 0.0]), scale)
         hs, storey = house["hs"], house["storey"]
         floor0, floor1 = house["floors"]
         walls_t = [house["wall_paths"][1], house["roof_path"]]
@@ -684,18 +691,21 @@ class Beat2_Normheizlast(Scene):
 
         bulb_y = floor0 + 0.17
         th_h = 0.9
-        th_i = thermometer_glyph(np.array([hs["bottom_right"][0] - 0.38, bulb_y, 0.0]), height=th_h, color=P_RED,
+        wall_r = float(hs["bottom_right"][0])
+        th_i_x = wall_r + 0.72
+        th_e_x = wall_r + 1.38
+        th_i = thermometer_glyph(np.array([th_i_x, bulb_y, 0.0]), height=th_h, color=P_RED,
                                  level=_lvl(THETA_I))
-        th_e = thermometer_glyph(np.array([hs["bottom_right"][0] + 0.38, bulb_y, 0.0]), height=th_h, color=P_BLUE,
+        th_e = thermometer_glyph(np.array([th_e_x, bulb_y, 0.0]), height=th_h, color=P_BLUE,
                                  level=_lvl(theta_e.get_value()))
         th_e["level"].add_updater(lambda m: m.set_value(_lvl(theta_e.get_value())))
         top = lambda temp: bulb_y + 0.05 + (th_h - 0.12) * _lvl(temp)
-        arrow_x = hs["bottom_right"][0] + 0.95
-        row_x = arrow_x + 0.3
-        guide_i = always_redraw(lambda: DashedLine(np.array([hs["bottom_right"][0] - 0.28, top(THETA_I), 0.0]),
+        arrow_x = th_e_x + 0.62
+        row_x = arrow_x + 0.32
+        guide_i = always_redraw(lambda: DashedLine(np.array([th_i_x + 0.14, top(THETA_I), 0.0]),
                                                    np.array([arrow_x, top(THETA_I), 0.0]), color=P_YELLOW,
                                                    stroke_width=1.4, stroke_opacity=0.6))
-        guide_e = always_redraw(lambda: DashedLine(np.array([hs["bottom_right"][0] + 0.5, top(theta_e.get_value()), 0.0]),
+        guide_e = always_redraw(lambda: DashedLine(np.array([th_e_x + 0.14, top(theta_e.get_value()), 0.0]),
                                                    np.array([arrow_x, top(theta_e.get_value()), 0.0]), color=P_YELLOW,
                                                    stroke_width=1.4, stroke_opacity=0.6))
         span = always_redraw(lambda: dim_arrow(np.array([arrow_x, top(theta_e.get_value()), 0.0]),
@@ -765,7 +775,7 @@ class Beat2_Normheizlast(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "solar"))
         sun = sun_glyph(np.array([-5.7, 1.3, 0.0])).scale(0.6)
         up_win = hs["windows"][1]
-        rays = sun_rays(sun.get_center(), float(up_win["x"]),
+        rays = sun_rays(sun.get_center(), float(up_win["outer"]),
                         [up_win["lintel"] - 0.08, (up_win["sill"] + up_win["lintel"]) / 2, up_win["sill"] + 0.08],
                         floor1 + 0.02, gap=0.55)
         ray_paths = [[s, h, l] for s, h, l in zip(rays["starts"], rays["hits"], rays["lands"])]

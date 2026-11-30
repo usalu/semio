@@ -3,7 +3,9 @@
   "house": {
     "outer_tolerance": 1e-09,
     "min_joinery": 4,
-    "min_muntins": 2
+    "min_muntins": 2,
+    "min_sash_stroke": 3.4,
+    "required": "detail_house_windows(house_section(HOUSE_CENTER))"
   },
   "solarRays": {
     "required": "sun_rays(SUN_C, w[\"outer\"]",
@@ -12,5 +14,21 @@
   "ahu": {
     "required": "wx = win_lo[\"outer\"]",
     "forbid": "wx = win_lo[\"x\"]"
+  },
+  "narration": {
+    "required": [
+      "adding heat",
+      "hot summer day",
+      "outdoor air were already about",
+      "Available thermal mass",
+      "External shading",
+      "subtitle_text(self.NARRATION, \"free\")",
+      "subtitle_text(self.NARRATION, \"free_arch\")"
+    ],
+    "forbid": [
+      "stacking heat",
+      "Summer afternoon",
+      "summer afternoon"
+    ]
   }
 }

@@ -450,30 +450,6 @@
               "scene": "Beat1_SolarIrradiance"
             },
             {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat2_BestrahlungUndFlaeche",
-              "clauses": {
-                "first": "a",
-                "last": "ff"
-              }
-            },
-            {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat5_Verschattung",
-              "clauses": {
-                "first": "unshaded",
-                "last": "reduced"
-              }
-            },
-            {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat3_GWert",
-              "clauses": {
-                "first": "split",
-                "last": "gval"
-              }
-            },
-            {
               "script": "🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
               "scene": "Beat5_SolarCoolingLoad"
             }
@@ -518,7 +494,10 @@
       "chapters": [
         {
           "scene": "EnergyBalance_01_Energiebilanz",
-          "poster": {"segment": 1, "animation": 24},
+          "poster": {
+            "segment": 1,
+            "animation": 24
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/🗺️roadmap/🐍️.py",
@@ -544,7 +523,10 @@
         },
         {
           "scene": "EnergyBalance_02_RegelwerkKlima",
-          "poster": {"segment": 1, "animation": 32},
+          "poster": {
+            "segment": 1,
+            "animation": 32
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
@@ -566,7 +548,10 @@
         },
         {
           "scene": "EnergyBalance_03_BedarfVsLeistung",
-          "poster": {"segment": 2, "animation": 24},
+          "poster": {
+            "segment": 2,
+            "animation": 24
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py",
@@ -588,7 +573,10 @@
         },
         {
           "scene": "EnergyBalance_04_NutzZuEndenergie",
-          "poster": {"segment": 2, "animation": 28},
+          "poster": {
+            "segment": 2,
+            "animation": 28
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py",
@@ -614,7 +602,10 @@
         },
         {
           "scene": "EnergyBalance_05_Primaerenergie",
-          "poster": {"segment": 2, "animation": 28},
+          "poster": {
+            "segment": 2,
+            "animation": 28
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py",
@@ -636,7 +627,10 @@
         },
         {
           "scene": "EnergyBalance_06_Energieausweis",
-          "poster": {"segment": 1, "animation": 16},
+          "poster": {
+            "segment": 1,
+            "animation": 16
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py",
@@ -654,7 +648,10 @@
         },
         {
           "scene": "EnergyBalance_07_TheorieVsPraxis",
-          "poster": {"segment": 1, "animation": 24},
+          "poster": {
+            "segment": 1,
+            "animation": 24
+          },
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
@@ -672,7 +669,9 @@
         }
       ],
       "output": "Full_EnergyBalance",
-      "poster": {"chapter": "EnergyBalance_05_Primaerenergie"}
+      "poster": {
+        "chapter": "EnergyBalance_05_Primaerenergie"
+      }
     },
     {
       "id": "bim_information",

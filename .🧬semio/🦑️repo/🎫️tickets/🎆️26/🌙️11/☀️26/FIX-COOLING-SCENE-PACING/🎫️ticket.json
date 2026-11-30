@@ -1,0 +1,17 @@
+{
+  "id": "2026/11/26/FIX-COOLING-SCENE-PACING",
+  "title": "Rational Cooling Scene Pacing",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T10:57:01.719370+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Scenes feel incomplete / too fast — adjust so each scene fully explains at rational speed before next.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🧪️tests/🔣️.cases.json"
+  ],
+  "closed": "2026-11-26T11:01:03.954078+00:00",
+  "summary": "Solar beats: per-clause holds at reading pace; Beat1 chart during day-path; Beat5 one hold per factor; 1s settle."
+}

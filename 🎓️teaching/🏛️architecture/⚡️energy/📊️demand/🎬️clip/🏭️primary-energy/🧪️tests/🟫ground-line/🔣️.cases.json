@@ -1,0 +1,15 @@
+{
+  "beat1": {
+    "groundFromFloor": "ground_y = float(hs[\"floor\"].get_bottom()[1])",
+    "groundCall": "_ground(-2.2, 3.7, ground_y)",
+    "forbidInnerFloor": "_ground(-2.2, 3.7, G)",
+    "annexOnGrade": "np.array([wall_r + 1.05, ground_y, 0.0])",
+    "derrickOnGrade": "_derrick(np.array([-6.1, ground_y])"
+  },
+  "geometry": {
+    "G": -0.95,
+    "S": 0.75,
+    "floorThicknessFrac": 0.12,
+    "minDrop": 0.05
+  }
+}

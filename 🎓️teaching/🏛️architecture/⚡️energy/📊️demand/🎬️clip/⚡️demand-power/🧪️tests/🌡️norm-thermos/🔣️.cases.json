@@ -1,0 +1,10 @@
+{
+  "language": "de",
+  "outside": {
+    "houseCenter": "np.array([-2.55,",
+    "wallClearIndoor": "th_i_x = wall_r + 0.72",
+    "wallClearOutdoor": "th_e_x = wall_r + 1.38",
+    "forbidInsideWall": "hs[\"bottom_right\"][0] - 0.38",
+    "minClearance": 0.72
+  }
+}

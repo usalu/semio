@@ -18,6 +18,7 @@ PACKAGE = "🎓️teaching.🏛️architecture.⚡️energy"
 class CoolingComparisonWindowTest(unittest.TestCase):
     def test_house_windows_flush_outer_leaf_with_joinery(self):
         module = importlib.import_module(PACKAGE + ".❄️cooling.🎬️clip.⚖️heating-comparison.🐍️")
+        self.assertIn(CASES["house"]["required"], SOURCE.read_text(encoding="utf-8"))
         house = module._house()
         outer = house["bottom_left"][0]
         for window in house["windows"]:
@@ -26,6 +27,7 @@ class CoolingComparisonWindowTest(unittest.TestCase):
             self.assertGreaterEqual(len(window["sash"][1]), CASES["house"]["min_muntins"])
             xs = [v[0] for v in window["sash"][0].get_vertices()]
             self.assertAlmostEqual(min(xs), outer, delta=CASES["house"]["outer_tolerance"])
+            self.assertGreaterEqual(float(window["sash"][0].get_stroke_width()), CASES["house"]["min_sash_stroke"])
 
     def test_solar_and_ahu_aim_at_outer_leaf(self):
         text = SOURCE.read_text(encoding="utf-8")
@@ -33,6 +35,15 @@ class CoolingComparisonWindowTest(unittest.TestCase):
         self.assertNotIn(CASES["solarRays"]["forbid"], text)
         self.assertIn(CASES["ahu"]["required"], text)
         self.assertNotIn(CASES["ahu"]["forbid"], text)
+
+    def test_narration_feedback_phrases(self):
+        text = SOURCE.read_text(encoding="utf-8")
+        for token in CASES["narration"]["required"]:
+            with self.subTest(required=token):
+                self.assertIn(token, text)
+        for token in CASES["narration"]["forbid"]:
+            with self.subTest(forbid=token):
+                self.assertNotIn(token, text)
 
 
 if __name__ == "__main__":

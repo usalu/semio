@@ -1,0 +1,8 @@
+{
+  "language": "de",
+  "clearAfterMorph": {
+    "morph": "demand.recap.loss.bridge-dots-into-stack-bar",
+    "remove": "self.remove(*dots, dots)",
+    "forbidAfter": "hold_for(self, self.NARRATION, \"wb_wert\")"
+  }
+}

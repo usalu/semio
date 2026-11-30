@@ -41,6 +41,9 @@ P_BLUE = _manim_module.P_BLUE
 watt_anchor = _manim_module.watt_anchor
 highlight_param = _manim_module.highlight_param
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
+raffstore_glyph = _manim_module.raffstore_glyph
+chip = _manim_module.chip
 room_section = _manim_module.room_section
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
@@ -182,31 +185,31 @@ def _activity_figure(kind, *, unit, at):
 class Beat1_OfficeRoom(Scene):
     NARRATION = [
         ("intro",
-         "Before the sun even touches the building, heat is already produced inside — by the internal sources.",
-         "Schon bevor die Sonne das Gebäude trifft, entsteht innen Wärme — aus den internen Quellen."),
+         "Buildings split into residential and non-residential — offices, commercial buildings, schools and similar.",
+         "Gebäude teilen sich in Wohn- und Nichtwohnbauten — Büros, Gewerbe, Schulen und vergleichbare Nutzungen."),
         ("facade",
-         "Start from the commercial facade, then zoom into the insulated office envelope.",
-         "Beginnen wir bei der Gewerbefassade und zoomen in die gedämmte Bürohülle."),
+         "Here we start from a non-residential facade and zoom into the insulated office envelope.",
+         "Hier starten wir bei einer Nichtwohn-Fassade und zoomen in die gedämmte Bürohülle."),
         ("interior",
-         "Inside sits a commercial workplace — desks and chairs — sealed by insulation.",
-         "Drinnen liegt ein gewerblicher Arbeitsplatz — Tische und Stühle — dicht gedämmt."),
+         "Inside, people and equipment already produce heat — before the sun touches the facade.",
+         "Drinnen erzeugen Personen und Geräte schon Wärme — bevor die Sonne die Fassade trifft."),
         ("outro",
-         "In offices and lecture halls, internal heat is often the primary cooling load.",
-         "In Büros und Hörsälen ist die interne Wärme oft die dominante Kühllast."),
+         "In non-residential rooms such as offices and lecture halls, that internal heat is often the primary cooling load.",
+         "In Nichtwohnräumen wie Büros und Hörsälen ist diese interne Wärme oft die dominante Kühllast."),
     ]
 
     def construct(self):
         stage = _morph.stage(self, TRANSITIONS)
         apply_scene_style(self)
 
-        subtitle = section_heading(tr("The enclosed environment", "Die umschlossene Umgebung"))
+        subtitle = section_heading(tr("Residential and non-residential buildings", "Wohn- und Nichtwohnbauten"))
         din = _din_ref(_references.cite(("vdi-2078", "innere")))
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        facade = house_section(np.array([0.0, -0.55, 0.0]))["group"]
+        facade = detail_house_windows(house_section(np.array([0.0, -0.55, 0.0])))["group"]
 
         self.play(FadeIn(facade), run_time=1.4)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.4)
@@ -555,8 +558,8 @@ class Beat3_DevicesLighting(Scene):
          "Every laptop, server rack and light fixture converts electrical power straight into heat.",
          "Jedes Notebook, jedes Serverrack und jede Leuchte wandelt elektrische Leistung direkt in Wärme um."),
         ("devices",
-         r"Plug loads follow $\dot{Q}_{\mathrm{i,e}}=\sum P_{\mathrm{el}}\cdot f_{\mathrm{N}}$: the electrical power times the usage factor, summed over all devices, in $\mathrm{W}$.",
-         r"Steckerlasten: $\dot{Q}_{\mathrm{i,e}}=\sum P_{\mathrm{el}}\cdot f_{\mathrm{N}}$, elektrische Leistung mal Nutzungsfaktor, summiert über alle Geräte, in $\mathrm{W}$."),
+         r"Loads of electrical devices follow $\dot{Q}_{\mathrm{i,e}}=\sum P_{\mathrm{el}}\cdot f_{\mathrm{N}}$: the electrical power times the usage factor, summed over all devices, in $\mathrm{W}$.",
+         r"Lasten elektrischer Geräte: $\dot{Q}_{\mathrm{i,e}}=\sum P_{\mathrm{el}}\cdot f_{\mathrm{N}}$, elektrische Leistung mal Nutzungsfaktor, summiert über alle Geräte, in $\mathrm{W}$."),
         ("pel",
          r"$P_{\mathrm{el}}$ is the electrical power drawn by each device.",
          r"$P_{\mathrm{el}}$ ist die elektrische Leistung jedes Geräts."),
@@ -583,7 +586,7 @@ class Beat3_DevicesLighting(Scene):
     def construct(self):
         apply_scene_style(self)
 
-        subtitle = section_heading(tr("Equipment, plug loads and lighting", "Geräte, Steckerlasten und Beleuchtung"))
+        subtitle = section_heading(tr("Equipment, electrical device loads and lighting", "Geräte, Lasten elektrischer Geräte und Beleuchtung"))
         din = _din_ref(_references.cite(("vdi-2078", "geraete")))
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
@@ -774,17 +777,23 @@ class Beat4_CumulativeLoad(Scene):
          r"In building physics we sum every internal source into one internal load $\dot{Q}_{\mathrm{i}}$.",
          r"In der Bauphysik summieren wir alle internen Quellen zur internen Last $\dot{Q}_{\mathrm{i}}$."),
         ("sources",
-         "People, plug loads and lighting are the three terms on the right-hand side; here for a small office with ten workplaces.",
-         "Personen, Steckerlasten und Beleuchtung sind die drei Terme auf der rechten Seite; hier für ein kleines Büro mit zehn Arbeitsplätzen."),
+         "People, loads of electrical devices and lighting are the three terms; here for a small office with ten workplaces.",
+         "Personen, Lasten elektrischer Geräte und Beleuchtung — die drei Terme; hier für ein kleines Büro mit zehn Plätzen."),
         ("formula",
          r"$\dot{Q}_{\mathrm{i}}=\dot{Q}_{\mathrm{i,p}}+\dot{Q}_{\mathrm{i,e}}+\dot{Q}_{\mathrm{i,l}}$, all in $\mathrm{W}$: $1200\,\mathrm{W}+420\,\mathrm{W}+400\,\mathrm{W}=2020\,\mathrm{W}$.",
          r"$\dot{Q}_{\mathrm{i}}=\dot{Q}_{\mathrm{i,p}}+\dot{Q}_{\mathrm{i,e}}+\dot{Q}_{\mathrm{i,l}}$, alles in $\mathrm{W}$: $1200\,\mathrm{W}+420\,\mathrm{W}+400\,\mathrm{W}=2020\,\mathrm{W}$."),
         ("qi",
          r"$\dot{Q}_{\mathrm{i}}$ is the total internal load the cooling technology must remove.",
          r"$\dot{Q}_{\mathrm{i}}$ ist die gesamte interne Last, die die Kühltechnik abführen muss."),
+        ("shade",
+         "First cut solar gains with external shading; only then look at what remains.",
+         "Zuerst solare Gewinne mit außenliegendem Sonnenschutz senken; erst dann bleibt der Rest."),
         ("outro",
-         r"On a hot summer day this is one summand of the cooling load $\dot{Q}_{\mathrm{C}}=\dot{Q}_{\mathrm{T}}+\dot{Q}_{\mathrm{V}}+\dot{Q}_{\mathrm{S}}+\dot{Q}_{\mathrm{i}}$ — it stays even with blinds drawn.",
-         r"An einem heißen Sommertag ist das ein Summand der Kühllast $\dot{Q}_{\mathrm{C}}=\dot{Q}_{\mathrm{T}}+\dot{Q}_{\mathrm{V}}+\dot{Q}_{\mathrm{S}}+\dot{Q}_{\mathrm{i}}$ — er bleibt selbst bei geschlossenen Jalousien."),
+         r"On a hot summer day $\dot{Q}_{\mathrm{i}}$ remains one summand of $\dot{Q}_{\mathrm{C}}$ — even after the blinds are closed.",
+         r"An einem heißen Sommertag bleibt $\dot{Q}_{\mathrm{i}}$ ein Summand von $\dot{Q}_{\mathrm{C}}$ — auch bei geschlossenen Jalousien."),
+        ("arch",
+         "Shading, available thermal mass and night ventilation follow as the architectural levers.",
+         "Verschattung, verfügbare Speichermasse und Nachtlüftung folgen als architektonische Hebel."),
     ]
 
     def construct(self):
@@ -876,10 +885,27 @@ class Beat4_CumulativeLoad(Scene):
                 self.play(*card_heat(0.45), run_time=0.45)
             self.play(FadeOut(ring), run_time=0.22)
 
+        shade_chip = chip(tr("External shading first", "Zuerst außenliegender Sonnenschutz"), P_YELLOW, font_size=LABEL_FONT_SIZE)
+        mass_chip = chip(tr("Available thermal mass", "Verfügbare Speichermasse"), P_PRIMARY, font_size=LABEL_FONT_SIZE)
+        night_chip = chip(tr("Night ventilation", "Nachtlüftung"), P_CYAN, font_size=LABEL_FONT_SIZE)
+        arch = VGroup(shade_chip, mass_chip, night_chip).arrange(RIGHT, buff=0.18)
+        arch.next_to(total, UP, buff=0.45)
+        blinds = VGroup(
+            raffstore_glyph(-0.55, 0.35, -0.55, depth=0.16)["group"],
+            raffstore_glyph(0.55, 0.35, -0.55, depth=0.16)["group"],
+        )
+        blinds.next_to(arch, UP, buff=0.2)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "shade"))
+        self.play(FadeOut(numbers), FadeIn(blinds), FadeIn(shade_chip), run_time=0.7)
+        hold_for(self, self.NARRATION, "shade", used=0.7, during=card_heat)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "outro"))
-        self.play(FadeOut(numbers), FadeIn(total), run_time=0.5)
+        self.play(FadeIn(total), run_time=0.5)
         self.play(Indicate(total, color=P_CYAN), run_time=0.6)
         hold_for(self, self.NARRATION, "outro", used=1.1, during=card_heat)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "arch"))
+        self.play(FadeIn(mass_chip), FadeIn(night_chip), run_time=0.5)
+        hold_for(self, self.NARRATION, "arch", used=0.5, during=card_heat)
+        self.play(FadeOut(blinds), FadeOut(arch), run_time=0.4)
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -895,14 +921,17 @@ class Beat5_Mitigation(Scene):
          "Smart design cuts the load before the cooling technology must remove it.",
          "Intelligentes Design senkt die Last, bevor die Kühltechnik sie abführen muss."),
         ("high",
-         "High plug and lighting loads first heat the office interior.",
-         "Hohe Stecker- und Lichtlasten heizen zuerst den Büroraum."),
+         "High loads from electrical devices and lighting first heat the office interior.",
+         "Hohe Lasten elektrischer Geräte und der Beleuchtung heizen zuerst den Büroraum."),
         ("dim",
-         "Controls dim lights to thirty percent and plug loads to forty percent.",
-         "Steuerung dimmt Licht auf dreißig und Steckerlasten auf vierzig Prozent."),
+         "Controls dim lights to thirty percent and electrical device loads to forty percent.",
+         "Steuerung dimmt Licht auf dreißig und Lasten elektrischer Geräte auf vierzig Prozent."),
         ("outro",
          r"Less internal heat gain means a smaller internal load $\dot{Q}_{\mathrm{i}}$ and so a smaller cooling load $\dot{Q}_{\mathrm{C}}$.",
          r"Weniger interne Wärmegewinne bedeuten eine kleinere interne Last $\dot{Q}_{\mathrm{i}}$ und damit eine kleinere Kühllast $\dot{Q}_{\mathrm{C}}$."),
+        ("arch",
+         "Architecture still leads: shading, available thermal mass and night ventilation come next.",
+         "Architektur zuerst: Verschattung, verfügbare Speichermasse und Nachtlüftung folgen als Nächstes."),
     ]
 
     def construct(self):
@@ -946,7 +975,7 @@ class Beat5_Mitigation(Scene):
         light_knob = Dot(color=C_YELLOW, radius=0.1)
         light_pct = Text("100%", font_size=LABEL_FONT_SIZE, color=C_YELLOW)
 
-        plug_label = Text(tr("Plug", "Stecker"), font_size=LABEL_FONT_SIZE, color=C_HEAT_HOT)
+        plug_label = Text(tr("Devices", "Geräte"), font_size=LABEL_FONT_SIZE, color=C_HEAT_HOT)
         plug_track = Line(LEFT * _slider_half, RIGHT * _slider_half, color=P_WHITE, stroke_width=5)
         plug_fill = Line(LEFT * _slider_half, RIGHT * _slider_half, color=C_HEAT_HOT, stroke_width=5)
         plug_knob = Dot(color=C_HEAT_HOT, radius=0.1)
@@ -1063,6 +1092,8 @@ class Beat5_Mitigation(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "outro"))
         hold_for(self, self.NARRATION, "outro", during=room_heat)
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "arch"))
+        hold_for(self, self.NARRATION, "arch", during=room_heat)
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)

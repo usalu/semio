@@ -12,13 +12,24 @@
     "required": [
       "slab_left, room_end_x = glass_out",
       "inward=1",
-      "facade_t = 0.24",
-      "t = 0.20",
+      "floor_y, ceiling_y = -1.40, 2.10",
+      "height=wall_bottom - floor_y",
+      "floor_y - t / 2",
       "ceiling_y + t / 2"
+    ],
+    "forbidden": [
+      "sill.get_bottom()",
+      "wall_bottom - 0.275",
+      "ceiling_y - t / 2"
     ],
     "facadeThickness": 0.24,
     "slabThickness": 0.2,
-    "maxFacadeToSlabRatio": 1.6
+    "maxFacadeToSlabRatio": 1.6,
+    "floorY": -1.4,
+    "ceilingY": 2.1,
+    "wallBottom": -0.85,
+    "wallTop": 1.55,
+    "glassOut": -3.65
   },
   "shadeWindow": {
     "sceneClass": "Beat5_Verschattung",
@@ -27,6 +38,17 @@
       "facade_t = 0.5",
       "t = 0.16",
       "ceiling_y - t / 2"
+    ]
+  },
+  "shadeRaffstore": {
+    "required": [
+      "raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02)",
+      "Venetian blind"
+    ],
+    "forbidden": [
+      "shared-blind-lowered-mirrored",
+      "staffage(BLIND_CAST",
+      "_blind_slats"
     ]
   },
   "hauptOverlap": {
